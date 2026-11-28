@@ -17,10 +17,10 @@ screen.
 ## Vision
 
 **A self-hosted platform where anyone builds their own Android app without writing code:**
-screens, navigation, data and brand are defined in an admin panel on the owner's own server
-(today: JSON files and a Kotlin DSL), data comes from any HTTP API bound on the server, and a thin
-Android app renders it natively with AndroidX Remote Compose. **Android only**
-([ADR 0022](docs/decisions/0022-android-only.md)), open source, one server = one product.
+screens, navigation, data, custom components and brand are defined in a web admin panel on the
+owner's own server (or as JSON files / Kotlin DSL), data comes from any HTTP API bound on the
+server, and a thin Android app renders it natively with AndroidX Remote Compose. **Android only**,
+open source, one server = one product.
 
 Mission, audience, principles and non-goals: **[specs/mission.md](specs/mission.md)** · how it is
 built: [specs/tech-stack.md](specs/tech-stack.md) · what comes next: [specs/roadmap.md](specs/roadmap.md).
@@ -29,41 +29,43 @@ built: [specs/tech-stack.md](specs/tech-stack.md) · what comes next: [specs/roa
 
 | DivKit concept | Remote Compose primitive (alpha) | compose-cast |
 |---|---|---|
-| Element tree (containers, text, image) | `Column`/`Row`/`Box`/`Flow`, `Text`, `Image`, `Canvas` | Text, Image, Button, Icon, Divider, Card, Column/Row/Box, Flow, grids, galleries + modifiers ✅; Canvas: `gauge`, `sparkline`, `kpi` ✅ (T-047), charts ⏳ T-018 |
-| Templates | Server-side Kotlin functions; RC macros (`defineMacro`/`inflate`) | whole-app templates in the admin (News, Shop, Events, Weather, Blank) ✅ T-030; component templates ⏳ Etap 10 |
-| Variables | Named variables, set by the host (`setUserLocal*` on the player) | ⏳ Etap 10 |
-| Expressions | On-device float/text expressions, conditional operations | used internally for dp/sp; DSL ⏳ Etap 10 |
-| States | `StateLayout` + local value-change actions | `expandable` (T-008 PoC) ✅; general states & tabs ⏳ Etap 10 (T-017) |
-| Actions | Host actions (named) + local value changes | typed `Action` (navigate with params, open_url, reload, track, custom) ✅ |
-| Light/dark, theming | Themed colors in the document | ⏳ Etap 7 |
-| Custom elements / extensions | `Custom` component + player custom support; RC JSON (`RemoteComposeJsonParser`) | **custom components written in raw RC JSON**, reused by name, edited in the admin ✅ T-049 ([ADR 0033](docs/decisions/0033-custom-components-raw-rc-json.md)); native views ⏳ T-021 |
-| Loading new markup without release | Whole document per request; player `updateDocument` | ✅ per screen; **live screens**: data-update documents pushed over a WebSocket ✅ T-047 ([ADR 0029](docs/decisions/0029-live-screens-websocket-data-updates.md)) |
-| Data from APIs | — (server-side) | data sources ✅ (Etap 4) |
-| Visibility actions (analytics) | no equivalent found | ⏳ SDK-side, Etap 7 |
-| Platforms: Android, iOS, web, KMP | official player: Android only | Android ✅ (only target, ADR 0022) |
-| Playground / editor | — | `/debug` dump ✅; admin panel with preview ⏳ Etap 8 |
+| Element tree (containers, text, image) | `Column`/`Row`/`Box`/`Flow`, `Text`, `Image`, `Canvas` | Text, Image, Button, Icon, Divider, Card, Column/Row/Box, Flow, grids, galleries + modifiers ✅; Canvas: `gauge`, `sparkline`, `kpi` ✅; charts ⏳ |
+| Templates | Server-side Kotlin functions; RC macros (`defineMacro`/`inflate`) | Whole-app templates in the admin (News, Shop, Events, Weather, Blank) ✅; component templates ⏳ |
+| Variables & expressions | Named variables, on-device float/text expressions | Used internally for dp/sp; DSL ⏳ |
+| States | `StateLayout` + local value-change actions | `expandable` ✅; general states & tabs ⏳ |
+| Actions | Host actions (named) + local value changes | Typed `Action` (navigate with params, open_url, reload, track, custom) ✅ |
+| Light/dark, theming | Themed colors in the document | Brand colors ✅; automatic light/dark ⏳ |
+| Custom elements / extensions | `Custom` component + RC JSON (`RemoteComposeJsonParser`) | Custom components in raw RC JSON, reused by name and edited in the admin ✅; native views ⏳ |
+| Loading new markup without release | Whole document per request; player `updateDocument` | Per screen ✅; live screens over WebSocket ✅ |
+| Data from APIs | — (server-side) | HTTP data sources + field bindings + admin wizard ✅ |
+| Visibility actions (analytics) | no equivalent found | Planned (SDK-side) ⏳ |
+| Platforms: Android, iOS, web, KMP | Official player: Android only | Android ✅ (only target) |
+| Playground / visual editor | — | `/admin` visual editor, drafts/history/rollback, component designer & real-player phone preview ✅ |
 
 ## Screenshots
 
-The demo screens from [`demo/`](server-app/src/main/kotlin/io/composecast/server/demo/),
-rendered to Remote Compose documents by the server SDK and played by the Android SDK's
-`RemoteComposePlayer`:
+Demo screens from [`demo/`](server-app/src/main/kotlin/io/composecast/server/demo/) and bundled
+app templates from [`app-templates/`](app-templates/), rendered to Remote Compose documents by the
+server SDK and played by the Android SDK's `RemoteComposePlayer`:
 
 <table>
   <tr>
-    <td align="center"><img src="compat-tests/src/test/screenshots/main.png" width="270" alt="Home screen"><br><code>main</code></td>
-    <td align="center"><img src="compat-tests/src/test/screenshots/onboarding.png" width="270" alt="Get Started screen"><br><code>onboarding</code></td>
-    <td align="center"><img src="compat-tests/src/test/screenshots/actions.png" width="270" alt="Actions screen"><br><code>actions</code></td>
-    <td align="center"><img src="compat-tests/src/test/screenshots/echo.png" width="270" alt="Echo screen rendered from a query parameter"><br><code>echo?word=…</code></td>
+    <td align="center"><img src="compat-tests/src/test/screenshots/main.png" width="200" alt="Home screen"><br><code>main</code></td>
+    <td align="center"><img src="compat-tests/src/test/screenshots/dashboard.png" width="200" alt="Dashboard with gauges, key figures and a sparkline"><br><code>dashboard</code></td>
+    <td align="center"><img src="compat-tests/src/test/screenshots/collections.png" width="200" alt="Gallery, flow chips and grids"><br><code>collections</code></td>
+    <td align="center"><img src="compat-tests/src/test/screenshots/custom.png" width="200" alt="Custom component written in raw Remote Compose JSON"><br><code>custom</code> (RC JSON)</td>
   </tr>
   <tr>
-    <td align="center"><img src="compat-tests/src/test/screenshots/data.png" width="270" alt="Weather from a data source"><br><code>data</code> (fixture data)</td>
-    <td align="center"><img src="compat-tests/src/test/screenshots/data-error.png" width="270" alt="Error components of a failed data source"><br><code>data</code>, source down</td>
-    <td align="center"><img src="compat-tests/src/test/screenshots/layouts.png" width="270" alt="Rows, columns, boxes and modifiers"><br><code>layouts</code></td>
-    <td align="center"><img src="compat-tests/src/test/screenshots/dashboard.png" width="270" alt="Dashboard with gauges, key figures and a sparkline"><br><code>dashboard</code></td>
+    <td align="center"><img src="compat-tests/src/test/screenshots/data.png" width="200" alt="Weather from a data source"><br><code>data</code> (live API)</td>
+    <td align="center"><img src="compat-tests/src/test/screenshots/layouts.png" width="200" alt="Rows, columns, boxes and modifiers"><br><code>layouts</code></td>
+    <td align="center"><img src="compat-tests/src/test/screenshots/components.png" width="200" alt="Built-in UI components"><br><code>components</code></td>
+    <td align="center"><img src="compat-tests/src/test/screenshots/onboarding.png" width="200" alt="Onboarding screen"><br><code>onboarding</code></td>
   </tr>
   <tr>
-    <td align="center"><img src="compat-tests/src/test/screenshots/custom.png" width="270" alt="Tiles drawn by a custom component written in raw Remote Compose JSON"><br><code>custom</code> (RC JSON component)</td>
+    <td align="center"><img src="compat-tests/src/test/screenshots/template-news.png" width="200" alt="News app template"><br>News template</td>
+    <td align="center"><img src="compat-tests/src/test/screenshots/template-shop.png" width="200" alt="Shop app template"><br>Shop template</td>
+    <td align="center"><img src="compat-tests/src/test/screenshots/template-events.png" width="200" alt="Events app template"><br>Events template</td>
+    <td align="center"><img src="compat-tests/src/test/screenshots/template-weather.png" width="200" alt="Weather app template"><br>Weather template</td>
   </tr>
 </table>
 
@@ -76,7 +78,7 @@ remote images are replaced by a generated gradient). CI fails when rendering cha
 ./gradlew :compat-tests:recordRoborazziDebug   # accept intentional changes, then commit the PNGs
 ```
 
-### Example app: Weather (Milestone 1, T-025)
+### Example app: Weather
 
 A separate app repository, [ljarka/weather-app](https://github.com/ljarka/weather-app), using compose-cast like any product would: 4 JSON screens, live
 [Open-Meteo](https://open-meteo.com) data through data sources, an Android app with no Kotlin
@@ -108,17 +110,17 @@ The weather app's server (Docker on an Apple-silicon Mac, `ab -c 10`, 2026-11-18
 
 ```
 ┌──────────────────────────── Server (JVM) ────────────────────────────┐
-│  server-app (Ktor)  ──►  sdk-server: DSL → Remote Compose document    │
-│                          (images fetched and embedded at render time) │
-│  server-scripting (.screen.kts, planned)      protocol (shared types) │
-└───────────────────────────────────────────────────────────────────────┘
-                                  │  HTTP: application/octet-stream
+│  server-app (Ktor) + server-admin (/admin visual editor & preview)   │
+│    ──► sdk-server: DSL / JSON → Remote Compose binary document       │
+│    ──► server-store (SQLite) · app-templates · preview-renderer      │
+└──────────────────────────────────────────────────────────────────────┘
+                                  │  HTTP (application/octet-stream) / WebSocket
                                   ▼  (Remote Compose binary document)
 ┌──────────────────────────── Android ─────────────────────────────────┐
-│  app-template  ──►  sdk-android  ──►  RemoteComposePlayer             │
-│                     button taps come back as host actions,            │
-│                     e.g. "navigate:onboarding"                        │
-└───────────────────────────────────────────────────────────────────────┘
+│  app-template / your app ──► sdk-android (ComposeCastView / Flow)    │
+│                               ──► RemoteComposePlayer                │
+│                     button taps come back as typed host actions      │
+└──────────────────────────────────────────────────────────────────────┘
 ```
 
 ## Defining screens
@@ -192,9 +194,8 @@ Format reference: [docs/screen-json-format.md](docs/screen-json-format.md).
 ### Data from external APIs
 
 A screen can declare HTTP **data sources** and bind fields to the JSON responses — no Kotlin, so
-the same works from a JSON file or (later) the admin panel. The server fetches (in parallel, with
-per-source timeout and cache), binds and renders per request; API keys never reach the app
-([ADR 0008](docs/decisions/0008-server-side-data-sources.md)):
+the same works from JSON files or the `/admin` data wizard. The server fetches (in parallel, with
+per-source timeout and cache), binds and renders per request; API keys never reach the app:
 
 ```json
 {
@@ -215,8 +216,8 @@ per-source timeout and cache), binds and renders per request; API keys never rea
 ```
 
 `GET /screens/weather?lat=52.23&lon=21.01&city=Warsaw` changes the data. Filters: `round`, `date`,
-`lookup`, `default`, `upper`, `lower`, `append` (arguments may be paths: lookups by two values, T-041); secrets as `{{secret.KEY}}` from `COMPOSECAST_SECRET_KEY`
-(source URLs/headers only). Full grammar: [docs/screen-json-format.md](docs/screen-json-format.md#data-sources-and-bindings-t-006);
+`lookup`, `default`, `upper`, `lower`, `append` (arguments may be paths: lookups by two values); secrets as `{{secret.KEY}}` from `COMPOSECAST_SECRET_KEY`
+(source URLs/headers only). Full grammar: [docs/screen-json-format.md](docs/screen-json-format.md);
 live demo: `examples/demo/screens/data.json` ("Live data" on the home screen).
 
 ## Modules
@@ -224,11 +225,15 @@ live demo: `examples/demo/screens/data.json` ("Live data" on the home screen).
 | Module | Description |
 |---|---|
 | `protocol` | Screen model (`ScreenDefinition`, JSON format), typed actions, headers, brand types |
-| `sdk-server` | DSL that renders screens to Remote Compose documents |
-| `server-scripting` | `.screen.kts` script host for hot-reloadable screens (planned) |
-| `server-app` | Ktor HTTP server |
-| `sdk-android` | Fetches documents and plays them with the Remote Compose player |
-| `app-shell` | The Android app itself (activity, back stack, states, action routing) as a library |
+| `sdk-server` | DSL & JSON → Remote Compose document renderer, data sources, live updates |
+| `server-app` | Ktor HTTP/WebSocket server |
+| `server-store` | Admin database (SQLite): screens with drafts & history, users, sessions, settings |
+| `server-admin` | Web admin panel at `/admin`: visual editor, data wizard, component designer, templates |
+| `app-templates` | Bundled starter app templates (News, Shop, Events, Weather, Blank) |
+| `preview-renderer` | Optional service rendering real Remote Compose player PNGs for the admin phone preview |
+| `sdk-android` | Android SDK (`ComposeCastView`, `ComposeCastFlow`, `ComposeCastNavigator`) + Remote Compose player |
+| `app-shell` | Turnkey Android app shell (activity, back stack, states, action routing) |
+| `app-preview` | Generic Preview app that connects to any compose-cast server |
 | `gradle-plugins` | `io.composecast.app` Gradle plugin: `compose-cast.properties` → branded app |
 | `app-template` | Demo Android app built like an app repository (plugin + properties) |
 | `compat-tests` | Screenshot tests: server document → Android player, golden PNGs used in this README |
