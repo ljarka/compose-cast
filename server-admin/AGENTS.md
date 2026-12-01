@@ -9,7 +9,7 @@ only in admin mode (`COMPOSECAST_MODE=admin`); files mode has no `/admin`.
 
 | File | Purpose |
 |---|---|
-| `AdminPanel.kt` | `Application.adminPanel(auth, screens, settings, publishing, allowHttp)`: installs FreeMarker, mounts `adminRoutes`; `/admin/login` (GET/POST), `/admin/logout` (POST), `/admin` → `/admin/screens`, `loggedIn {}` (route-scoped `RequireUser`), `page(title)` (base template model), `seeOther`, `SecurityHeaders` |
+| `AdminPanel.kt` | `Application.adminPanel(auth, screens, settings, publishing, allowHttp, trustedProxyCidrs)`: installs FreeMarker, mounts `adminRoutes`; `/admin/login` (GET/POST), `/admin/logout` (POST), `/admin` → `/admin/screens`, `loggedIn {}` (route-scoped `RequireUser`), `page(title)` (base template model), `seeOther`, `SecurityHeaders` |
 | `ScreenPages.kt` | A3: `GET /admin/screens` (id, title, status `live`/`draft`/`unpublished`, `home` badge + `Set as home` on live screens, last published), `POST /admin/screens` (create: id + title → unpublished draft), `POST …/{id}/home` (sets `HOME_SCREEN` for live screen), `GET /admin/screens/{id}` (editor: draft, else live), `POST /admin/screens/{id}` (save draft: valid only, stored canonical; 422 + problems otherwise), `POST /admin/screens/{id}/validate` (HTMX fragment); A4: `POST …/{id}/publish` (publishes the submitted textarea), `POST …/{id}/rollback` (form `revision`), `POST …/{id}/draft/revert` (discards pending draft of a published screen), `GET …/{id}/revisions/{revision}` (read-only old version); history table in the editor (with top Draft row + Revert when pending); T-045 B2: `POST …/{id}/preview` (the textarea → `publishing.preview` → QR of `<server>/connect?screen=__preview-…`, ADR 0027; `publicServerUrl()` = `server-app`'s `ConnectPage.serverUrl` rule, keep both equal) |
 | `SettingsPages.kt` | A5: `GET/POST /admin/settings` (multipart form: app name = brand name, applicationId, server URL, brand colors, logo upload/remove, debug mode toggle; POST admin-only), `GET /admin/settings/logo`; `AppKeys` (`app.name`, `app.applicationId`, `app.serverUrl`, `app.icon` base64 + `app.icon.type`, `admin.debugMode`) |
 | `UsersPages.kt` | Admin-only user management (`/admin/users`, side menu item for admins): list accounts with role & last login, `POST /admin/users` (create with temporary password), `POST …/{id}/role`, `POST …/{id}/password` (revokes other sessions), `POST …/{id}/delete`; last admin cannot be demoted or deleted (`users.ftl`) |
@@ -90,7 +90,9 @@ only in admin mode (`COMPOSECAST_MODE=admin`); files mode has no `/admin`.
 - **Visual editor, palette, field picker:** how they work and why —
   [docs/admin-editor.md](../docs/admin-editor.md) (read it before changing `FormSchema`, `Palette`,
   `VisualPages`, `ApiProbe`, `DataFields`).
-- Not yet: login rate limiting (bcrypt cost is the only brake), self-service password change.
+- Login rate limiting: `LoginRateLimiter` is bounded in memory; `ClientIpResolver` trusts
+  `X-Forwarded-For` only when the socket peer matches `COMPOSECAST_TRUSTED_PROXY_CIDRS`.
+  Unset the variable when there is no trusted reverse proxy. Self-service password change is not yet implemented.
 
 Ktor 3.6.1 facts (sources jar, 2026-11-23): `Sessions` is route-scoped (installed on `/admin` only),
 `FreeMarker` is application-scoped (FreeMarker 2.3.35; `?url` throws unless `urlEscapingCharset`

@@ -507,3 +507,5 @@ README roadmap's "Etap" numbers.
     its private back stack saver, fetch state machine, live wiring and player call are gone. No SDK
     change was needed. Verified on the emulator: `smoke`, `live`, `layouts`, Preview `connect`, plus
     rotation, error + Retry (server stopped and restarted) and Refresh hidden on a live screen.
+101. **Admin login limiter hardening** (2026-12-01): `X-Forwarded-For` is now used only behind
+    explicitly trusted proxy CIDRs; the limiter bounds tracked addresses and prunes expired entries.

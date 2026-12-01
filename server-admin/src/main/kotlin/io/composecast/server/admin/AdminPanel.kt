@@ -59,6 +59,7 @@ fun Application.adminPanel(
     allowPrivateApiHosts: Boolean = false,
     phoneRenderer: PhoneRenderer? = null,
     components: ComponentStore? = null,
+    trustedProxyCidrs: Set<String> = emptySet(),
 ) {
     install(FreeMarker) { adminFreeMarker() }
     routing {
@@ -71,6 +72,7 @@ fun Application.adminPanel(
             ApiProbe(allowPrivateHosts = allowPrivateApiHosts),
             phoneRenderer = phoneRenderer,
             components = components,
+            rateLimiter = LoginRateLimiter(trustedProxyCidrs = trustedProxyCidrs),
         )
     }
 }
@@ -129,7 +131,10 @@ internal fun Route.adminRoutes(
             call.insecureTransportError(allowHttp)?.let {
                 return@post call.loginPage(it, email, HttpStatusCode.BadRequest)
             }
-            val clientIp = call.clientIp()
+            val clientIp = rateLimiter.clientKey(
+                call.request.origin.remoteAddress,
+                call.request.headers["X-Forwarded-For"],
+            )
             if (rateLimiter.isLimited(clientIp)) {
                 return@post call.loginPage(
                     "Too many failed login attempts. Try again later.",
@@ -264,10 +269,6 @@ private val SecurityHeaders = createRouteScopedPlugin("AdminSecurityHeaders") {
         }
     }
 }
-
-private fun ApplicationCall.clientIp(): String =
-    request.headers["X-Forwarded-For"]?.substringBefore(',')?.trim()?.takeIf { it.isNotEmpty() }
-        ?: request.origin.remoteAddress
 
 private fun ApplicationCall.currentUser(auth: AdminAuth): AdminUser? =
     sessions.get<AdminSession>()?.let { auth.user(it.token) }

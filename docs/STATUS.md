@@ -96,9 +96,9 @@ history — do not edit by hand (`check-docs.sh` fails when it is stale). Detail
 
 ## Recent work (docs/history.md)
 
+- Admin login limiter hardening
 - `app-shell` dogfoods the SDK
 - Android SDK high-level composables
 - Android SDK core hardening
 - Static analysis and explicit API
 - Three-tier Android architecture & public SDK plan
-- Screens as a card grid, readable dates

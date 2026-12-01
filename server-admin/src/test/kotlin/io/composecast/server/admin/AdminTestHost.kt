@@ -142,6 +142,7 @@ internal class AdminTestHost {
         phoneRenderer: PhoneRenderer? = null,
         withComponents: Boolean = false,
         aiClient: ComponentAiClient = ComponentAiClient(),
+        trustedProxyCidrs: Set<String> = emptySet(),
         extra: Route.() -> Unit = {},
         test: suspend ApplicationTestBuilder.(HttpClient) -> Unit,
     ) = testApplication {
@@ -158,6 +159,7 @@ internal class AdminTestHost {
                     phoneRenderer = phoneRenderer,
                     components = components.takeIf { withComponents },
                     aiClient = aiClient,
+                    rateLimiter = LoginRateLimiter(trustedProxyCidrs = trustedProxyCidrs),
                     extra = extra,
                 )
             }

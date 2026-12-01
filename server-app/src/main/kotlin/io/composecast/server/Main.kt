@@ -53,6 +53,8 @@ import kotlin.time.Duration.Companion.hours
  *   admin account when there is none (required on the first start; ignored afterwards).
  *   `COMPOSECAST_ADMIN_ALLOW_HTTP=true`: the login cookie is not `Secure` (local testing without
  *   TLS; default false: the panel at `/admin` needs HTTPS or localhost).
+ *   `COMPOSECAST_TRUSTED_PROXY_CIDRS`: comma-separated CIDRs for trusted reverse proxies. Only
+ *   these peers may supply `X-Forwarded-For`; unset means use the socket peer address.
  *   `COMPOSECAST_PREVIEW_RENDERER_URL` (e.g. `http://preview-renderer:8090`): the optional
  *   `preview-renderer` service (T-048); the screen editor then shows the screen in a phone frame.
  */
@@ -113,6 +115,12 @@ fun main() {
                     allowPrivateApiHosts = allowPrivateImageHosts,
                     phoneRenderer = System.getenv("COMPOSECAST_PREVIEW_RENDERER_URL")?.takeIf { it.isNotBlank() }
                         ?.let { CachingPhoneRenderer(HttpPhoneRenderer(it)) },
+                    trustedProxyCidrs = System.getenv("COMPOSECAST_TRUSTED_PROXY_CIDRS")
+                        .orEmpty()
+                        .split(',')
+                        .map(String::trim)
+                        .filter(String::isNotEmpty)
+                        .toSet(),
                     pruneExpiredSessions = userStore::deleteExpiredSessions,
                 )
             }
@@ -137,6 +145,8 @@ class AdminPanelConfig(
     val components: ComponentStore? = null,
     /** Periodically removes expired admin sessions (T-053); null in tests without a background loop. */
     val pruneExpiredSessions: (() -> Int)? = null,
+    /** CIDRs allowed to supply X-Forwarded-For for the admin login limiter. */
+    val trustedProxyCidrs: Set<String> = emptySet(),
 )
 
 fun Application.module(
@@ -183,6 +193,7 @@ fun Application.module(
             it.allowPrivateApiHosts,
             it.phoneRenderer,
             it.components,
+            it.trustedProxyCidrs,
         )
         it.pruneExpiredSessions?.let { prune ->
             launch {

@@ -46,6 +46,18 @@ class LoginRateLimiterTest {
     }
 
     @Test
+    fun `tracked keys are bounded when many unique addresses fail`() {
+        val limiter = LoginRateLimiter(maxFailures = 2, maxTrackedKeys = 2)
+
+        limiter.recordFailure("1.1.1.1")
+        limiter.recordFailure("2.2.2.2")
+        limiter.recordFailure("3.3.3.3")
+
+        assertEquals(2, limiter.trackedKeyCount)
+        assertFalse(limiter.isLimited("1.1.1.1"), "oldest entry is evicted at capacity")
+    }
+
+    @Test
     fun `admin login returns 429 after repeated failures and sets CSP header`() {
         val host = AdminTestHost()
         host.auth.bootstrapAdmin("owner@example.com", host.password)
@@ -70,17 +82,35 @@ class LoginRateLimiterTest {
                     append("email", "owner@example.com")
                     append("password", host.password)
                 },
-            ) { header("X-Forwarded-For", "198.51.100.7") }
+            ) { header("X-Forwarded-For", "198.51.100.8") }
             assertEquals(HttpStatusCode.TooManyRequests, blocked.status)
+        }
+    }
 
-            val otherIp = client.submitForm(
+    @Test
+    fun `untrusted forwarded headers cannot bypass the login limiter`() {
+        val host = AdminTestHost()
+        host.auth.bootstrapAdmin("owner@example.com", host.password)
+        host.run { client ->
+            repeat(10) { attempt ->
+                val response = client.submitForm(
+                    url = "/admin/login",
+                    formParameters = parameters {
+                        append("email", "owner@example.com")
+                        append("password", "wrong-password-123")
+                    },
+                ) { header("X-Forwarded-For", "198.51.100.$attempt") }
+                assertEquals(HttpStatusCode.Unauthorized, response.status)
+            }
+            val blocked = client.submitForm(
                 url = "/admin/login",
                 formParameters = parameters {
                     append("email", "owner@example.com")
                     append("password", host.password)
                 },
-            ) { header("X-Forwarded-For", "198.51.100.8") }
-            assertEquals(HttpStatusCode.SeeOther, otherIp.status)
+            ) { header("X-Forwarded-For", "203.0.113.99") }
+
+            assertEquals(HttpStatusCode.TooManyRequests, blocked.status)
         }
     }
 }

@@ -33,6 +33,7 @@ names the file and the JSON path.
 | `COMPOSECAST_ADMIN_EMAIL`, `COMPOSECAST_ADMIN_PASSWORD` | — | Admin mode: the first admin account (min. 12 characters), required at the first start, ignored once an account exists |
 | `COMPOSECAST_PREVIEW_RENDERER_URL` | — | Admin mode: `http://preview-renderer:8090` with `COMPOSE_PROFILES=preview` (or `https,preview`) shows each screen in a phone frame in the editor (extra container, linux/amd64, ~800 MB RAM; T-048) |
 | `COMPOSECAST_ADMIN_ALLOW_HTTP` | `false` | `true`: the login cookie is not `Secure`, so the admin works over plain http (testing only; production uses HTTPS) |
+| `COMPOSECAST_TRUSTED_PROXY_CIDRS` | — | CIDRs allowed to supply `X-Forwarded-For` for admin login throttling; leave unset without a trusted proxy |
 | `COMPOSECAST_PORT` | `8080` | Host port; with HTTPS use `127.0.0.1:8080` so only Caddy is public |
 | `COMPOSE_PROFILES` | — | `https` starts Caddy (reverse proxy, automatic Let's Encrypt certificates) |
 | `COMPOSECAST_DOMAIN` | `localhost` | Domain Caddy serves and obtains the certificate for |
@@ -83,6 +84,9 @@ COMPOSECAST_PORT=127.0.0.1:8080
 `docker compose up -d`, then `curl https://app.example.com/screens`. Caddy redirects http → https
 and renews certificates itself (stored in the `caddy-data` volume — keep it, Let's Encrypt
 rate-limits re-issuing). Release Android builds require an `https://` server URL (T-011).
+For admin login throttling behind this Compose Caddy, set `COMPOSECAST_TRUSTED_PROXY_CIDRS` to the
+proxy's Docker network CIDR (inspect the Compose network with `docker network inspect`). Trust only
+the network containing your proxy; arbitrary client-supplied forwarding headers are ignored.
 Verified locally with `COMPOSECAST_DOMAIN=localhost` (Caddy's internal CA, `curl -k`): 2026-11-12.
 
 ## Edit screens, update, back up
