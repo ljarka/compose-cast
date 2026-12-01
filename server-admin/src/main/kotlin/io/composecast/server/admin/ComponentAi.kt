@@ -67,6 +67,10 @@ internal class ComponentAiClient(private val transport: AiHttpTransport = Defaul
         messages: List<AiChatMessage>,
     ): String {
         val systemPrompt = buildSystemPrompt(componentId, currentJson, brandColorsJson)
+        return chat(config, systemPrompt, messages)
+    }
+
+    fun chat(config: AiConfig, systemPrompt: String, messages: List<AiChatMessage>): String {
         val trimmed = messages.takeLast(MAX_HISTORY_MESSAGES)
         return when (config.provider) {
             "ollama" -> callOllama(config, systemPrompt, trimmed)

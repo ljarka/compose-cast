@@ -43,13 +43,14 @@ is exactly `ready` (there is at most one), read its file and do exactly that.** 
 | [T-059 High-level Android SDK Composables (`ComposeCastView`, `ComposeCastFlow`)](T-059-sdk-android-high-level-composables.md) | Roadmap H2 | done (`53459c9`) |
 | [T-060 Dogfood `sdk-android` in `app-shell`](T-060-dogfood-sdk-in-app-shell.md) | Roadmap H3 | done (`95dba97`) |
 | [T-061 Android SDK consumer sample, CI verification & developer guide](T-061-sdk-consumer-sample-and-docs.md) | Roadmap H4 | ready |
+| [T-062 AI-generated screen layout in the visual editor](T-062-ai-screen-layout.md) | Etap 8 (T-033) | in progress |
 | [T-010 Settings export (properties + icon)](T-010-app-export.md) | Etap 9 | in progress — Design rewritten; next: AppExportService + route |
 | [T-027 Images loaded by the SDK (lists)](T-027-sdk-loaded-images.md) | Etap 5 | queued (after T-010); roadmap F1 |
 | [T-021 Native components via RC `Custom` (text input)](T-021-native-components.md) | Etap 10 | queued (after T-027); roadmap F2; spike first |
 | [T-046 Milestone 2: TV shows app built only in the admin](T-046-tv-shows-milestone.md) | Roadmap F | queued (after T-021); roadmap F3 — success criterion 1 |
 | [T-038 Feature flags and A/B tests](T-038-feature-flags-ab.md) | Etap 12 | queued (after T-046) |
 | [T-037 Analytics in the panel](T-037-analytics.md) | Etap 12 | queued (after T-038) |
-| [T-033 AI assistant in the panel](T-033-ai-assistant.md) | Etap 8 | queued (after T-037) |
+| [T-033 AI assistant in the panel](T-033-ai-assistant.md) | Etap 8 | queued (after T-037; remaining: AI brand palette suggestions; screen layout split to T-062) |
 | [T-028 Offline: disk cache of the last screen](T-028-offline-disk-cache.md) | Etap 7 | queued (after T-033) |
 | [T-018 Canvas: progress, charts, gradients](T-018-canvas-charts.md) | Etap 5 | queued (after T-028) |
 | [T-034 Forms and submit](T-034-forms-submit.md) | Etap 10 | queued (after T-018) |

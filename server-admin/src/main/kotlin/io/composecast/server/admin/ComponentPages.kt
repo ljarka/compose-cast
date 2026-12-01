@@ -444,7 +444,7 @@ private fun starterDesign(id: String) = ComponentDefinition(
 )
 
 /** `{{brand.<field>}}` values for the designer's preview (light + dark): the set brand, else the renderer's look. */
-private fun brandColors(brand: BrandConfig?): String = buildJsonObject {
+internal fun brandColors(brand: BrandConfig?): String = buildJsonObject {
     put("primaryColor", brand?.primaryColor ?: "#FF3B5BDB")
     put("secondaryColor", brand?.secondaryColor ?: brand?.primaryColor ?: "#FF3B5BDB")
     put("backgroundColor", brand?.backgroundColor ?: "#FFFFFFFF")

@@ -6,6 +6,7 @@ import com.microsoft.playwright.BrowserType
 import com.microsoft.playwright.Page
 import com.microsoft.playwright.Playwright
 import io.composecast.server.admin.AdminTestHost
+import io.composecast.server.admin.ComponentAiClient
 import io.composecast.server.admin.Role
 import io.composecast.server.admin.adminFreeMarker
 import io.composecast.server.admin.adminRoutes
@@ -22,7 +23,10 @@ import kotlinx.coroutines.runBlocking
  * Boots the real `/admin` Ktor Netty server on an ephemeral loopback port and pairs it with a
  * Playwright Chromium browser so E2E tests exercise real HTML, cookies, HTMX, and `designer.js`.
  */
-internal class AdminPlaywrightHarness(val host: AdminTestHost = AdminTestHost()) : AutoCloseable {
+internal class AdminPlaywrightHarness(
+    val host: AdminTestHost = AdminTestHost(),
+    private val aiClient: ComponentAiClient = ComponentAiClient(),
+) : AutoCloseable {
     val adminEmail = "admin@example.com"
     val adminPassword = host.password
 
@@ -44,6 +48,7 @@ internal class AdminPlaywrightHarness(val host: AdminTestHost = AdminTestHost())
                     allowHttp = true,
                     probe = host.probe,
                     components = host.components,
+                    aiClient = aiClient,
                 )
             }
         }.start(wait = false)

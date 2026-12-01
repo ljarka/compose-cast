@@ -1,10 +1,20 @@
 package io.composecast.server.admin.playwright
 
 import com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat
+import io.composecast.protocol.Component
+import io.composecast.protocol.ScreenDefinition
+import io.composecast.protocol.ScreenJson
+import io.composecast.server.admin.AdminTestHost
+import io.composecast.server.admin.AiChatMessage
+import io.composecast.server.admin.AppKeys
+import io.composecast.server.admin.ComponentAiClient
 import io.composecast.server.admin.Role
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
@@ -12,6 +22,57 @@ import kotlin.test.assertTrue
  * revision history/rollback, and viewer read-only permissions.
  */
 class VisualEditorPlaywrightTest {
+    @Test
+    fun `AI screen assistant saves a draft that can be undone without publishing`() {
+        val host = AdminTestHost()
+        val original = ScreenJson.encode(
+            ScreenDefinition(id = "ai-screen", title = "Original", components = listOf(Component.Text("Old"))),
+        )
+        val generated = """
+            {"title":"Generated screen","components":[{"type":"column","children":[{"type":"text","text":"New layout"}]}]}
+        """.trimIndent()
+        host.settings[AppKeys.AI_PROVIDER] = "ollama"
+        host.settings[AppKeys.AI_BASE_URL] = "http://ai.example.com"
+        host.settings[AppKeys.AI_MODEL] = "test-model"
+        host.screens.publish("ai-screen", original, by = "import")
+        val aiClient = ComponentAiClient { _, _, _ ->
+            200 to buildJsonObject {
+                put("message", buildJsonObject { put("content", "Created it:\n```json\n$generated\n```") })
+            }.toString()
+        }
+        AdminPlaywrightHarness(host, aiClient).use { env ->
+            env.newContext().use { context ->
+                val page = context.newPage()
+                env.loginAsAdmin(page)
+                page.navigate("/admin/screens/ai-screen/visual")
+                assertThat(page.locator("#screen-ai-prompt")).isVisible()
+                page.fill("#screen-ai-prompt", "Create a screen with a column")
+                page.waitForResponse(
+                    { it.url().contains("/visual/ai/chat") && it.request().method() == "POST" },
+                ) {
+                    page.click("#screen-ai-send")
+                }
+                page.waitForLoadState()
+
+                val draft = assertNotNull(host.screens.get("ai-screen")?.draftJson)
+                assertTrue(draft.contains("Generated screen"))
+                assertTrue(draft.contains("New layout"))
+                assertEquals(original, host.screens.live()["ai-screen"])
+                assertThat(page.locator("button.ai-undo")).isVisible()
+                assertThat(page.locator(".tree")).containsText("column")
+
+                page.waitForResponse(
+                    { it.url().contains("/visual/ai/undo") && it.request().method() == "POST" },
+                ) {
+                    page.click("button.ai-undo")
+                }
+                page.waitForLoadState()
+                assertNull(host.screens.get("ai-screen")?.draftJson)
+                assertEquals(original, host.screens.live()["ai-screen"])
+            }
+        }
+    }
+
     @Test
     fun `visual editor edits component text and saves draft`() {
         AdminPlaywrightHarness().use { env ->

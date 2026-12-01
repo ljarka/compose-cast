@@ -126,6 +126,27 @@
         </form>
       </div>
       <#if mode == "screen">
+      <#if canEdit>
+      <div class="card" id="screen-ai">
+        <h2 style="margin-top: 0">AI screen assistant<@layout.uid "admin:visual.screen-ai"/></h2>
+        <#if hasAi!false>
+        <div id="screen-ai-chat" data-id="${id}" data-chat-url="/admin/screens/${id?url}/visual/ai/chat"
+             data-undo-url="/admin/screens/${id?url}/visual/ai/undo">
+          <div id="screen-ai-messages" class="ai-messages" aria-live="polite"></div>
+          <label for="screen-ai-prompt">Describe the screen</label>
+          <textarea id="screen-ai-prompt" class="ai-prompt"
+            placeholder="e.g. Create a show details screen with a poster, rating, summary, and an episodes list…"></textarea>
+          <div class="toolbar" style="margin-top: 8px; margin-bottom: 0">
+            <button type="button" id="screen-ai-send">Generate screen</button>
+            <button type="button" id="screen-ai-clear" class="chip">Clear chat</button>
+            <span id="screen-ai-status" class="muted help" role="status">AI changes are saved as a draft; they are never published automatically.</span>
+          </div>
+        </div>
+        <#else>
+        <p class="muted" style="margin: 0">AI is not configured. Set up Ollama or an OpenAI-compatible provider in <a href="/admin/settings">Settings</a>.</p>
+        </#if>
+      </div>
+      </#if>
       <div class="card">
         <div class="card-head">
           <h2>Screen values<@layout.uid "admin:visual.values"/></h2>
@@ -454,6 +475,7 @@
         }
         return true;
       }
+      window.composeCastVisualFlush = flushDirty;
       document.addEventListener("click", async function (e) {
         const link = e.target.closest(".tree a, .item-row, a[href*='/visual?node=']");
         if (link && (dirty || savingPromise) && !e.metaKey && !e.ctrlKey && !e.shiftKey) {
@@ -492,4 +514,7 @@
     }
   })();
 </script>
+<#if canEdit && mode == "screen" && (hasAi!false)>
+<script src="/admin/screens/${id?url}/visual/ai.js" defer></script>
+</#if>
 </@layout.page>

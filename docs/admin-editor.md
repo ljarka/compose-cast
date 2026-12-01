@@ -55,6 +55,14 @@ How the screen-building parts of the admin panel (`server-admin`) work and why. 
 - **Live (T-047):** the screen form shows `live` as an optional group ("Every ms", generated from
   `Live`); filling it in makes the screen live, clearing it makes it a normal screen again
   (`FormSchemaTest`). Publishing reaches open live connections on their next tick.
+- **AI screen assistant (T-062, [ADR 0036](decisions/0036-ai-screen-authoring.md)):** on the
+  Screen node, an editor can describe the complete layout. The existing AI client/provider is
+  reused. The prompt includes the title and component tree plus available binding names and brand
+  colors; source URLs, headers and credentials are deliberately excluded. Only generated title and
+  components are merged into the latest server-side screen, then the whole screen is checked by
+  `ScreenJson.check` and saved as a draft. The page reloads to refresh the component tree; chat
+  state in `sessionStorage` keeps the latest response undoable. Undo is refused if the draft has
+  since changed. AI never publishes; invalid output is shown with an "Ask AI to fix" action.
 - **Data sources (T-031 W3):** not a JSON field of the screen form but tree nodes `data.<name>`
   whose form is generated from `DataSource` (`FormSchema.sourceFields`); "Add data source" (name +
   address) and "Delete this data source" are `Palette.addSource` / `deleteSource`. Saving the
@@ -87,6 +95,9 @@ invalid/failed publish changes nothing, rollback + revision page, preview QR + n
 `WizardPagesTest` (probe page, create → drafts + visual editor, raw keys refused, no list / HTTP 404
 explained; the test host's `apiResponses` fake the probe). `ApiShapeTest` (3 fixture APIs in `src/test/resources/fixtures/apis/`), `ApiProbeTest` (fake DNS + HTTP:
 private hosts and private redirects never contacted). `PaletteTest` (starters valid, edits keep the selection, nesting, repeat needs data).
+`ScreenAiTest` (server-owned config is omitted from the prompt and preserved on save; validation,
+draft-only behavior, and guarded undo). `VisualEditorPlaywrightTest` covers AI generation,
+component-tree refresh and undo in Chromium.
 `BuildFromEmptyTest` (**acceptance**: the weather app's `main` — `src/test/resources/fixtures/weather-main.json`
 from ljarka/weather-app `f0f729b` — and every demo screen built from empty over HTTP with only
 New screen, forms and palette operations, byte-identical). `FormSchemaTest` (all component types known, no unexpected JSON-value fields, every component of

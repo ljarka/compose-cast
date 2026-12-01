@@ -515,3 +515,7 @@ README roadmap's "Etap" numbers.
     editor immediately; only the latest chat message can undo its applied change.
 104. **AI chat composer polish** (2026-12-01): the transcript uses a borderless card surface, and
      Enter sends while Shift+Enter adds a line break.
+105. **AI-generated screen layouts** (2026-12-01, T-062, [ADR 0036](decisions/0036-ai-screen-authoring.md)):
+     the visual editor reuses the configured AI client to generate a title and component tree,
+     validates and saves the draft, and preserves data-source configuration without sending its
+     URLs or headers to the provider. The latest AI change can be undone while the draft is unchanged.

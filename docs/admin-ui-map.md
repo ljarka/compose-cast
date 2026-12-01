@@ -23,6 +23,7 @@ headings in `server-admin`.
 | `admin:visual.header` | `visual.ftl` | `VisualPages.kt`, `ScreenPages.kt` | Screen title, status/live badge, Publish & Preview on phone toolbar |
 | `admin:visual.preview` | `visual.ftl` | `ScreenPages.kt` | "Preview on your phone" QR code card (`POST …/preview`) |
 | `admin:visual.panel.screen` | `visual.ftl` | `VisualPages.kt` | Screen-level properties form (`?node=`) |
+| `admin:visual.screen-ai` | `visual.ftl` | `VisualPages.kt`, `screen-ai.js` | Screen-level AI chat: generate a validated component tree and undo the latest draft change |
 | `admin:visual.panel.component` | `visual.ftl` | `VisualPages.kt` | Selected component properties form + Duplicate/Delete menu |
 | `admin:visual.panel.source` | `visual.ftl` | `VisualPages.kt` | Selected data source form (`?node=data.<name>`) |
 | `admin:visual.panel.value` | `visual.ftl` | `VisualPages.kt` | Selected screen value form (`?node=values.<name>`) |

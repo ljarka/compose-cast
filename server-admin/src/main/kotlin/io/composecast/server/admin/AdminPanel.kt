@@ -165,7 +165,7 @@ internal fun Route.adminRoutes(
             // An app without screens starts at the templates (T-030): a working app in one click.
             get { call.seeOther(if (screens.isEmpty()) "/admin/templates" else "/admin/screens") }
             screenPages(screens, settings, publishing)
-            visualPages(screens, probe, publishing)
+            visualPages(screens, probe, publishing, settings, aiClient)
             settingsPages(settings, publishing)
             usersPages(auth)
             templatesPages(screens, settings, publishing)
@@ -194,6 +194,9 @@ internal fun ApplicationCall.page(title: String): Map<String, Any> = adminUser.l
 /** Whether admin debug mode (AI section reference IDs on headings) is enabled in settings. */
 internal val ApplicationCall.isDebugMode: Boolean
     get() = application.attributes.getOrNull(SettingsStoreKey)?.get(AppKeys.DEBUG_MODE) == "true"
+
+internal val ApplicationCall.hasAi: Boolean
+    get() = application.attributes.getOrNull(SettingsStoreKey)?.let { AiConfig.from(it) != null } == true
 
 private val SettingsStoreKey = AttributeKey<SettingsStore>("composecast.settingsStore")
 

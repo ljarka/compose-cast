@@ -5,6 +5,7 @@ import io.composecast.protocol.ComponentDefinition
 import io.composecast.protocol.ScreenJson
 import io.composecast.server.sdk.CustomComponents
 import io.composecast.server.store.ScreenStore
+import io.composecast.server.store.SettingsStore
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
@@ -30,7 +31,13 @@ import java.net.URLEncoder
  * change is checked as a whole screen and saved as the same draft the JSON editor shows; `?node=`
  * is the selection (a component, `""` for the screen, or a list such as `components.2.empty`).
  */
-internal fun Route.visualPages(screens: ScreenStore, probe: ApiProbe, publishing: ScreenPublishing) {
+internal fun Route.visualPages(
+    screens: ScreenStore,
+    probe: ApiProbe,
+    publishing: ScreenPublishing,
+    settings: SettingsStore,
+    aiClient: ComponentAiClient,
+) {
     val dataFields = DataFields(probe)
     route("/screens/{id}/visual") {
         get {
@@ -41,6 +48,7 @@ internal fun Route.visualPages(screens: ScreenStore, probe: ApiProbe, publishing
             val notice = if (saved) "Saved as a draft. Apps still get the live version." else ""
             call.visualPage(screens, editing, node, editing.values(node)::get, emptyList(), notice)
         }
+        screenAiPages(screens, settings, publishing, aiClient)
         post {
             val editing = call.editing(screens) ?: return@post
             val node = call.request.queryParameters["node"].orEmpty()
@@ -385,6 +393,7 @@ private suspend fun ApplicationCall.visualPage(
         visualProblems = visualProblems,
         notice = notice,
         custom = customComponents(),
+        hasAi = hasAi,
     ),
 )
 
@@ -398,6 +407,7 @@ internal fun visualModel(
     checked: ScreenJson.Checked = ScreenJson.check(editing.json),
     preview: Map<String, String>? = null,
     custom: Map<String, ComponentDefinition> = emptyMap(),
+    hasAi: Boolean = false,
 ): Map<String, Any> {
     val location = Palette.location(node)
     return mapOf(
@@ -456,6 +466,7 @@ internal fun visualModel(
         "visualProblems" to visualProblems,
         "notice" to notice,
         "isDraft" to (editing.stored.draftJson != null),
+        "hasAi" to hasAi,
         "hasDraft" to (editing.stored.draftJson != null && editing.stored.liveJson != null),
         *timeFields("draftUpdatedAt", editing.stored.updatedAt).toTypedArray(),
         "newName" to value("__name").orEmpty(),
