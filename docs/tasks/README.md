@@ -43,7 +43,7 @@ is exactly `ready` (there is at most one), read its file and do exactly that.** 
 | [T-059 High-level Android SDK Composables (`ComposeCastView`, `ComposeCastFlow`)](T-059-sdk-android-high-level-composables.md) | Roadmap H2 | done (`53459c9`) |
 | [T-060 Dogfood `sdk-android` in `app-shell`](T-060-dogfood-sdk-in-app-shell.md) | Roadmap H3 | done (`95dba97`) |
 | [T-061 Android SDK consumer sample, CI verification & developer guide](T-061-sdk-consumer-sample-and-docs.md) | Roadmap H4 | ready |
-| [T-062 AI-generated screen layout in the visual editor](T-062-ai-screen-layout.md) | Etap 8 (T-033) | in progress |
+| [T-062 AI-generated screen layout in the visual editor](T-062-ai-screen-layout.md) | Etap 8 (T-033) | done (`10a6bcf`) |
 | [T-010 Settings export (properties + icon)](T-010-app-export.md) | Etap 9 | in progress — Design rewritten; next: AppExportService + route |
 | [T-027 Images loaded by the SDK (lists)](T-027-sdk-loaded-images.md) | Etap 5 | queued (after T-010); roadmap F1 |
 | [T-021 Native components via RC `Custom` (text input)](T-021-native-components.md) | Etap 10 | queued (after T-027); roadmap F2; spike first |

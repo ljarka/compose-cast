@@ -48,7 +48,7 @@ history — do not edit by hand (`check-docs.sh` fails when it is stale). Detail
 | [T-059 High-level Android SDK Composables (`ComposeCastView`, `ComposeCastFlow`)](tasks/T-059-sdk-android-high-level-composables.md) | Roadmap H2 | done (`53459c9`) |
 | [T-060 Dogfood `sdk-android` in `app-shell`](tasks/T-060-dogfood-sdk-in-app-shell.md) | Roadmap H3 | done (`95dba97`) |
 | [T-061 Android SDK consumer sample, CI verification & developer guide](tasks/T-061-sdk-consumer-sample-and-docs.md) | Roadmap H4 | ready |
-| [T-062 AI-generated screen layout in the visual editor](tasks/T-062-ai-screen-layout.md) | Etap 8 (T-033) | in progress |
+| [T-062 AI-generated screen layout in the visual editor](tasks/T-062-ai-screen-layout.md) | Etap 8 (T-033) | done (`10a6bcf`) |
 | [T-010 Settings export (properties + icon)](tasks/T-010-app-export.md) | Etap 9 | in progress — Design rewritten; next: AppExportService + route |
 | [T-027 Images loaded by the SDK (lists)](tasks/T-027-sdk-loaded-images.md) | Etap 5 | queued (after T-010); roadmap F1 |
 | [T-021 Native components via RC `Custom` (text input)](tasks/T-021-native-components.md) | Etap 10 | queued (after T-027); roadmap F2; spike first |
@@ -97,9 +97,9 @@ history — do not edit by hand (`check-docs.sh` fails when it is stale). Detail
 
 ## Recent work (docs/history.md)
 
+- AI-generated screen layouts
 - AI chat composer polish
 - AI component suggestions auto-apply
 - AI chat empty state
 - Admin login limiter hardening
 - `app-shell` dogfoods the SDK
-- Android SDK high-level composables

@@ -1,6 +1,6 @@
 # T-062 — AI-generated screen layout in the visual editor
 
-Status: in progress · Roadmap: Etap 8 (T-033) · Depends on: existing component AI · Module: server-admin
+Status: done (`10a6bcf`) · Roadmap: Etap 8 (T-033) · Depends on: existing component AI · Module: server-admin
 
 ## Goal
 
