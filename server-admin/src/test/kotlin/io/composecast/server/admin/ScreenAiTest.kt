@@ -77,6 +77,10 @@ class ScreenAiTest {
             val page = client.get("/admin/screens/main/visual") { header(HttpHeaders.Cookie, cookie) }.bodyAsText()
             assertContains(page, "AI screen assistant")
             assertContains(page, "/admin/screens/main/visual/ai.js")
+            // The screen's default page (/admin/screens/{id}) renders the same editor: AI must show there too.
+            val entry = client.get("/admin/screens/main") { header(HttpHeaders.Cookie, cookie) }.bodyAsText()
+            assertContains(entry, "/admin/screens/main/visual/ai.js")
+            assertFalse("AI is not configured" in entry)
 
             val response = client.post("/admin/screens/main/visual/ai/chat") {
                 header(HttpHeaders.Cookie, cookie)

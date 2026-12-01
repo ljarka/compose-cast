@@ -97,9 +97,9 @@ history — do not edit by hand (`check-docs.sh` fails when it is stale). Detail
 
 ## Recent work (docs/history.md)
 
+- Fix: AI screen assistant on the screen's main page
 - AI-generated screen layouts
 - AI chat composer polish
 - AI component suggestions auto-apply
 - AI chat empty state
 - Admin login limiter hardening
-- `app-shell` dogfoods the SDK

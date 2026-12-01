@@ -319,6 +319,7 @@ private suspend fun ApplicationCall.editor(
                 checked = checked,
                 preview = preview,
                 custom = customComponents(),
+                hasAi = hasAi,
             ),
         )
     }

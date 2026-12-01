@@ -519,3 +519,6 @@ README roadmap's "Etap" numbers.
      the visual editor reuses the configured AI client to generate a title and component tree,
      validates and saves the draft, and preserves data-source configuration without sending its
      URLs or headers to the provider. The latest AI change can be undone while the draft is unchanged.
+106. **Fix: AI screen assistant on the screen's main page** (2026-12-01, T-062): `/admin/screens/{id}`
+     renders the visual editor through `ScreenPages.editor`, which did not pass `hasAi`, so the card
+     said "AI is not configured" there even with AI set up; only `/visual` worked. Covered in `ScreenAiTest`.
