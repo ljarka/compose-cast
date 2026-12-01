@@ -30,7 +30,7 @@
     <div class="row" style="align-items: center">
       <div style="flex: 0 0 auto">${preview.qr?no_esc}</div>
       <div>
-        <p>Scan with the phone's camera and tap <strong>Open in compose-cast Preview</strong>. It shows
+        <p>Scan with the phone's camera and tap <strong>Open in Compose Cast Preview</strong>. It shows
           the current JSON for 30 minutes; apps do not see it. Nothing was saved.</p>
         <p class="muted">On this phone: <a href="${preview.url}">open the preview</a>.
           No app yet? The page offers the download.</p>

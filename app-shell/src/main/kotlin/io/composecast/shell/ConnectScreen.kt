@@ -62,7 +62,7 @@ internal fun ConnectScreen(initialAddress: String = "", onConnect: (String) -> U
             Text("Connect to your server", style = MaterialTheme.typography.headlineSmall)
             Text(
                 "Scan the QR code in your admin panel with the camera, then tap " +
-                    "\"Open in compose-cast Preview\". Or type your server's address:",
+                    "\"Open in Compose Cast Preview\". Or type your server's address:",
             )
             OutlinedTextField(
                 value = address,

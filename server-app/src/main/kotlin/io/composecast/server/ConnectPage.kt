@@ -48,7 +48,7 @@ internal object ConnectPage {
             <head>
               <meta charset="utf-8">
               <meta name="viewport" content="width=device-width, initial-scale=1">
-              <title>Connect · compose-cast Preview</title>
+              <title>Connect · Compose Cast Preview</title>
               <style>
                 :root { color-scheme: light dark; }
                 body { margin: 0; padding: 24px 16px; font: 17px/1.5 system-ui, sans-serif; max-width: 520px; margin: auto; }
@@ -60,10 +60,10 @@ internal object ConnectPage {
             </head>
             <body>
               <h1>${if (screen == null) "Preview this app" else "Preview a draft"}</h1>
-              <p>Opens <code>${escape(serverUrl)}</code> in the compose-cast Preview app${
+              <p>Opens <code>${escape(serverUrl)}</code> in the Compose Cast Preview app${
             if (screen == null) "." else " and shows the draft (for 30 minutes; publishing is separate)."
         }</p>
-              <a class="button" id="open" href="${escape(intent)}">Open in compose-cast Preview</a>
+              <a class="button" id="open" href="${escape(intent)}">Open in Compose Cast Preview</a>
               <p class="muted">Not installed? The button downloads it:
                 <a href="${escape(
             PREVIEW_APK,

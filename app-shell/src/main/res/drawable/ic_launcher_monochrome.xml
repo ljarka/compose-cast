@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Monochrome concentric water ripples for Android 13+ themed icons. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:strokeColor="#000000"
+        android:strokeWidth="3.0"
+        android:pathData="M54,27 A27,27 0 1,1 53.99,27 Z" />
+    <path
+        android:strokeColor="#000000"
+        android:strokeWidth="3.4"
+        android:pathData="M54,35.5 A18.5,18.5 0 1,1 53.99,35.5 Z" />
+    <path
+        android:strokeColor="#000000"
+        android:strokeWidth="3.8"
+        android:pathData="M54,43.5 A10.5,10.5 0 1,1 53.99,43.5 Z" />
+    <path
+        android:fillColor="#000000"
+        android:pathData="M54,49.5 A4.5,4.5 0 1,1 53.99,49.5 Z" />
+</vector>
