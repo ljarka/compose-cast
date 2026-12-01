@@ -1,0 +1,146 @@
+package io.composecast.server.admin.playwright
+
+import com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
+
+/**
+ * Browser E2E smoke tests for the `/admin` web UI.
+ *
+ * Excluded from `./gradlew :server-admin:test` so unit tests stay fast; run with:
+ * `./gradlew :server-admin:playwrightInstall` (once) and `./gradlew :server-admin:playwrightTest`.
+ */
+class AdminPanelPlaywrightTest {
+    @Test
+    fun `login rejects wrong password then signs in and logs out`() {
+        AdminPlaywrightHarness().use { env ->
+            env.newContext().use { context ->
+                val page = context.newPage()
+                page.navigate("/admin/screens")
+                assertTrue(page.url().endsWith("/admin/login"), "Unauthenticated user should be redirected to login")
+
+                page.fill("#email", env.adminEmail)
+                page.fill("#password", "wrong password value")
+                page.click("button[type=submit]")
+                assertTrue(page.url().endsWith("/admin/login"), "Wrong password should stay on login page")
+
+                page.fill("#email", env.adminEmail)
+                page.fill("#password", env.adminPassword)
+                page.click("button[type=submit]")
+                page.waitForURL("**/admin/**")
+                assertTrue(page.url().contains("/admin/"), "Valid login should land inside /admin")
+
+                page.click("form[action='/admin/logout'] button[type=submit]")
+                page.waitForURL("**/admin/login")
+            }
+        }
+    }
+
+    @Test
+    fun `create screen save draft and publish`() {
+        AdminPlaywrightHarness().use { env ->
+            env.newContext().use { context ->
+                val page = context.newPage()
+                env.loginAsAdmin(page)
+
+                page.navigate("/admin/screens")
+                page.fill("#id", "welcome")
+                page.fill("#title", "Welcome")
+                page.click("form[action='/admin/screens'] button[type=submit]")
+                page.waitForURL("**/admin/screens/welcome**")
+
+                page.navigate("/admin/screens/welcome")
+                assertThat(page.locator("#json")).isVisible()
+                page.click("button[formaction='/admin/screens/welcome/publish']")
+                page.waitForLoadState()
+
+                assertNotNull(env.host.screens.live()["welcome"], "Published screen should be live in store")
+            }
+        }
+    }
+
+    @Test
+    fun `visual editor adds component from palette`() {
+        AdminPlaywrightHarness().use { env ->
+            env.newContext().use { context ->
+                val page = context.newPage()
+                env.loginAsAdmin(page)
+
+                page.navigate("/admin/screens")
+                page.fill("#id", "home")
+                page.fill("#title", "Home")
+                page.click("form[action='/admin/screens'] button[type=submit]")
+                page.waitForURL("**/admin/screens/home**")
+
+                page.navigate("/admin/screens/home/visual")
+                val beforeCount = page.locator("a[data-path^='components.']").count()
+                page.selectOption("select[name='type']", "text")
+                page.click("button[name='op'][value='add-end']")
+                page.waitForLoadState()
+
+                val afterCount = page.locator("a[data-path^='components.']").count()
+                assertTrue(afterCount > beforeCount, "Adding a text component should grow the outline tree")
+            }
+        }
+    }
+
+    @Test
+    fun `component designer loads svg artboard and draws rectangle`() {
+        AdminPlaywrightHarness().use { env ->
+            env.newContext().use { context ->
+                val page = context.newPage()
+                env.loginAsAdmin(page)
+
+                page.navigate("/admin/components")
+                page.fill("#id", "promo-badge")
+                page.click("form[action='/admin/components'] button[type=submit]")
+                page.waitForURL("**/admin/components/promo-badge/design")
+
+                val svg = page.locator("#stage svg")
+                assertThat(svg).isVisible()
+
+                val initialElements = (
+                    page.evaluate(
+                        "() => window.composeCastDesigner.definition().design.elements.length",
+                    ) as Number
+                    ).toInt()
+                page.click("button[data-tool='rect']")
+                val box = assertNotNull(svg.boundingBox(), "SVG artboard should have a bounding box")
+                page.mouse().move(box.x + 20, box.y + 20)
+                page.mouse().down()
+                page.mouse().move(box.x + 100, box.y + 70)
+                page.mouse().up()
+
+                val afterElements = (
+                    page.evaluate(
+                        "() => window.composeCastDesigner.definition().design.elements.length",
+                    ) as Number
+                    ).toInt()
+                assertEquals(
+                    initialElements + 1,
+                    afterElements,
+                    "Drawing a rectangle should add one element to the design",
+                )
+            }
+        }
+    }
+
+    @Test
+    fun `settings page updates app name`() {
+        AdminPlaywrightHarness().use { env ->
+            env.newContext().use { context ->
+                val page = context.newPage()
+                env.loginAsAdmin(page)
+
+                page.navigate("/admin/settings")
+                page.fill("#name", "Playwright Demo App")
+                page.click("form[action='/admin/settings'] button[type=submit]")
+                page.waitForLoadState()
+
+                assertEquals("Playwright Demo App", env.host.settings["app.name"])
+            }
+        }
+    }
+}

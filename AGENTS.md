@@ -80,10 +80,14 @@ Do not load the whole project: root `AGENTS.md` → task → the modules in its 
    no AI chat histories or tool state (`.claude/`, `.copilot/`, `copilot/`, `.obsidian/`, all
    gitignored). Before every commit, check `git status` and stage files by name, never `git add -A`
    or `git add .`.
+9. **Verify `/admin` UI changes with Playwright** — run `./gradlew :server-admin:playwrightTest`
+   and add/update browser E2E tests whenever touching templates, HTMX, `designer.js`,
+   `component-ai.js`, or admin routes.
 
 ## Definition of Done (every task)
 
 - [ ] `./scripts/verify.sh` green (same as CI: docs, architecture, formatting, builds, lint, screenshots).
+- [ ] Admin UI touched → `./gradlew :server-admin:playwrightTest` green (and new/changed flows covered).
 - [ ] Module `AGENTS.md` updated (files, decisions) for every module touched.
 - [ ] New decision → ADR; new RC fact → `docs/remote-compose.md`; entry in `docs/history.md`.
 - [ ] `docs/feature-checklist.md` boxes ticked; `specs/` updated if the step, a choice or a principle changed; README screenshots current.
@@ -104,6 +108,8 @@ Do not load the whole project: root `AGENTS.md` → task → the modules in its 
 - Toolchain: AGP 9.5.1 (built-in Kotlin: never apply `org.jetbrains.kotlin.android`), Gradle 9.6.0,
   Kotlin 2.4.21, Compose BOM (`platform(libs.compose.bom)`), compileSdk 37 / targetSdk 36,
   Ktor 3.6.1, RC 1.0.0-alpha23. All versions in `gradle/libs.versions.toml`.
+- Code intelligence: MCP `serena` (`.serena/project.yml`, `kotlin`) — prefer symbol lookup,
+  references and symbol-level edits over grep/full-file reads.
 
 ## Commands
 
@@ -115,6 +121,7 @@ Do not load the whole project: root `AGENTS.md` → task → the modules in its 
 ./gradlew spotlessApply                           # fix formatting (ktlint, rules in .editorconfig)
 ./gradlew detekt                                  # static analysis (rules: config/detekt/detekt.yml)
 ./gradlew :compat-tests:recordRoborazziDebug      # accept intended visual changes (look at PNGs!)
+./gradlew :server-admin:playwrightTest            # admin UI browser E2E tests (run playwrightInstall once)
 ./scripts/verify-app-repository.sh [--install]    # publish dry run + build distribution/android-app (no Kotlin)
 
 # Server + debugging (endpoints: server-app/AGENTS.md)

@@ -1,0 +1,149 @@
+package io.composecast.server.admin.playwright
+
+import com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
+
+/**
+ * Browser E2E tests for the SVG Component Designer (`designer.js`), bundled Templates import,
+ * Users management, and Settings debug mode / theme toggle.
+ */
+class DesignerAndAdminFlowsPlaywrightTest {
+    @Test
+    fun `designer supports undo redo presets svg import and persists across reload`() {
+        AdminPlaywrightHarness().use { env ->
+            env.newContext().use { context ->
+                val page = context.newPage()
+                env.loginAsAdmin(page)
+
+                page.navigate("/admin/components")
+                page.fill("#id", "status-card")
+                page.click("form[action='/admin/components'] button[type=submit]")
+                page.waitForURL("**/admin/components/status-card/design")
+
+                val svg = page.locator("#stage svg")
+                assertThat(svg).isVisible()
+                val box = assertNotNull(svg.boundingBox())
+
+                fun elementCount(): Int =
+                    (page.evaluate("() => window.composeCastDesigner.definition().design.elements.length") as Number)
+                        .toInt()
+
+                val initial = elementCount()
+
+                // Draw rectangle, then undo and redo.
+                page.click("button[data-tool='rect']")
+                page.mouse().move(box.x + 20, box.y + 20)
+                page.mouse().down()
+                page.mouse().move(box.x + 90, box.y + 60)
+                page.mouse().up()
+                assertEquals(initial + 1, elementCount())
+
+                page.click("button[data-cmd='undo']")
+                assertEquals(initial, elementCount(), "Undo should remove the drawn rectangle")
+
+                page.click("button[data-cmd='redo']")
+                assertEquals(initial + 1, elementCount(), "Redo should restore the drawn rectangle")
+
+                // Switch artboard size preset to Square (172×172 dp) and verify readout.
+                page.click("button[data-preset-w='172'][data-preset-h='172']")
+                assertTrue(page.locator("#size-readout").innerText().contains("172"))
+
+                // Toggle artboard Light/Dark preview button.
+                val themeBefore = page.locator("#artboard-theme").innerText()
+                page.click("#artboard-theme")
+                assertTrue(page.locator("#artboard-theme").innerText() != themeBefore)
+
+                // Import SVG path via JS API and verify Code panel JSON stays in sync.
+                page.evaluate(
+                    """() => window.composeCastDesigner.importSvg('<svg viewBox="0 0 24 24"><path d="M2 2 L22 2 L12 22 Z"/></svg>')""",
+                )
+                assertEquals(initial + 2, elementCount(), "Imported SVG path should add one element")
+                assertTrue(page.locator("#code-json").inputValue().contains("status-card"))
+
+                // Wait for debounced auto-save (600 ms) to persist the draft, then reload and verify.
+                page.waitForFunction("() => document.querySelector('#status').textContent.includes('Draft saved')")
+                page.reload()
+                assertThat(page.locator("#stage svg")).isVisible()
+                assertEquals(initial + 2, elementCount(), "Reloaded designer should restore saved elements")
+            }
+        }
+    }
+
+    @Test
+    fun `templates page imports and publishes bundled template screens`() {
+        AdminPlaywrightHarness().use { env ->
+            env.newContext().use { context ->
+                val page = context.newPage()
+                env.loginAsAdmin(page)
+
+                page.navigate("/admin/templates")
+                // Apply the first bundled template card.
+                val firstForm = page.locator("form[action^='/admin/templates/']").first()
+                assertThat(firstForm).isVisible()
+                firstForm.locator("button[type=submit]").click()
+                page.waitForLoadState()
+
+                assertThat(page.locator("#applied")).isVisible()
+                assertTrue(env.host.screens.list().isNotEmpty(), "Template should create draft screens")
+
+                page.locator("#applied form[action$='/publish'] button[type=submit]").click()
+                page.waitForLoadState()
+                assertTrue(env.host.screens.live().isNotEmpty(), "Publishing template should make screens live")
+            }
+        }
+    }
+
+    @Test
+    fun `admin creates editor user via users page who can log in`() {
+        AdminPlaywrightHarness().use { env ->
+            env.newContext().use { context ->
+                val page = context.newPage()
+                env.loginAsAdmin(page)
+
+                page.navigate("/admin/users")
+                page.fill("#new-email", "editor@example.com")
+                page.selectOption("#new-role", "editor")
+                // Exercise the client-side password generator button too.
+                page.click("button[data-gen-pw='new-password']")
+                val generatedPassword = page.locator("#new-password").inputValue()
+                assertTrue(generatedPassword.length >= 12, "Generated password must satisfy minimum length")
+
+                page.click("form[action='/admin/users'] button[type=submit]")
+                page.waitForLoadState()
+                assertTrue(page.content().contains("editor@example.com"))
+
+                // Log in as the new editor in a separate browser context.
+                env.newContext().use { editorContext ->
+                    val editorPage = editorContext.newPage()
+                    env.loginAs(editorPage, "editor@example.com", generatedPassword)
+                    assertTrue(editorPage.url().contains("/admin/"))
+                }
+            }
+        }
+    }
+
+    @Test
+    fun `settings debug mode enables copyable ai reference ids`() {
+        AdminPlaywrightHarness().use { env ->
+            env.newContext().use { context ->
+                val page = context.newPage()
+                env.loginAsAdmin(page)
+
+                page.navigate("/admin/settings")
+                assertEquals(0, page.locator("button.ui-id-btn[data-ui-id]").count())
+
+                page.check("input[name='debugMode']")
+                page.click("form[action='/admin/settings'] button[type=submit]")
+                page.waitForLoadState()
+
+                assertTrue(
+                    page.locator("button.ui-id-btn[data-ui-id]").count() > 0,
+                    "Enabling debug mode should render AI reference ID buttons",
+                )
+            }
+        }
+    }
+}

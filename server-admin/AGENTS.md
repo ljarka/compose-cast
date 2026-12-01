@@ -111,6 +111,13 @@ acceptance tests (`BuildFromEmptyTest`, TVMaze wizard) are in [docs/admin-editor
 
 ```bash
 ./gradlew :server-admin:test
+./gradlew :server-admin:playwrightInstall   # once per machine (downloads Chromium, no Node/npm)
+./gradlew :server-admin:playwrightTest      # real-browser E2E smoke tests (-PplaywrightHeaded=true to watch)
 ```
+
+Browser E2E tests (`playwright/AdminPlaywrightHarness.kt`, `playwright/AdminPanelPlaywrightTest.kt`)
+boot `/admin` on an ephemeral Netty port and drive real Chromium via `com.microsoft.playwright:playwright`
+(pure Kotlin/Gradle, ADR 0012). Run `./gradlew :server-admin:playwrightTest` whenever touching
+templates (`.ftl`), HTMX fragments, `designer.js`, `component-ai.js`, or admin routes.
 
 Looking at a page without a browser tool: headless Chrome screenshots — [docs/admin-editor.md](../docs/admin-editor.md#looking-at-a-page).
