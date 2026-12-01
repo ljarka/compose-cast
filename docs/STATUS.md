@@ -96,9 +96,9 @@ history — do not edit by hand (`check-docs.sh` fails when it is stale). Detail
 
 ## Recent work (docs/history.md)
 
+- AI component suggestions auto-apply
 - AI chat empty state
 - Admin login limiter hardening
 - `app-shell` dogfoods the SDK
 - Android SDK high-level composables
 - Android SDK core hardening
-- Static analysis and explicit API

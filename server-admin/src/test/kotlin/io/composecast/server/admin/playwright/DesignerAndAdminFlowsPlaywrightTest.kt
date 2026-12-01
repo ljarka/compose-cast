@@ -5,6 +5,7 @@ import io.composecast.server.admin.AdminTestHost
 import io.composecast.server.admin.AppKeys
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
@@ -75,7 +76,7 @@ class DesignerAndAdminFlowsPlaywrightTest {
     }
 
     @Test
-    fun `AI chat message display starts and clears empty`() {
+    fun `AI chat applies generated changes automatically and can undo them`() {
         val host = AdminTestHost().apply {
             settings[AppKeys.AI_PROVIDER] = "ollama"
             settings[AppKeys.AI_BASE_URL] = "http://localhost:11434"
@@ -94,6 +95,57 @@ class DesignerAndAdminFlowsPlaywrightTest {
                 assertThat(messages).isVisible()
                 assertEquals("", messages.textContent().orEmpty().trim(), "The chat display starts empty")
                 assertThat(page.locator("#ai-prompt")).isVisible()
+
+                page.evaluate(
+                    """() => {
+                      const originalFetch = window.fetch.bind(window);
+                      let generation = 0;
+                      window.fetch = async (input, init) => {
+                        if (String(input).includes("/ai/chat")) {
+                          const request = JSON.parse(init.body);
+                          const current = JSON.parse(request.currentJson);
+                          const generated = { ...current, title: "AI generated title " + (++generation) };
+                          return new Response(JSON.stringify({
+                            reply: "Updated the component title.",
+                            json: JSON.stringify(generated),
+                            problems: []
+                          }), { status: 200, headers: { "Content-Type": "application/json" } });
+                        }
+                        return originalFetch(input, init);
+                      };
+                    }""",
+                )
+                page.fill("#ai-prompt", "Change the title")
+                page.click("#ai-send")
+                val assistantMessage = page.locator("#ai-messages .ai-msg-assistant").first()
+                assertThat(assistantMessage).isVisible()
+                val undoButton = assistantMessage.locator("button")
+                assertEquals("Wycofaj", undoButton.textContent().orEmpty().trim())
+                assertEquals(
+                    "AI generated title 1",
+                    page.evaluate("() => window.composeCastDesigner.definition().title") as String,
+                )
+
+                page.fill("#ai-prompt", "Refine the title")
+                page.click("#ai-send")
+                assertTrue(undoButton.isDisabled(), "Only the latest chat message may be undone")
+                val latestAssistant = page.locator("#ai-messages .ai-msg-assistant").nth(1)
+                assertThat(latestAssistant).isVisible()
+                val latestUndo = latestAssistant.locator("button.ai-undo")
+                assertFalse(latestUndo.isDisabled())
+                assertEquals(
+                    "AI generated title 2",
+                    page.evaluate("() => window.composeCastDesigner.definition().title") as String,
+                )
+
+                latestUndo.click()
+                assertEquals(
+                    "AI generated title 1",
+                    page.evaluate("() => window.composeCastDesigner.definition().title") as String,
+                )
+                assertEquals("Wycofano ✓", latestUndo.textContent().orEmpty().trim())
+                assertTrue(undoButton.isDisabled())
+                assertEquals(0, page.locator("#ai-messages button:has-text('Apply to component')").count())
 
                 page.evaluate("document.querySelector('#ai-messages').textContent = 'Old message'")
                 page.click("#ai-clear")

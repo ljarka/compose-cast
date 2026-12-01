@@ -1,6 +1,6 @@
 // AI-assisted custom component chat (Designer + JSON editor).
 // Supports text prompts + inspiration image upload/paste (base64), server-side validation,
-// 1-click Apply into Designer/JSON editor, and 1-click "Ask AI to fix" on validation errors.
+// Automatically applies valid AI suggestions into the Designer/JSON editor, with per-message undo.
 (function () {
   const root = document.getElementById('ai-chat');
   if (!root) return;
@@ -103,8 +103,17 @@
     return text.replace(/```(?:json)?\s*\n[\s\S]*?```/gi, '').trim();
   }
 
+  function sameJson(left, right) {
+    try {
+      return JSON.stringify(JSON.parse(left)) === JSON.stringify(JSON.parse(right));
+    } catch (_) {
+      return false;
+    }
+  }
+
   function appendMessage(role, text, opts) {
     opts = opts || {};
+    logEl.querySelectorAll('button.ai-undo').forEach((button) => { button.disabled = true; });
     const item = document.createElement('div');
     item.className = 'ai-msg ai-msg-' + role;
 
@@ -151,26 +160,31 @@
       });
       errBox.appendChild(fixBtn);
       item.appendChild(errBox);
-    } else if (opts.json) {
+    } else if (opts.undoJson != null && opts.appliedJson != null) {
       const actions = document.createElement('div');
       actions.className = 'toolbar';
       actions.style.marginTop = '8px';
       actions.style.marginBottom = '0';
-      const applyBtn = document.createElement('button');
-      applyBtn.type = 'button';
-      applyBtn.textContent = 'Apply to component';
-      applyBtn.addEventListener('click', () => {
-        const ok = applyJsonToEditor(opts.json);
-        if (ok) {
-          applyBtn.textContent = 'Applied ✓';
-          statusEl.textContent = 'Applied to component.';
-          statusEl.className = 'ok help';
-        } else {
-          statusEl.textContent = 'Could not apply this JSON to the visual designer (open JSON editor to apply raw RC JSON).';
+      const undoBtn = document.createElement('button');
+      undoBtn.type = 'button';
+      undoBtn.className = 'chip ai-undo';
+      undoBtn.textContent = 'Wycofaj';
+      undoBtn.addEventListener('click', () => {
+        if (!sameJson(currentJson(), opts.appliedJson)) {
+          statusEl.textContent = 'This component changed since this suggestion. Undo newer changes first.';
           statusEl.className = 'error help';
+          return;
         }
+        if (!applyJsonToEditor(opts.undoJson)) {
+          statusEl.textContent = 'Could not restore the previous component state.';
+          statusEl.className = 'error help';
+          return;
+        }
+        undoBtn.disabled = true;
+        undoBtn.textContent = 'Wycofano ✓';
+        statusEl.textContent = '';
       });
-      actions.appendChild(applyBtn);
+      actions.appendChild(undoBtn);
       item.appendChild(actions);
     }
 
@@ -187,6 +201,7 @@
       role: 'user',
       content: text || 'Create a component inspired by this image.',
     };
+    const beforeJson = currentJson();
     const imgForUi = pendingImage ? pendingImage.dataUrl : null;
     if (pendingImage) {
       msg.imageBase64 = pendingImage.base64;
@@ -207,7 +222,7 @@
       const res = await fetch(`/admin/components/${encodeURIComponent(id)}/ai/chat`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ currentJson: currentJson(), messages: history }),
+        body: JSON.stringify({ currentJson: beforeJson, messages: history }),
       });
       const data = await res.json();
       if (!res.ok || data.error) {
@@ -217,8 +232,26 @@
         return;
       }
       history.push({ role: 'assistant', content: data.reply });
-      appendMessage('assistant', data.reply, { json: data.json || null, problems: data.problems || [] });
-      statusEl.textContent = '';
+      const problems = Array.isArray(data.problems) ? data.problems : [];
+      const json = typeof data.json === 'string' ? data.json : null;
+      let undoJson = null;
+      let appliedJson = null;
+      let applyError = '';
+      if (json && problems.length === 0) {
+        try {
+          if (applyJsonToEditor(json)) {
+            appliedJson = currentJson();
+            if (!sameJson(beforeJson, appliedJson)) undoJson = beforeJson;
+          } else {
+            applyError = 'Could not apply the generated component to this editor.';
+          }
+        } catch (err) {
+          applyError = `Could not apply the generated component: ${err.message}`;
+        }
+      }
+      appendMessage('assistant', data.reply, { json, problems, undoJson, appliedJson });
+      statusEl.textContent = applyError;
+      statusEl.className = applyError ? 'error help' : 'muted help';
     } catch (err) {
       history.pop();
       statusEl.textContent = `Request failed: ${err.message}`;
