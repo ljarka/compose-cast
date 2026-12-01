@@ -116,7 +116,7 @@ class DesignerAndAdminFlowsPlaywrightTest {
                     }""",
                 )
                 page.fill("#ai-prompt", "Change the title")
-                page.click("#ai-send")
+                page.press("#ai-prompt", "Enter")
                 val assistantMessage = page.locator("#ai-messages .ai-msg-assistant").first()
                 assertThat(assistantMessage).isVisible()
                 val undoButton = assistantMessage.locator("button")
@@ -127,7 +127,7 @@ class DesignerAndAdminFlowsPlaywrightTest {
                 )
 
                 page.fill("#ai-prompt", "Refine the title")
-                page.click("#ai-send")
+                page.press("#ai-prompt", "Enter")
                 assertTrue(undoButton.isDisabled(), "Only the latest chat message may be undone")
                 val latestAssistant = page.locator("#ai-messages .ai-msg-assistant").nth(1)
                 assertThat(latestAssistant).isVisible()

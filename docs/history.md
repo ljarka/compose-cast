@@ -513,3 +513,5 @@ README roadmap's "Etap" numbers.
     the separate prompt field remains the place to enter messages.
 103. **AI component suggestions auto-apply** (2026-12-01): valid generated JSON now updates the active
     editor immediately; only the latest chat message can undo its applied change.
+104. **AI chat composer polish** (2026-12-01): the transcript uses a borderless card surface, and
+     Enter sends while Shift+Enter adds a line break.

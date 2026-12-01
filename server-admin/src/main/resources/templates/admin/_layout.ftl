@@ -193,7 +193,7 @@
     .preview-theme button.chip { font-size: 13px; padding: 3px 9px; }
     .preview-theme button.chip[aria-pressed="true"] { background: var(--accent); color: #fff; border-color: var(--accent); }
     .ai-messages { max-height: 360px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px;
-                   padding: 12px; margin-bottom: 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
+                   padding: 12px; margin-bottom: 12px; border: 0; border-radius: 8px; background: var(--card); }
     .ai-msg { padding: 10px 12px; border-radius: 8px; max-width: 92%; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 14px; }
     .ai-msg-user { align-self: flex-end; background: color-mix(in srgb, var(--accent) 14%, var(--card)); border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--line)); }
     .ai-msg-assistant { align-self: flex-start; background: var(--card); border: 1px solid var(--line); }
