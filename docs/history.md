@@ -509,3 +509,5 @@ README roadmap's "Etap" numbers.
     rotation, error + Retry (server stopped and restarted) and Refresh hidden on a live screen.
 101. **Admin login limiter hardening** (2026-12-01): `X-Forwarded-For` is now used only behind
     explicitly trusted proxy CIDRs; the limiter bounds tracked addresses and prunes expired entries.
+102. **AI chat empty state** (2026-12-01): removed the instructional sentence from the message display;
+     the separate prompt field remains the place to enter messages.

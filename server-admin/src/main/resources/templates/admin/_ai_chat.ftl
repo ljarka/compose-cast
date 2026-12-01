@@ -5,9 +5,7 @@
   <div class="card">
     <#if hasAi!false>
       <div id="ai-chat" data-id="${id}" data-mode="${aiMode}">
-        <div id="ai-messages" class="ai-messages" aria-live="polite">
-          <p class="muted ai-empty" style="margin: 0">Describe the component you want to create or change, or attach/paste an inspiration image.</p>
-        </div>
+        <div id="ai-messages" class="ai-messages" aria-live="polite"></div>
         <div id="ai-image-preview" class="ai-image-preview" hidden>
           <img id="ai-image-thumb" alt="Selected inspiration image">
           <button type="button" id="ai-image-remove" class="chip">Remove image</button>

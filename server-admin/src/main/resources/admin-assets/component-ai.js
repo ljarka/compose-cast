@@ -105,9 +105,6 @@
 
   function appendMessage(role, text, opts) {
     opts = opts || {};
-    const empty = logEl.querySelector('.ai-empty');
-    if (empty) empty.remove();
-
     const item = document.createElement('div');
     item.className = 'ai-msg ai-msg-' + role;
 
@@ -236,7 +233,7 @@
   if (clearBtn) {
     clearBtn.addEventListener('click', () => {
       history.length = 0;
-      logEl.innerHTML = '<p class="muted ai-empty" style="margin: 0">Describe the component you want to create or change, or attach/paste an inspiration image.</p>';
+      logEl.replaceChildren();
       statusEl.textContent = '';
     });
   }

@@ -1,6 +1,8 @@
 package io.composecast.server.admin.playwright
 
 import com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat
+import io.composecast.server.admin.AdminTestHost
+import io.composecast.server.admin.AppKeys
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -68,6 +70,38 @@ class DesignerAndAdminFlowsPlaywrightTest {
                 page.reload()
                 assertThat(page.locator("#stage svg")).isVisible()
                 assertEquals(initial + 2, elementCount(), "Reloaded designer should restore saved elements")
+            }
+        }
+    }
+
+    @Test
+    fun `AI chat message display starts and clears empty`() {
+        val host = AdminTestHost().apply {
+            settings[AppKeys.AI_PROVIDER] = "ollama"
+            settings[AppKeys.AI_BASE_URL] = "http://localhost:11434"
+            settings[AppKeys.AI_MODEL] = "test-model"
+        }
+        AdminPlaywrightHarness(host).use { env ->
+            env.newContext().use { context ->
+                val page = context.newPage()
+                env.loginAsAdmin(page)
+                page.navigate("/admin/components")
+                page.fill("#id", "status-card")
+                page.click("form[action='/admin/components'] button[type=submit]")
+                page.waitForURL("**/admin/components/status-card/design")
+
+                val messages = page.locator("#ai-messages")
+                assertThat(messages).isVisible()
+                assertEquals("", messages.textContent().orEmpty().trim(), "The chat display starts empty")
+                assertThat(page.locator("#ai-prompt")).isVisible()
+
+                page.evaluate("document.querySelector('#ai-messages').textContent = 'Old message'")
+                page.click("#ai-clear")
+                assertEquals(
+                    "",
+                    messages.textContent().orEmpty().trim(),
+                    "Clearing chat should leave the display empty",
+                )
             }
         }
     }
