@@ -12,6 +12,7 @@ This module only. Touches both `sdk-server` and `sdk-android` at test time — t
 
 | File | Purpose |
 |---|---|
+| `ImageAfterCanvasTest.kt` | An image after a custom component whose last fill is transparent is still drawn (RC paint leak, remote-compose.md behavior 22): counts red pixels with the real player |
 | `DemoScreensScreenshotTest.kt` | Renders `demoScreens()` with a fake `ImageLoader` (no network), captures PNGs |
 | `src/test/screenshots/main.png` | Golden for the `main` screen (README image) |
 | `src/test/screenshots/onboarding.png` | Golden for the `onboarding` screen (README image) |

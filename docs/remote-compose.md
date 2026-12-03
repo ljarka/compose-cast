@@ -358,6 +358,14 @@ sites, alpha25 49). Mapping we applied (all in `sdk-server/.../render/`):
     among `weight` children and the `space*` arrangements add it to their gap. The renderer uses
     `spacedBy` for plain rows/columns without weights and start/center/end arrangement
     (`Containers.kt`); goldens unchanged. Verified with the real player (preview renderer).
+22. **An alpha-1 image is drawn with the paint an earlier canvas left behind**
+    (`ImageLayout.paintingComponent`, alpha23 and alpha25, 2026-12-03): with `mOutAlpha == 1f` it calls
+    `drawBitmap` with the current paint; only for another alpha does it `reset()` the paint and set
+    black with that alpha. Canvases do not restore the paint, so a custom component whose last fill
+    was `#00000000` (owner's `inpost` screen: an empty badge) made every later image on the screen
+    invisible, on both players. The renderer writes images and icons with alpha `0.999`
+    (`imageAlpha`, Images.kt), which `Utils.toARGB` still rounds to 255. Goldens unchanged;
+    `ImageAfterCanvasTest` (compat-tests) fails without it.
 
 21. **Equal texts share one id**: `RemoteComposeWriter.addText` returns the existing id for an
     identical string (`mState.dataGetId(text)`). If data makes two texts equal (or no longer

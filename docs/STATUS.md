@@ -97,9 +97,9 @@ history — do not edit by hand (`check-docs.sh` fails when it is stale). Detail
 
 ## Recent work (docs/history.md)
 
+- Fix: images invisible after some custom components
 - Code card collapsible, no jump to the code
 - Screen AI prompt: fewer rejected screens
 - Remote Compose alpha23 → alpha25
 - Fix: `spacing` made scrolling rows taller
 - JSON code editor
-- Selection frame on the phone preview

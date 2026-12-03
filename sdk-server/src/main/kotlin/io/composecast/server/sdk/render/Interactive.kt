@@ -2,6 +2,7 @@ package io.composecast.server.sdk.render
 
 import androidx.compose.remote.creation.dsl.Modifier
 import androidx.compose.remote.creation.dsl.RcBorderShape
+import androidx.compose.remote.creation.dsl.RcContentScale
 import androidx.compose.remote.creation.dsl.RcFontWeight
 import androidx.compose.remote.creation.dsl.RcHorizontalPositioning
 import androidx.compose.remote.creation.dsl.RcRole
@@ -63,10 +64,12 @@ internal fun RcScope.renderButton(env: RenderEnv, node: Component.Button, slot: 
                 horizontal = RcRowHorizontalPositioning.Center,
                 vertical = RcVerticalPositioning.Center,
             ) {
-                Icon(
+                Image(
                     remoteNamedPlatformBitmap("$IMAGE_NAME_PREFIX${node.icon}", iconImage),
                     modifier = Modifier.width(BUTTON_ICON_SIZE).height(BUTTON_ICON_SIZE),
                     contentDescription = null,
+                    contentScale = RcContentScale.Fit,
+                    alpha = imageAlpha(null),
                 )
                 Spacer(Modifier.width(BUTTON_ICON_GAP))
                 Text(node.label, color = contentColor, fontSize = sp(16), fontWeight = RcFontWeight.W500)

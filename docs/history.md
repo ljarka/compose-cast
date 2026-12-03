@@ -553,3 +553,8 @@ README roadmap's "Etap" numbers.
 113. **Code card collapsible, no jump to the code** (2026-12-03, owner): the visual editor's Code card
      is collapsed by default (state remembered), and selecting a tree node no longer scrolls the page
      to the JSON (CodeMirror's `scrollIntoView` scrolled the window; a Playwright check saw 795 px).
+114. **Fix: images invisible after some custom components** (2026-12-03, owner's `inpost` screen): RC
+     draws an alpha-1 image with the paint left by an earlier canvas; an `action-tile` with a
+     transparent badge left alpha 0 ([remote-compose.md](remote-compose.md) behavior 22). Found by
+     rendering variants with the real player (other image, sizes, sections removed). Images and icons
+     are now written with alpha 0.999; both players draw the screen correctly, goldens unchanged.
