@@ -341,4 +341,57 @@ class VisualPagesTest {
         assertEquals(HttpStatusCode.SeeOther, published.status)
         assertEquals(2000, ScreenJson.decode(screens.get("main")!!.liveJson!!, "l").live?.everyMs)
     }
+
+    @Test
+    fun `dimension placeholders reflect effective default width and height`() = host.run { client ->
+        val layoutJson = """
+            {
+              "id": "layout",
+              "title": "Layout",
+              "data": { "items": { "url": "https://example.com/items" } },
+              "components": [
+                { "type": "text", "text": "Root text" },
+                {
+                  "type": "row",
+                  "children": [
+                    { "type": "text", "text": "Row text" },
+                    { "type": "divider" },
+                    { "type": "icon", "url": "https://example.com/i.png" },
+                    {
+                      "type": "repeat",
+                      "items": "items",
+                      "template": [
+                        { "type": "text", "text": "Repeated in row" }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+        """.trimIndent()
+        screens.publish("layout", layoutJson, by = "import")
+        val cookie = with(host) { client.loginAs(Role.EDITOR) }
+
+        val rootText = client.page(cookie, "/admin/screens/layout/visual?node=components.0").bodyAsText()
+        assertContains(rootText, """name="modifier.width" value="" placeholder="default: fill"""")
+        assertContains(rootText, """name="modifier.height" value="" placeholder="default: wrap"""")
+
+        val rowText = client.page(cookie, "/admin/screens/layout/visual?node=components.1.children.0").bodyAsText()
+        assertContains(rowText, """name="modifier.width" value="" placeholder="default: wrap"""")
+        assertContains(rowText, """name="modifier.height" value="" placeholder="default: wrap"""")
+
+        val rowDivider = client.page(cookie, "/admin/screens/layout/visual?node=components.1.children.1").bodyAsText()
+        assertContains(rowDivider, """name="modifier.width" value="" placeholder="default: fill"""")
+        assertContains(rowDivider, """name="modifier.height" value="" placeholder="default: 1 dp"""")
+
+        val rowIcon = client.page(cookie, "/admin/screens/layout/visual?node=components.1.children.2").bodyAsText()
+        assertContains(rowIcon, """name="modifier.width" value="" placeholder="default: 24 dp"""")
+        assertContains(rowIcon, """name="modifier.height" value="" placeholder="default: 24 dp"""")
+
+        val repeatedInRow = client.page(
+            cookie,
+            "/admin/screens/layout/visual?node=components.1.children.3.template.0",
+        ).bodyAsText()
+        assertContains(repeatedInRow, """name="modifier.width" value="" placeholder="default: wrap"""")
+    }
 }

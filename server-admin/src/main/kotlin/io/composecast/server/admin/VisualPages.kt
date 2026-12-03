@@ -175,7 +175,8 @@ internal fun Route.visualPages(
             call.respondTemplate(
                 "admin/_form.ftl",
                 mapOf(
-                    "rows" to formRows(fields, params::get, screenValues, visibilityIds),
+                    "rows" to
+                        formRows(fields, params::get, screenValues, visibilityIds, editing.dimensionPlaceholders(node)),
                     "canEdit" to true,
                     "panelUrl" to call.panelUrl(node),
                     "debugMode" to call.isDebugMode,
@@ -346,6 +347,50 @@ internal class Editing(
 
     fun isContainer(path: String) = type(path) in Palette.containers
 
+    /**
+     * Effective default placeholders for `modifier.width` and `modifier.height` at [path], matching
+     * `boxModel` / `defaultWidth` in `sdk-server/.../render/` (ADR 0020).
+     */
+    fun dimensionPlaceholders(path: String): Map<String, String> {
+        val type = type(path) ?: return emptyMap()
+        val obj = node(path) ?: return emptyMap()
+        val inHorizontal = enclosingContainerType(path) in setOf("row", "flow")
+        val slotWidth = if (inHorizontal) "wrap" else "fill"
+        fun intProp(key: String, default: Int) = (obj[key] as? JsonPrimitive)?.content?.toIntOrNull() ?: default
+        val (defaultWidth, defaultHeight) = when (type) {
+            "divider" -> "fill" to "${intProp("thickness", 1)} dp"
+            "spacer" -> if (inHorizontal) {
+                "${intProp("height", 8)} dp" to "wrap"
+            } else {
+                "wrap" to "${intProp("height", 8)} dp"
+            }
+            "icon" -> "${intProp("size", 24)} dp" to "${intProp("size", 24)} dp"
+            "gauge" -> "${intProp("size", 120)} dp" to "${intProp("size", 120)} dp"
+            "sparkline" -> "fill" to "${intProp("height", 64)} dp"
+            "kpi" -> "fill" to "wrap"
+            "slider" -> "fill" to "44 dp"
+            else -> slotWidth to "wrap"
+        }
+        return mapOf(
+            "modifier.width" to "default: $defaultWidth",
+            "modifier.height" to "default: $defaultHeight",
+        )
+    }
+
+    /** Nearest enclosing layout container's type, skipping `repeat` (expands in place); null for screen root. */
+    private fun enclosingContainerType(path: String): String? {
+        var current = path
+        while ('.' in current) {
+            val list = current.substringBeforeLast('.')
+            if ('.' !in list) return null
+            val parent = list.substringBeforeLast('.')
+            val parentType = type(parent)
+            if (parentType != "repeat") return parentType
+            current = parent
+        }
+        return null
+    }
+
     fun label(path: String) = when (mode(path)) {
         "screen" -> "Screen"
         "sources" -> "Data sources"
@@ -456,6 +501,7 @@ internal fun visualModel(
                     value,
                     (editing.root["values"] as? JsonObject)?.keys?.toList().orEmpty(),
                     collectVisibilityIds(editing.root),
+                    editing.dimensionPlaceholders(node),
                 )
             } ?: emptyList()
             ),
@@ -516,6 +562,7 @@ internal fun formRows(
     value: (String) -> String?,
     screenValues: List<String> = emptyList(),
     visibilityIds: List<String> = emptyList(),
+    placeholders: Map<String, String> = emptyMap(),
 ): List<Map<String, Any>> = buildList {
     for (field in fields) {
         val base = mapOf(
@@ -528,7 +575,7 @@ internal fun formRows(
             is FormSchema.Kind.Group -> {
                 // Closed unless something in it is set: the modifier alone has 16 fields.
                 add(base + mapOf("input" to "group", "open" to FormSchema.filledIn(kind.fields, value)))
-                addAll(formRows(kind.fields, value, screenValues, visibilityIds))
+                addAll(formRows(kind.fields, value, screenValues, visibilityIds, placeholders))
                 add(mapOf("input" to "end"))
             }
             is FormSchema.Kind.Variant -> {
@@ -541,7 +588,7 @@ internal fun formRows(
                         "open" to (type.isNotEmpty() || !field.optional),
                     ),
                 )
-                kind.variants[type]?.let { addAll(formRows(it, value, screenValues, visibilityIds)) }
+                kind.variants[type]?.let { addAll(formRows(it, value, screenValues, visibilityIds, placeholders)) }
                 add(mapOf("input" to "end"))
             }
             else -> {
@@ -572,6 +619,7 @@ internal fun formRows(
                             else -> "json"
                         },
                         "value" to current,
+                        "placeholder" to (placeholders[field.path] ?: ""),
                         "lines" to current.lines().size.coerceIn(2, 12),
                         "options" to (
                             dynamicChoices ?: (kind as? FormSchema.Kind.Choice)?.options ?: emptyList<String>()

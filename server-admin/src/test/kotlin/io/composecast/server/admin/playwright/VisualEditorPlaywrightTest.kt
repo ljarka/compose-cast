@@ -530,6 +530,36 @@ class VisualEditorPlaywrightTest {
         }
     }
 
+    @Test
+    fun `modifier width and height placeholders show effective defaults in column vs row`() {
+        val host = AdminTestHost()
+        val screenJson = ScreenJson.encode(
+            ScreenDefinition(
+                id = "defaults",
+                title = "Defaults",
+                components = listOf(
+                    Component.Text("In root"),
+                    Component.Row(children = listOf(Component.Text("In row"))),
+                ),
+            ),
+        )
+        host.screens.publish("defaults", screenJson, by = "import")
+        AdminPlaywrightHarness(host).use { env ->
+            env.newContext().use { context ->
+                val page = context.newPage()
+                env.loginAsAdmin(page)
+
+                page.navigate("/admin/screens/defaults/visual?node=components.0")
+                assertEquals("default: fill", page.locator("input[name='modifier.width']").getAttribute("placeholder"))
+                assertEquals("default: wrap", page.locator("input[name='modifier.height']").getAttribute("placeholder"))
+
+                page.navigate("/admin/screens/defaults/visual?node=components.1.children.0")
+                assertEquals("default: wrap", page.locator("input[name='modifier.width']").getAttribute("placeholder"))
+                assertEquals("default: wrap", page.locator("input[name='modifier.height']").getAttribute("placeholder"))
+            }
+        }
+    }
+
     /** Replaces the code editor's text the way an edit does (the textarea is hidden behind CodeMirror). */
     private fun setCode(page: com.microsoft.playwright.Page, text: String) {
         page.evaluate("t => document.getElementById('json').composeCastEditor.setValue(t)", text)
