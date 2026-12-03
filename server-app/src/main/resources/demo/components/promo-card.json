@@ -2,7 +2,7 @@
   "id": "promo-card",
   "title": "Promo card",
   "description": "Drawn in the component designer: a gradient card with decorative circles and a vector icon at the right edge, a title, a subtitle and a pill button that runs the action.",
-  "rcVersion": "1.0.0-alpha23",
+  "rcVersion": "1.0.0-alpha25",
   "params": {
     "title": {
       "description": "headline"

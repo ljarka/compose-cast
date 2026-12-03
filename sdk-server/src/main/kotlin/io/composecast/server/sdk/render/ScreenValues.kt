@@ -1,6 +1,5 @@
 package io.composecast.server.sdk.render
 
-import androidx.compose.remote.core.operations.TextFromFloat
 import androidx.compose.remote.core.operations.Utils
 import androidx.compose.remote.creation.Rc
 import androidx.compose.remote.creation.RemoteComposeWriter
@@ -9,6 +8,11 @@ import androidx.compose.remote.creation.dsl.RcPaintStyle
 import androidx.compose.remote.creation.dsl.RcScope
 import androidx.compose.remote.creation.dsl.RcStrokeCap
 import androidx.compose.remote.creation.dsl.RcText
+import androidx.compose.remote.creation.dsl.RcTextFromFloatSpec
+import androidx.compose.remote.creation.dsl.abs
+import androidx.compose.remote.creation.dsl.cos
+import androidx.compose.remote.creation.dsl.max
+import androidx.compose.remote.creation.dsl.min
 import androidx.compose.remote.creation.dsl.touchPosX
 import io.composecast.protocol.AnimationEasing
 import io.composecast.protocol.AnimationMode
@@ -52,7 +56,7 @@ internal class ScreenValues private constructor(private val entries: Map<String,
                     val nanId = writer.reserveFloatVariable()
                     entries[name] = BoundValue(
                         id = Utils.idFromNan(nanId),
-                        rcFloat = RcFloat(nanId).withWriter(writer),
+                        rcFloat = RcFloat(nanId),
                         default = defaultValue,
                         min = spec.min,
                         max = spec.max,
@@ -62,7 +66,7 @@ internal class ScreenValues private constructor(private val entries: Map<String,
                 }
             }
             if (nonSlider.isNotEmpty()) {
-                scope.Global {
+                scope.global {
                     nonSlider.forEach { (name, pair) ->
                         val (spec, defaultValue) = pair
                         val rc = spec.animate?.let { animatedFloat(spec, it) } ?: remoteFloat(defaultValue)
@@ -137,10 +141,7 @@ internal fun RcScope.resolveDynamicText(env: RenderEnv, text: String): RcText? {
                 val bound = name?.let { env.values[it] }
                 if (part.root == Roots.VALUES && bound != null) {
                     val digits = roundDigits(part)
-                    val flags = TextFromFloat.PAD_PRE_NONE or
-                        TextFromFloat.PAD_AFTER_NONE or
-                        TextFromFloat.OPTIONS_ROUNDING
-                    createTextFromFloat(bound.rcFloat, FLOAT_WHOLE_DIGITS, digits, flags)
+                    createTextFromFloat(bound.rcFloat, FLOAT_WHOLE_DIGITS, digits, NUMBER_TEXT_SPEC)
                 } else {
                     remoteText("{{${part.text}}}")
                 }
@@ -186,7 +187,15 @@ internal fun RcScope.renderSlider(env: RenderEnv, node: Component.Slider, slot: 
 
         // Delta touch expression: both touchPosX() and componentWidth() are in canvas pixels, so
         // dividing by trackWidth maps a full-track horizontal drag 1:1 to the min..max range.
-        val touchExp = ((touchPosX() / trackWidth) * range).toArray()
+        // RPN by hand: RcFloat.toArray() is internal since alpha25. The track width is committed as its
+        // own expression (static once laid out); the touch position stays live in the array.
+        val touchExp = floatArrayOf(
+            touchPosX().toFloat(),
+            trackWidth.flush().toFloat(),
+            Rc.FloatExpression.DIV,
+            range,
+            Rc.FloatExpression.MUL,
+        )
         val step = node.step
         val stopMode = if (step != null) Rc.Touch.STOP_NOTCHES_EVEN else Rc.Touch.STOP_INSTANTLY
         val notches = step?.let { floatArrayOf((range / it).roundToInt().coerceAtLeast(1).toFloat()) }
@@ -234,6 +243,13 @@ internal fun RcScope.renderSlider(env: RenderEnv, node: Component.Slider, slot: 
         drawCircle(thumbX, cy, pad)
     }
 }
+
+/** Whole number, no padding, rounded (`TextFromFloat` PAD_PRE_NONE | PAD_AFTER_NONE | OPTIONS_ROUNDING). */
+private val NUMBER_TEXT_SPEC = RcTextFromFloatSpec.of(
+    padAfter = RcTextFromFloatSpec.PadAfter.None,
+    padPre = RcTextFromFloatSpec.PadPre.None,
+    options = RcTextFromFloatSpec.Options.Rounding,
+)
 
 private const val SLIDER_HEIGHT_DP = 44
 private const val SLIDER_TRACK_HEIGHT_DP = 5f

@@ -1,11 +1,11 @@
 package io.composecast.server.sdk.render
 
-import androidx.compose.remote.core.operations.layout.animation.AnimationSpec
-import androidx.compose.remote.core.semantics.AccessibleComponent
 import androidx.compose.remote.creation.dsl.RcColumnVerticalPositioning
 import androidx.compose.remote.creation.dsl.RcContentScale
+import androidx.compose.remote.creation.dsl.RcEnterExitAnimation
 import androidx.compose.remote.creation.dsl.RcFontWeight
 import androidx.compose.remote.creation.dsl.RcHorizontalPositioning
+import androidx.compose.remote.creation.dsl.RcRole
 import androidx.compose.remote.creation.dsl.RcRowHorizontalPositioning
 import androidx.compose.remote.creation.dsl.RcTextAlign
 import androidx.compose.remote.creation.dsl.RcTextOverflow
@@ -51,16 +51,16 @@ internal fun TextOverflow.toRc(): RcTextOverflow = when (this) {
     TextOverflow.MiddleEllipsis -> RcTextOverflow.MiddleEllipsis
 }
 
-internal fun SemanticsRole.toRc(): AccessibleComponent.Role = when (this) {
-    SemanticsRole.Button -> AccessibleComponent.Role.BUTTON
-    SemanticsRole.Checkbox -> AccessibleComponent.Role.CHECKBOX
-    SemanticsRole.Switch -> AccessibleComponent.Role.SWITCH
-    SemanticsRole.RadioButton -> AccessibleComponent.Role.RADIO_BUTTON
-    SemanticsRole.Tab -> AccessibleComponent.Role.TAB
-    SemanticsRole.Image -> AccessibleComponent.Role.IMAGE
-    SemanticsRole.DropdownList -> AccessibleComponent.Role.DROPDOWN_LIST
-    SemanticsRole.Picker -> AccessibleComponent.Role.PICKER
-    SemanticsRole.Carousel -> AccessibleComponent.Role.CAROUSEL
+internal fun SemanticsRole.toRc(): RcRole = when (this) {
+    SemanticsRole.Button -> RcRole.Button
+    SemanticsRole.Checkbox -> RcRole.Checkbox
+    SemanticsRole.Switch -> RcRole.Switch
+    SemanticsRole.RadioButton -> RcRole.RadioButton
+    SemanticsRole.Tab -> RcRole.Tab
+    SemanticsRole.Image -> RcRole.Image
+    SemanticsRole.DropdownList -> RcRole.DropdownList
+    SemanticsRole.Picker -> RcRole.Picker
+    SemanticsRole.Carousel -> RcRole.Carousel
 }
 
 internal fun ContentScale.toRc(): RcContentScale = when (this) {
@@ -103,15 +103,15 @@ internal fun Alignment.vertical(): RcVerticalPositioning = when (this) {
     Alignment.End -> RcVerticalPositioning.Bottom
 }
 
-internal fun VisibilityTransition.toRc(): Pair<AnimationSpec.ANIMATION, AnimationSpec.ANIMATION> = when (this) {
+internal fun VisibilityTransition.toRc(): Pair<RcEnterExitAnimation, RcEnterExitAnimation> = when (this) {
     VisibilityTransition.Fade, VisibilityTransition.None ->
-        AnimationSpec.ANIMATION.FADE_IN to AnimationSpec.ANIMATION.FADE_OUT
+        RcEnterExitAnimation.FadeIn to RcEnterExitAnimation.FadeOut
     VisibilityTransition.SlideTop ->
-        AnimationSpec.ANIMATION.SLIDE_TOP to AnimationSpec.ANIMATION.SLIDE_TOP
+        RcEnterExitAnimation.SlideTop to RcEnterExitAnimation.SlideTop
     VisibilityTransition.SlideBottom ->
-        AnimationSpec.ANIMATION.SLIDE_BOTTOM to AnimationSpec.ANIMATION.SLIDE_BOTTOM
+        RcEnterExitAnimation.SlideBottom to RcEnterExitAnimation.SlideBottom
     VisibilityTransition.SlideLeft ->
-        AnimationSpec.ANIMATION.SLIDE_LEFT to AnimationSpec.ANIMATION.SLIDE_LEFT
+        RcEnterExitAnimation.SlideLeft to RcEnterExitAnimation.SlideLeft
     VisibilityTransition.SlideRight ->
-        AnimationSpec.ANIMATION.SLIDE_RIGHT to AnimationSpec.ANIMATION.SLIDE_RIGHT
+        RcEnterExitAnimation.SlideRight to RcEnterExitAnimation.SlideRight
 }

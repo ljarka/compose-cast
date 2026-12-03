@@ -4,7 +4,9 @@ Facts about `androidx.compose.remote` that compose-cast depends on, **with the v
 verified on**. Update this file whenever you learn or re-verify something; on an RC upgrade go
 through every section.
 
-Current version: **1.0.0-alpha23** (catalog: `remote-compose` in `gradle/libs.versions.toml`).
+Current version: **1.0.0-alpha25** (catalog: `remote-compose` in `gradle/libs.versions.toml`).
+Facts marked alpha23 were re-checked for alpha25 where the playbook says so (see "alpha23 → alpha25"
+below); the others are not known to have changed.
 
 ---
 
@@ -217,14 +219,44 @@ Watch the [AndroidX release notes](https://developer.android.com/jetpack/android
 
 ## API stability
 
-All creation and player classes are `@RestrictTo(LIBRARY_GROUP)` (alpha20–alpha23) →
+All creation and player classes are `@RestrictTo(LIBRARY_GROUP)` (alpha20–alpha25) →
 [ADR 0002](decisions/0002-confine-restricted-remote-compose-api.md).
+
+### alpha23 → alpha25 (2026-12-03)
+
+The release notes list only `remote-creation-compose` changes, but the procedural DSL we use
+(`androidx.compose.remote.creation.dsl`, `RcScope`) changed too (alpha24 already broke 20 call
+sites, alpha25 49). Mapping we applied (all in `sdk-server/.../render/`):
+
+- Typed values instead of ints/core enums: `RcShape.roundedCorner(…)` (was `RoundedRectShape`),
+  `RcBorderShape.*` (was `ShapeType`), `RcRole.*` / `RcSemanticsMode.*` (was `AccessibleComponent.*`),
+  `RcEnterExitAnimation.*` (was `AnimationSpec.ANIMATION`), `RcMarqueeAnimationMode.Immediately` (was
+  `0`), `RcTextFromFloatSpec.of(…)` (was `TextFromFloat` flag bits; same bits), border color as
+  `Int.rcColor()` (`RcColorValue`).
+- Moved/renamed: `Global { }` → `global { }`; `min`/`max`/`abs`/`cos` are top-level functions in the
+  `dsl` package (were `RcScope` members); `Text(text, color: RcColor, …)` takes the color second,
+  so a positional `Modifier` must be named; `remoteNamedBitmap(name, Any)` → `remoteNamedPlatformBitmap`
+  (same `PlatformServices` path; the new `remoteNamedBitmap(name, w, h, bytes)` is another one).
+- Now Kotlin-`internal` without a public replacement: the `RcColor(id)` constructor, `RcFloat.withWriter`
+  / `toArray`, `Modifier.Element.applyTo`, `Modifier.toRecordingModifier`, positioning `.value`.
+  Workarounds: `RcFloat(id)` without a writer (scope functions attach theirs); the slider's touch
+  RPN written by hand from `toFloat()` ids; `RcColor` and `RecordingModifier` through their public
+  bytecode methods by name (`RcInternals.kt`, two lookups); `spacedBy` rows/columns written with
+  `writer.startRow/startColumn` and `RowLayout` codes (behavior 21).
+- Re-verified in alpha25 sources: `ENABLE_IMAGE_URLS = false`, `CHECK_DATA_SIZE = true`,
+  `addBitmapUrl` still 1×1, `DOCUMENT_API_LEVEL = 8`, `parseComponent` still package-private (bridge
+  unchanged), path commands unchanged, the density-handling lines identical in all 18 files (ADR 0004
+  table holds), `RowLayout` wrap measuring unchanged (behavior 21 holds; alignment now adds the
+  `ScrollModifierOperation2` offset).
+- Checked: `verify.sh` (all screenshot goldens pixel-identical), the preview renderer, and on the
+  emulator the Maestro smoke/layouts/live flows. The alpha25 player also plays alpha23 documents (an
+  alpha23 server's screens rendered correctly).
 
 ---
 
 ## Document versions
 
-- `CoreDocument.DOCUMENT_API_LEVEL = 8` in alpha20 and alpha23; header version 1.1.0.
+- `CoreDocument.DOCUMENT_API_LEVEL = 8` in alpha20, alpha23 and alpha25; header version 1.1.0.
 - The writer accepts API levels 6–8 in general, but `Header.DOC_DENSITY_BEHAVIOR` (required for our
   DP-unit documents, [ADR 0004](decisions/0004-units-dp-and-sp.md)) requires API level 8+ in alpha23
   (`RemoteComposeWriter.filterAndValidateTags` throws `IllegalArgumentException` at levels 6–7).

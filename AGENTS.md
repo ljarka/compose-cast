@@ -107,7 +107,7 @@ Do not load the whole project: root `AGENTS.md` → task → the modules in its 
   (`gh run list/watch`), releases. https://github.com/ljarka/compose-cast/actions
 - Toolchain: AGP 9.5.1 (built-in Kotlin: never apply `org.jetbrains.kotlin.android`), Gradle 9.6.0,
   Kotlin 2.4.21, Compose BOM (`platform(libs.compose.bom)`), compileSdk 37 / targetSdk 36,
-  Ktor 3.6.1, RC 1.0.0-alpha23. All versions in `gradle/libs.versions.toml`.
+  Ktor 3.6.1, RC 1.0.0-alpha25. All versions in `gradle/libs.versions.toml`.
 - Code intelligence: MCP `serena` (`.serena/project.yml`, `kotlin`) — prefer symbol lookup,
   references and symbol-level edits over grep/full-file reads.
 

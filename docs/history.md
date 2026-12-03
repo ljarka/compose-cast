@@ -540,3 +540,8 @@ README roadmap's "Etap" numbers.
      visible width and the spacer boxes used it up, so off-screen columns were measured too narrow
      ([remote-compose.md](remote-compose.md) behavior 21). Plain rows/columns without weights now use
      RC `spacedBy`; checked with the real renderer (spacing 0/12/32 → same height), goldens unchanged.
+111. **Remote Compose alpha23 → alpha25** (2026-12-03, owner asked): the procedural DSL changed
+     (typed enums/shapes, `global`, top-level math, several functions made `internal`); 49 call sites
+     migrated in `sdk-server/render`, two internals reached by name (`RcInternals.kt`). Behavior kept:
+     all screenshot goldens identical, preview renderer and emulator (Maestro smoke/layouts/live) OK,
+     known facts re-checked ([remote-compose.md](remote-compose.md) → alpha23 → alpha25).

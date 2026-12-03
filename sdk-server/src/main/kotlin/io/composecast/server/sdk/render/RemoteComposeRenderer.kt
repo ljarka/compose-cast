@@ -333,7 +333,7 @@ internal class ThemeColors(
 
         fun allocate(writer: RemoteComposeWriter, p: ThemePalette): ThemeColors {
             fun themed(name: String, light: Int, dark: Int): RcColor =
-                RcColor(writer.addThemedColor(name, 0.toShort(), 0.toShort(), light, dark).toInt())
+                rcColorOf(writer.addThemedColor(name, 0.toShort(), 0.toShort(), light, dark).toInt())
             return ThemeColors(
                 background = themed("brand.bg", p.lightBackground, p.darkBackground),
                 primary = themed("brand.primary", p.lightPrimary, p.darkPrimary),

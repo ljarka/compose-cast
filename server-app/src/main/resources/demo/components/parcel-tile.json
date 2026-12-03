@@ -2,7 +2,7 @@
   "id": "parcel-tile",
   "title": "Parcel tile",
   "description": "Dark tile with a stroked vector icon (SVG path data in a 48x48 dp box) at the top end and a title at the bottom end; tap runs the action. Canvas units are pixels: the icon is scaled by density.",
-  "rcVersion": "1.0.0-alpha23",
+  "rcVersion": "1.0.0-alpha25",
   "params": {
     "title": {
       "description": "text at the bottom end"

@@ -20,6 +20,7 @@ Tick a box when its task is done (Definition of Done in `AGENTS.md`); open items
 
 ### Etap 2 — Foundations ✅
 - [x] Remote Compose alpha20 → alpha23 (units revised, [ADR 0004](decisions/0004-units-dp-and-sp.md))
+- [x] Remote Compose alpha23 → alpha25 (DSL migration, behavior unchanged; [remote-compose.md](remote-compose.md))
 - [x] Typed actions with parameters (`navigate` with params, `open_url`, `reload`, `track`) — T-001
 - [x] **Serializable screen model** (JSON) — one model for the DSL, JSON files, scripts and the admin panel — T-002 ([ADR 0015](decisions/0015-screen-model-is-the-product.md))
 - [x] **Per-request rendering** with parameters (`dynamicScreen`, `/screens/movie?id=42`); static

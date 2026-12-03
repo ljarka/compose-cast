@@ -27,6 +27,12 @@ Upgrade RC **alone**, never together with other dependencies.
    grep -n 'void parseComponent(' remote-creation-core/androidx/compose/remote/creation/json/RemoteComposeJsonParser.java  # RcJsonBridge
    grep -n "case '" remote-creation-core/androidx/compose/remote/creation/json/PathParser.java    # path commands (docs)
    ```
+   Two internals are reached by name (`sdk-server/.../render/RcInternals.kt`, since alpha25):
+   ```bash
+   grep -n 'value class RcColor' remote-creation-core/androidx/compose/remote/creation/dsl/RcTypes.kt
+   grep -n 'fun Modifier.toRecordingModifier' remote-creation-core/androidx/compose/remote/creation/dsl/RcScope.kt   # file class RcScopes
+   ```
+   If a public replacement appeared, use it and drop the lookup.
    Then `./gradlew :sdk-server:test :server-app:test`: `JsonScreensTest` fails on any demo component
    that broke (`brokenComponents()`). Fix the body, set its `rcVersion` (resources + `examples/`) to
    the new release. Stored components of users are re-validated at server start: broken ones are

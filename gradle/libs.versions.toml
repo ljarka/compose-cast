@@ -1,7 +1,7 @@
 [versions]
 kotlin = "2.4.21"
 agp = "9.5.1"
-remote-compose = "1.0.0-alpha23"
+remote-compose = "1.0.0-alpha25"
 ktor = "3.6.1"
 logback = "1.5.18"
 kotlinx-serialization = "1.12.0"

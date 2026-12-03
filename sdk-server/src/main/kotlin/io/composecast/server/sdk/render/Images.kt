@@ -3,6 +3,8 @@ package io.composecast.server.sdk.render
 import androidx.compose.remote.creation.dsl.RcContentScale
 import androidx.compose.remote.creation.dsl.RcScope
 import androidx.compose.remote.creation.dsl.height
+import androidx.compose.remote.creation.dsl.min
+import androidx.compose.remote.creation.dsl.remoteNamedPlatformBitmap
 import io.composecast.protocol.Component
 import io.composecast.protocol.Dimension
 import kotlin.math.roundToInt
@@ -60,7 +62,7 @@ internal fun RcScope.renderImage(env: RenderEnv, node: Component.Image, slot: Sl
         }
     }
     Image(
-        remoteNamedBitmap("$IMAGE_NAME_PREFIX${node.url}", image),
+        remoteNamedPlatformBitmap("$IMAGE_NAME_PREFIX${node.url}", image),
         modifier = modifier,
         contentDescription = node.modifier.imageDescription(node.alt),
         contentScale = node.contentScale?.toRc() ?: RcContentScale.Fit,
@@ -74,7 +76,7 @@ internal fun RcScope.renderIcon(env: RenderEnv, node: Component.Icon, slot: Slot
     val modifier = boxModel(env, node.modifier, slot, defaultWidth = sizeDp, defaultHeight = sizeDp)
     if (image != null) {
         Icon(
-            remoteNamedBitmap("$IMAGE_NAME_PREFIX${node.url}", image),
+            remoteNamedPlatformBitmap("$IMAGE_NAME_PREFIX${node.url}", image),
             modifier = modifier,
             contentDescription = node.modifier.imageDescription(node.alt),
         )

@@ -7,7 +7,7 @@
 Without a density header the player mixes px and dp and everything renders tiny. RC semantics
 differ per version — verified in sources and with screenshot tests:
 
-| | alpha20 | alpha23 |
+| | alpha20 | alpha23 = alpha25 |
 |---|---|---|
 | padding, border, clip radius in DP mode | × density | × density |
 | width/height constant in DP mode | **not** scaled | × density |

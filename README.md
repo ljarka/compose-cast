@@ -9,7 +9,7 @@ Screens are defined in a Kotlin DSL on the server, rendered to Remote Compose bi
 and played natively on Android by the Remote Compose player — no app update needed to change a
 screen.
 
-> **Status: experimental.** Built on `androidx.compose.remote` **1.0.0-alpha23**, whose creation
+> **Status: experimental.** Built on `androidx.compose.remote` **1.0.0-alpha25**, whose creation
 > and player APIs are marked `@RestrictTo(LIBRARY_GROUP)` and may change between alphas. The
 > whole project depends on that API staying usable; see the risk note in
 > [ADR 0002](docs/decisions/0002-confine-restricted-remote-compose-api.md).

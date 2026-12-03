@@ -2,6 +2,7 @@ package io.composecast.server.sdk.render
 
 import androidx.compose.remote.creation.dsl.Modifier
 import androidx.compose.remote.creation.dsl.RcFontWeight
+import androidx.compose.remote.creation.dsl.RcMarqueeAnimationMode
 import androidx.compose.remote.creation.dsl.RcScope
 import androidx.compose.remote.creation.dsl.RcTextAlign
 import androidx.compose.remote.creation.dsl.RcTextOverflow
@@ -94,7 +95,7 @@ private fun RcScope.renderText(env: RenderEnv, node: Component.Text, slot: Slot)
         if (node.marquee) {
             m.marquee(
                 iterations = Int.MAX_VALUE,
-                animationMode = 0,
+                animationMode = RcMarqueeAnimationMode.Immediately,
                 repeatDelayMillis = MARQUEE_DELAY_MS,
                 initialDelayMillis = MARQUEE_DELAY_MS,
                 spacing = MARQUEE_SPACING_DP,

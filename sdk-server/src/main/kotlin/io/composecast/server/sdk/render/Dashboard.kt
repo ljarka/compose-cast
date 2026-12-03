@@ -13,6 +13,8 @@ import androidx.compose.remote.creation.dsl.RcTextOverflow
 import androidx.compose.remote.creation.dsl.RcVerticalPositioning
 import androidx.compose.remote.creation.dsl.fillMaxSize
 import androidx.compose.remote.creation.dsl.fillMaxWidth
+import androidx.compose.remote.creation.dsl.max
+import androidx.compose.remote.creation.dsl.min
 import io.composecast.protocol.Component
 import io.composecast.protocol.Dimension
 import io.composecast.protocol.NumberList
@@ -150,9 +152,21 @@ internal fun RcScope.renderKpi(env: RenderEnv, node: Component.Kpi, slot: Slot) 
         if (node.label.isNotBlank()) {
             val dynamicLabel = resolveDynamicText(env, node.label)
             if (dynamicLabel != null) {
-                Text(dynamicLabel, Modifier.fillMaxWidth(), color = muted, fontSize = sp(KPI_LABEL_SP), maxLines = 1)
+                Text(
+                    dynamicLabel,
+                    modifier = Modifier.fillMaxWidth(),
+                    color = muted,
+                    fontSize = sp(KPI_LABEL_SP),
+                    maxLines = 1,
+                )
             } else {
-                Text(node.label, Modifier.fillMaxWidth(), color = muted, fontSize = sp(KPI_LABEL_SP), maxLines = 1)
+                Text(
+                    node.label,
+                    modifier = Modifier.fillMaxWidth(),
+                    color = muted,
+                    fontSize = sp(KPI_LABEL_SP),
+                    maxLines = 1,
+                )
             }
         }
         val explicitValueColor = node.color?.let(::parseColor)
@@ -161,7 +175,7 @@ internal fun RcScope.renderKpi(env: RenderEnv, node: Component.Kpi, slot: Slot) 
             if (explicitValueColor != null) {
                 Text(
                     dynamicValue,
-                    Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth(),
                     color = explicitValueColor,
                     fontSize = sp(KPI_VALUE_SP),
                     fontWeight = RcFontWeight.W700,
@@ -171,7 +185,7 @@ internal fun RcScope.renderKpi(env: RenderEnv, node: Component.Kpi, slot: Slot) 
             } else {
                 Text(
                     dynamicValue,
-                    Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth(),
                     color = env.theme.text,
                     fontSize = sp(KPI_VALUE_SP),
                     fontWeight = RcFontWeight.W700,
@@ -182,7 +196,7 @@ internal fun RcScope.renderKpi(env: RenderEnv, node: Component.Kpi, slot: Slot) 
         } else if (explicitValueColor != null) {
             Text(
                 node.value,
-                Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth(),
                 color = explicitValueColor,
                 fontSize = sp(KPI_VALUE_SP),
                 fontWeight = RcFontWeight.W700,
@@ -192,7 +206,7 @@ internal fun RcScope.renderKpi(env: RenderEnv, node: Component.Kpi, slot: Slot) 
         } else {
             Text(
                 node.value,
-                Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth(),
                 color = env.theme.text,
                 fontSize = sp(KPI_VALUE_SP),
                 fontWeight = RcFontWeight.W700,
@@ -206,13 +220,19 @@ internal fun RcScope.renderKpi(env: RenderEnv, node: Component.Kpi, slot: Slot) 
             if (dynamicCaption != null) {
                 Text(
                     dynamicCaption,
-                    Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth(),
                     color = muted,
                     fontSize = sp(KPI_CAPTION_SP),
                     maxLines = 1,
                 )
             } else {
-                Text(node.caption, Modifier.fillMaxWidth(), color = muted, fontSize = sp(KPI_CAPTION_SP), maxLines = 1)
+                Text(
+                    node.caption,
+                    modifier = Modifier.fillMaxWidth(),
+                    color = muted,
+                    fontSize = sp(KPI_CAPTION_SP),
+                    maxLines = 1,
+                )
             }
         }
     }

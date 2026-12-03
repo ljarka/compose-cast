@@ -1,12 +1,13 @@
 package io.composecast.server.sdk.render
 
-import androidx.compose.remote.core.semantics.AccessibleComponent
 import androidx.compose.remote.creation.dsl.Modifier
 import androidx.compose.remote.creation.dsl.RcBorderShape
 import androidx.compose.remote.creation.dsl.RcFontWeight
 import androidx.compose.remote.creation.dsl.RcHorizontalPositioning
+import androidx.compose.remote.creation.dsl.RcRole
 import androidx.compose.remote.creation.dsl.RcRowHorizontalPositioning
 import androidx.compose.remote.creation.dsl.RcScope
+import androidx.compose.remote.creation.dsl.RcShape
 import androidx.compose.remote.creation.dsl.RcVerticalPositioning
 import androidx.compose.remote.creation.dsl.background
 import androidx.compose.remote.creation.dsl.border
@@ -15,8 +16,8 @@ import androidx.compose.remote.creation.dsl.fillMaxWidth
 import androidx.compose.remote.creation.dsl.height
 import androidx.compose.remote.creation.dsl.onClick
 import androidx.compose.remote.creation.dsl.padding
+import androidx.compose.remote.creation.dsl.remoteNamedPlatformBitmap
 import androidx.compose.remote.creation.dsl.width
-import androidx.compose.remote.creation.modifiers.RoundedRectShape
 import io.composecast.protocol.ActionCodec
 import io.composecast.protocol.ButtonVariant
 import io.composecast.protocol.Component
@@ -42,7 +43,7 @@ internal fun RcScope.renderButton(env: RenderEnv, node: Component.Button, slot: 
             defaultPadding = Padding(BUTTON_PADDING),
             defaultBackground = bg,
             defaultCornerRadius = BUTTON_RADIUS,
-            defaultRole = AccessibleComponent.Role.BUTTON,
+            defaultRole = RcRole.Button,
             defaultClickable = true,
         ) {
             var r = it
@@ -63,7 +64,7 @@ internal fun RcScope.renderButton(env: RenderEnv, node: Component.Button, slot: 
                 vertical = RcVerticalPositioning.Center,
             ) {
                 Icon(
-                    remoteNamedBitmap("$IMAGE_NAME_PREFIX${node.icon}", iconImage),
+                    remoteNamedPlatformBitmap("$IMAGE_NAME_PREFIX${node.icon}", iconImage),
                     modifier = Modifier.width(BUTTON_ICON_SIZE).height(BUTTON_ICON_SIZE),
                     contentDescription = null,
                 )
@@ -87,7 +88,7 @@ internal fun RcScope.renderExpandable(env: RenderEnv, node: Component.Expandable
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedRectShape(BUTTON_RADIUS, BUTTON_RADIUS, BUTTON_RADIUS, BUTTON_RADIUS))
+                .clip(RcShape.roundedCorner(BUTTON_RADIUS, BUTTON_RADIUS, BUTTON_RADIUS, BUTTON_RADIUS))
                 .background(env.theme.surface)
                 .onClick { setValue(state, nextState) }
                 .padding(14f),
@@ -108,7 +109,7 @@ internal fun RcScope.renderExpandable(env: RenderEnv, node: Component.Expandable
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedRectShape(BUTTON_RADIUS, BUTTON_RADIUS, BUTTON_RADIUS, BUTTON_RADIUS))
+                .clip(RcShape.roundedCorner(BUTTON_RADIUS, BUTTON_RADIUS, BUTTON_RADIUS, BUTTON_RADIUS))
                 .background(env.theme.surface),
         ) {
             Row(

@@ -1,11 +1,13 @@
 package io.composecast.server.sdk.render
 
-import androidx.compose.remote.core.operations.layout.modifiers.ShapeType
-import androidx.compose.remote.core.semantics.AccessibleComponent
 import androidx.compose.remote.creation.dsl.Modifier
+import androidx.compose.remote.creation.dsl.RcBorderShape
 import androidx.compose.remote.creation.dsl.RcColor
 import androidx.compose.remote.creation.dsl.RcFloat
+import androidx.compose.remote.creation.dsl.RcRole
 import androidx.compose.remote.creation.dsl.RcScope
+import androidx.compose.remote.creation.dsl.RcSemanticsMode
+import androidx.compose.remote.creation.dsl.RcShape
 import androidx.compose.remote.creation.dsl.RcSp
 import androidx.compose.remote.creation.dsl.animationSpec
 import androidx.compose.remote.creation.dsl.background
@@ -19,13 +21,13 @@ import androidx.compose.remote.creation.dsl.horizontalCollapsiblePriority
 import androidx.compose.remote.creation.dsl.horizontalScroll
 import androidx.compose.remote.creation.dsl.onClick
 import androidx.compose.remote.creation.dsl.padding
+import androidx.compose.remote.creation.dsl.rcColor
 import androidx.compose.remote.creation.dsl.semantics
 import androidx.compose.remote.creation.dsl.verticalCollapsiblePriority
 import androidx.compose.remote.creation.dsl.verticalScroll
 import androidx.compose.remote.creation.dsl.visibility
 import androidx.compose.remote.creation.dsl.width
 import androidx.compose.remote.creation.dsl.widthIn
-import androidx.compose.remote.creation.modifiers.RoundedRectShape
 import io.composecast.protocol.Action
 import io.composecast.protocol.ActionCodec
 import io.composecast.protocol.Dimension
@@ -57,7 +59,7 @@ internal fun RcScope.boxModel(
     defaultPadding: Padding? = null,
     defaultBackground: RcColor? = null,
     defaultCornerRadius: Float? = null,
-    defaultRole: AccessibleComponent.Role? = null,
+    defaultRole: RcRole? = null,
     defaultClickable: Boolean = false,
     decorate: (Modifier) -> Modifier = { it },
 ): Modifier {
@@ -100,11 +102,11 @@ internal fun RcScope.boxModel(
     }
     val radius = if (m.shape == Shape.Circle) null else m.cornerRadius?.toFloat() ?: defaultCornerRadius
     if (radius != null) {
-        r = r.clip(RoundedRectShape(radius, radius, radius, radius))
+        r = r.clip(RcShape.roundedCorner(radius, radius, radius, radius))
     } else if (m.shape == Shape.Circle) {
         // alpha23 drops CircleShape when writing ClipModifier (only Rect/RoundedRect are
         // encoded); an oversized corner radius is clamped by the canvas into a circle/pill.
-        r = r.clip(RoundedRectShape(CIRCLE_RADIUS, CIRCLE_RADIUS, CIRCLE_RADIUS, CIRCLE_RADIUS))
+        r = r.clip(RcShape.roundedCorner(CIRCLE_RADIUS, CIRCLE_RADIUS, CIRCLE_RADIUS, CIRCLE_RADIUS))
     }
     val explicitBackground = m.background?.let(::parseColor)
     if (explicitBackground != null) {
@@ -114,11 +116,11 @@ internal fun RcScope.boxModel(
     }
     m.border?.let { border ->
         val shape = when {
-            radius != null -> ShapeType.ROUNDED_RECTANGLE
-            m.shape == Shape.Circle -> ShapeType.CIRCLE
-            else -> ShapeType.RECTANGLE
+            radius != null -> RcBorderShape.RoundedRectangle
+            m.shape == Shape.Circle -> RcBorderShape.Circle
+            else -> RcBorderShape.Rectangle
         }
-        r = r.border(border.width.toFloat(), radius ?: 0f, parseColor(border.color), shape)
+        r = r.border(border.width.toFloat(), radius ?: 0f, parseColor(border.color).rcColor(), shape)
     }
     m.action?.let { action -> r = r.applyAction(env, action) }
     r = r.semantics(m, defaultRole, hasAction = m.action != null || defaultClickable)
@@ -155,16 +157,16 @@ internal fun Modifier.applyAction(env: RenderEnv, action: Action): Modifier = wh
 }
 
 /** Accessibility semantics (T-016): hidden → cleared; otherwise description, state, role, clickable. */
-private fun Modifier.semantics(m: CcModifier, defaultRole: AccessibleComponent.Role?, hasAction: Boolean): Modifier {
+private fun Modifier.semantics(m: CcModifier, defaultRole: RcRole?, hasAction: Boolean): Modifier {
     val s = m.semantics
     return if (s?.hidden == true) {
-        semantics { mode(AccessibleComponent.Mode.CLEAR_AND_SET) }
+        semantics { mode(RcSemanticsMode.ClearAndSet) }
     } else if (s != null || hasAction || defaultRole != null) {
         semantics {
             s?.description?.let { contentDescription(it) }
             s?.stateDescription?.let { stateDescription(it) }
             s?.enabled?.let { enabled(it) }
-            val role = s?.role?.toRc() ?: defaultRole ?: if (hasAction) AccessibleComponent.Role.BUTTON else null
+            val role = s?.role?.toRc() ?: defaultRole ?: if (hasAction) RcRole.Button else null
             role?.let { role(it) }
             if (hasAction) clickable(true)
         }

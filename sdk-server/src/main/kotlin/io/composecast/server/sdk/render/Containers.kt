@@ -1,11 +1,12 @@
 package io.composecast.server.sdk.render
 
+import androidx.compose.remote.core.operations.layout.managers.RowLayout
 import androidx.compose.remote.creation.dsl.Modifier
 import androidx.compose.remote.creation.dsl.RcScope
 import androidx.compose.remote.creation.dsl.fillMaxWidth
 import androidx.compose.remote.creation.dsl.height
 import androidx.compose.remote.creation.dsl.width
-import androidx.compose.remote.creation.modifiers.RecordingModifier
+import io.composecast.protocol.Alignment
 import io.composecast.protocol.Arrangement
 import io.composecast.protocol.Component
 import io.composecast.protocol.Padding
@@ -34,14 +35,21 @@ internal fun RcScope.renderColumn(env: RenderEnv, node: Component.Column, slot: 
     ) {
         renderChildren(env, node.children, Slot(Axis.Vertical) { m, w -> m.weight(w) }, node.spacing)
     }
+} else if (usesSpacedBy(node.spacing, node.verticalArrangement, node.children)) {
+    env.writer.startColumn(
+        recordingModifier(boxModel(env, node.modifier, slot)).spacedBy(node.spacing.toFloat()),
+        node.horizontalAlignment.code(vertical = false),
+        node.verticalArrangement.code(vertical = true),
+    )
+    renderChildren(env, node.children, Slot(Axis.Vertical))
+    env.writer.endColumn()
 } else {
-    val native = usesSpacedBy(node.spacing, node.verticalArrangement, node.children)
     Column(
-        modifier = boxModel(env, node.modifier, slot).spacedBy(node.spacing, native),
+        modifier = boxModel(env, node.modifier, slot),
         horizontal = node.horizontalAlignment.horizontal(),
         vertical = node.verticalArrangement.vertical(),
     ) {
-        renderChildren(env, node.children, Slot(Axis.Vertical) { m, w -> m.weight(w) }, if (native) 0 else node.spacing)
+        renderChildren(env, node.children, Slot(Axis.Vertical) { m, w -> m.weight(w) }, node.spacing)
     }
 }
 
@@ -53,21 +61,21 @@ internal fun RcScope.renderRow(env: RenderEnv, node: Component.Row, slot: Slot) 
     ) {
         renderChildren(env, node.children, Slot(Axis.Horizontal) { m, w -> m.weight(w) }, node.spacing)
     }
+} else if (usesSpacedBy(node.spacing, node.horizontalArrangement, node.children)) {
+    env.writer.startRow(
+        recordingModifier(boxModel(env, node.modifier, slot)).spacedBy(node.spacing.toFloat()),
+        node.horizontalArrangement.code(vertical = false),
+        node.verticalAlignment.code(vertical = true),
+    )
+    renderChildren(env, node.children, Slot(Axis.Horizontal))
+    env.writer.endRow()
 } else {
-    val native = usesSpacedBy(node.spacing, node.horizontalArrangement, node.children)
     Row(
-        modifier = boxModel(env, node.modifier, slot).spacedBy(node.spacing, native),
+        modifier = boxModel(env, node.modifier, slot),
         horizontal = node.horizontalAlignment(),
         vertical = node.verticalAlignment.vertical(),
     ) {
-        renderChildren(
-            env,
-            node.children,
-            Slot(Axis.Horizontal) { m, w ->
-                m.weight(w)
-            },
-            if (native) 0 else node.spacing,
-        )
+        renderChildren(env, node.children, Slot(Axis.Horizontal) { m, w -> m.weight(w) }, node.spacing)
     }
 }
 
@@ -79,6 +87,10 @@ internal fun RcScope.renderRow(env: RenderEnv, node: Component.Row, slot: Slot) 
  * then measured too narrow and made the row taller. `spacedBy` is added only after that loop and
  * places children exactly like a spacer. RC ignores it when sharing space among `weight` children
  * and adds it to the gap of the `space*` arrangements, so those keep the spacers.
+ *
+ * The DSL has no `spacedBy` (alpha25: `Modifier.Element.applyTo` and positioning values are internal),
+ * so these rows/columns are written the way `Row { }` writes them: `startRow(recordingModifier, h, v)`.
+ * Without weights the children need no row/column scope.
  */
 private fun usesSpacedBy(spacing: Int, arrangement: Arrangement, children: List<Component>) = spacing > 0 &&
     arrangement in SPACED_BY_ARRANGEMENTS &&
@@ -86,13 +98,18 @@ private fun usesSpacedBy(spacing: Int, arrangement: Arrangement, children: List<
 
 private val SPACED_BY_ARRANGEMENTS = setOf(Arrangement.Start, Arrangement.Center, Arrangement.End)
 
-private fun Modifier.spacedBy(spacing: Int, native: Boolean): Modifier =
-    if (native) then(SpacedBy(spacing.toFloat())) else this
+/** RC layout codes (`RowLayout`/`ColumnLayout` START…BOTTOM) for start/center/end along an axis. */
+private fun Arrangement.code(vertical: Boolean): Int = when (this) {
+    Arrangement.Start -> if (vertical) RowLayout.TOP else RowLayout.START
+    Arrangement.Center -> RowLayout.CENTER
+    Arrangement.End -> if (vertical) RowLayout.BOTTOM else RowLayout.END
+    else -> error("spacedBy is only used with start/center/end, not $this")
+}
 
-private class SpacedBy(private val dp: Float) : Modifier.Element {
-    override fun applyTo(modifier: RecordingModifier) {
-        modifier.spacedBy(dp)
-    }
+private fun Alignment.code(vertical: Boolean): Int = when (this) {
+    Alignment.Start -> if (vertical) RowLayout.TOP else RowLayout.START
+    Alignment.Center -> RowLayout.CENTER
+    Alignment.End -> if (vertical) RowLayout.BOTTOM else RowLayout.END
 }
 
 internal fun RcScope.renderBox(env: RenderEnv, node: Component.Box, slot: Slot) = Box(

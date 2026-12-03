@@ -1,0 +1,32 @@
+package io.composecast.server.sdk.render
+
+import androidx.compose.remote.creation.dsl.Modifier
+import androidx.compose.remote.creation.dsl.RcColor
+import androidx.compose.remote.creation.modifiers.RecordingModifier
+
+// Two RC creation functions that alpha25 made Kotlin-`internal` and that have no public
+// replacement. In the bytecode both are plain public static methods (Kotlin enforces `internal`
+// only at compile time), so they are looked up once by name. Checked on every RC upgrade
+// (docs/playbooks/upgrade-remote-compose.md). A renamed method fails every render (theme colors are
+// allocated in every document) and `RemoteComposeRendererTest` "spacing is RC spacedBy …".
+
+/**
+ * Wraps a writer color id (the `ColorTheme` op of `addThemedColor(group, …)`) in [RcColor]. The DSL
+ * has no factory for an existing id, and its public `remoteThemedColor` writes another op that does
+ * not switch inside `writer.root { }` (docs/remote-compose.md → Theming). [RcColor] is a value
+ * class: its generated static `box-impl(int)` is the constructor.
+ */
+internal fun rcColorOf(id: Int): RcColor = BOX_RC_COLOR.invoke(null, id) as RcColor
+
+/**
+ * The DSL [Modifier] chain as the writer's [RecordingModifier] (`RcScopes.toRecordingModifier`,
+ * what `Row { }` / `Column { }` do inside), for rows/columns that need `spacedBy`, which the DSL
+ * does not offer (see `usesSpacedBy` in Containers.kt).
+ */
+internal fun recordingModifier(modifier: Modifier): RecordingModifier =
+    TO_RECORDING_MODIFIER.invoke(null, modifier) as RecordingModifier
+
+private val BOX_RC_COLOR = RcColor::class.java.getMethod("box-impl", Int::class.javaPrimitiveType)
+
+private val TO_RECORDING_MODIFIER = Class.forName("androidx.compose.remote.creation.dsl.RcScopes")
+    .getMethod("toRecordingModifier", Modifier::class.java)

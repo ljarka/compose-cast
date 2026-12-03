@@ -37,7 +37,7 @@ internal class VisibilityStates private constructor(private val entries: Map<Str
             if (initialById.isEmpty()) return EMPTY
 
             val entries = linkedMapOf<String, Entry>()
-            scope.Global {
+            scope.global {
                 initialById.forEach { (id, hidden) ->
                     // Use remoteNamedInteger (not remoteInteger, which deduplicates equal values via
                     // mState.cacheInteger and would alias distinct visibility groups that share an

@@ -80,7 +80,7 @@ history — do not edit by hand (`check-docs.sh` fails when it is stale). Detail
 |---|---|
 | Etap 0 — Technical Spike ✅ | 3/3 |
 | Etap 1 — Repository, CI, Tests & Docs ✅ | 5/5 |
-| Etap 2 — Foundations ✅ | 5/5 |
+| Etap 2 — Foundations ✅ | 6/6 |
 | Etap 3 — iOS spike: dropped | 0/0 |
 | Etap 4 — Data sources (APIs) — ADR 0008 | 4/4 |
 | Etap 5 — Components for real apps | 15/19 |
@@ -97,9 +97,9 @@ history — do not edit by hand (`check-docs.sh` fails when it is stale). Detail
 
 ## Recent work (docs/history.md)
 
+- Remote Compose alpha23 → alpha25
 - Fix: `spacing` made scrolling rows taller
 - JSON code editor
 - Selection frame on the phone preview
 - Collapsible component tree
 - Fix: AI screen assistant on the screen's main page
-- AI-generated screen layouts
