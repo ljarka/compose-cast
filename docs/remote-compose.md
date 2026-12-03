@@ -249,8 +249,10 @@ sites, alpha25 49). Mapping we applied (all in `sdk-server/.../render/`):
   table holds), `RowLayout` wrap measuring unchanged (behavior 21 holds; alignment now adds the
   `ScrollModifierOperation2` offset).
 - Checked: `verify.sh` (all screenshot goldens pixel-identical), the preview renderer, and on the
-  emulator the Maestro smoke/layouts/live flows. The alpha25 player also plays alpha23 documents (an
-  alpha23 server's screens rendered correctly).
+  emulator the Maestro smoke/layouts/live flows. Both directions work: the alpha25 player plays
+  alpha23 documents (an alpha23 server's screens on the emulator), and the alpha23 player (preview
+  renderer image v0.9.1) draws the alpha25 server's `main`, `layouts` and `dashboard` correctly, so
+  apps already installed need no update.
 
 ---
 
