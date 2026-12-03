@@ -111,6 +111,7 @@ Android only ([ADR 0022](decisions/0022-android-only.md), owner 2026-11-16).
 - [x] Data source wizard: paste an API URL → list + detail screens, field picker — T-031
 - [x] App templates (News, Shop, Events, Weather, Blank): a working app in one click, as drafts — T-030 (ADR 0031)
 - [x] Live preview on a phone, refreshed on every saved edit (same WebSocket as live screens, ADR 0029/0030) — T-032
+- [x] Collapsible component tree in the visual editor (per level, Alt+click = whole subtree, Collapse/Expand all; remembered per screen in the browser)
 - [x] AI screen assistant (optional, configured provider): describe a screen → validated layout draft in the visual editor; preserves data-source configuration — T-062 ([ADR 0036](decisions/0036-ai-screen-authoring.md))
 - [ ] AI suggestions to restyle the app brand and propose a `BrandConfig` palette — remaining T-033
 - [x] Preview on a device: temporary `__preview-…` screen + QR code ([ADR 0013](decisions/0013-admin-preview.md), [0027](decisions/0027-draft-preview-ids.md)) in the generic Preview app (T-045);

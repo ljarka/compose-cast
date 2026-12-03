@@ -14,6 +14,13 @@ How the screen-building parts of the admin panel (`server-admin`) work and why. 
   optional group nobody filled in, so a required field inside it cannot create it). Component lists
   are never form fields — they are the tree, kept from the stored JSON on save. Saving = the whole
   screen through `ScreenJson.check`, so the visual and JSON editors share one draft and one rule set.
+- **Collapsible tree:** every tree row with children gets a ▾/▸ toggle (rendered in `visual.ftl` when
+  the next row is deeper; the server model `ScreenTree.rows` stays flat). Collapsing is browser-only
+  state: collapsed node paths in `localStorage` (`composecast.tree.collapsed.<screen>`), so it survives
+  reloads after every save/navigation without touching the draft. Alt+click toggles the whole subtree;
+  "Collapse all" / "Expand all" sit next to `Screen`. The selected node's ancestors are always
+  expanded. Paths are index-based, so after a move a different node may inherit a collapsed state —
+  harmless, one click away.
 - **Component designer (T-057, [ADR 0034](decisions/0034-component-designer.md)):** a separate,
   free-form editor for custom components (`/admin/components/{id}/design`), not the tree editor:
   shapes, pen, texts and tap areas drawn on an artboard in dp, layers, properties, params, SVG icon

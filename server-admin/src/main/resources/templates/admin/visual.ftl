@@ -39,12 +39,17 @@
   </div>
   </#if>
   <div class="split<#if phone> with-phone</#if>">
-    <nav class="card tree" aria-label="Component tree">
-      <a href="/admin/screens/${id?url}/visual?node="<#if canEdit> data-path="" data-list="true"</#if><#if node == "" || mode == "source" || mode == "value" || mode == "new-source" || mode == "new-value" || mode == "sources" || mode == "values"> class="selected"</#if>>Screen</a>
+    <nav class="card tree" aria-label="Component tree" data-screen="${id}">
+      <div class="tree-tools">
+        <a href="/admin/screens/${id?url}/visual?node="<#if canEdit> data-path="" data-list="true"</#if><#if node == "" || mode == "source" || mode == "value" || mode == "new-source" || mode == "new-value" || mode == "sources" || mode == "values"> class="selected"</#if>>Screen</a>
+        <button type="button" class="tree-all" data-collapse="true" title="Collapse every level">Collapse all</button>
+        <button type="button" class="tree-all" data-collapse="false" title="Expand every level">Expand all</button><@layout.uid "admin:visual.tree"/>
+      </div>
       <#list tree as t>
-        <a href="/admin/screens/${id?url}/visual?node=${t.path?url}" style="padding-left: ${t.depth * 16 + 8}px"
+        <#assign hasKids = t?has_next && tree[t?index + 1].depth gt t.depth>
+        <div class="tree-row" data-depth="${t.depth}" data-node="${t.path}" style="padding-left: ${t.depth * 16}px"><#if hasKids><button type="button" class="tree-toggle" aria-expanded="true" aria-label="Collapse ${t.type?has_content?then(t.type, t.label)}" title="Collapse / expand (Alt+click: all levels below)">▾</button><#else><span class="tree-toggle-spacer"></span></#if><a href="/admin/screens/${id?url}/visual?node=${t.path?url}"
            <#if canEdit><#if t.type?has_content>draggable="true" data-path="${t.path}" data-container="${t.isContainer?c}"<#elseif t.isList>data-path="${t.path}" data-list="true"</#if></#if>
-           class="<#if !t.type?has_content>tree-list</#if><#if t.path == node> selected</#if>"<#if t.path == node> aria-current="true"</#if>><#if t.type?has_content><code>${t.type}</code> <span class="muted">${t.label}</span><#else>${t.label}</#if></a>
+           class="<#if !t.type?has_content>tree-list</#if><#if t.path == node> selected</#if>"<#if t.path == node> aria-current="true"</#if>><#if t.type?has_content><code>${t.type}</code> <span class="muted">${t.label}</span><#else>${t.label}</#if></a></div>
       </#list>
     </nav>
     <div class="panel">
@@ -344,6 +349,57 @@
       last.setSelectionRange(start + text.length, start + text.length);
     });
     const tree = document.querySelector(".tree");
+    // Collapsible tree levels, like a file explorer. Collapsed paths are remembered per screen in
+    // localStorage; the selected node's ancestors are always expanded so the selection stays visible.
+    if (tree) {
+      const rows = Array.from(tree.querySelectorAll(".tree-row"));
+      const storeKey = "composecast.tree.collapsed." + tree.dataset.screen;
+      let collapsed;
+      try { collapsed = new Set(JSON.parse(localStorage.getItem(storeKey) || "[]")); } catch (err) { collapsed = new Set(); }
+      const selected = tree.querySelector(".tree-row > a.selected");
+      const selectedPath = selected ? selected.parentElement.dataset.node : null;
+      const known = new Set(rows.filter(r => r.querySelector(".tree-toggle")).map(r => r.dataset.node));
+      collapsed.forEach(p => {
+        if (!known.has(p) || (selectedPath && selectedPath.startsWith(p + "."))) collapsed.delete(p);
+      });
+      function render() {
+        let hideBelow = Infinity;
+        rows.forEach(r => {
+          const depth = Number(r.dataset.depth);
+          if (depth <= hideBelow) hideBelow = Infinity;
+          r.hidden = depth > hideBelow;
+          const isCollapsed = collapsed.has(r.dataset.node);
+          r.classList.toggle("collapsed", isCollapsed);
+          const t = r.querySelector(".tree-toggle");
+          if (t) {
+            t.textContent = isCollapsed ? "▸" : "▾";
+            t.setAttribute("aria-expanded", String(!isCollapsed));
+            t.setAttribute("aria-label", t.getAttribute("aria-label").replace(/^(Collapse|Expand)/, isCollapsed ? "Expand" : "Collapse"));
+          }
+          if (!r.hidden && isCollapsed) hideBelow = Math.min(hideBelow, depth);
+        });
+        try { localStorage.setItem(storeKey, JSON.stringify(Array.from(collapsed))); } catch (err) { /* private mode */ }
+      }
+      tree.addEventListener("click", function (e) {
+        const all = e.target.closest("button.tree-all");
+        if (all) {
+          if (all.dataset.collapse === "true") known.forEach(p => collapsed.add(p)); else collapsed.clear();
+          render();
+          return;
+        }
+        const toggle = e.target.closest("button.tree-toggle");
+        if (!toggle) return;
+        e.preventDefault();
+        const row = toggle.parentElement;
+        const path = row.dataset.node;
+        const collapse = !collapsed.has(path);
+        // Alt+click applies the same state to every level below, like Finder / VS Code.
+        const targets = e.altKey ? [path].concat(Array.from(known).filter(p => p.startsWith(path + "."))) : [path];
+        targets.forEach(p => { if (collapse) collapsed.add(p); else collapsed.delete(p); });
+        render();
+      });
+      render();
+    }
     const moveForm = document.getElementById("move-form");
     if (tree && moveForm) {
       let dragged = null;

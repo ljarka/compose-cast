@@ -522,3 +522,6 @@ README roadmap's "Etap" numbers.
 106. **Fix: AI screen assistant on the screen's main page** (2026-12-01, T-062): `/admin/screens/{id}`
      renders the visual editor through `ScreenPages.editor`, which did not pass `hasAi`, so the card
      said "AI is not configured" there even with AI set up; only `/visual` worked. Covered in `ScreenAiTest`.
+107. **Collapsible component tree** (2026-12-03, T-029): the visual editor's tree gets file-explorer
+     style ▾/▸ toggles per level (Alt+click = whole subtree) plus Collapse all / Expand all; state is
+     per screen in `localStorage`, the selected node's ancestors stay expanded. Playwright-covered.

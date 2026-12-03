@@ -109,6 +109,17 @@
     .tree a.drop-after { box-shadow: inset 0 -2px 0 var(--accent); }
     .tree a.drop-inside { background: var(--bg); outline: 2px dashed var(--accent); }
     .tree-list { font-size: 13px; text-transform: uppercase; letter-spacing: .04em; }
+    .tree-tools { display: flex; align-items: center; gap: 4px; }
+    .tree-tools > a { flex: 1; min-width: 0; }
+    button.tree-all { margin: 0; padding: 2px 6px; font-size: 12px; color: var(--muted); background: none; border: 0; cursor: pointer; }
+    button.tree-all:hover { color: var(--accent); }
+    .tree-row { display: flex; align-items: center; }
+    .tree-row[hidden] { display: none; }
+    .tree-row > a { flex: 1; min-width: 0; }
+    button.tree-toggle, .tree-toggle-spacer { flex: 0 0 18px; width: 18px; height: 22px; margin: 0; padding: 0; }
+    button.tree-toggle { font-size: 15px; line-height: 22px; color: var(--muted); background: none; border: 0; border-radius: 4px; cursor: pointer; }
+    button.tree-toggle:hover { color: var(--accent); background: var(--bg); }
+    .tree-row.collapsed > a::after { content: " …"; color: var(--muted); }
     details.group { border: 1px solid var(--line); border-radius: 8px; margin: 12px 0; padding: 8px 12px; }
     details.group > summary { cursor: pointer; font-weight: 600; }
     details.group .fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 0 12px; margin-top: 8px; }

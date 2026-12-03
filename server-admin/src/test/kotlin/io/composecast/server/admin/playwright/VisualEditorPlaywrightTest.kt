@@ -302,6 +302,57 @@ class VisualEditorPlaywrightTest {
     }
 
     @Test
+    fun `component tree levels collapse, stay collapsed after reload and expand for the selection`() {
+        val host = AdminTestHost()
+        val json = """
+            {"title":"Tree","components":[
+              {"type":"column","children":[{"type":"row","children":[{"type":"text","text":"Deep"}]}]},
+              {"type":"text","text":"Sibling"}
+            ]}
+        """.trimIndent()
+        host.screens.publish("tree", json, by = "import")
+        AdminPlaywrightHarness(host).use { env ->
+            env.newContext().use { context ->
+                val page = context.newPage()
+                env.loginAsAdmin(page)
+                page.navigate("/admin/screens/tree/visual")
+                val column = page.locator(".tree-row[data-node='components.0']")
+                val row = page.locator(".tree-row[data-node='components.0.children.0']")
+                val deep = page.locator(".tree-row[data-node='components.0.children.0.children.0']")
+                val sibling = page.locator(".tree-row[data-node='components.1']")
+                assertThat(deep).isVisible()
+                assertThat(sibling.locator(".tree-toggle")).hasCount(0)
+
+                column.locator(".tree-toggle").click()
+                assertThat(column.locator(".tree-toggle")).hasAttribute("aria-expanded", "false")
+                assertThat(row).isHidden()
+                assertThat(deep).isHidden()
+                assertThat(sibling).isVisible()
+
+                // Remembered per screen across reloads.
+                page.reload()
+                assertThat(row).isHidden()
+
+                column.locator(".tree-toggle").click()
+                assertThat(row).isVisible()
+                assertThat(deep).isVisible()
+
+                page.click(".tree-all[data-collapse='true']")
+                assertThat(row).isHidden()
+                assertThat(sibling).isVisible()
+                page.click(".tree-all[data-collapse='false']")
+                assertThat(deep).isVisible()
+
+                // A selected node's ancestors are expanded even if they were collapsed.
+                page.click(".tree-all[data-collapse='true']")
+                page.navigate("/admin/screens/tree/visual?node=components.0.children.0.children.0")
+                assertThat(deep).isVisible()
+                assertThat(row).isVisible()
+            }
+        }
+    }
+
+    @Test
     fun `json editor rejects invalid json then publishes and rolls back`() {
         AdminPlaywrightHarness().use { env ->
             env.newContext().use { context ->
