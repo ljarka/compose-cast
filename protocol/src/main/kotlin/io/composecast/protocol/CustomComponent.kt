@@ -68,6 +68,7 @@ public data class ComponentDefinition(
             when {
                 value == null -> if (param.default == null) add("$at.args.$name: required by component '$id'")
                 !bound && Template.hasBindings(value) -> Unit
+                param.type == ComponentParamType.Number && wholePlaceholder(value)?.first == Roots.VALUES -> Unit
                 else -> param.type.problem(value)?.let { add("$at.args.$name: $it") }
             }
         }

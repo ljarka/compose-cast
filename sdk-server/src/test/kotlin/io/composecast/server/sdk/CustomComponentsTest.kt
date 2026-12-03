@@ -239,4 +239,62 @@ class CustomComponentsTest {
         )
         assertTrue("ColorId([" in dump, "paint uses themed ColorId:\n$dump")
     }
+
+    @Test
+    fun `custom component number param bound to animated screen value emits live float expression`() {
+        val ringDef = ComponentDefinition(
+            id = "ring-bubble",
+            title = "Ring bubble",
+            rcVersion = CustomComponents.RC_VERSION,
+            params = mapOf("progress" to ComponentParam(type = ComponentParamType.Number, default = "100")),
+            body = Json.parseToJsonElement(
+                """
+                {
+                  "type": "box",
+                  "modifiers": [{ "width": 84 }, { "height": 84 }],
+                  "children": [
+                    {
+                      "type": "canvas",
+                      "modifiers": [{ "fillMaxSize": 1 }],
+                      "commands": [
+                        {
+                          "type": "drawArc",
+                          "left": 2,
+                          "top": 2,
+                          "right": 82,
+                          "bottom": 82,
+                          "startAngle": -90,
+                          "sweepAngle": "{{params.progress}} * 3.6"
+                        }
+                      ]
+                    }
+                  ]
+                }
+                """.trimIndent(),
+            ) as JsonObject,
+        )
+        val registry = composeCast {
+            component(ringDef)
+            screen("s") {
+                value(
+                    "ring",
+                    min = 0f,
+                    max = 100f,
+                    animate = io.composecast.protocol.ValueAnimation(
+                        durationMs = 1200,
+                        mode = io.composecast.protocol.AnimationMode.Once,
+                        easing = io.composecast.protocol.AnimationEasing.EaseInOut,
+                    ),
+                )
+                custom("ring-bubble", mapOf("progress" to "{{values.ring}}"))
+            }
+        }
+        val dump = registry.render("s")!!.describe()
+        assertTrue("DrawArc" in dump, "custom component rendered DrawArc:\n$dump")
+        assertTrue("3.6 *" in dump, "sweepAngle expression multiplies live screen value by 3.6:\n$dump")
+        assertTrue(
+            "[30]" in dump && "[1]" in dump,
+            "animated screen value listens to animationTime + continuousSec:\n$dump",
+        )
+    }
 }

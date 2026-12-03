@@ -404,6 +404,12 @@ sites, alpha25 49). Mapping we applied (all in `sdk-server/.../render/`):
     other if created with `remoteInteger(1)`. Allocate mutable integer state with
     `remoteNamedInteger("vis:<id>", initial)` (`mState.createNextAvailableId()`), and toggle via
     `setValue(state, (state + 1) % 2)`.
+25. **`animationTime()` alone does not schedule continuous repaints** (`RemoteComposeState.getOpsToUpdate`,
+    verified alpha25 bytecode, 2026-12-03): `getOpsToUpdate` returns `1` (repaint every frame) only
+    when `mVarListeners.get(1)` (`ID_CONTINUOUS_SEC`) is non-null; it never checks `ID_ANIMATION_TIME`
+    (`30`). An expression using only `animationTime()` draws once at `t = 0` and freezes unless
+    something also listens to `ID_CONTINUOUS_SEC` (`animationTime() + continuousSeconds() * 0f` in
+    `ScreenValues.animatedFloat`) or uses `FloatAnimation` (`.anim(s)` / RC JSON `{"value": …, "anim": s}`).
 
 ## RC JSON (`RemoteComposeJsonParser`) — spike for custom components (verified alpha23, 2026-11-26)
 
@@ -480,6 +486,12 @@ Verified while building T-057 (alpha23, 2026-11-26; Robolectric, a grid of taps 
     layout change. So an `image` or a child with a background that fills the component hides its
     border completely (seen in the admin's selection frame, phone preview). To keep a border visible
     over content, inset the content with padding (sizes include padding: fixed/fill sizes stay put).
+18. **Live float variables (`$var`) & `{"value": …, "anim": s}` in RC JSON** (verified alpha25
+    bytecode, 2026-12-03): `RemoteComposeJsonParser.mVariables` (package-private) maps variable names
+    to NaN-encoded float IDs referenced via `$<name>` in both standalone values and infix expressions
+    (`RcJsonBridge.registerFloat`, used to pass `{{values.<name>}}` into custom component `number`
+    params). `ExpressionParser.parseExpressionWithAnim` also accepts `{"value": <expr>, "anim": <sec>}`
+    as a shorthand for `floatExpression(rpn, anim(sec))`.
 
 ## Live updates (verified alpha23, 2026-11-24, PoC on the emulator)
 

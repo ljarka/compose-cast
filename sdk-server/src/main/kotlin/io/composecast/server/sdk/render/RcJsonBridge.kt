@@ -20,6 +20,11 @@ internal object RcJsonBridge {
         parser.mColors[name] = colorId
     }
 
+    /** Registers a writer float variable (NaN-encoded ID) so RC JSON expressions can reference it via `$<name>`. */
+    fun registerFloat(parser: RemoteComposeJsonParser, name: String, valueNan: Float) {
+        parser.mVariables[name] = valueNan
+    }
+
     /** Writes [component] into the parser's writer; throws `org.json.JSONException` with a context path. */
     fun parseComponent(parser: RemoteComposeJsonParser, component: String) {
         parser.parseComponent(JSONObject(component))

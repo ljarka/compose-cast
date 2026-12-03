@@ -66,6 +66,7 @@ class ScreenValuesRenderTest {
         }
         val dump = registry.render("anim")!!.describe()
         assertTrue("FloatExpression" in dump, dump)
+        assertTrue("[30]" in dump && "[1]" in dump, "should reference animationTime and continuousSec:\n$dump")
         assertTrue("TextFromFloat" in dump, dump)
         assertTrue("TouchExpression" !in dump, dump)
     }

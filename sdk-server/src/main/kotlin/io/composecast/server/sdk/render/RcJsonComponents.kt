@@ -7,6 +7,7 @@ import io.composecast.protocol.ActionCodec
 import io.composecast.protocol.Component
 import io.composecast.protocol.ComponentDefinition
 import io.composecast.protocol.ComponentParamType
+import io.composecast.protocol.Roots
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -199,9 +200,10 @@ internal object RcJsonComponents {
         brand: Map<String, String>,
         darkBrand: Map<String, String> = brand,
         registerThemed: ((key: String, lightHex: String, darkHex: String) -> String)? = null,
+        liveFloats: Map<String, String> = emptyMap(),
     ): JsonObject {
         fun value(root: String, name: String, dark: Boolean = false): String? = when (root) {
-            "params" -> args[name]
+            "params" -> liveFloats[name] ?: args[name]
             "brand" -> (if (dark) darkBrand[name] else brand[name]) ?: brand[name]
             else -> null
         }
@@ -224,6 +226,7 @@ internal object RcJsonComponents {
                 } else {
                     val whole = ComponentDefinition.wholePlaceholder(e.content)
                     val brandField = whole?.takeIf { it.first == "brand" }?.second
+                    val liveFloatRef = whole?.takeIf { it.first == "params" }?.let { liveFloats[it.second] }
                     val number = whole?.takeIf { it.first == "params" }
                         ?.let { definition.params[it.second]?.type == ComponentParamType.Number }
                     when {
@@ -232,6 +235,7 @@ internal object RcJsonComponents {
                             val darkHex = darkBrand[brandField] ?: lightHex
                             JsonPrimitive(registerThemed("brand.$brandField", lightHex, darkHex))
                         }
+                        liveFloatRef != null -> JsonPrimitive(liveFloatRef)
                         number == true ->
                             JsonPrimitive(value(whole.first, whole.second)?.trim()?.toFloatOrNull() ?: 0f)
                         else ->
@@ -264,12 +268,17 @@ internal object RcJsonComponents {
         brand: Map<String, String>,
         darkBrand: Map<String, String>,
         scratch: () -> RemoteComposeWriter,
+        liveFloatVars: Map<String, String> = emptyMap(),
     ): String? = try {
         val writer = scratch()
         val parser = RcJsonBridge.parser(writer)
         val colors = ThemedColorRegistry(writer, parser)
+        liveFloatVars.values.distinct().forEach { varName ->
+            RcJsonBridge.registerFloat(parser, varName, writer.addFloatConstant(1f))
+        }
+        val liveFloatRefs = liveFloatVars.mapValues { "\$${it.value}" }
         writer.root {
-            val body = substitute(definition, args, brand, darkBrand, colors::register)
+            val body = substitute(definition, args, brand, darkBrand, colors::register, liveFloatRefs)
             RcJsonBridge.parseComponent(parser, body.toString())
         }
         writer.encodeToByteArray()
@@ -295,9 +304,21 @@ internal object RcJsonComponents {
         val argProblems = definition.argProblems(node.args, "custom", bound = true)
         if (argProblems.isNotEmpty()) return warn(node.component, argProblems.joinToString("; "))
         val resolvedArgs = definition.resolveArgs(node.args)
-        val plainBody = substitute(definition, resolvedArgs, custom.brand, custom.darkBrand)
+        val liveFloats = resolveLiveFloats(definition, resolvedArgs, env)
+        val liveFloatVars = liveFloats.mapValues { it.value.first }
+        val liveFloatRefs = liveFloatVars.mapValues { "\$${it.value}" }
+        val plainBody = substitute(definition, resolvedArgs, custom.brand, custom.darkBrand, liveFloats = liveFloatRefs)
         val problems = bodyProblems(plainBody, substituted = true) +
-            listOfNotNull(parseProblem(definition, resolvedArgs, custom.brand, custom.darkBrand, custom.scratchWriter))
+            listOfNotNull(
+                parseProblem(
+                    definition,
+                    resolvedArgs,
+                    custom.brand,
+                    custom.darkBrand,
+                    custom.scratchWriter,
+                    liveFloatVars,
+                ),
+            )
         if (problems.isNotEmpty()) return warn(node.component, problems.joinToString("; "))
         val themedBody = substitute(
             definition,
@@ -305,11 +326,31 @@ internal object RcJsonComponents {
             custom.brand,
             custom.darkBrand,
             env.themedColors()::register,
+            liveFloatRefs,
         )
         with(scope) {
             Box(modifier = boxModel(env, node.modifier, slot)) {
-                RcJsonBridge.parseComponent(env.jsonParser(), themedBody.toString())
+                val parser = env.jsonParser()
+                liveFloats.values.forEach { (varName, bound) ->
+                    RcJsonBridge.registerFloat(parser, varName, bound.rcFloat.toFloat())
+                }
+                RcJsonBridge.parseComponent(parser, themedBody.toString())
             }
+        }
+    }
+
+    /** `Number` params bound to `{{values.<name>}}` → `(parserVarName, BoundValue)` from `env.values`. */
+    private fun resolveLiveFloats(
+        definition: ComponentDefinition,
+        resolvedArgs: Map<String, String>,
+        env: RenderEnv,
+    ): Map<String, Pair<String, ScreenValues.BoundValue>> = buildMap {
+        resolvedArgs.forEach { (paramName, raw) ->
+            if (definition.params[paramName]?.type != ComponentParamType.Number) return@forEach
+            val whole = ComponentDefinition.wholePlaceholder(raw) ?: return@forEach
+            if (whole.first != Roots.VALUES) return@forEach
+            val bound = env.values[whole.second] ?: return@forEach
+            put(paramName, "cc_val_${whole.second}" to bound)
         }
     }
 

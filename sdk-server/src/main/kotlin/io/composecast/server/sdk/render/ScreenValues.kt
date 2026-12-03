@@ -85,7 +85,9 @@ internal class ScreenValues private constructor(private val entries: Map<String,
 
         private fun RcScope.animatedFloat(spec: ScreenValue, anim: ValueAnimation): RcFloat {
             val durationSec = anim.durationMs / 1000f
-            val cycles = animationTime() / durationSec
+            // ID_ANIMATION_TIME (30) starts at 0 on document load, while RemoteComposeState.getOpsToUpdate()
+            // only schedules continuous frame repaints when a listener is registered on ID_CONTINUOUS_SEC (1).
+            val cycles = (animationTime() + continuousSeconds() * 0f) / durationSec
             val rawT = when (anim.mode) {
                 AnimationMode.Once -> min(max(cycles, 0f), 1f)
                 AnimationMode.Loop -> cycles % 1f
