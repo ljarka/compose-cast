@@ -228,4 +228,77 @@ class ScreenAiTest {
             assertEquals(initialJson, host.screens.get("main")!!.liveJson)
         }
     }
+
+    @Test
+    fun `AI screen chat forwards inspiration images and rejects unsupported image MIME types`() {
+        host.settings[AppKeys.AI_PROVIDER] = "openai"
+        host.settings[AppKeys.AI_BASE_URL] = "http://ai.example.com/v1"
+        host.settings[AppKeys.AI_MODEL] = "vision-model"
+        host.screens.publish("main", initialJson, by = "import")
+        var sentBody = ""
+        val ai = ComponentAiClient { _, _, body ->
+            sentBody = body
+            200 to buildJsonObject {
+                put(
+                    "choices",
+                    kotlinx.serialization.json.buildJsonArray {
+                        add(
+                            buildJsonObject {
+                                put("message", buildJsonObject { put("content", "```json\n$generated\n```") })
+                            },
+                        )
+                    },
+                )
+            }.toString()
+        }
+
+        host.run(aiClient = ai) { client ->
+            val cookie = with(host) { client.loginAs(Role.EDITOR) }
+            val rejected = client.post("/admin/screens/main/visual/ai/chat") {
+                header(HttpHeaders.Cookie, cookie)
+                contentType(ContentType.Application.Json)
+                setBody(
+                    Json.encodeToString(
+                        ScreenAiChatRequest.serializer(),
+                        ScreenAiChatRequest(
+                            initialJson,
+                            listOf(
+                                AiChatMessage(
+                                    role = "user",
+                                    content = "Use this",
+                                    imageBase64 = "AAAA",
+                                    imageMime = "image/svg+xml",
+                                ),
+                            ),
+                        ),
+                    ),
+                )
+            }
+            assertEquals(HttpStatusCode.BadRequest, rejected.status)
+            assertTrue(sentBody.isEmpty())
+
+            val ok = client.post("/admin/screens/main/visual/ai/chat") {
+                header(HttpHeaders.Cookie, cookie)
+                contentType(ContentType.Application.Json)
+                setBody(
+                    Json.encodeToString(
+                        ScreenAiChatRequest.serializer(),
+                        ScreenAiChatRequest(
+                            initialJson,
+                            listOf(
+                                AiChatMessage(
+                                    role = "user",
+                                    content = "Use this",
+                                    imageBase64 = "iVBORw0KGgo=",
+                                    imageMime = "image/png",
+                                ),
+                            ),
+                        ),
+                    ),
+                )
+            }
+            assertEquals(HttpStatusCode.OK, ok.status, ok.bodyAsText())
+            assertTrue(sentBody.contains("data:image/png;base64,iVBORw0KGgo="))
+        }
+    }
 }

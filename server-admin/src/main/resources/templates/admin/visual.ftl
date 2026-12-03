@@ -133,11 +133,19 @@
         <div id="screen-ai-chat" data-id="${id}" data-chat-url="/admin/screens/${id?url}/visual/ai/chat"
              data-undo-url="/admin/screens/${id?url}/visual/ai/undo">
           <div id="screen-ai-messages" class="ai-messages" aria-live="polite"></div>
-          <label for="screen-ai-prompt">Describe the screen</label>
+          <div id="screen-ai-image-preview" class="ai-image-preview" hidden>
+            <img id="screen-ai-image-thumb" alt="Selected inspiration image">
+            <button type="button" id="screen-ai-image-remove" class="chip">Remove image</button>
+          </div>
+          <label for="screen-ai-prompt">Describe the screen <span class="muted">(Enter to send · paste an image directly)</span></label>
           <textarea id="screen-ai-prompt" class="ai-prompt"
             placeholder="e.g. Create a show details screen with a poster, rating, summary, and an episodes list…"></textarea>
           <div class="toolbar" style="margin-top: 8px; margin-bottom: 0">
             <button type="button" id="screen-ai-send">Generate screen</button>
+            <label class="chip" style="display: inline-flex; align-items: center; gap: 6px; margin: 0; padding: 5px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); cursor: pointer; font-weight: 400; font-size: 14px">
+              📎 Inspiration image
+              <input type="file" id="screen-ai-image" accept="image/png,image/jpeg,image/webp" hidden>
+            </label>
             <button type="button" id="screen-ai-clear" class="chip">Clear chat</button>
             <span id="screen-ai-status" class="muted help" role="status">AI changes are saved as a draft; they are never published automatically.</span>
           </div>

@@ -63,6 +63,15 @@ private suspend fun ApplicationCall.screenAiChat(
         return respondAiError("Invalid chat request: ${e.message}", HttpStatusCode.BadRequest)
     }
     if (req.messages.isEmpty()) return respondAiError("Message cannot be empty.", HttpStatusCode.BadRequest)
+    val invalidImage = req.messages.firstOrNull { m ->
+        !m.imageBase64.isNullOrBlank() && (
+            m.imageBase64.length > ComponentAiClient.MAX_IMAGE_BASE64_CHARS ||
+                (m.imageMime != null && m.imageMime !in ComponentAiClient.ALLOWED_IMAGE_MIMES)
+            )
+    }
+    if (invalidImage != null) {
+        return respondAiError("Image must be PNG, JPEG, or WebP and at most 5 MB.", HttpStatusCode.BadRequest)
+    }
 
     val stored = screens.get(screenId)
         ?: return respondText("No screen '$screenId'", status = HttpStatusCode.NotFound)

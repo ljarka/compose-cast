@@ -8,19 +8,79 @@
   const prompt = document.getElementById('screen-ai-prompt');
   const sendButton = document.getElementById('screen-ai-send');
   const clearButton = document.getElementById('screen-ai-clear');
+  const fileEl = document.getElementById('screen-ai-image');
+  const previewWrap = document.getElementById('screen-ai-image-preview');
+  const previewImg = document.getElementById('screen-ai-image-thumb');
+  const removeImgBtn = document.getElementById('screen-ai-image-remove');
   const status = document.getElementById('screen-ai-status');
   const key = 'composecast.screen-ai.' + id;
   let history = [];
   let transcript = [];
+  let pendingImage = null; // { base64, mime, dataUrl }
   let busy = false;
 
+  function stripHistoryImages(items) {
+    return items.map((m) => ({ role: m.role, content: m.content }));
+  }
+
+  function stripTranscriptImages(items) {
+    return items.map((m) => {
+      if (!m.imageDataUrl) return m;
+      const copy = Object.assign({}, m);
+      delete copy.imageDataUrl;
+      copy.hasImage = true;
+      return copy;
+    });
+  }
+
   function saveState() {
+    const compactHistory = stripHistoryImages(history);
     try {
-      sessionStorage.setItem(key, JSON.stringify({ history, transcript }));
+      sessionStorage.setItem(key, JSON.stringify({ history: compactHistory, transcript }));
     } catch (_) {
-      status.textContent = 'Chat state could not be kept for undo in this browser tab.';
-      status.className = 'error help';
+      try {
+        sessionStorage.setItem(
+          key,
+          JSON.stringify({ history: compactHistory, transcript: stripTranscriptImages(transcript) }),
+        );
+      } catch (__) {
+        status.textContent = 'Chat state could not be kept for undo in this browser tab.';
+        status.className = 'error help';
+      }
     }
+  }
+
+  function setPendingImage(file) {
+    if (!file) return;
+    if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type)) {
+      status.textContent = 'Only PNG, JPEG, or WebP images are supported.';
+      status.className = 'error help';
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      status.textContent = 'Image must be at most 5 MB.';
+      status.className = 'error help';
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      const dataUrl = String(reader.result || '');
+      const comma = dataUrl.indexOf(',');
+      if (comma < 0) return;
+      pendingImage = { base64: dataUrl.slice(comma + 1), mime: file.type, dataUrl };
+      if (previewImg) previewImg.src = dataUrl;
+      if (previewWrap) previewWrap.hidden = false;
+      status.textContent = '';
+      status.className = 'muted help';
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function clearPendingImage() {
+    pendingImage = null;
+    if (fileEl) fileEl.value = '';
+    if (previewImg) previewImg.removeAttribute('src');
+    if (previewWrap) previewWrap.hidden = true;
   }
 
   function cleanReply(text) {
@@ -30,6 +90,18 @@
   function appendMessage(entry, index) {
     const item = document.createElement('div');
     item.className = 'ai-msg ai-msg-' + entry.role;
+    if (entry.imageDataUrl) {
+      const img = document.createElement('img');
+      img.src = entry.imageDataUrl;
+      img.alt = 'Inspiration image';
+      img.className = 'ai-msg-img';
+      item.appendChild(img);
+    } else if (entry.hasImage) {
+      const badge = document.createElement('div');
+      badge.className = 'muted help';
+      badge.textContent = '📎 Inspiration image';
+      item.appendChild(badge);
+    }
     const body = document.createElement('div');
     body.className = 'ai-msg-text';
     body.textContent = entry.role === 'assistant' ? (cleanReply(entry.content) || 'Screen draft updated.') : entry.content;
@@ -140,7 +212,7 @@
   async function send() {
     if (busy) return;
     const text = (prompt.value || '').trim();
-    if (!text) return;
+    if (!text && !pendingImage) return;
     if (window.composeCastVisualFlush && !(await window.composeCastVisualFlush(false))) {
       status.textContent = 'Save or fix the screen fields before asking AI.';
       status.className = 'error help';
@@ -149,13 +221,22 @@
     const textarea = document.getElementById('json');
     if (!textarea) return;
 
-    const userMessage = { role: 'user', content: text };
+    const content = text || 'Create a screen inspired by this image.';
+    const requestMessage = { role: 'user', content };
+    const transcriptMessage = { role: 'user', content };
+    if (pendingImage) {
+      requestMessage.imageBase64 = pendingImage.base64;
+      requestMessage.imageMime = pendingImage.mime;
+      transcriptMessage.imageDataUrl = pendingImage.dataUrl;
+      transcriptMessage.hasImage = true;
+    }
     log.querySelectorAll('button.ai-undo').forEach((button) => { button.disabled = true; });
-    history.push(userMessage);
-    transcript.push(userMessage);
-    appendMessage(userMessage, transcript.length - 1);
+    history.push(requestMessage);
+    transcript.push(transcriptMessage);
+    appendMessage(transcriptMessage, transcript.length - 1);
     saveState();
     prompt.value = '';
+    clearPendingImage();
     busy = true;
     sendButton.disabled = true;
     status.textContent = 'Designing and validating the screen…';
@@ -175,6 +256,7 @@
         return;
       }
 
+      history[history.length - 1] = { role: 'user', content };
       const assistantMessage = { role: 'assistant', content: data.reply || '', problems: data.problems || [] };
       history.push({ role: 'assistant', content: assistantMessage.content });
       if (response.ok && data.json && assistantMessage.problems.length === 0) {
@@ -205,7 +287,23 @@
     }
   }
 
+  if (fileEl) {
+    fileEl.addEventListener('change', () => setPendingImage(fileEl.files && fileEl.files[0]));
+  }
+  if (removeImgBtn) {
+    removeImgBtn.addEventListener('click', clearPendingImage);
+  }
   sendButton.addEventListener('click', send);
+  prompt.addEventListener('paste', (event) => {
+    const items = event.clipboardData && event.clipboardData.items;
+    if (!items) return;
+    for (const item of items) {
+      if (item.type && item.type.startsWith('image/')) {
+        setPendingImage(item.getAsFile());
+        break;
+      }
+    }
+  });
   prompt.addEventListener('keydown', (event) => {
     if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
       event.preventDefault();
@@ -215,6 +313,7 @@
   clearButton.addEventListener('click', () => {
     history = [];
     transcript = [];
+    clearPendingImage();
     log.replaceChildren();
     sessionStorage.removeItem(key);
     status.textContent = 'Chat cleared.';

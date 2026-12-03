@@ -1,6 +1,7 @@
 package io.composecast.server.admin.playwright
 
 import com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat
+import com.microsoft.playwright.options.FilePayload
 import io.composecast.protocol.Component
 import io.composecast.protocol.ScreenDefinition
 import io.composecast.protocol.ScreenJson
@@ -69,6 +70,68 @@ class VisualEditorPlaywrightTest {
                 page.waitForLoadState()
                 assertNull(host.screens.get("ai-screen")?.draftJson)
                 assertEquals(original, host.screens.live()["ai-screen"])
+            }
+        }
+    }
+
+    @Test
+    fun `AI screen assistant sends an attached inspiration image`() {
+        val host = AdminTestHost()
+        val original = ScreenJson.encode(
+            ScreenDefinition(id = "img-screen", title = "Original", components = listOf(Component.Text("Old"))),
+        )
+        val generated = """
+            {"title":"From image","components":[{"type":"column","children":[{"type":"text","text":"Inspired"}]}]}
+        """.trimIndent()
+        host.settings[AppKeys.AI_PROVIDER] = "openai"
+        host.settings[AppKeys.AI_BASE_URL] = "http://ai.example.com/v1"
+        host.settings[AppKeys.AI_MODEL] = "vision-model"
+        host.screens.publish("img-screen", original, by = "import")
+        var sentBody = ""
+        val aiClient = ComponentAiClient { _, _, body ->
+            sentBody = body
+            200 to buildJsonObject {
+                put(
+                    "choices",
+                    kotlinx.serialization.json.buildJsonArray {
+                        add(
+                            buildJsonObject {
+                                put("message", buildJsonObject { put("content", "```json\n$generated\n```") })
+                            },
+                        )
+                    },
+                )
+            }.toString()
+        }
+        val tinyPng = byteArrayOf(
+            0x89.toByte(), 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A,
+            0x00, 0x00, 0x00, 0x0D, 0x49, 0x48, 0x44, 0x52,
+            0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01,
+            0x08, 0x06, 0x00, 0x00, 0x00, 0x1F, 0x15, 0xC4.toByte(),
+            0x89.toByte(), 0x00, 0x00, 0x00, 0x0A, 0x49, 0x44, 0x41,
+            0x54, 0x78, 0x9C.toByte(), 0x63, 0x00, 0x01, 0x00, 0x00,
+            0x05, 0x00, 0x01, 0x0D, 0x0A, 0x2D, 0xB4.toByte(), 0x00,
+            0x00, 0x00, 0x00, 0x49, 0x45, 0x4E, 0x44, 0xAE.toByte(),
+            0x42, 0x60, 0x82.toByte(),
+        )
+        AdminPlaywrightHarness(host, aiClient).use { env ->
+            env.newContext().use { context ->
+                val page = context.newPage()
+                env.loginAsAdmin(page)
+                page.navigate("/admin/screens/img-screen/visual")
+                page.setInputFiles("#screen-ai-image", FilePayload("inspo.png", "image/png", tinyPng))
+                assertThat(page.locator("#screen-ai-image-preview")).isVisible()
+                page.waitForResponse(
+                    { it.url().contains("/visual/ai/chat") && it.request().method() == "POST" },
+                ) {
+                    page.click("#screen-ai-send")
+                }
+                page.waitForLoadState()
+
+                assertTrue(sentBody.contains("data:image/png;base64,"), "AI request should include base64 image")
+                assertThat(page.locator("#screen-ai-messages img.ai-msg-img")).isVisible()
+                val draft = assertNotNull(host.screens.get("img-screen")?.draftJson)
+                assertTrue(draft.contains("From image"))
             }
         }
     }
