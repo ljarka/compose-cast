@@ -4,6 +4,7 @@
   <p><a href="${backUrl!"/admin/screens/${id?url}"}">← <code>${id}</code></a></p>
   <h1><code>${id}</code> version #${revision?c}<@layout.uid "admin:revision.header"/></h1>
   <p class="muted">Published <time datetime="${publishedAtIso}" title="${publishedAtExact}">${publishedAt}</time> by ${publishedBy}. Read-only; roll back to it from the screen's history.</p>
-  <div class="card"><textarea readonly spellcheck="false">${json}</textarea></div>
+  <div class="card"><textarea readonly spellcheck="false" data-code="json">${json}</textarea></div>
 </main>
+<@layout.jsonEditor/>
 </@layout.page>

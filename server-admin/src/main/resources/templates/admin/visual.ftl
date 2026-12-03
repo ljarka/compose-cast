@@ -266,7 +266,7 @@
     </div>
     <div id="json-pane">
       <label for="json">Screen JSON <span class="muted">(<a href="https://github.com/ljarka/compose-cast/blob/main/docs/screen-json-format.md">format</a>)</span></label>
-      <textarea id="json" name="json" spellcheck="false"<#if canEdit>
+      <textarea id="json" name="json" spellcheck="false" data-code="json" data-tree-link="1"<#if node?has_content> data-code-select="${node}"</#if><#if canEdit>
         hx-post="/admin/screens/${id?url}/validate" hx-trigger="input changed delay:400ms" hx-target="#problems"<#else> readonly</#if>>${json}</textarea>
       <div id="problems" aria-live="polite"><#include "_problems.ftl"></div>
     </div>
@@ -325,6 +325,7 @@
   </form>
   </#if>
 </main>
+<@layout.jsonEditor/>
 <script>
   // T-031 W3 field picker: remember the last text field of the property form, insert a chip's
   // binding at its cursor. No library (tech stack: small vanilla JS islands).

@@ -397,7 +397,7 @@ class VisualEditorPlaywrightTest {
                 val v1Json = assertNotNull(env.host.screens.live()["feed"])
 
                 // Submitting broken JSON shows problems and does not overwrite live.
-                page.fill("#json", "{ not valid json")
+                setCode(page, "{ not valid json")
                 page.click("form[action='/admin/screens/feed'] button[type=submit]:has-text('Save draft')")
                 page.waitForLoadState()
                 assertTrue(page.locator("#problems").innerText().isNotBlank(), "Invalid JSON should display problems")
@@ -405,7 +405,7 @@ class VisualEditorPlaywrightTest {
 
                 // Publish v2 with updated title.
                 val v2Json = v1Json.replace("Feed v1", "Feed v2")
-                page.fill("#json", v2Json)
+                setCode(page, v2Json)
                 page.click("button[formaction='/admin/screens/feed/publish']")
                 page.waitForLoadState()
                 assertTrue(env.host.screens.live()["feed"]!!.contains("Feed v2"))
@@ -414,6 +414,85 @@ class VisualEditorPlaywrightTest {
                 page.locator("form[action='/admin/screens/feed/rollback'] button[type=submit]").last().click()
                 page.waitForLoadState()
                 assertTrue(env.host.screens.live()["feed"]!!.contains("Feed v1"))
+            }
+        }
+    }
+
+    @Test
+    fun `code editor formats, shows where the cursor is, selects blocks and keeps the form in step`() {
+        AdminPlaywrightHarness().use { env ->
+            val compact = """{"id":"feed","title":"Feed","components":[{"type":"column","children":""" +
+                """[{"type":"text","text":"Hello"},{"type":"row","spacing":8,"children":[{"type":"text","text":"A"}]}]}]}"""
+            // Stored pretty-printed but with the row on one line, so Format has something to do.
+            env.host.screens.saveDraft(
+                "feed",
+                compact.replace("{\"id\"", "{\n\"id\"").replace(",\"components\"", ",\n\"components\""),
+            )
+            env.newContext().use { context ->
+                context.grantPermissions(listOf("clipboard-read", "clipboard-write"))
+                val page = context.newPage()
+                env.loginAsAdmin(page)
+                page.navigate("/admin/screens/feed/visual?node=components.0.children.1")
+                val code = page.locator(".cm-json .CodeMirror")
+                assertThat(code).isVisible()
+                assertTrue(page.locator("#json").isHidden, "the textarea is replaced by the editor")
+                // CodeMirror's stylesheet is allowed by the CSP (without it the gutter is not positioned).
+                assertEquals(
+                    "absolute",
+                    page.evaluate("getComputedStyle(document.querySelector('.CodeMirror-gutters')).position"),
+                )
+
+                assertTrue(
+                    page.locator(".CodeMirror-foldgutter-open").count() > 0,
+                    "the gutter shows fold markers from the start",
+                )
+
+                // The tree's selection opens the code at that node: the breadcrumb says where, and links back.
+                val crumbs = page.locator(".code-path")
+                assertThat(crumbs).containsText("components")
+                assertThat(crumbs).containsText("1 (row)")
+                assertThat(
+                    crumbs.locator("a"),
+                ).hasAttribute("href", "/admin/screens/feed/visual?node=components.0.children.1")
+
+                // Format indents with 2 spaces; the form field follows.
+                page.click(".code-tools button:has-text('Format')")
+                val formatted = page.evaluate("document.getElementById('json').value") as String
+                assertTrue(formatted.contains("\n  \"components\": ["), formatted)
+
+                // Select block = the row object, as valid JSON; copy puts it on the clipboard.
+                page.evaluate(
+                    "(() => { const cm = document.getElementById('json').composeCastEditor;" +
+                        " cm.setCursor(cm.posFromIndex(cm.getValue().indexOf('\"spacing\"'))); })()",
+                )
+                page.click(".code-tools button:has-text('Select block')")
+                val selected = page.evaluate(
+                    "document.getElementById('json').composeCastEditor.getSelection()",
+                ) as String
+                val row = kotlinx.serialization.json.Json.parseToJsonElement(
+                    selected,
+                ) as kotlinx.serialization.json.JsonObject
+                assertEquals("\"row\"", row["type"].toString())
+                page.click(".code-tools button:has-text('Copy block')")
+                assertThat(page.locator(".code-msg")).containsText("Copied")
+                assertEquals(selected, page.evaluate("navigator.clipboard.readText()"))
+
+                // Collapse all folds every block below the root.
+                page.click(".code-tools button:has-text('Collapse all')")
+                assertTrue(page.locator(".CodeMirror-foldmarker").count() > 0, "blocks are folded")
+                assertThat(page.locator(".CodeMirror-foldmarker").first()).hasText(" 1 item ")
+                page.click(".code-tools button:has-text('Expand all')")
+                assertEquals(0, page.locator(".CodeMirror-foldmarker").count())
+
+                // Typing in the editor reaches the saved draft.
+                page.evaluate(
+                    "(() => { const cm = document.getElementById('json').composeCastEditor;" +
+                        " cm.setCursor(cm.posFromIndex(cm.getValue().indexOf('Feed') + 4)); cm.focus(); })()",
+                )
+                page.keyboard().type(" v2")
+                page.click("form[action='/admin/screens/feed'] button[type=submit]:has-text('Save draft')")
+                page.waitForLoadState()
+                assertTrue(env.host.screens.get("feed")!!.draftJson!!.contains("Feed v2"), "typed text is saved")
             }
         }
     }
@@ -439,6 +518,11 @@ class VisualEditorPlaywrightTest {
                 assertTrue(page.locator("#json").getAttribute("readonly") != null, "Viewer textarea must be readonly")
             }
         }
+    }
+
+    /** Replaces the code editor's text the way an edit does (the textarea is hidden behind CodeMirror). */
+    private fun setCode(page: com.microsoft.playwright.Page, text: String) {
+        page.evaluate("t => document.getElementById('json').composeCastEditor.setValue(t)", text)
     }
 
     private companion object {

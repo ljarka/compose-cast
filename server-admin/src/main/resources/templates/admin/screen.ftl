@@ -10,7 +10,7 @@
   <#if notice?has_content><p class="ok" role="status">${notice}</p></#if>
   <form class="card" method="post" action="/admin/screens/${id?url}">
     <label for="json">Screen JSON <span class="muted">(<a href="https://github.com/ljarka/compose-cast/blob/main/docs/screen-json-format.md">format</a>)</span></label>
-    <textarea id="json" name="json" spellcheck="false"<#if canEdit>
+    <textarea id="json" name="json" spellcheck="false" data-code="json"<#if canEdit>
       hx-post="/admin/screens/${id?url}/validate" hx-trigger="input changed delay:400ms" hx-target="#problems"<#else> readonly</#if>>${json}</textarea>
     <div id="problems" aria-live="polite"><#include "_problems.ftl"></div>
     <#if canEdit>
@@ -73,4 +73,5 @@
     </table>
   </div>
 </main>
+<@layout.jsonEditor/>
 </@layout.page>

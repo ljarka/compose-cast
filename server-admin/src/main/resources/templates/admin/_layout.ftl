@@ -2,6 +2,8 @@
 <#macro uid id><#if debugMode!false><button type="button" class="ui-id-btn" data-ui-id="${id}" title="Copy AI reference ID: ${id}" aria-label="Copy ID ${id}"><svg class="icon-link" viewBox="0 0 16 16" aria-hidden="true"><path d="M6.5 9.5l3-3M5 7.5L3.6 8.9a2.5 2.5 0 0 0 3.5 3.5L8.5 11M11 8.5l1.4-1.4a2.5 2.5 0 0 0-3.5-3.5L7.5 5"/></svg><svg class="icon-ok" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7"/></svg></button></#if></#macro>
 <#-- previewTheme: Light/Dark segmented switcher bound to a preview <img> element by CSS selector. -->
 <#macro previewTheme target><div class="preview-theme" role="group" aria-label="Preview theme" data-preview-target="${target}"><button type="button" class="chip" data-preview-mode="light" aria-pressed="false">☀ Light</button><button type="button" class="chip" data-preview-mode="dark" aria-pressed="false">🌙 Dark</button></div></#macro>
+<#-- jsonEditor: CodeMirror for every <textarea data-code="json"> on the page (ADR 0037); put it after the textareas. -->
+<#macro jsonEditor><#include "_json_editor.ftl"></#macro>
 <#-- page: the HTML page. With `user` (logged-in pages) a header with navigation and logout; with htmx=true HTMX 2.0.11 (ADR 0012: CDN + integrity hash). -->
 <#macro page title user="" role="" htmx=false>
 <!doctype html>

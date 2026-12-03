@@ -12,7 +12,7 @@
   <div class="row" style="align-items: flex-start">
     <form class="card" method="post" action="/admin/components/${id?url}" style="flex: 2 1 480px">
       <label for="json">Component JSON <span class="muted">(<a href="https://github.com/ljarka/compose-cast/blob/main/docs/screen-json-format.md#custom-components-t-049-adr-0033">format</a>; body = Remote Compose JSON, RC ${rcVersion})</span></label>
-      <textarea id="json" name="json" spellcheck="false" style="min-height: 420px"<#if canEdit>
+      <textarea id="json" name="json" spellcheck="false" data-code="json" style="min-height: 420px"<#if canEdit>
         hx-post="/admin/components/${id?url}/validate" hx-trigger="input changed delay:400ms" hx-target="#problems"<#else> readonly</#if>>${json}</textarea>
       <div id="problems" aria-live="polite"><#include "_problems.ftl"></div>
       <#if canEdit>
@@ -78,5 +78,6 @@
     </table>
   </div>
 </main>
+<@layout.jsonEditor/>
 <#if canEdit && (hasAi!false)><script src="/admin/components/component-ai.js"></script></#if>
 </@layout.page>

@@ -42,6 +42,7 @@ one (never silently contradict an accepted ADR).
 | [0034](0034-component-designer.md) | Component designer: draw components on an artboard, compiled to RC JSON (amends 0033, 0012/0028) | Accepted |
 | [0035](0035-android-sdk-public-api.md) | Three-tier Android mobile architecture: public SDK, shell, zero-code apps (amends 0017, 0018) | Accepted |
 | [0036](0036-ai-screen-authoring.md) | AI screen authoring preserves server-owned configuration | Accepted |
+| [0037](0037-json-code-editor-codemirror.md) | JSON code editor: CodeMirror 5 from the CDN over the existing textarea | Accepted |
 
 ## Template
 

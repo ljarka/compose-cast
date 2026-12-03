@@ -98,6 +98,14 @@ How the screen-building parts of the admin panel (`server-admin`) work and why. 
   second "hide" next to the real `modifier.visibility`. The theme switch and autosave keep the
   `node=` parameter (`data-preview-query` on the image).
 
+- **JSON code editor ([ADR 0037](decisions/0037-json-code-editor-codemirror.md)):** every
+  `<textarea data-code="json">` + `<@layout.jsonEditor/>` becomes CodeMirror 5 (CDN, SRI). The
+  textarea stays the form field: its `value` property is redirected to the editor and edits fire
+  `input`, so HTMX validation, autosave (`jsonTextarea.value = saved`) and the AI scripts work
+  unchanged. The breadcrumb, Select block and fold labels come from `indexJson` (offsets of every
+  value by path); `data-code-select` (the tree's node) places the cursor, `data-tree-link` adds
+  "Open … in the tree". Invalid JSON: Format refuses with the parser's message, the breadcrumb says so.
+
 ## Tests
 
 `DataFieldsTest` (picker scopes with real samples, source nodes add/edit/delete over HTTP, the

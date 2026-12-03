@@ -37,7 +37,7 @@ headings in `server-admin`.
 | `admin:visual.group.<path>` | `_form.ftl` | `FormSchema.kt`, `VisualPages.kt` | Generated `<details class="group">` section for a nested object or variant (e.g. `admin:visual.group.live`, `admin:visual.group.modifier`, `admin:visual.group.action`) |
 | `admin:visual.values` | `visual.ftl` | `VisualPages.kt` | "Screen values" summary card on the Screen node |
 | `admin:visual.sources` | `visual.ftl` | `VisualPages.kt` | "Data sources" summary card on the Screen node |
-| `admin:visual.code` | `visual.ftl` | `ScreenPages.kt` | Code card: JSON textarea, Remote Compose tab, Save draft / Publish / Preview buttons |
+| `admin:visual.code` | `visual.ftl` | `ScreenPages.kt` | Code card: JSON code editor (CodeMirror: Format, Collapse/Expand all, Select/Copy block, path breadcrumb), Remote Compose tab, Save draft / Publish / Preview buttons |
 | `admin:visual.history` | `visual.ftl` | `ScreenPages.kt` | Published revisions table with Roll back & Remove actions |
 
 ## Fallback raw JSON screen editor & revisions

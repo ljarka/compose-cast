@@ -530,3 +530,8 @@ README roadmap's "Etap" numbers.
      (border only) was invisible on images: RC paints decorators under the content
      ([remote-compose.md](remote-compose.md) fact 17). Checked with the real renderer on the demo
      screens (text, image, button in dark mode, nested column).
+109. **JSON code editor** (2026-12-03, [ADR 0037](decisions/0037-json-code-editor-codemirror.md)): the
+     JSON textareas (visual editor's Code card, screen, component, revision) become CodeMirror 5 with
+     highlighting, bracket matching, folding (folded blocks show `{ row … }`), search, Format,
+     Select/Copy block and a cursor path breadcrumb linked to the tree. Found on the way: the admin CSP
+     blocked CDN stylesheets, and foldgutter set in the constructor draws no markers until a scroll.
