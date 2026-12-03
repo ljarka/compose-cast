@@ -61,6 +61,26 @@ class ScreenPagesTest {
     }
 
     @Test
+    fun `an editor reorders the screen list, unknown ids are ignored and new screens go last`() = host.run { client ->
+        listOf("main", "about", "contact").forEach {
+            screens.publish(it, ScreenJson.encode(ScreenDefinition(it, title = it)), by = "import")
+        }
+        val cookie = with(host) { client.loginAs(Role.EDITOR) }
+        fun order(html: String) = Regex("data-screen-id=\"([^\"]+)\"").findAll(html).map { it.groupValues[1] }.toList()
+        assertEquals(listOf("about", "contact", "main"), order(client.page(cookie, "/admin/screens").bodyAsText()))
+
+        val saved = client.form(cookie, "/admin/screen-order", "id" to "contact", "id" to "ghost", "id" to "main")
+        assertEquals(HttpStatusCode.NoContent, saved.status)
+        assertEquals(listOf("contact", "main", "about"), order(client.page(cookie, "/admin/screens").bodyAsText()))
+
+        screens.saveDraft("blog", ScreenJson.encode(ScreenDefinition("blog")))
+        assertEquals(
+            listOf("contact", "main", "about", "blog"),
+            order(client.page(cookie, "/admin/screens").bodyAsText()),
+        )
+    }
+
+    @Test
     fun `an editor creates a screen as an unpublished draft`() = host.run { client ->
         val cookie = with(host) { client.loginAs(Role.EDITOR) }
         val created = client.form(cookie, "/admin/screens", "id" to "settings", "title" to "Settings")

@@ -114,6 +114,7 @@ Android only ([ADR 0022](decisions/0022-android-only.md), owner 2026-11-16).
 - [x] Live preview on a phone, refreshed on every saved edit (same WebSocket as live screens, ADR 0029/0030) — T-032
 - [x] Selected component framed on the phone preview (preview only, never saved)
 - [x] Collapsible component tree in the visual editor (per level, Alt+click = whole subtree, Collapse/Expand all; remembered per screen in the browser)
+- [x] Screens list reordered by drag and drop (admin display order)
 - [x] Screen padding as a screen field (Screen form), default 0: documents reach the edges
 - [x] JSON code editor (CodeMirror 5, ADR 0037): bracket matching, folding, search, Format, Select/Copy block, path breadcrumb ↔ tree
 - [x] AI screen assistant (optional, configured provider): describe a screen → validated layout draft in the visual editor; preserves data-source configuration — T-062 ([ADR 0036](decisions/0036-ai-screen-authoring.md))

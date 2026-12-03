@@ -93,6 +93,8 @@
       border: 1px solid var(--line); border-radius: 14px; transition: box-shadow .15s ease, border-color .15s ease; }
     .screen-card:hover { border-color: var(--accent); box-shadow: 0 4px 16px rgba(0, 0, 0, .08); }
     .screen-card.no-thumb { min-height: 0; }
+    .screen-grid[data-sortable] .screen-card { cursor: grab; }
+    .screen-grid[data-sortable] .screen-card.dragging { opacity: .45; cursor: grabbing; }
     .screen-thumb img { display: block; width: 90px; height: auto; aspect-ratio: 1078 / 2399; border: 4px solid #1d1d1f;
       border-radius: 14px; background: #fff; object-fit: cover; }
     .screen-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; padding-right: 28px; }

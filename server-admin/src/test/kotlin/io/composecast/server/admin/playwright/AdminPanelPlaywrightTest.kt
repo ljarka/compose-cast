@@ -63,6 +63,34 @@ class AdminPanelPlaywrightTest {
     }
 
     @Test
+    fun `screen cards are reordered by drag and drop and the order is kept`() {
+        AdminPlaywrightHarness().use { env ->
+            listOf("alpha", "beta", "gamma").forEach {
+                env.host.screens.saveDraft(it, """{"id":"$it","title":"$it","components":[]}""")
+            }
+            env.newContext().use { context ->
+                val page = context.newPage()
+                env.loginAsAdmin(page)
+                page.navigate("/admin/screens")
+                fun order() = page.locator(".screen-card").all().map { it.getAttribute("data-screen-id") }
+                assertEquals(listOf("alpha", "beta", "gamma"), order())
+
+                page.locator(".screen-card[data-screen-id=gamma]")
+                    .dragTo(page.locator(".screen-card[data-screen-id=alpha] .screen-title"))
+                assertThat(page.locator("#screen-order-status")).hasText("Order saved")
+                assertEquals("gamma", order().first())
+                assertEquals(
+                    listOf("gamma", "alpha", "beta"),
+                    env.host.settings[io.composecast.server.store.SettingsStore.SCREEN_ORDER]!!.lines(),
+                )
+
+                page.reload()
+                assertEquals(listOf("gamma", "alpha", "beta"), order())
+            }
+        }
+    }
+
+    @Test
     fun `visual editor adds component from palette`() {
         AdminPlaywrightHarness().use { env ->
             env.newContext().use { context ->

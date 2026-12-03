@@ -27,6 +27,14 @@ import java.net.URLEncoder
  * publishing goes through [ScreenPublishing], which changes nothing when the screens would not build.
  */
 internal fun Route.screenPages(screens: ScreenStore, settings: SettingsStore, publishing: ScreenPublishing) {
+    // Drag and drop on the Screens list: the new order of all ids (not under /screens/{id}: a screen
+    // may be called "order"). Unknown ids are dropped; screens missing from it keep their place after.
+    post("/screen-order") {
+        val known = screens.list().map { it.id }.toSet()
+        val order = call.receiveParameters().getAll("id").orEmpty().filter { it in known }.distinct()
+        settings[SettingsStore.SCREEN_ORDER] = order.joinToString("\n")
+        call.respond(HttpStatusCode.NoContent)
+    }
     route("/screens") {
         get {
             call.respondTemplate(
@@ -253,7 +261,7 @@ internal inline fun publishOrProblem(publish: () -> Unit): String? = try {
 
 private fun rows(screens: ScreenStore, settings: SettingsStore): List<Map<String, Any>> {
     val home = settings[SettingsStore.HOME_SCREEN]?.takeIf { it.isNotBlank() } ?: "main"
-    return screens.list().map { stored ->
+    return ordered(screens.list(), settings[SettingsStore.SCREEN_ORDER]).map { stored ->
         val json = stored.draftJson ?: stored.liveJson
         val parsed = json?.let { ScreenJson.check(it).screen }
         mapOf(
@@ -267,6 +275,12 @@ private fun rows(screens: ScreenStore, settings: SettingsStore): List<Map<String
             "publishedBy" to stored.publishedBy.orEmpty(),
         )
     }
+}
+
+/** [all] in the admin's saved order (ids, one per line); the rest (new screens) after, by id. */
+internal fun ordered(all: List<ScreenStore.StoredScreen>, order: String?): List<ScreenStore.StoredScreen> {
+    val position = order.orEmpty().lines().filter { it.isNotBlank() }.withIndex().associate { (i, id) -> id to i }
+    return all.sortedWith(compareBy({ position[it.id] ?: Int.MAX_VALUE }, { it.id }))
 }
 
 /** New screen ids: safe in URLs and file names (`<id>.json`, ADR 0011). */

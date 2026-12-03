@@ -23,16 +23,17 @@
   </div>
   </#if>
   <#if homeError??><p class="error" role="alert">${homeError}</p></#if>
-  <div class="screen-grid">
+  <#if canEdit && (screens?size gt 1)><p class="muted help" id="screen-order-hint">Drag a screen to change the order of this list (the apps are not affected). <span id="screen-order-status" role="status"></span></p></#if>
+  <div class="screen-grid"<#if canEdit> data-sortable="true"</#if>>
     <#list screens as s>
-    <article class="screen-card<#if !phone> no-thumb</#if>">
+    <article class="screen-card<#if !phone> no-thumb</#if>" data-screen-id="${s.id}"<#if canEdit> draggable="true"</#if>>
       <#if phone>
-      <a class="screen-thumb" href="/admin/screens/${s.id?url}" tabindex="-1" aria-hidden="true">
-        <img data-theme-thumb="true" src="/admin/screens/${s.id?url}/thumb.png" width="90" height="200" loading="lazy" alt="">
+      <a class="screen-thumb" href="/admin/screens/${s.id?url}" tabindex="-1" aria-hidden="true" draggable="false">
+        <img data-theme-thumb="true" src="/admin/screens/${s.id?url}/thumb.png" width="90" height="200" loading="lazy" alt="" draggable="false">
       </a>
       </#if>
       <div class="screen-info">
-        <a class="screen-title" href="/admin/screens/${s.id?url}">${s.title}</a>
+        <a class="screen-title" href="/admin/screens/${s.id?url}" draggable="false">${s.title}</a>
         <code class="screen-id">${s.id}</code>
         <div class="screen-badges">
           <span class="status status-${s.status}">${s.status}</span>
@@ -69,4 +70,55 @@
   </form>
   </#if>
 </main>
+<#if canEdit>
+<script><#noparse>
+  // Drag and drop to reorder the screen cards (admin list only); the order is saved on drop.
+  (function () {
+    const grid = document.querySelector('.screen-grid[data-sortable]');
+    if (!grid) return;
+    const status = document.getElementById("screen-order-status");
+    let dragged = null;
+    let before = null;
+    function ids() { return Array.from(grid.querySelectorAll(".screen-card")).map(function (c) { return c.dataset.screenId; }); }
+    grid.addEventListener("dragstart", function (e) {
+      const card = e.target.closest(".screen-card");
+      if (!card) return;
+      dragged = card;
+      before = ids().join(",");
+      card.classList.add("dragging");
+      e.dataTransfer.effectAllowed = "move";
+      e.dataTransfer.setData("text/plain", card.dataset.screenId);
+    });
+    grid.addEventListener("dragover", function (e) {
+      if (!dragged) return;
+      e.preventDefault();
+      const over = e.target.closest(".screen-card");
+      if (!over || over === dragged) return;
+      const r = over.getBoundingClientRect();
+      // Grid flows left to right, then down: compare along the row when on the same line.
+      const after = Math.abs(e.clientY - (r.top + r.height / 2)) < r.height / 2
+        ? e.clientX > r.left + r.width / 2
+        : e.clientY > r.top + r.height / 2;
+      grid.insertBefore(dragged, after ? over.nextSibling : over);
+    });
+    grid.addEventListener("drop", function (e) { if (dragged) e.preventDefault(); });
+    grid.addEventListener("dragend", async function () {
+      if (!dragged) return;
+      dragged.classList.remove("dragging");
+      dragged = null;
+      const order = ids();
+      if (order.join(",") === before) return;
+      const body = new URLSearchParams();
+      order.forEach(function (id) { body.append("id", id); });
+      status.textContent = "Saving…";
+      try {
+        const res = await fetch("/admin/screen-order", { method: "POST", body: body });
+        status.textContent = res.ok ? "Order saved" : "Could not save the order";
+      } catch (err) {
+        status.textContent = "Could not save the order";
+      }
+    });
+  })();
+</#noparse></script>
+</#if>
 </@layout.page>

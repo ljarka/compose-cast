@@ -563,3 +563,7 @@ README roadmap's "Etap" numbers.
      (`SCREEN_PADDING`); now `ScreenDefinition.padding` (Screen form in the visual editor, absent = 0).
      Bundled demo screens, templates and the panel's component preview set 16 dp, so all goldens are
      unchanged; the binder now carries the field over (it rebuilt bound screens without it).
+116. **Screens list order by drag and drop** (2026-12-03, owner): editors drag the screen cards on
+     `/admin/screens` (only the cards, not the action cards); the order is saved on drop
+     (`POST /admin/screen-order`, setting `screen_order`) and affects only the admin list. New screens
+     go last. Playwright drags a card and checks the order after a reload.
