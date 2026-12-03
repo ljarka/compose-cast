@@ -109,6 +109,12 @@ How the screen-building parts of the admin panel (`server-admin`) work and why. 
   unchanged. The breadcrumb, Select block and fold labels come from `indexJson` (offsets of every
   value by path); `data-code-select` (the tree's node) places the cursor, `data-tree-link` adds
   "Open … in the tree". Invalid JSON: Format refuses with the parser's message, the breadcrumb says so.
+  In the visual editor the Code card is a `<details>`, collapsed by default (owner: not needed all the
+  time); open/closed is remembered in `localStorage` (`composecast.codeOpen`, stored on the click too,
+  since `toggle` is async), and it opens for `#json-editor` or when the problems list has errors. The
+  top Publish button submits the form even when it is collapsed. Placing the cursor on the tree's
+  node scrolls only the editor (`setCursor(…, {scroll:false})` + `scrollTo`): CodeMirror's own
+  `scrollIntoView` also scrolled the window, so every tree click jumped the page to the code.
 
 ## Tests
 

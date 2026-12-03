@@ -293,6 +293,7 @@ class VisualEditorPlaywrightTest {
                 page.waitForResponse(
                     { it.url().contains("/admin/screens/profile/visual") && it.request().method() == "POST" },
                 ) {
+                    page.click("#code-card > summary")
                     page.click("button[type=submit]:has-text('Save draft')")
                 }
 
@@ -397,6 +398,7 @@ class VisualEditorPlaywrightTest {
                 val v1Json = assertNotNull(env.host.screens.live()["feed"])
 
                 // Submitting broken JSON shows problems and does not overwrite live.
+                page.click("#code-card > summary")
                 setCode(page, "{ not valid json")
                 page.click("form[action='/admin/screens/feed'] button[type=submit]:has-text('Save draft')")
                 page.waitForLoadState()
@@ -434,7 +436,15 @@ class VisualEditorPlaywrightTest {
                 env.loginAsAdmin(page)
                 page.navigate("/admin/screens/feed/visual?node=components.0.children.1")
                 val code = page.locator(".cm-json .CodeMirror")
+                // The code card starts collapsed; opening it is remembered for the next page.
+                assertThat(code).isHidden()
+                page.click("#code-card > summary")
                 assertThat(code).isVisible()
+                page.navigate("/admin/screens/feed/visual?node=components.0.children.1")
+                assertThat(code).isVisible()
+                // Selecting a node in the tree must not scroll the page down to the code.
+                page.waitForTimeout(300.0)
+                assertEquals(0, (page.evaluate("window.scrollY") as Number).toInt(), "the page stays at the top")
                 assertTrue(page.locator("#json").isHidden, "the textarea is replaced by the editor")
                 // CodeMirror's stylesheet is allowed by the CSP (without it the gutter is not positioned).
                 assertEquals(

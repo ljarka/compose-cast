@@ -52,6 +52,7 @@ class AdminPanelPlaywrightTest {
                 page.waitForURL("**/admin/screens/welcome**")
 
                 page.navigate("/admin/screens/welcome")
+                page.click("#code-card > summary")
                 assertThat(page.locator(".cm-json .CodeMirror")).isVisible()
                 page.click("button[formaction='/admin/screens/welcome/publish']")
                 page.waitForLoadState()

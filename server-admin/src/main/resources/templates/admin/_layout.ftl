@@ -63,6 +63,12 @@
     .live-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #e03131;
                 animation: live-pulse 1000ms ease-in-out infinite; }
     @keyframes live-pulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: .25; transform: scale(.75); } }
+    details.code-card > summary { display: flex; align-items: baseline; gap: 12px; cursor: pointer; list-style: none; }
+    details.code-card > summary::-webkit-details-marker { display: none; }
+    details.code-card > summary h2 { display: inline; }
+    details.code-card > summary h2::before { content: "▸ "; color: var(--muted); }
+    details.code-card[open] > summary h2::before { content: "▾ "; }
+    details.code-card[open] > summary > .muted { display: none; }
     textarea { width: 100%; min-height: 60vh; padding: 12px; font: 14px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace;
                color: inherit; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; tab-size: 2; }
     .problems { margin: 12px 0 0; padding-left: 20px; }

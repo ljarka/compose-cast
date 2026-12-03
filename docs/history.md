@@ -550,3 +550,6 @@ README roadmap's "Etap" numbers.
      without values, the model sent `true`), says `custom` accepts a modifier, and that `{{…}}` is a
      validated binding (the model wrote placeholders like `{{user.name}}`). It had also wrongly
      offered `{{brand.field}}` for screen colors (only hex is valid there). A test pins the claims.
+113. **Code card collapsible, no jump to the code** (2026-12-03, owner): the visual editor's Code card
+     is collapsed by default (state remembered), and selecting a tree node no longer scrolls the page
+     to the JSON (CodeMirror's `scrollIntoView` scrolled the window; a Playwright check saw 795 px).

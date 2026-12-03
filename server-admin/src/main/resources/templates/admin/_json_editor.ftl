@@ -216,7 +216,7 @@
     });
     if (ta.form) ta.form.addEventListener("formdata", function (e) { if (ta.name) e.formData.set(ta.name, cm.getValue()); });
     // Drawn while hidden (e.g. another tab was open)? Redraw once it has a size.
-    if (window.ResizeObserver) new ResizeObserver(function () { cm.refresh(); }).observe(wrap);
+    if (window.ResizeObserver) new ResizeObserver(function () { cm.refresh(); placeStart(); }).observe(wrap);
 
     function format() {
       if (readOnly) return;
@@ -313,14 +313,19 @@
     var pending = null;
     cm.on("cursorActivity", function () { clearTimeout(pending); pending = setTimeout(renderPath, 120); });
 
-    // Start at the node selected elsewhere (the visual editor's tree), without scrolling the page.
+    // Start at the node selected elsewhere (the visual editor's tree). Only the editor scrolls: CodeMirror's
+    // own setCursor/scrollIntoView also scroll the window, which jumped the page to the code on every
+    // tree click. Done once the editor has a size (it may sit in a collapsed card).
     var start = ta.dataset.codeSelect;
     var found = start && (spans() || []).filter(function (s) { return s.path.join(".") === start; })[0];
-    if (found) {
-      var r = range(found);
-      cm.setCursor(r[0]);
-      cm.scrollIntoView(r[0], 80);
+    var startPos = found ? range(found)[0] : null;
+    function placeStart() {
+      if (!startPos || !wrap.offsetHeight) return;
+      cm.setCursor(startPos, null, { scroll: false });
+      cm.scrollTo(null, Math.max(0, cm.charCoords(startPos, "local").top - 80));
+      startPos = null;
     }
+    placeStart();
     renderPath();
     ta.composeCastEditor = cm;
   }

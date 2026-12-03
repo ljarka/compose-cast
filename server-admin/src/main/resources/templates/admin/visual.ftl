@@ -257,7 +257,9 @@
     </#if>
   </div>
 
-  <h2 id="json-editor">Code<@layout.uid "admin:visual.code"/></h2>
+  <details id="code-card" class="code-card">
+  <summary><h2 id="json-editor">Code<@layout.uid "admin:visual.code"/></h2>
+    <span class="muted">the whole screen as JSON and Remote Compose</span></summary>
   <form id="screen-json-form" class="card" method="post" action="/admin/screens/${id?url}">
     <div class="toolbar" role="tablist" aria-label="Code view">
       <button type="button" id="tab-json" class="chip" role="tab" aria-selected="true">JSON</button>
@@ -277,6 +279,7 @@
       <button type="submit" formaction="/admin/screens/${id?url}/preview">Preview on phone</button>
     </#if>
   </form>
+  </details>
 
   <h2 id="history">History<@layout.uid "admin:visual.history"/></h2>
   <div class="card">
@@ -334,6 +337,22 @@
     document.addEventListener("focusin", function (e) {
       if (e.target.closest(".panel-form") && e.target.matches("input:not([type=checkbox]):not([type=number]), textarea")) last = e.target;
     });
+    // Code card: collapsed unless opened before (remembered), asked for (#json-editor) or showing problems.
+    (function () {
+      const card = document.getElementById("code-card");
+      if (!card) return;
+      const key = "composecast.codeOpen";
+      let remembered = null;
+      try { remembered = localStorage.getItem(key); } catch (e) {}
+      if (remembered === "1" || location.hash === "#json-editor" || document.querySelector("#problems .error")) card.open = true;
+      function remember(open) { try { localStorage.setItem(key, open ? "1" : "0"); } catch (e) {} }
+      // "toggle" fires asynchronously: also store on the click, before a quick navigation can drop it.
+      card.querySelector("summary").addEventListener("click", function () { remember(!card.open); });
+      card.addEventListener("toggle", function () { remember(card.open); });
+      document.querySelectorAll('a[href="#json-editor"]').forEach(function (a) {
+        a.addEventListener("click", function () { card.open = true; });
+      });
+    })();
     document.addEventListener("click", function (e) {
       if (e.target.id === "tab-json" || e.target.id === "tab-rc") {
         const showRc = e.target.id === "tab-rc";
