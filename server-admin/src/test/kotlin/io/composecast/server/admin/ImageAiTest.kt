@@ -32,11 +32,13 @@ class ImageAiTest {
     private val pngBase64 = Base64.getEncoder().encodeToString(pngBytes)
 
     @Test
-    fun `OpenRouter image generation inherits base URL and API key, stores asset, and serves it`() {
-        host.settings[AppKeys.AI_BASE_URL] = "https://openrouter.ai/api/v1"
-        host.settings[AppKeys.AI_API_KEY] = "sk-or-secret"
-        host.settings[AppKeys.AI_IMAGE_PROVIDER] = "openrouter"
+    fun `OpenRouter base URL uses chat modalities with its own image config, stores asset, and serves it`() {
+        host.settings[AppKeys.AI_BASE_URL] = "https://other.example.com/v1"
+        host.settings[AppKeys.AI_API_KEY] = "sk-chat-key-must-not-be-used"
+        host.settings[AppKeys.AI_IMAGE_PROVIDER] = "openai"
+        host.settings[AppKeys.AI_IMAGE_BASE_URL] = "https://openrouter.ai/api/v1"
         host.settings[AppKeys.AI_IMAGE_MODEL] = "google/gemini-2.5-flash-image-preview"
+        host.settings[AppKeys.AI_IMAGE_API_KEY] = "sk-or-image-secret"
 
         var sentUrl = ""
         var sentAuth = ""
@@ -89,7 +91,7 @@ class ImageAiTest {
             }
             assertEquals(HttpStatusCode.OK, resp.status, resp.bodyAsText())
             assertEquals("https://openrouter.ai/api/v1/chat/completions", sentUrl)
-            assertEquals("Bearer sk-or-secret", sentAuth)
+            assertEquals("Bearer sk-or-image-secret", sentAuth)
             assertTrue(sentBody.contains("\"modalities\":[\"image\",\"text\"]"))
 
             val json = Json.parseToJsonElement(resp.bodyAsText()).jsonObject

@@ -87,7 +87,7 @@ internal object AppKeys {
     const val AI_MODEL = "ai.model"
     const val AI_API_KEY = "ai.apiKey"
 
-    /** AI image generation config (`""`, `"openrouter"`, or `"openai"`). */
+    /** AI image generation config (`""` or `"openai"`). */
     const val AI_IMAGE_PROVIDER = "ai.image.provider"
     const val AI_IMAGE_BASE_URL = "ai.image.baseUrl"
     const val AI_IMAGE_MODEL = "ai.image.model"
@@ -149,7 +149,7 @@ private data class SettingsForm(
         /** Defaults when no brand was imported: the renderer's built-in look. */
         private val DEFAULT_BRAND = BrandConfig(name = "My app", primaryColor = "#6200EE", secondaryColor = "#03DAC6")
         private val AI_PROVIDERS = setOf("", "ollama", "openai")
-        private val AI_IMAGE_PROVIDERS = setOf("", "openrouter", "openai")
+        private val AI_IMAGE_PROVIDERS = setOf("", "openai")
 
         fun current(settings: SettingsStore) = SettingsForm(
             brand = settings[SettingsStore.BRAND]?.let { Json.decodeFromString(BrandConfig.serializer(), it) }
@@ -230,7 +230,7 @@ private data class SettingsForm(
             } else if (aiBaseUrl.isNotEmpty()) {
                 serverUrlProblem(aiBaseUrl)?.let { problems += "aiBaseUrl: $it" }
             }
-            val imageAi = parseImageAi(fields, aiBaseUrl, problems)
+            val imageAi = parseImageAi(fields, problems)
             return SettingsForm(
                 brand = brand,
                 applicationId = applicationId,
@@ -255,11 +255,7 @@ private data class SettingsForm(
             val apiKeyUpdate: String?,
         )
 
-        private fun parseImageAi(
-            fields: Map<String, String>,
-            fallbackBaseUrl: String,
-            problems: MutableList<String>,
-        ): ImageAiFields {
+        private fun parseImageAi(fields: Map<String, String>, problems: MutableList<String>): ImageAiFields {
             val provider = fields["aiImageProvider"].orEmpty().lowercase()
             val baseUrl = fields["aiImageBaseUrl"].orEmpty().trimEnd('/')
             val model = fields["aiImageModel"].orEmpty()
@@ -269,14 +265,13 @@ private data class SettingsForm(
                 else -> null
             }
             if (provider !in AI_IMAGE_PROVIDERS) {
-                problems += "aiImageProvider: expected none, openrouter or openai, was '$provider'"
+                problems += "aiImageProvider: expected none or openai, was '$provider'"
             }
-            val effectiveUrl = baseUrl.ifEmpty { fallbackBaseUrl }
             if (provider.isNotEmpty()) {
-                if (effectiveUrl.isEmpty()) {
+                if (baseUrl.isEmpty()) {
                     problems += "aiImageBaseUrl: required when AI image generation is enabled"
                 } else {
-                    serverUrlProblem(effectiveUrl)?.let { problems += "aiImageBaseUrl: $it" }
+                    serverUrlProblem(baseUrl)?.let { problems += "aiImageBaseUrl: $it" }
                 }
                 if (model.isBlank()) problems += "aiImageModel: required when AI image generation is enabled"
             } else if (baseUrl.isNotEmpty()) {

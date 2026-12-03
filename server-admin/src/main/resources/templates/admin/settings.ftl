@@ -87,27 +87,26 @@
 
     <h2>AI Image Generation<@layout.uid "admin:settings.ai-image"/></h2>
     <div class="row">
-      <div style="flex: 0 1 220px">
+      <div style="flex: 0 1 200px">
         <label for="aiImageProvider">Provider</label>
         <select id="aiImageProvider" name="aiImageProvider" style="width: 100%"<#if !isAdmin> disabled</#if>>
           <option value=""<#if aiImageProvider == ""> selected</#if>>Disabled</option>
-          <option value="openrouter"<#if aiImageProvider == "openrouter"> selected</#if>>OpenRouter (chat image modalities)</option>
-          <option value="openai"<#if aiImageProvider == "openai"> selected</#if>>OpenAI-compatible (/images/generations)</option>
+          <option value="openai"<#if aiImageProvider == "openai"> selected</#if>>OpenAI-compatible</option>
         </select>
       </div>
       <div>
-        <label for="aiImageBaseUrl">API Base URL <span class="muted">(optional — inherits AI Assistant URL)</span></label>
-        <input id="aiImageBaseUrl" name="aiImageBaseUrl" value="${aiImageBaseUrl}" placeholder="Leave empty to reuse AI Assistant URL, or https://openrouter.ai/api/v1"<#if !isAdmin> readonly</#if>>
+        <label for="aiImageBaseUrl">API Base URL</label>
+        <input id="aiImageBaseUrl" name="aiImageBaseUrl" value="${aiImageBaseUrl}" placeholder="https://openrouter.ai/api/v1 or https://api.openai.com/v1"<#if !isAdmin> readonly</#if>>
       </div>
       <div>
         <label for="aiImageModel">Image model</label>
-        <input id="aiImageModel" name="aiImageModel" value="${aiImageModel}" placeholder="google/gemini-2.5-flash-image-preview, black-forest-labs/flux.2-pro, gpt-image-1"<#if !isAdmin> readonly</#if>>
+        <input id="aiImageModel" name="aiImageModel" value="${aiImageModel}" placeholder="google/gemini-2.5-flash-image-preview, gpt-image-1"<#if !isAdmin> readonly</#if>>
       </div>
     </div>
     <div class="row">
       <div>
-        <label for="aiImageApiKey">API key <span class="muted">(optional — inherits AI Assistant key)</span></label>
-        <input id="aiImageApiKey" name="aiImageApiKey" type="password" value="" autocomplete="new-password" placeholder="<#if hasAiImageApiKey>•••••••• (saved — leave empty to keep)<#else>Leave empty to reuse AI Assistant key</#if>"<#if !isAdmin> readonly</#if>>
+        <label for="aiImageApiKey">API key</label>
+        <input id="aiImageApiKey" name="aiImageApiKey" type="password" value="" autocomplete="new-password" placeholder="<#if hasAiImageApiKey>•••••••• (saved — leave empty to keep)<#else>sk-… (leave empty if not needed)</#if>"<#if !isAdmin> readonly</#if>>
       </div>
     </div>
     <#if isAdmin && hasAiImageApiKey><label class="toggle"><input type="checkbox" name="clearAiImageApiKey"> Clear saved image API key</label></#if>

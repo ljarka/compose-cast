@@ -54,11 +54,9 @@ internal data class ImageAiConfig(
         fun from(settings: SettingsStore): ImageAiConfig? {
             val provider = settings[AppKeys.AI_IMAGE_PROVIDER]?.trim()?.lowercase().orEmpty()
             val baseUrl = settings[AppKeys.AI_IMAGE_BASE_URL]?.trim()?.trimEnd('/').orEmpty()
-                .ifEmpty { settings[AppKeys.AI_BASE_URL]?.trim()?.trimEnd('/').orEmpty() }
             val model = settings[AppKeys.AI_IMAGE_MODEL]?.trim().orEmpty()
             if (provider.isEmpty() || baseUrl.isEmpty() || model.isEmpty()) return null
             val apiKey = settings[AppKeys.AI_IMAGE_API_KEY]?.trim().orEmpty()
-                .ifEmpty { settings[AppKeys.AI_API_KEY]?.trim().orEmpty() }
             return ImageAiConfig(provider = provider, baseUrl = baseUrl, model = model, apiKey = apiKey)
         }
     }
@@ -88,10 +86,18 @@ internal class ImageAiClient(
         val trimmed = prompt.trim()
         require(trimmed.isNotEmpty()) { "Prompt cannot be empty." }
         return when (config.provider) {
-            "openrouter" -> generateOpenRouter(config, trimmed)
-            "openai" -> generateOpenAi(config, trimmed)
+            "openai" -> if (usesChatImageModalities(config.baseUrl)) {
+                generateOpenRouter(config, trimmed)
+            } else {
+                generateOpenAi(config, trimmed)
+            }
             else -> error("Unsupported AI image provider: ${config.provider}")
         }
+    }
+
+    private fun usesChatImageModalities(baseUrl: String): Boolean {
+        val host = runCatching { URI(baseUrl).host?.lowercase() }.getOrNull().orEmpty()
+        return baseUrl.endsWith("/chat/completions") || host == "openrouter.ai" || host.endsWith(".openrouter.ai")
     }
 
     fun generateAndStore(config: ImageAiConfig, media: MediaStore, prompt: String): SavedGeneratedImage {
