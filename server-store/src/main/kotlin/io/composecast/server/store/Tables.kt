@@ -65,3 +65,13 @@ internal object Sessions : Table("sessions") {
     val expiresAt = varchar("expires_at", 40)
     override val primaryKey = PrimaryKey(id)
 }
+
+/** Stored media assets (e.g. AI-generated images served at `/media/{id}`). */
+internal object MediaAssets : Table("media_assets") {
+    val id = varchar("id", 64)
+    val contentType = varchar("content_type", 64)
+    val bytes = binary("data")
+    val prompt = text("prompt")
+    val createdAt = varchar("created_at", 40)
+    override val primaryKey = PrimaryKey(id)
+}

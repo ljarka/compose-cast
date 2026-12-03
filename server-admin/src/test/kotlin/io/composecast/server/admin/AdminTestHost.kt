@@ -1,6 +1,7 @@
 package io.composecast.server.admin
 
 import io.composecast.server.store.ComponentStore
+import io.composecast.server.store.MediaStore
 import io.composecast.server.store.ScreenStore
 import io.composecast.server.store.SettingsStore
 import io.composecast.server.store.StoreDatabase
@@ -29,6 +30,7 @@ internal class AdminTestHost {
     val screens = ScreenStore(database)
     val settings = SettingsStore(database)
     val components = ComponentStore(database)
+    val media = MediaStore(database)
     val password = "correct horse battery"
 
     /** Publishes straight into [screens]; set [failWith] to make the next publishes fail. */
@@ -141,7 +143,9 @@ internal class AdminTestHost {
         allowHttp: Boolean = false,
         phoneRenderer: PhoneRenderer? = null,
         withComponents: Boolean = false,
+        withMedia: Boolean = false,
         aiClient: ComponentAiClient = ComponentAiClient(),
+        imageAiClient: ImageAiClient = ImageAiClient(),
         trustedProxyCidrs: Set<String> = emptySet(),
         extra: Route.() -> Unit = {},
         test: suspend ApplicationTestBuilder.(HttpClient) -> Unit,
@@ -158,7 +162,11 @@ internal class AdminTestHost {
                     probe = probe,
                     phoneRenderer = phoneRenderer,
                     components = components.takeIf { withComponents },
-                    aiClient = aiClient,
+                    ai = AdminAiSupport(
+                        chat = aiClient,
+                        image = imageAiClient,
+                        media = media.takeIf { withMedia },
+                    ),
                     rateLimiter = LoginRateLimiter(trustedProxyCidrs = trustedProxyCidrs),
                     extra = extra,
                 )

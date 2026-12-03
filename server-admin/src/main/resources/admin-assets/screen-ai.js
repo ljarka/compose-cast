@@ -122,6 +122,21 @@
       item.appendChild(created);
     }
 
+    if (entry.createdImages && entry.createdImages.length) {
+      const gallery = document.createElement('div');
+      gallery.className = 'toolbar';
+      gallery.style.marginTop = '6px';
+      gallery.style.marginBottom = '0';
+      entry.createdImages.forEach((imgInfo) => {
+        const img = document.createElement('img');
+        img.src = imgInfo.previewUrl || imgInfo.url;
+        img.alt = imgInfo.id || 'Generated image';
+        img.className = 'ai-msg-img';
+        gallery.appendChild(img);
+      });
+      item.appendChild(gallery);
+    }
+
     if (entry.problems && entry.problems.length) {
       const box = document.createElement('div');
       box.className = 'ai-msg-problems';
@@ -201,6 +216,7 @@
           previousJson: entry.previousJson,
           previousWasDraft: entry.previousWasDraft,
           createdComponents: entry.createdComponents || [],
+          createdImages: (entry.createdImages || []).map((img) => img.id),
         }),
       });
       const data = await response.json();
@@ -280,6 +296,7 @@
         assistantMessage.appliedJson = data.json;
         assistantMessage.previousWasDraft = data.previousWasDraft === true;
         assistantMessage.createdComponents = Array.isArray(data.createdComponents) ? data.createdComponents : [];
+        assistantMessage.createdImages = Array.isArray(data.createdImages) ? data.createdImages : [];
         textarea.value = data.json;
       }
       transcript.push(assistantMessage);

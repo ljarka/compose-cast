@@ -7,6 +7,7 @@ import io.composecast.protocol.ScreenDefinition
 import io.composecast.protocol.ScreenJson
 import io.composecast.server.sdk.CustomComponents
 import io.composecast.server.store.ComponentStore
+import io.composecast.server.store.MediaStore
 import io.composecast.server.store.ScreenStore
 import io.composecast.server.store.SettingsStore
 import io.ktor.http.ContentType
@@ -91,6 +92,8 @@ private suspend fun ApplicationCall.screenAiChat(
     val root = Json.parseToJsonElement(canonicalInitial) as JsonObject
     val brand = settings[SettingsStore.BRAND]?.let { Json.decodeFromString(BrandConfig.serializer(), it) }
     val componentStore = application.attributes.getOrNull(ComponentStoreKey)
+    val mediaStore = application.attributes.getOrNull(MediaStoreKey)
+    val imageConfig = if (mediaStore != null) ImageAiConfig.from(settings) else null
     val existingComponents = customComponents()
     val prompt = ScreenAi.systemPrompt(
         title = initialScreen.title,
@@ -100,6 +103,7 @@ private suspend fun ApplicationCall.screenAiChat(
         valueNames = initialScreen.values.keys.sorted(),
         customComponents = existingComponents,
         canCreateCustomComponents = componentStore != null,
+        canGenerateImages = imageConfig != null,
         brandColorsJson = brandColors(brand),
     )
     val reply = try {
@@ -108,8 +112,16 @@ private suspend fun ApplicationCall.screenAiChat(
         return respondAiError(e.message ?: "AI provider request failed.", HttpStatusCode.BadGateway)
     }
 
-    val proposal = validateScreenProposal(reply, root, stored.id, existingComponents, componentStore, settings)
-    if (proposal.problems.isNotEmpty() || proposal.screen == null) {
+    val proposal = validateScreenProposal(
+        reply = reply,
+        root = root,
+        screenId = stored.id,
+        existingComponents = existingComponents,
+        componentStore = componentStore,
+        canGenerateImages = imageConfig != null,
+        settings = settings,
+    )
+    if (proposal.problems.isNotEmpty() || proposal.screen == null || proposal.candidateJson == null) {
         return respondAiValidation(reply, proposal.problems)
     }
 
@@ -123,12 +135,61 @@ private suspend fun ApplicationCall.screenAiChat(
         )
     }
 
+    applyScreenProposal(
+        stored = stored,
+        canonicalInitial = canonicalInitial,
+        reply = reply,
+        proposal = proposal,
+        imageConfig = imageConfig,
+        mediaStore = mediaStore,
+        screens = screens,
+        publishing = publishing,
+    )
+}
+
+private suspend fun ApplicationCall.applyScreenProposal(
+    stored: ScreenStore.StoredScreen,
+    canonicalInitial: String,
+    reply: String,
+    proposal: ScreenProposal,
+    imageConfig: ImageAiConfig?,
+    mediaStore: MediaStore?,
+    screens: ScreenStore,
+    publishing: ScreenPublishing,
+) {
+    val generatedImages = if (proposal.newImages.isNotEmpty() && imageConfig != null && mediaStore != null) {
+        val imageAiClient = application.attributes.getOrNull(ImageAiClientKey) ?: ImageAiClient()
+        try {
+            withContext(Dispatchers.IO) {
+                generateScreenImages(proposal.newImages, imageConfig, mediaStore, imageAiClient)
+            }
+        } catch (e: Exception) {
+            return respondAiError(e.message ?: "Image generation failed.", HttpStatusCode.BadGateway)
+        }
+    } else {
+        emptyList()
+    }
+
+    val finalScreen = if (generatedImages.isEmpty()) {
+        proposal.screen!!
+    } else {
+        var substituted = proposal.candidateJson!!
+        generatedImages.forEach { (key, savedImg) ->
+            substituted = substituted.replace("{{newImage.$key}}", savedImg.url)
+        }
+        ScreenJson.check(substituted).screen ?: run {
+            generatedImages.forEach { (_, savedImg) -> mediaStore?.delete(savedImg.id) }
+            return respondAiValidation(reply, listOf("Screen became invalid after inserting generated image URLs."))
+        }
+    }
+
     val (createdIds, publishProblem) = publishNewComponents(proposal.newComponents, publishing, adminUser.email)
     if (publishProblem != null) {
+        generatedImages.forEach { (_, savedImg) -> mediaStore?.delete(savedImg.id) }
         return respondAiValidation(reply, listOf(publishProblem))
     }
 
-    val saved = ScreenJson.encode(proposal.screen)
+    val saved = ScreenJson.encode(finalScreen)
     screens.saveDraft(stored.id, saved)
     publishing.updatePreview(saved, adminUser.previewOwner)
     respondText(
@@ -138,6 +199,17 @@ private suspend fun ApplicationCall.screenAiChat(
             put("previousJson", canonicalInitial)
             put("previousWasDraft", stored.draftJson != null)
             putJsonArray("createdComponents") { createdIds.forEach { add(JsonPrimitive(it)) } }
+            putJsonArray("createdImages") {
+                generatedImages.forEach { (_, img) ->
+                    add(
+                        buildJsonObject {
+                            put("id", img.id)
+                            put("url", img.url)
+                            put("previewUrl", img.previewUrl)
+                        },
+                    )
+                }
+            }
             putJsonArray("problems") {}
         }.toString(),
         ContentType.Application.Json,
@@ -177,6 +249,15 @@ private suspend fun ApplicationCall.undoScreenAi(screens: ScreenStore, publishin
             }
         }
     }
+    val mediaStore = application.attributes.getOrNull(MediaStoreKey)
+    if (req.createdImages.isNotEmpty() && mediaStore != null) {
+        val allScreenJson = screens.list().flatMap { listOfNotNull(it.liveJson, it.draftJson) }
+        req.createdImages.distinct().forEach { mediaId ->
+            if (allScreenJson.none { it.contains("/media/$mediaId") }) {
+                runCatching { mediaStore.delete(mediaId) }
+            }
+        }
+    }
     val restored = screens.get(stored.id)?.let { it.draftJson ?: it.liveJson.orEmpty() }.orEmpty()
     publishing.updatePreview(restored, adminUser.previewOwner)
     respondText(
@@ -188,9 +269,16 @@ private suspend fun ApplicationCall.undoScreenAi(screens: ScreenStore, publishin
     )
 }
 
+private const val MAX_SCREEN_NEW_IMAGES = 4
+private val NEW_IMAGE_PLACEHOLDER = Regex("""\{\{newImage\.([a-z0-9][a-z0-9_-]{0,63})\}\}""")
+
+private data class NewImageSpec(val key: String, val prompt: String)
+
 private data class ScreenProposal(
     val screen: ScreenDefinition?,
+    val candidateJson: String?,
     val newComponents: List<ComponentDefinition>,
+    val newImages: List<NewImageSpec>,
     val problems: List<String>,
 )
 
@@ -200,6 +288,7 @@ private fun validateScreenProposal(
     screenId: String,
     existingComponents: Map<String, ComponentDefinition>,
     componentStore: ComponentStore?,
+    canGenerateImages: Boolean,
     settings: SettingsStore,
 ): ScreenProposal {
     val generated = ComponentAiClient.extractJsonObject(reply)
@@ -211,15 +300,22 @@ private fun validateScreenProposal(
         componentStore,
         settings,
     )
+    val (newImages, imageProblems) = parseNewImages(generated?.get("newImages"), canGenerateImages)
     val candidate = if (proposedTitle?.isString == true && proposedComponents != null) {
         JsonObject(root + mapOf("title" to proposedTitle, "components" to proposedComponents))
     } else {
         null
     }
-    val checked = candidate?.let { ScreenJson.check(it.toString()) }
+    val candidateJson = candidate?.toString()
+    val declaredKeys = newImages.map { it.key }.toSet()
+    val checkableJson = candidateJson?.let { json ->
+        declaredKeys.fold(json) { acc, key -> acc.replace("{{newImage.$key}}", "/media/__pending_$key") }
+    }
+    val checked = checkableJson?.let { ScreenJson.check(it) }
     val next = checked?.screen
     val problems = buildList {
         addAll(componentProblems)
+        addAll(imageProblems)
         if (next == null || next.id != screenId) {
             val probs = checked?.problems?.takeIf { it.isNotEmpty() }
                 ?: listOf("AI response must contain a JSON object with a string title and a components array.")
@@ -227,9 +323,68 @@ private fun validateScreenProposal(
         } else {
             val available = existingComponents + newDefinitions.associateBy { it.id }
             addAll(customUseProblems(next, available))
+            NEW_IMAGE_PLACEHOLDER.findAll(candidateJson.orEmpty()).map { it.groupValues[1] }.distinct().forEach { key ->
+                if (key !in declaredKeys) {
+                    add("components: references {{newImage.$key}} which is not declared in newImages")
+                }
+            }
         }
     }
-    return ScreenProposal(next, newDefinitions, problems)
+    return ScreenProposal(next, candidateJson, newDefinitions, newImages, problems)
+}
+
+private fun parseNewImages(
+    raw: kotlinx.serialization.json.JsonElement?,
+    canGenerateImages: Boolean,
+): Pair<List<NewImageSpec>, List<String>> {
+    if (raw == null || raw is kotlinx.serialization.json.JsonNull) return emptyList<NewImageSpec>() to emptyList()
+    val array = raw as? JsonArray
+        ?: return emptyList<NewImageSpec>() to listOf("newImages: must be a JSON array")
+    if (array.isEmpty()) return emptyList<NewImageSpec>() to emptyList()
+    if (!canGenerateImages) {
+        return emptyList<NewImageSpec>() to listOf("newImages: AI image generation is not configured")
+    }
+    if (array.size > MAX_SCREEN_NEW_IMAGES) {
+        return emptyList<NewImageSpec>() to listOf("newImages: at most $MAX_SCREEN_NEW_IMAGES images per request")
+    }
+    val specs = mutableListOf<NewImageSpec>()
+    val problems = mutableListOf<String>()
+    val seen = mutableSetOf<String>()
+    array.forEachIndexed { index, element ->
+        val obj = element as? JsonObject
+        if (obj == null) {
+            problems += "newImages[$index]: must be a JSON object"
+            return@forEachIndexed
+        }
+        val key = (obj["key"] as? JsonPrimitive)?.takeIf { it.isString }?.content?.trim().orEmpty()
+        val prompt = (obj["prompt"] as? JsonPrimitive)?.takeIf { it.isString }?.content?.trim().orEmpty()
+        when {
+            !COMPONENT_ID.matches(key) ->
+                problems += "newImages[$index]: key '$key' must match [a-z0-9][a-z0-9_-]{0,63}"
+            !seen.add(key) -> problems += "newImages[$index]: duplicate key '$key'"
+            prompt.isBlank() -> problems += "newImages[$index] ($key): prompt must not be blank"
+            else -> specs += NewImageSpec(key, prompt)
+        }
+    }
+    return specs to problems
+}
+
+private fun generateScreenImages(
+    specs: List<NewImageSpec>,
+    config: ImageAiConfig,
+    media: MediaStore,
+    client: ImageAiClient,
+): List<Pair<String, SavedGeneratedImage>> {
+    val generated = mutableListOf<Pair<String, SavedGeneratedImage>>()
+    try {
+        for (spec in specs) {
+            generated += spec.key to client.generateAndStore(config, media, spec.prompt)
+        }
+    } catch (e: Exception) {
+        generated.forEach { (_, img) -> runCatching { media.delete(img.id) } }
+        throw e
+    }
+    return generated
 }
 
 private fun hasInvalidImage(messages: List<AiChatMessage>): Boolean = messages.any { m ->

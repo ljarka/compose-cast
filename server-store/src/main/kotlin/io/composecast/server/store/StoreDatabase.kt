@@ -60,10 +60,14 @@ class StoreDatabase private constructor(private val database: Database) {
             }
             exec("PRAGMA user_version = 2", explicitStatementType = StatementType.UPDATE)
         }
+        if (current < 3) {
+            SchemaUtils.create(MediaAssets)
+            exec("PRAGMA user_version = 3", explicitStatementType = StatementType.UPDATE)
+        }
     }
 
     companion object {
-        const val SCHEMA_VERSION: Int = 2
+        const val SCHEMA_VERSION: Int = 3
 
         fun open(file: Path): StoreDatabase {
             file.toAbsolutePath().parent?.createDirectories()

@@ -20,6 +20,7 @@ import io.composecast.server.sdk.RenderContext
 import io.composecast.server.sdk.ScreenRegistry
 import io.composecast.server.sdk.composeCast
 import io.composecast.server.store.ComponentStore
+import io.composecast.server.store.MediaStore
 import io.composecast.server.store.ScreenStore
 import io.composecast.server.store.SettingsStore
 import io.composecast.server.store.StoreDatabase
@@ -41,11 +42,26 @@ class AdminScreens(
     private val env: (String) -> String? = System::getenv,
     /** Custom components (T-049, ADR 0033); null = none (tests of screens only). */
     private val components: ComponentStore? = null,
+    /** Stored media assets (AI-generated images served at `/media/{id}`); null = none. */
+    private val media: MediaStore? = null,
 ) {
+    private val effectiveImageLoader: ImageLoader = if (media == null) {
+        imageLoader
+    } else {
+        ImageLoader { url ->
+            if (url.startsWith("/media/")) {
+                val id = url.removePrefix("/media/")
+                media.get(id)?.bytes ?: throw IllegalArgumentException("Media asset '$url' not found")
+            } else {
+                imageLoader.load(url)
+            }
+        }
+    }
+
     /** Imports [dataDir] when the database has no screens yet; returns the number of imported screens. */
     fun importIfEmpty(dataDir: Path): Int {
         if (!screens.isEmpty() || !dataDir.resolve("screens").isDirectory()) return 0
-        val files = loadScreens(dataDir, imageLoader, dataLoader) // validates everything first
+        val files = loadScreens(dataDir, effectiveImageLoader, dataLoader) // validates everything first
         files.brand?.let { settings[SettingsStore.BRAND] = Json.encodeToString(BrandConfig.serializer(), it) }
         components?.publishAll(files.components().mapValues { ComponentJson.encode(it.value) }, by = IMPORT)
         screens.publishAll(files.definitions().mapValues { ScreenJson.encode(it.value) }, by = IMPORT)
@@ -118,7 +134,7 @@ class AdminScreens(
      * ADR 0030): re-rendered every [PREVIEW_EVERY_MS] (or the draft's own faster `live`), so an
      * open phone shows each saved edit. The stored draft is not changed.
      */
-    fun preview(json: String, previewId: String): ScreenRegistry = composeCast(imageLoader, dataLoader, env) {
+    fun preview(json: String, previewId: String): ScreenRegistry = composeCast(effectiveImageLoader, dataLoader, env) {
         settings[SettingsStore.BRAND]?.let { brand(Json.decodeFromString(BrandConfig.serializer(), it)) }
         liveComponents().forEach(::component)
         val draft = ScreenJson.decode(json, source = "preview")
@@ -137,7 +153,7 @@ class AdminScreens(
 
     private fun renderOnce(json: String): RemoteScreen {
         val definition = ScreenJson.decode(json, source = "describe")
-        val registry = composeCast(imageLoader, dataLoader, env) {
+        val registry = composeCast(effectiveImageLoader, dataLoader, env) {
             settings[SettingsStore.BRAND]?.let { brand(Json.decodeFromString(BrandConfig.serializer(), it)) }
             liveComponents().forEach(::component)
             screen(definition)
@@ -151,7 +167,7 @@ class AdminScreens(
         live: Map<String, String>,
         brandJson: String? = settings[SettingsStore.BRAND],
         liveComponents: Map<String, String> = components?.live().orEmpty(),
-    ): ScreenRegistry = composeCast(imageLoader, dataLoader, env) {
+    ): ScreenRegistry = composeCast(effectiveImageLoader, dataLoader, env) {
         brandJson?.let { brand(Json.decodeFromString(BrandConfig.serializer(), it)) }
         liveComponents.toSortedMap().forEach { (id, json) -> component(ComponentJson.decode(json, "component '$id'")) }
         live.toSortedMap().forEach { (id, json) -> screen(ScreenJson.decode(json, source = "screen '$id'")) }
@@ -204,7 +220,7 @@ class AdminScreens(
             title = definition.title,
             components = listOf(Component.Custom(definition.id, CustomComponents.sampleArgs(definition))),
         )
-        val registry = composeCast(imageLoader, dataLoader, env) {
+        val registry = composeCast(effectiveImageLoader, dataLoader, env) {
             settings[SettingsStore.BRAND]?.let { brand(Json.decodeFromString(BrandConfig.serializer(), it)) }
             component(definition)
             screen(screen)
@@ -235,6 +251,7 @@ class AdminScreens(
                 imageLoader,
                 dataLoader,
                 components = ComponentStore(database),
+                media = MediaStore(database),
             )
         }
     }

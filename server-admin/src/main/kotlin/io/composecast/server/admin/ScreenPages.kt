@@ -320,6 +320,7 @@ private suspend fun ApplicationCall.editor(
                 preview = preview,
                 custom = customComponents(),
                 hasAi = hasAi,
+                hasImageAi = hasImageAi,
             ),
         )
     }

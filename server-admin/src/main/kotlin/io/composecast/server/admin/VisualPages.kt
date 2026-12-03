@@ -394,6 +394,7 @@ private suspend fun ApplicationCall.visualPage(
         notice = notice,
         custom = customComponents(),
         hasAi = hasAi,
+        hasImageAi = hasImageAi,
     ),
 )
 
@@ -408,6 +409,7 @@ internal fun visualModel(
     preview: Map<String, String>? = null,
     custom: Map<String, ComponentDefinition> = emptyMap(),
     hasAi: Boolean = false,
+    hasImageAi: Boolean = false,
 ): Map<String, Any> {
     val location = Palette.location(node)
     return mapOf(
@@ -424,6 +426,9 @@ internal fun visualModel(
         "node" to node,
         "nodeLabel" to editing.label(node),
         "mode" to editing.mode(node),
+        "componentType" to (
+            ((ScreenTree.get(editing.root, node) as? JsonObject)?.get("type") as? JsonPrimitive)?.content.orEmpty()
+            ),
         "isContainer" to editing.isContainer(node),
         "isFirst" to (location?.second == 0),
         "isLast" to (
@@ -467,6 +472,7 @@ internal fun visualModel(
         "notice" to notice,
         "isDraft" to (editing.stored.draftJson != null),
         "hasAi" to hasAi,
+        "hasImageAi" to hasImageAi,
         "hasDraft" to (editing.stored.draftJson != null && editing.stored.liveJson != null),
         *timeFields("draftUpdatedAt", editing.stored.updatedAt).toTypedArray(),
         "newName" to value("__name").orEmpty(),

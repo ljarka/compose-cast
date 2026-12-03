@@ -5,6 +5,7 @@ import freemarker.core.HTMLOutputFormat
 import freemarker.template.Configuration
 import freemarker.template.TemplateExceptionHandler
 import io.composecast.server.store.ComponentStore
+import io.composecast.server.store.MediaStore
 import io.composecast.server.store.ScreenStore
 import io.composecast.server.store.SettingsStore
 import io.ktor.http.HttpHeaders
@@ -59,6 +60,7 @@ fun Application.adminPanel(
     allowPrivateApiHosts: Boolean = false,
     phoneRenderer: PhoneRenderer? = null,
     components: ComponentStore? = null,
+    media: MediaStore? = null,
     trustedProxyCidrs: Set<String> = emptySet(),
 ) {
     install(FreeMarker) { adminFreeMarker() }
@@ -73,6 +75,7 @@ fun Application.adminPanel(
             phoneRenderer = phoneRenderer,
             components = components,
             rateLimiter = LoginRateLimiter(trustedProxyCidrs = trustedProxyCidrs),
+            ai = AdminAiSupport(media = media),
         )
     }
 }
@@ -91,6 +94,13 @@ internal data class AdminSession(val token: String)
 
 internal const val SESSION_COOKIE = "composecast_admin"
 
+/** AI clients and media store injected into admin routes (defaults use real HTTP; tests inject fakes). */
+internal data class AdminAiSupport(
+    val chat: ComponentAiClient = ComponentAiClient(),
+    val image: ImageAiClient = ImageAiClient(),
+    val media: MediaStore? = null,
+)
+
 /** [extra] adds routes behind the login (tests use it to check the role policy on mutating routes). */
 internal fun Route.adminRoutes(
     auth: AdminAuth,
@@ -102,11 +112,13 @@ internal fun Route.adminRoutes(
     phoneRenderer: PhoneRenderer? = null,
     components: ComponentStore? = null,
     rateLimiter: LoginRateLimiter = LoginRateLimiter(),
-    aiClient: ComponentAiClient = ComponentAiClient(),
+    ai: AdminAiSupport = AdminAiSupport(),
     extra: Route.() -> Unit = {},
 ) {
     phoneRenderer?.let { application.attributes.put(PhoneRendererKey, it) } // T-048: editors show the phone frame
     components?.let { application.attributes.put(ComponentStoreKey, it) } // T-049: palette "My components"
+    ai.media?.let { application.attributes.put(MediaStoreKey, it) }
+    application.attributes.put(ImageAiClientKey, ai.image)
     application.attributes.put(SettingsStoreKey, settings)
     route("/admin") {
         install(SecurityHeaders)
@@ -165,12 +177,13 @@ internal fun Route.adminRoutes(
             // An app without screens starts at the templates (T-030): a working app in one click.
             get { call.seeOther(if (screens.isEmpty()) "/admin/templates" else "/admin/screens") }
             screenPages(screens, settings, publishing)
-            visualPages(screens, probe, publishing, settings, aiClient)
+            visualPages(screens, probe, publishing, settings, ai.chat)
             settingsPages(settings, publishing)
             usersPages(auth)
             templatesPages(screens, settings, publishing)
             phoneRenderer?.let { phonePreview(screens, publishing, it) }
-            components?.let { componentPages(it, settings, publishing, phoneRenderer, aiClient) }
+            components?.let { componentPages(it, settings, publishing, phoneRenderer, ai.chat) }
+            ai.media?.let { mediaRoutes(it, settings, ai.image) }
             extra()
         }
     }
@@ -197,6 +210,10 @@ internal val ApplicationCall.isDebugMode: Boolean
 
 internal val ApplicationCall.hasAi: Boolean
     get() = application.attributes.getOrNull(SettingsStoreKey)?.let { AiConfig.from(it) != null } == true
+
+internal val ApplicationCall.hasImageAi: Boolean
+    get() = application.attributes.contains(MediaStoreKey) &&
+        application.attributes.getOrNull(SettingsStoreKey)?.let { ImageAiConfig.from(it) != null } == true
 
 private val SettingsStoreKey = AttributeKey<SettingsStore>("composecast.settingsStore")
 

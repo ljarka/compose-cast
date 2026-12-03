@@ -125,6 +125,27 @@
           <#if canEdit && mode != "new-value" && mode != "new-source"><p class="muted help" id="autosave-status" role="status" style="margin: 12px 0 0; min-height: 1.4em"></p></#if>
         </form>
       </div>
+      <#if canEdit && mode == "component" && (componentType == "image" || componentType == "icon")>
+      <div class="card" id="image-ai">
+        <h2 style="margin-top: 0">AI image generator<@layout.uid "admin:visual.image-ai"/></h2>
+        <#if hasImageAi!false>
+        <div id="image-ai-panel" data-generate-url="/admin/media/generate">
+          <div id="image-ai-preview" class="ai-image-preview" hidden>
+            <img id="image-ai-thumb" alt="Generated image preview">
+          </div>
+          <label for="image-ai-prompt" style="margin-top: 0">Describe the image</label>
+          <textarea id="image-ai-prompt" class="ai-prompt"
+            placeholder="e.g. Minimalist sunny mountain illustration with warm gradient sky, flat vector style…"></textarea>
+          <div class="toolbar" style="margin-top: 8px; margin-bottom: 0">
+            <button type="button" id="image-ai-generate">Generate image</button>
+            <span id="image-ai-status" class="muted help" role="status">Generated images are stored on this server and inserted into URL automatically.</span>
+          </div>
+        </div>
+        <#else>
+        <p class="muted" style="margin: 0">AI image generation is not configured. Set up an image model in <a href="/admin/settings">Settings</a>.</p>
+        </#if>
+      </div>
+      </#if>
       <#if mode == "screen">
       <#if canEdit>
       <div class="card" id="screen-ai">
@@ -524,5 +545,79 @@
 </script>
 <#if canEdit && mode == "screen" && (hasAi!false)>
 <script src="/admin/screens/${id?url}/visual/ai.js" defer></script>
+</#if>
+<#if canEdit && mode == "component" && (componentType == "image" || componentType == "icon") && (hasImageAi!false)>
+<script>
+  (function () {
+    const panel = document.getElementById('image-ai-panel');
+    if (!panel) return;
+    const promptEl = document.getElementById('image-ai-prompt');
+    const btn = document.getElementById('image-ai-generate');
+    const status = document.getElementById('image-ai-status');
+    const previewWrap = document.getElementById('image-ai-preview');
+    const previewImg = document.getElementById('image-ai-thumb');
+    const urlInput = document.getElementById('f-url');
+    const altInput = document.getElementById('f-alt');
+    let busy = false;
+
+    function syncPreview(url) {
+      if (url && url.startsWith('/media/')) {
+        previewImg.src = '/admin/media/' + encodeURIComponent(url.slice('/media/'.length));
+        previewWrap.hidden = false;
+      } else if (url && url.startsWith('/admin/media/')) {
+        previewImg.src = url;
+        previewWrap.hidden = false;
+      }
+    }
+    if (urlInput) syncPreview(urlInput.value);
+
+    async function generate() {
+      if (busy) return;
+      const text = (promptEl.value || '').trim();
+      if (!text) return;
+      busy = true;
+      btn.disabled = true;
+      status.textContent = 'Generating image…';
+      status.className = 'muted help';
+      try {
+        const res = await fetch(panel.dataset.generateUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ prompt: text }),
+        });
+        const data = await res.json();
+        if (!res.ok || data.error) {
+          status.textContent = data.error || ('Image generation failed (HTTP ' + res.status + ')');
+          status.className = 'error help';
+          return;
+        }
+        if (urlInput) {
+          urlInput.value = data.url;
+          urlInput.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+        if (altInput && !altInput.value.trim()) {
+          altInput.value = text.slice(0, 120);
+          altInput.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+        syncPreview(data.previewUrl || data.url);
+        status.textContent = 'Image generated and saved to URL.';
+        status.className = 'ok help';
+      } catch (err) {
+        status.textContent = 'Image generation failed: ' + err.message;
+        status.className = 'error help';
+      } finally {
+        busy = false;
+        btn.disabled = false;
+      }
+    }
+    btn.addEventListener('click', generate);
+    promptEl.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
+        e.preventDefault();
+        generate();
+      }
+    });
+  })();
+</script>
 </#if>
 </@layout.page>

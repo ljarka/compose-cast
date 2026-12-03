@@ -5,8 +5,10 @@ import com.microsoft.playwright.BrowserContext
 import com.microsoft.playwright.BrowserType
 import com.microsoft.playwright.Page
 import com.microsoft.playwright.Playwright
+import io.composecast.server.admin.AdminAiSupport
 import io.composecast.server.admin.AdminTestHost
 import io.composecast.server.admin.ComponentAiClient
+import io.composecast.server.admin.ImageAiClient
 import io.composecast.server.admin.Role
 import io.composecast.server.admin.adminFreeMarker
 import io.composecast.server.admin.adminRoutes
@@ -26,6 +28,7 @@ import kotlinx.coroutines.runBlocking
 internal class AdminPlaywrightHarness(
     val host: AdminTestHost = AdminTestHost(),
     private val aiClient: ComponentAiClient = ComponentAiClient(),
+    private val imageAiClient: ImageAiClient = ImageAiClient(),
 ) : AutoCloseable {
     val adminEmail = "admin@example.com"
     val adminPassword = host.password
@@ -48,7 +51,7 @@ internal class AdminPlaywrightHarness(
                     allowHttp = true,
                     probe = host.probe,
                     components = host.components,
-                    aiClient = aiClient,
+                    ai = AdminAiSupport(chat = aiClient, image = imageAiClient, media = host.media),
                 )
             }
         }.start(wait = false)

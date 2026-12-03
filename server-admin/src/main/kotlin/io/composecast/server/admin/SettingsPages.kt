@@ -86,6 +86,12 @@ internal object AppKeys {
     const val AI_BASE_URL = "ai.baseUrl"
     const val AI_MODEL = "ai.model"
     const val AI_API_KEY = "ai.apiKey"
+
+    /** AI image generation config (`""`, `"openrouter"`, or `"openai"`). */
+    const val AI_IMAGE_PROVIDER = "ai.image.provider"
+    const val AI_IMAGE_BASE_URL = "ai.image.baseUrl"
+    const val AI_IMAGE_MODEL = "ai.image.model"
+    const val AI_IMAGE_API_KEY = "ai.image.apiKey"
 }
 
 private const val MAX_LOGO_BYTES = 1024 * 1024
@@ -105,6 +111,11 @@ private data class SettingsForm(
     val aiModel: String = "",
     /** null = keep existing key, "" = clear key, non-empty = save new key. */
     val aiApiKeyUpdate: String? = null,
+    val aiImageProvider: String = "",
+    val aiImageBaseUrl: String = "",
+    val aiImageModel: String = "",
+    /** null = keep existing key, "" = clear key, non-empty = save new key. */
+    val aiImageApiKeyUpdate: String? = null,
 ) {
     class Logo(val bytes: ByteArray, val type: String)
 
@@ -117,6 +128,10 @@ private data class SettingsForm(
         settings[AppKeys.AI_BASE_URL] = aiBaseUrl
         settings[AppKeys.AI_MODEL] = aiModel
         aiApiKeyUpdate?.let { settings[AppKeys.AI_API_KEY] = it }
+        settings[AppKeys.AI_IMAGE_PROVIDER] = aiImageProvider
+        settings[AppKeys.AI_IMAGE_BASE_URL] = aiImageBaseUrl
+        settings[AppKeys.AI_IMAGE_MODEL] = aiImageModel
+        aiImageApiKeyUpdate?.let { settings[AppKeys.AI_IMAGE_API_KEY] = it }
         when {
             logo == null -> Unit
             logo.bytes.isEmpty() -> {
@@ -134,6 +149,7 @@ private data class SettingsForm(
         /** Defaults when no brand was imported: the renderer's built-in look. */
         private val DEFAULT_BRAND = BrandConfig(name = "My app", primaryColor = "#6200EE", secondaryColor = "#03DAC6")
         private val AI_PROVIDERS = setOf("", "ollama", "openai")
+        private val AI_IMAGE_PROVIDERS = setOf("", "openrouter", "openai")
 
         fun current(settings: SettingsStore) = SettingsForm(
             brand = settings[SettingsStore.BRAND]?.let { Json.decodeFromString(BrandConfig.serializer(), it) }
@@ -145,6 +161,9 @@ private data class SettingsForm(
             aiProvider = settings[AppKeys.AI_PROVIDER].orEmpty(),
             aiBaseUrl = settings[AppKeys.AI_BASE_URL].orEmpty(),
             aiModel = settings[AppKeys.AI_MODEL].orEmpty(),
+            aiImageProvider = settings[AppKeys.AI_IMAGE_PROVIDER].orEmpty(),
+            aiImageBaseUrl = settings[AppKeys.AI_IMAGE_BASE_URL].orEmpty(),
+            aiImageModel = settings[AppKeys.AI_IMAGE_MODEL].orEmpty(),
         )
 
         /** Reads the multipart form; returns it with every problem, each starting with the field name. */
@@ -211,17 +230,59 @@ private data class SettingsForm(
             } else if (aiBaseUrl.isNotEmpty()) {
                 serverUrlProblem(aiBaseUrl)?.let { problems += "aiBaseUrl: $it" }
             }
+            val imageAi = parseImageAi(fields, aiBaseUrl, problems)
             return SettingsForm(
-                brand,
-                applicationId,
-                serverUrl,
-                logo,
-                debugMode,
-                aiProvider,
-                aiBaseUrl,
-                aiModel,
-                aiApiKeyUpdate,
+                brand = brand,
+                applicationId = applicationId,
+                serverUrl = serverUrl,
+                logo = logo,
+                debugMode = debugMode,
+                aiProvider = aiProvider,
+                aiBaseUrl = aiBaseUrl,
+                aiModel = aiModel,
+                aiApiKeyUpdate = aiApiKeyUpdate,
+                aiImageProvider = imageAi.provider,
+                aiImageBaseUrl = imageAi.baseUrl,
+                aiImageModel = imageAi.model,
+                aiImageApiKeyUpdate = imageAi.apiKeyUpdate,
             ) to problems
+        }
+
+        private data class ImageAiFields(
+            val provider: String,
+            val baseUrl: String,
+            val model: String,
+            val apiKeyUpdate: String?,
+        )
+
+        private fun parseImageAi(
+            fields: Map<String, String>,
+            fallbackBaseUrl: String,
+            problems: MutableList<String>,
+        ): ImageAiFields {
+            val provider = fields["aiImageProvider"].orEmpty().lowercase()
+            val baseUrl = fields["aiImageBaseUrl"].orEmpty().trimEnd('/')
+            val model = fields["aiImageModel"].orEmpty()
+            val apiKeyUpdate = when {
+                fields["clearAiImageApiKey"] == "on" -> ""
+                !fields["aiImageApiKey"].isNullOrEmpty() -> fields["aiImageApiKey"]
+                else -> null
+            }
+            if (provider !in AI_IMAGE_PROVIDERS) {
+                problems += "aiImageProvider: expected none, openrouter or openai, was '$provider'"
+            }
+            val effectiveUrl = baseUrl.ifEmpty { fallbackBaseUrl }
+            if (provider.isNotEmpty()) {
+                if (effectiveUrl.isEmpty()) {
+                    problems += "aiImageBaseUrl: required when AI image generation is enabled"
+                } else {
+                    serverUrlProblem(effectiveUrl)?.let { problems += "aiImageBaseUrl: $it" }
+                }
+                if (model.isBlank()) problems += "aiImageModel: required when AI image generation is enabled"
+            } else if (baseUrl.isNotEmpty()) {
+                serverUrlProblem(baseUrl)?.let { problems += "aiImageBaseUrl: $it" }
+            }
+            return ImageAiFields(provider, baseUrl, model, apiKeyUpdate)
         }
 
         private fun serverUrlProblem(url: String): String? {
@@ -271,6 +332,10 @@ private suspend fun ApplicationCall.settingsPage(
         "aiBaseUrl" to form.aiBaseUrl,
         "aiModel" to form.aiModel,
         "hasAiApiKey" to !settings[AppKeys.AI_API_KEY].isNullOrEmpty(),
+        "aiImageProvider" to form.aiImageProvider,
+        "aiImageBaseUrl" to form.aiImageBaseUrl,
+        "aiImageModel" to form.aiImageModel,
+        "hasAiImageApiKey" to !settings[AppKeys.AI_IMAGE_API_KEY].isNullOrEmpty(),
         "problems" to problems,
         "saved" to saved,
     ),

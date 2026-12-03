@@ -13,9 +13,13 @@ import io.composecast.server.sdk.HttpImageLoader
 import io.composecast.server.sdk.ScreenParameterException
 import io.composecast.server.sdk.UnsupportedClientVersionException
 import io.composecast.server.store.ComponentStore
+import io.composecast.server.store.MediaStore
 import io.composecast.server.store.ScreenStore
 import io.composecast.server.store.SettingsStore
 import io.composecast.server.store.UserStore
+import io.ktor.http.CacheControl
+import io.ktor.http.ContentType
+import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.serialization.kotlinx.json.json
 import io.ktor.server.application.Application
@@ -26,7 +30,11 @@ import io.ktor.server.netty.Netty
 import io.ktor.server.plugins.calllogging.CallLogging
 import io.ktor.server.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.server.plugins.statuspages.StatusPages
+import io.ktor.server.response.header
 import io.ktor.server.response.respond
+import io.ktor.server.response.respondBytes
+import io.ktor.server.routing.get
+import io.ktor.server.routing.routing
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
@@ -91,12 +99,14 @@ fun main() {
             }
             val database = AdminScreens.openDatabase(dataDir)
             healthCheck = database::ping
+            val mediaStore = MediaStore(database)
             val adminScreens = AdminScreens(
                 ScreenStore(database),
                 SettingsStore(database),
                 imageLoader,
                 dataLoader = dataLoader,
                 components = ComponentStore(database),
+                media = mediaStore,
             )
             adminScreens.importIfEmpty(dataDir)
             val userStore = UserStore(database)
@@ -110,6 +120,7 @@ fun main() {
                     SettingsStore(database),
                     AdminPublishing(adminScreens, live),
                     components = ComponentStore(database),
+                    media = mediaStore,
                     allowHttp = System.getenv("COMPOSECAST_ADMIN_ALLOW_HTTP").toBoolean(),
                     // The wizard's API probe follows the image rule (T-026): private hosts only for local development.
                     allowPrivateApiHosts = allowPrivateImageHosts,
@@ -143,6 +154,8 @@ class AdminPanelConfig(
     val phoneRenderer: PhoneRenderer? = null,
     /** Custom components page (T-049); null = not shown. */
     val components: ComponentStore? = null,
+    /** Stored media assets (AI-generated images served at `/media/{id}`); null = disabled. */
+    val media: MediaStore? = null,
     /** Periodically removes expired admin sessions (T-053); null in tests without a background loop. */
     val pruneExpiredSessions: (() -> Int)? = null,
     /** CIDRs allowed to supply X-Forwarded-For for the admin login limiter. */
@@ -193,8 +206,22 @@ fun Application.module(
             it.allowPrivateApiHosts,
             it.phoneRenderer,
             it.components,
+            it.media,
             it.trustedProxyCidrs,
         )
+        it.media?.let { mediaStore ->
+            routing {
+                get("/media/{id}") {
+                    val id = call.parameters["id"].orEmpty()
+                    val stored = mediaStore.get(id) ?: return@get call.respond(HttpStatusCode.NotFound)
+                    call.response.header(
+                        HttpHeaders.CacheControl,
+                        CacheControl.MaxAge(maxAgeSeconds = 31_536_000).toString(),
+                    )
+                    call.respondBytes(stored.bytes, ContentType.parse(stored.contentType))
+                }
+            }
+        }
         it.pruneExpiredSessions?.let { prune ->
             launch {
                 while (isActive) {

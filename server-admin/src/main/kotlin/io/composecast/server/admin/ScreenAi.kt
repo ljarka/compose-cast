@@ -16,6 +16,7 @@ internal data class ScreenAiUndoRequest(
     val previousJson: String,
     val previousWasDraft: Boolean,
     val createdComponents: List<String> = emptyList(),
+    val createdImages: List<String> = emptyList(),
 )
 
 /** Builds a screen prompt without passing data-source URLs, headers, or other credentials to the model. */
@@ -28,14 +29,20 @@ internal object ScreenAi {
         valueNames: List<String>,
         customComponents: Map<String, ComponentDefinition>,
         canCreateCustomComponents: Boolean,
+        canGenerateImages: Boolean = false,
         brandColorsJson: String,
     ): String {
         val existingComponentsSummary = formatExistingComponents(customComponents)
         val newComponentsSection = if (canCreateCustomComponents) newComponentsGuide() else ""
-        val responseShape = if (canCreateCustomComponents) {
-            """{"title":"Screen title","newComponents":[...optional...],"components":[...]}"""
-        } else {
+        val newImagesSection = if (canGenerateImages) newImagesGuide() else ""
+        val extraFields = buildList {
+            if (canCreateCustomComponents) add(""""newComponents":[...optional...]""")
+            if (canGenerateImages) add(""""newImages":[...optional...]""")
+        }
+        val responseShape = if (extraFields.isEmpty()) {
             """{"title":"Screen title","components":[...]}"""
+        } else {
+            """{"title":"Screen title",${extraFields.joinToString(",")},"components":[...]}"""
         }
         val customIdRule = if (canCreateCustomComponents) {
             "Do not invent data source names, query parameters, or screen values. " +
@@ -96,8 +103,26 @@ internal object ScreenAi {
         Existing data bindings use {{source.path}}, {{params.name}}, or {{values.name}}. Use only listed
         roots and don't put secrets in component fields. In repeat templates use the repeat alias and {{${'$'}index}}.
         $newComponentsSection
+        $newImagesSection
         """.trimIndent()
     }
+
+    private fun newImagesGuide(): String = """
+
+        ### Generating bespoke images (`newImages`)
+        An AI image generator is configured on this server. When the screen needs illustrations, hero banners,
+        artwork, photos, or icons (and no data-source image URL fits), you may include an optional `"newImages"`
+        array (at most 4 items) and reference them in `image` or `icon` components via `"{{newImage.<key>}}"`:
+        ```json
+        "newImages": [
+          { "key": "hero", "prompt": "Warm minimalist vector illustration of a sunny skyline, clean composition" }
+        ]
+        ```
+        Then use `"url": "{{newImage.hero}}"` in an `image` or `icon` component. Each `key` must match
+        `[a-z0-9][a-z0-9_-]{0,63}` and be unique. The server generates each image, stores it locally, and
+        replaces `"{{newImage.<key>}}"` with its `/media/<id>` URL before saving the draft.
+        Omit `"newImages"` (or pass `[]`) when no generated images are needed.
+    """.trimIndent()
 
     private fun newComponentsGuide(): String = """
 

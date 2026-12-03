@@ -431,4 +431,87 @@ class ScreenAiTest {
             assertNull(host.screens.get("main")!!.draftJson)
         }
     }
+
+    @Test
+    fun `AI screen chat generates newImages, substitutes placeholders, and removes them on undo`() {
+        configureAi()
+        host.settings[AppKeys.AI_IMAGE_PROVIDER] = "openai"
+        host.settings[AppKeys.AI_IMAGE_BASE_URL] = "http://img.example.com/v1"
+        host.settings[AppKeys.AI_IMAGE_MODEL] = "gpt-image-1"
+        host.screens.publish("main", initialJson, by = "import")
+
+        val pngBytes = byteArrayOf(
+            0x89.toByte(), 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A,
+            0x00, 0x00, 0x00, 0x0D, 0x49, 0x48, 0x44, 0x52,
+        )
+        val pngBase64 = java.util.Base64.getEncoder().encodeToString(pngBytes)
+        val imageAi = ImageAiClient(
+            transport = AiHttpTransport { _, _, _ ->
+                200 to buildJsonObject {
+                    put(
+                        "data",
+                        kotlinx.serialization.json.buildJsonArray {
+                            add(buildJsonObject { put("b64_json", pngBase64) })
+                        },
+                    )
+                }.toString()
+            },
+        )
+        val withNewImage = """
+            {
+              "title": "Welcome",
+              "newImages": [
+                { "key": "hero", "prompt": "Warm sunrise illustration" }
+              ],
+              "components": [
+                { "type": "image", "url": "{{newImage.hero}}", "alt": "Sunrise" }
+              ]
+            }
+        """.trimIndent()
+
+        var sentPrompt = ""
+        val ai = fakeAi("```json\n$withNewImage\n```") { sentPrompt = it }
+        host.run(withMedia = true, aiClient = ai, imageAiClient = imageAi) { client ->
+            val cookie = with(host) { client.loginAs(Role.EDITOR) }
+            val response = client.post("/admin/screens/main/visual/ai/chat") {
+                header(HttpHeaders.Cookie, cookie)
+                contentType(ContentType.Application.Json)
+                setBody(
+                    Json.encodeToString(
+                        ScreenAiChatRequest.serializer(),
+                        ScreenAiChatRequest(initialJson, listOf(AiChatMessage("user", "Add a hero image"))),
+                    ),
+                )
+            }
+            assertEquals(HttpStatusCode.OK, response.status, response.bodyAsText())
+            assertTrue(sentPrompt.contains("newImages"))
+
+            val answer = Json.parseToJsonElement(response.bodyAsText()).jsonObject
+            val createdImages = answer["createdImages"]!!.jsonArray
+            assertEquals(1, createdImages.size)
+            val mediaId = createdImages[0].jsonObject["id"]!!.jsonPrimitive.content
+            val draft = host.screens.get("main")!!.draftJson!!
+            assertTrue(draft.contains("/media/$mediaId"))
+            assertFalse(draft.contains("{{newImage.hero}}"))
+            assertTrue(host.media.get(mediaId) != null)
+
+            val undo = client.post("/admin/screens/main/visual/ai/undo") {
+                header(HttpHeaders.Cookie, cookie)
+                contentType(ContentType.Application.Json)
+                setBody(
+                    Json.encodeToString(
+                        ScreenAiUndoRequest.serializer(),
+                        ScreenAiUndoRequest(
+                            expectedJson = answer["json"]!!.jsonPrimitive.content,
+                            previousJson = answer["previousJson"]!!.jsonPrimitive.content,
+                            previousWasDraft = false,
+                            createdImages = listOf(mediaId),
+                        ),
+                    ),
+                )
+            }
+            assertEquals(HttpStatusCode.OK, undo.status, undo.bodyAsText())
+            assertNull(host.media.get(mediaId))
+        }
+    }
 }

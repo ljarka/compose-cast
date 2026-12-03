@@ -209,6 +209,65 @@ class VisualEditorPlaywrightTest {
     }
 
     @Test
+    fun `AI image generator on Image component fills URL and previews generated image`() {
+        val host = AdminTestHost()
+        val original = ScreenJson.encode(
+            ScreenDefinition(
+                id = "hero-img",
+                title = "Hero",
+                components = listOf(Component.Image(url = "https://example.com/old.png", alt = "")),
+            ),
+        )
+        host.settings[AppKeys.AI_IMAGE_PROVIDER] = "openai"
+        host.settings[AppKeys.AI_IMAGE_BASE_URL] = "http://img.example.com/v1"
+        host.settings[AppKeys.AI_IMAGE_MODEL] = "gpt-image-1"
+        host.screens.publish("hero-img", original, by = "import")
+
+        val tinyPng = byteArrayOf(
+            0x89.toByte(), 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A,
+            0x00, 0x00, 0x00, 0x0D, 0x49, 0x48, 0x44, 0x52,
+            0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01,
+            0x08, 0x06, 0x00, 0x00, 0x00, 0x1F, 0x15, 0xC4.toByte(),
+            0x89.toByte(), 0x00, 0x00, 0x00, 0x0A, 0x49, 0x44, 0x41,
+            0x54, 0x78, 0x9C.toByte(), 0x63, 0x00, 0x01, 0x00, 0x00,
+            0x05, 0x00, 0x01, 0x0D, 0x0A, 0x2D, 0xB4.toByte(), 0x00,
+            0x00, 0x00, 0x00, 0x49, 0x45, 0x4E, 0x44, 0xAE.toByte(),
+            0x42, 0x60, 0x82.toByte(),
+        )
+        val b64 = java.util.Base64.getEncoder().encodeToString(tinyPng)
+        val imageAi = io.composecast.server.admin.ImageAiClient(
+            transport = io.composecast.server.admin.AiHttpTransport { _, _, _ ->
+                200 to buildJsonObject {
+                    put(
+                        "data",
+                        kotlinx.serialization.json.buildJsonArray {
+                            add(buildJsonObject { put("b64_json", b64) })
+                        },
+                    )
+                }.toString()
+            },
+        )
+        AdminPlaywrightHarness(host, imageAiClient = imageAi).use { env ->
+            env.newContext().use { context ->
+                val page = context.newPage()
+                env.loginAsAdmin(page)
+                page.navigate("/admin/screens/hero-img/visual?node=components.0")
+                assertThat(page.locator("#image-ai-prompt")).isVisible()
+                page.fill("#image-ai-prompt", "Minimalist sunset icon")
+                page.waitForResponse(
+                    { it.url().contains("/admin/media/generate") && it.request().method() == "POST" },
+                ) {
+                    page.click("#image-ai-generate")
+                }
+                assertThat(page.locator("#image-ai-preview")).isVisible()
+                val newUrl = page.locator("#f-url").inputValue()
+                assertTrue(newUrl.startsWith("/media/img-"), "Expected /media/img-... URL, was $newUrl")
+                assertEquals("Minimalist sunset icon", page.locator("#f-alt").inputValue())
+            }
+        }
+    }
+
+    @Test
     fun `visual editor edits component text and saves draft`() {
         AdminPlaywrightHarness().use { env ->
             env.newContext().use { context ->
