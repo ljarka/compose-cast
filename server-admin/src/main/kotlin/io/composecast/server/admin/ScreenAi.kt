@@ -1,8 +1,9 @@
 package io.composecast.server.admin
 
+import io.composecast.protocol.ComponentDefinition
+import io.composecast.server.sdk.CustomComponents
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonArray
-import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
@@ -14,6 +15,7 @@ internal data class ScreenAiUndoRequest(
     val expectedJson: String,
     val previousJson: String,
     val previousWasDraft: Boolean,
+    val createdComponents: List<String> = emptyList(),
 )
 
 /** Builds a screen prompt without passing data-source URLs, headers, or other credentials to the model. */
@@ -24,34 +26,51 @@ internal object ScreenAi {
         dataSourceNames: List<String>,
         parameterNames: List<String>,
         valueNames: List<String>,
-        customComponentIds: List<String>,
+        customComponents: Map<String, ComponentDefinition>,
+        canCreateCustomComponents: Boolean,
         brandColorsJson: String,
-    ): String = """
-        You are the compose-cast screen designer. The user describes a complete screen in plain language.
+    ): String {
+        val existingComponentsSummary = formatExistingComponents(customComponents)
+        val newComponentsSection = if (canCreateCustomComponents) newComponentsGuide() else ""
+        val responseShape = if (canCreateCustomComponents) {
+            """{"title":"Screen title","newComponents":[...optional...],"components":[...]}"""
+        } else {
+            """{"title":"Screen title","components":[...]}"""
+        }
+        val customIdRule = if (canCreateCustomComponents) {
+            "Do not invent data source names, query parameters, or screen values. " +
+                "For custom components, use only existing ids listed below or ids you define in \"newComponents\"."
+        } else {
+            "Do not invent data source names, query parameters, screen values, or custom component ids."
+        }
+        return """
+        You are the compose-cast screen designer. The user describes a complete screen in plain language
+        (and may attach an inspiration image).
 
         Return concise guidance in the user's language and ALWAYS include the complete result as one
-        fenced JSON object with exactly these editable fields:
-        {"title":"Screen title","components":[...]}
+        fenced JSON object with these fields:
+        $responseShape
         Do not return an id, data, params, live settings, lookups, values, error state, or any other
         screen configuration. The server will preserve those fields unchanged and validate the merged screen.
         Keep the screen title relevant and create a useful, visually coherent component tree and layout.
         Prefer responsive column/row/card layouts, restrained spacing, readable text and the brand palette.
-        Do not invent data source names, query parameters, screen values, or custom component ids.
+        $customIdRule
 
         Available data source names (their URLs, headers and credentials are intentionally hidden):
         ${dataSourceNames.ifEmpty { listOf("(none)") }.joinToString(", ")}
         Available query parameter names: ${parameterNames.ifEmpty { listOf("(none)") }.joinToString(", ")}
         Available screen value names: ${valueNames.ifEmpty { listOf("(none)") }.joinToString(", ")}
-        Available custom component ids: ${customComponentIds.ifEmpty { listOf("(none)") }.joinToString(", ")}
+        Available custom components (reuse these when suitable):
+        $existingComponentsSummary
 
         Current app brand colors (prefer these, or use {{brand.field}}):
         $brandColorsJson
 
         Current editable screen content:
         ${buildJsonObject {
-        put("title", title)
-        put("components", components)
-    }}
+            put("title", title)
+            put("components", components)
+        }}
 
         Screen JSON uses a strict schema. Components have a "type" discriminator:
         - text: text, style (body|caption|h1|h2|h3), color, fontWeight, fontSize, textAlign, maxLines, overflow, marquee.
@@ -68,7 +87,7 @@ internal object ScreenAi {
         - gauge: value and optional min, max, label, color, trackColor, size, thickness.
         - sparkline: values and optional min, max, color, height, thickness.
         - kpi: value, label, caption, color. slider: controls (an existing screen value), step, color, trackColor.
-        - custom: component (an available custom component id), args.
+        - custom: component (an available or newly created custom component id), args (object of string values for its params).
         Containers use "children" arrays; nested component lists are allowed to depth 32.
         Most components accept modifier: padding, width/height (dp, "fill", or "wrap"), weight on row/column
         children, background, cornerRadius or shape:"circle", border:{width,color}, scroll on containers,
@@ -76,5 +95,69 @@ internal object ScreenAi {
         spaceBetween|spaceAround|spaceEvenly. Use valid color values (#RRGGBB/#AARRGGBB or {{brand.field}}).
         Existing data bindings use {{source.path}}, {{params.name}}, or {{values.name}}. Use only listed
         roots and don't put secrets in component fields. In repeat templates use the repeat alias and {{${'$'}index}}.
+        $newComponentsSection
+        """.trimIndent()
+    }
+
+    private fun newComponentsGuide(): String = """
+
+        ### Creating new custom components (`newComponents`)
+        First check the available custom components above: if one already fits, reuse it with
+        `{"type":"custom","component":"<id>","args":{...}}` instead of creating a duplicate.
+        When the screen benefits from bespoke visual blocks, illustrated/gradient cards, custom badges,
+        icons, meters, or reusable widgets that built-in components cannot express cleanly (and no
+        existing custom component fits), create them in the optional `"newComponents"` array and compose
+        the screen from them using `{"type":"custom","component":"<new-id>","args":{...}}`.
+        - Each item in `"newComponents"` must be a valid `ComponentDefinition` JSON object using the `design` format.
+        - Choose a unique lowercase id matching `[a-z0-9][a-z0-9_-]{0,63}` not already in available custom components.
+        - Set `"version": 1`, `"rcVersion": "${CustomComponents.RC_VERSION}"`, `"minApiLevel": 8`.
+        - Every `{{params.NAME}}` used in `design` MUST be declared in that component's `params`.
+        - Every `{"type":"custom","component":"...","args":{...}}` in `components` MUST pass all required params
+          (and only declared param names) of that component.
+        - Omit `"newComponents"` (or pass `[]`) when built-in and existing custom components are enough.
+
+        Example item in `"newComponents"`:
+        ```json
+        {
+          "id": "weather-hero",
+          "title": "Weather Hero Card",
+          "description": "Gradient card with city and temperature",
+          "version": 1,
+          "rcVersion": "${CustomComponents.RC_VERSION}",
+          "minApiLevel": 8,
+          "params": {
+            "city": { "type": "text", "default": "Warsaw" },
+            "temp": { "type": "text", "default": "21°" }
+          },
+          "design": {
+            "width": 360,
+            "height": 140,
+            "cornerRadius": 16,
+            "elements": [
+              { "id": "bg", "type": "rect", "x": 0, "y": 0, "w": 360, "h": 140, "anchor": "stretch", "fill": "{{brand.primaryColor}}", "fill2": "{{brand.secondaryColor}}", "gradientAngle": 135, "radius": 16 },
+              { "id": "city", "type": "text", "x": 20, "y": 24, "w": 220, "h": 28, "anchor": "stretch", "text": "{{params.city}}", "fontSize": 18, "bold": true, "fill": "#FFFFFF" },
+              { "id": "temp", "type": "text", "x": 20, "y": 60, "w": 220, "h": 56, "anchor": "stretch", "text": "{{params.temp}}", "fontSize": 44, "bold": true, "fill": "#FFFFFF" }
+            ]
+          }
+        }
+        ```
+
+        ${ComponentAiClient.DESIGN_SCHEMA_GUIDE}
     """.trimIndent()
+
+    private fun formatExistingComponents(customComponents: Map<String, ComponentDefinition>): String {
+        if (customComponents.isEmpty()) return "(none)"
+        return customComponents.toSortedMap().values.joinToString("\n") { def ->
+            val params = if (def.params.isEmpty()) {
+                "no params"
+            } else {
+                def.params.toSortedMap().entries.joinToString(", ") { (name, spec) ->
+                    val req = if (spec.default == null) "required" else "default=${spec.default}"
+                    "$name:${spec.type.name.lowercase()}($req)"
+                }
+            }
+            val desc = def.description.takeIf { it.isNotBlank() }?.let { " — $it" }.orEmpty()
+            "- ${def.id} (\"${def.title}\"$desc): $params"
+        }
+    }
 }

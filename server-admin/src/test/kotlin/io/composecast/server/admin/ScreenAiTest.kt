@@ -301,4 +301,134 @@ class ScreenAiTest {
             assertTrue(sentBody.contains("data:image/png;base64,iVBORw0KGgo="))
         }
     }
+
+    @Test
+    fun `AI screen chat creates newComponents, composes screen with them, and cleans them up on undo`() {
+        configureAi()
+        host.screens.publish("main", initialJson, by = "import")
+        val existingHero = """
+            {
+              "id": "existing-badge",
+              "title": "Existing Badge",
+              "description": "Status pill",
+              "version": 1,
+              "rcVersion": "${io.composecast.server.sdk.CustomComponents.RC_VERSION}",
+              "minApiLevel": 8,
+              "params": { "label": { "type": "text", "default": "New" } },
+              "design": {
+                "width": 120,
+                "height": 32,
+                "cornerRadius": 16,
+                "elements": [
+                  { "id": "bg", "type": "rect", "x": 0, "y": 0, "w": 120, "h": 32, "fill": "#3B5BDB", "radius": 16 },
+                  { "id": "t", "type": "text", "x": 8, "y": 6, "w": 104, "h": 20, "text": "{{params.label}}", "fontSize": 14, "fill": "#FFFFFF" }
+                ]
+              }
+            }
+        """.trimIndent()
+        host.components.publish("existing-badge", existingHero, by = "import")
+
+        val withNewComponent = """
+            {
+              "title": "Weather",
+              "newComponents": [
+                {
+                  "id": "weather-hero",
+                  "title": "Weather Hero",
+                  "version": 1,
+                  "rcVersion": "${io.composecast.server.sdk.CustomComponents.RC_VERSION}",
+                  "minApiLevel": 8,
+                  "params": { "city": { "type": "text" } },
+                  "design": {
+                    "width": 360,
+                    "height": 120,
+                    "cornerRadius": 16,
+                    "elements": [
+                      { "id": "bg", "type": "rect", "x": 0, "y": 0, "w": 360, "h": 120, "anchor": "stretch", "fill": "#1D4ED8", "radius": 16 },
+                      { "id": "city", "type": "text", "x": 16, "y": 24, "w": 240, "h": 32, "text": "{{params.city}}", "fontSize": 24, "fill": "#FFFFFF" }
+                    ]
+                  }
+                }
+              ],
+              "components": [
+                { "type": "custom", "component": "weather-hero", "args": { "city": "Warsaw" } },
+                { "type": "custom", "component": "existing-badge", "args": { "label": "Live" } }
+              ]
+            }
+        """.trimIndent()
+
+        var sentPrompt = ""
+        val ai = fakeAi("```json\n$withNewComponent\n```") { sentPrompt = it }
+        host.run(withComponents = true, aiClient = ai) { client ->
+            val cookie = with(host) { client.loginAs(Role.EDITOR) }
+            val response = client.post("/admin/screens/main/visual/ai/chat") {
+                header(HttpHeaders.Cookie, cookie)
+                contentType(ContentType.Application.Json)
+                setBody(
+                    Json.encodeToString(
+                        ScreenAiChatRequest.serializer(),
+                        ScreenAiChatRequest(initialJson, listOf(AiChatMessage("user", "Build a weather screen"))),
+                    ),
+                )
+            }
+            assertEquals(HttpStatusCode.OK, response.status, response.bodyAsText())
+            assertTrue(sentPrompt.contains("existing-badge"))
+            assertTrue(sentPrompt.contains("label:text(default=New)"))
+            assertTrue(sentPrompt.contains("newComponents"))
+
+            val answer = Json.parseToJsonElement(response.bodyAsText()).jsonObject
+            assertEquals(
+                listOf("weather-hero"),
+                answer["createdComponents"]!!.jsonArray.map {
+                    it.jsonPrimitive.content
+                },
+            )
+            assertTrue(host.components.live().containsKey("weather-hero"))
+            assertTrue(host.screens.get("main")!!.draftJson!!.contains("weather-hero"))
+
+            val undo = client.post("/admin/screens/main/visual/ai/undo") {
+                header(HttpHeaders.Cookie, cookie)
+                contentType(ContentType.Application.Json)
+                setBody(
+                    Json.encodeToString(
+                        ScreenAiUndoRequest.serializer(),
+                        ScreenAiUndoRequest(
+                            expectedJson = answer["json"]!!.jsonPrimitive.content,
+                            previousJson = answer["previousJson"]!!.jsonPrimitive.content,
+                            previousWasDraft = false,
+                            createdComponents = listOf("weather-hero"),
+                        ),
+                    ),
+                )
+            }
+            assertEquals(HttpStatusCode.OK, undo.status, undo.bodyAsText())
+            assertNull(host.components.get("weather-hero"))
+            assertTrue(host.components.live().containsKey("existing-badge"))
+        }
+    }
+
+    @Test
+    fun `AI screen chat rejects unknown custom component or missing required args without saving`() {
+        configureAi()
+        host.screens.publish("main", initialJson, by = "import")
+        val broken = """
+            {"title":"Broken","components":[{"type":"custom","component":"missing-widget","args":{}}]}
+        """.trimIndent()
+        host.run(withComponents = true, aiClient = fakeAi("```json\n$broken\n```")) { client ->
+            val cookie = with(host) { client.loginAs(Role.EDITOR) }
+            val response = client.post("/admin/screens/main/visual/ai/chat") {
+                header(HttpHeaders.Cookie, cookie)
+                contentType(ContentType.Application.Json)
+                setBody(
+                    Json.encodeToString(
+                        ScreenAiChatRequest.serializer(),
+                        ScreenAiChatRequest(initialJson, listOf(AiChatMessage("user", "Use a widget"))),
+                    ),
+                )
+            }
+            assertEquals(HttpStatusCode.UnprocessableEntity, response.status)
+            assertTrue(response.bodyAsText().contains("missing-widget"))
+            assertNull(host.screens.get("main")!!.draftJson)
+        }
+    }
 }

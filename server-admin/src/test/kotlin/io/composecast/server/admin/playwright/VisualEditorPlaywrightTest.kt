@@ -137,6 +137,78 @@ class VisualEditorPlaywrightTest {
     }
 
     @Test
+    fun `AI screen assistant creates new custom components and removes them on undo`() {
+        val host = AdminTestHost()
+        val original = ScreenJson.encode(
+            ScreenDefinition(id = "custom-ai", title = "Original", components = listOf(Component.Text("Old"))),
+        )
+        val generated = """
+            {
+              "title": "Dashboard",
+              "newComponents": [
+                {
+                  "id": "metric-tile",
+                  "title": "Metric Tile",
+                  "version": 1,
+                  "rcVersion": "${io.composecast.server.sdk.CustomComponents.RC_VERSION}",
+                  "minApiLevel": 8,
+                  "params": { "value": { "type": "text", "default": "42" } },
+                  "design": {
+                    "width": 360,
+                    "height": 100,
+                    "cornerRadius": 12,
+                    "elements": [
+                      { "id": "bg", "type": "rect", "x": 0, "y": 0, "w": 360, "h": 100, "anchor": "stretch", "fill": "#1E293B", "radius": 12 },
+                      { "id": "val", "type": "text", "x": 16, "y": 28, "w": 200, "h": 40, "text": "{{params.value}}", "fontSize": 28, "fill": "#FFFFFF" }
+                    ]
+                  }
+                }
+              ],
+              "components": [
+                { "type": "custom", "component": "metric-tile", "args": { "value": "99%" } }
+              ]
+            }
+        """.trimIndent()
+        host.settings[AppKeys.AI_PROVIDER] = "ollama"
+        host.settings[AppKeys.AI_BASE_URL] = "http://ai.example.com"
+        host.settings[AppKeys.AI_MODEL] = "test-model"
+        host.screens.publish("custom-ai", original, by = "import")
+        val aiClient = ComponentAiClient { _, _, _ ->
+            200 to buildJsonObject {
+                put("message", buildJsonObject { put("content", "Built it:\n```json\n$generated\n```") })
+            }.toString()
+        }
+        AdminPlaywrightHarness(host, aiClient).use { env ->
+            env.newContext().use { context ->
+                val page = context.newPage()
+                env.loginAsAdmin(page)
+                page.navigate("/admin/screens/custom-ai/visual")
+                page.fill("#screen-ai-prompt", "Create a dashboard with a metric tile")
+                page.waitForResponse(
+                    { it.url().contains("/visual/ai/chat") && it.request().method() == "POST" },
+                ) {
+                    page.click("#screen-ai-send")
+                }
+                page.waitForLoadState()
+
+                assertTrue(host.components.live().containsKey("metric-tile"))
+                assertThat(
+                    page.locator("#screen-ai-messages a[href='/admin/components/metric-tile/design']"),
+                ).isVisible()
+
+                page.waitForResponse(
+                    { it.url().contains("/visual/ai/undo") && it.request().method() == "POST" },
+                ) {
+                    page.click("button.ai-undo")
+                }
+                page.waitForLoadState()
+                assertNull(host.components.get("metric-tile"))
+                assertNull(host.screens.get("custom-ai")?.draftJson)
+            }
+        }
+    }
+
+    @Test
     fun `visual editor edits component text and saves draft`() {
         AdminPlaywrightHarness().use { env ->
             env.newContext().use { context ->

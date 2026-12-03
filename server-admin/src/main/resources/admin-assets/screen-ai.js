@@ -107,6 +107,21 @@
     body.textContent = entry.role === 'assistant' ? (cleanReply(entry.content) || 'Screen draft updated.') : entry.content;
     item.appendChild(body);
 
+    if (entry.createdComponents && entry.createdComponents.length) {
+      const created = document.createElement('div');
+      created.className = 'muted help';
+      created.style.marginTop = '4px';
+      created.appendChild(document.createTextNode('Created custom components: '));
+      entry.createdComponents.forEach((componentId, idx) => {
+        if (idx > 0) created.appendChild(document.createTextNode(', '));
+        const link = document.createElement('a');
+        link.href = '/admin/components/' + encodeURIComponent(componentId) + '/design';
+        link.textContent = componentId;
+        created.appendChild(link);
+      });
+      item.appendChild(created);
+    }
+
     if (entry.problems && entry.problems.length) {
       const box = document.createElement('div');
       box.className = 'ai-msg-problems';
@@ -185,6 +200,7 @@
           expectedJson: entry.appliedJson,
           previousJson: entry.previousJson,
           previousWasDraft: entry.previousWasDraft,
+          createdComponents: entry.createdComponents || [],
         }),
       });
       const data = await response.json();
@@ -263,6 +279,7 @@
         assistantMessage.previousJson = data.previousJson;
         assistantMessage.appliedJson = data.json;
         assistantMessage.previousWasDraft = data.previousWasDraft === true;
+        assistantMessage.createdComponents = Array.isArray(data.createdComponents) ? data.createdComponents : [];
         textarea.value = data.json;
       }
       transcript.push(assistantMessage);

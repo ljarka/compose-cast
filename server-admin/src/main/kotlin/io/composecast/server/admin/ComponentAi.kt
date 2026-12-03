@@ -234,6 +234,49 @@ internal class ComponentAiClient(private val transport: AiHttpTransport = Defaul
         private fun isJsonObject(text: String): Boolean =
             runCatching { Json.parseToJsonElement(text) is JsonObject }.getOrDefault(false)
 
+        /** Shared `design` schema reference used by both component AI and screen AI. */
+        val DESIGN_SCHEMA_GUIDE: String = """
+### `design` schema (preferred — compiles automatically to Remote Compose)
+- `width`: number, 40..2000 dp (default 360). Artboard reference width (e.g. 360 for full width, 172 for half width).
+- `height`: number, 8..2000 dp (default 160). Component height on screen.
+- `fillWidth`: number, 0.1..1.0 (default 1.0 = full width; 0.5 = half width widget).
+- `cornerRadius`: number >= 0 dp. Clips the whole component.
+- `elements`: array of up to 200 elements, drawn bottom-to-top (first = background, last = foreground).
+
+Each element in `design.elements`:
+- `id` (required, unique string, e.g. `"bg"`, `"badge"`, `"title"`)
+- `name` (label in layer list)
+- `type` (required): `"rect"` | `"ellipse"` | `"line"` | `"path"` | `"text"` | `"tap"`
+- `x`, `y`, `w`, `h`: numbers in dp (for `rect`/`ellipse`/`path`/`text`/`tap`, `w >= 0`, `h >= 0`; for `line`, `(x, y)` to `(x+w, y+h)` may be negative)
+- `anchor`: `"left"` (default) | `"right"` | `"center"` | `"stretch"` (use `"stretch"` for full-width backgrounds/headers/texts so they adapt to any phone width!)
+- `fill`: color string (`#RRGGBB`, `#AARRGGBB`, `{{params.x}}`, `{{brand.x}}`); for `text`, this is the text color (`{{brand.x}}` switches automatically between Light and Dark mode)
+- `darkFill`: optional dark-mode override for `fill` (omit if `{{brand.x}}` or same color in both modes)
+- `fill2`: optional second color for a linear gradient from `fill` to `fill2`
+- `darkFill2`: optional dark-mode override for `fill2`
+- `gradientAngle`: degrees (0 = left-to-right, 90 = top-to-bottom, default 90)
+- `stroke`: optional border/outline color
+- `darkStroke`: optional dark-mode override for `stroke`
+- `strokeWidth`: number >= 0 dp
+- `radius`: corner radius in dp (for `rect`)
+- `opacity`: 0..1 (default 1)
+- `rotation`: degrees clockwise around element center (shapes only)
+- `path`: SVG path data for `type: "path"` using ONLY absolute commands `M L H C S Q A Z`
+- `pathWidth`, `pathHeight`: optional viewBox size of `path` (e.g. 24 and 24 for a 24x24 icon; scaled to `w` x `h`)
+- `text`: string for `type: "text"` (may contain `{{params.x}}`)
+- `fontSize`: number in dp (default 16)
+- `bold`: boolean (default false)
+- `textAlign`: `"start"` (default) | `"center"` | `"end"`
+- `maxLines`: integer >= 1 (default 1)
+- `action`: optional wire action on tap, e.g. `"navigate:detail"`, `"reload:"`, `"open_url:https://example.com"`, or `"{{params.onTap}}"`
+- `hidden`: boolean (default false)
+
+### Param types (`params.<name>.type`)
+- `"text"`: any string
+- `"color"`: `#RRGGBB` or `#AARRGGBB`
+- `"number"`: finite number string (e.g. `"42"`)
+- `"action"`: wire action (`navigate:<screen>`, `open_url:<url>`, `reload:`, `back:`)
+        """.trimIndent()
+
         /**
          * Complete, self-contained schema reference for compose-cast custom components so the model
          * knows every valid field, enum, placeholder, and rule from the very first message.
@@ -275,45 +318,7 @@ Your job is to create or modify the JSON definition of custom component "$compon
 }
 ```
 
-### `design` schema (preferred — compiles automatically to Remote Compose)
-- `width`: number, 40..2000 dp (default 360). Artboard reference width (e.g. 360 for full width, 172 for half width).
-- `height`: number, 8..2000 dp (default 160). Component height on screen.
-- `fillWidth`: number, 0.1..1.0 (default 1.0 = full width; 0.5 = half width widget).
-- `cornerRadius`: number >= 0 dp. Clips the whole component.
-- `elements`: array of up to 200 elements, drawn bottom-to-top (first = background, last = foreground).
-
-Each element in `design.elements`:
-- `id` (required, unique string, e.g. `"bg"`, `"badge"`, `"title"`)
-- `name` (label in layer list)
-- `type` (required): `"rect"` | `"ellipse"` | `"line"` | `"path"` | `"text"` | `"tap"`
-- `x`, `y`, `w`, `h`: numbers in dp (for `rect`/`ellipse`/`path`/`text`/`tap`, `w >= 0`, `h >= 0`; for `line`, `(x, y)` to `(x+w, y+h)` may be negative)
-- `anchor`: `"left"` (default) | `"right"` | `"center"` | `"stretch"` (use `"stretch"` for full-width backgrounds/headers/texts so they adapt to any phone width!)
-- `fill`: color string (`#RRGGBB`, `#AARRGGBB`, `{{params.x}}`, `{{brand.x}}`); for `text`, this is the text color (`{{brand.x}}` switches automatically between Light and Dark mode)
-- `darkFill`: optional dark-mode override for `fill` (omit if `{{brand.x}}` or same color in both modes)
-- `fill2`: optional second color for a linear gradient from `fill` to `fill2`
-- `darkFill2`: optional dark-mode override for `fill2`
-- `gradientAngle`: degrees (0 = left-to-right, 90 = top-to-bottom, default 90)
-- `stroke`: optional border/outline color
-- `darkStroke`: optional dark-mode override for `stroke`
-- `strokeWidth`: number >= 0 dp
-- `radius`: corner radius in dp (for `rect`)
-- `opacity`: 0..1 (default 1)
-- `rotation`: degrees clockwise around element center (shapes only)
-- `path`: SVG path data for `type: "path"` using ONLY absolute commands `M L H C S Q A Z`
-- `pathWidth`, `pathHeight`: optional viewBox size of `path` (e.g. 24 and 24 for a 24x24 icon; scaled to `w` x `h`)
-- `text`: string for `type: "text"` (may contain `{{params.x}}`)
-- `fontSize`: number in dp (default 16)
-- `bold`: boolean (default false)
-- `textAlign`: `"start"` (default) | `"center"` | `"end"`
-- `maxLines`: integer >= 1 (default 1)
-- `action`: optional wire action on tap, e.g. `"navigate:detail"`, `"reload:"`, `"open_url:https://example.com"`, or `"{{params.onTap}}"`
-- `hidden`: boolean (default false)
-
-### Param types (`params.<name>.type`)
-- `"text"`: any string
-- `"color"`: `#RRGGBB` or `#AARRGGBB`
-- `"number"`: finite number string (e.g. `"42"`)
-- `"action"`: wire action (`navigate:<screen>`, `open_url:<url>`, `reload:`, `back:`)
+$DESIGN_SCHEMA_GUIDE
 
 ### Current app brand colors
 $brandColorsJson

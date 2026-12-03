@@ -14,16 +14,22 @@ screen title and components but must preserve its id, data sources and other con
 ## Decision
 
 - Reuse the configured Ollama/OpenAI-compatible client and chat history from component AI.
-- The screen prompt contains the current title and component tree, brand colors, and names (not
-  definitions) of existing data sources, parameters, values and custom components. Data-source
+- The screen prompt contains the current title and component tree, brand colors, names (not
+  definitions) of existing data sources, parameters and values, and the ids, descriptions and
+  parameter specs of existing custom components so the model reuses them when suitable. Data-source
   URLs, headers and credentials are not included. User messages and the current component tree
   are still sent to the configured provider when the user explicitly sends a prompt.
-- The model returns only a title and component array. The server merges those fields into the
-  latest stored screen, validates the complete result with `ScreenJson.check`, and saves a valid
-  result as a draft. The id and all other stored screen configuration remain server-owned.
-- An AI edit never publishes. The editor refreshes from the saved draft; only the newest AI
-  response can be undone, and only if the stored draft still matches that response. Undo restores
-  the exact previous draft, or discards the generated draft to return to the prior live screen.
+- The model returns a title, component array, and an optional `newComponents` array of new
+  `design`-format custom components. Each new component must use a fresh id (never overwriting an
+  existing component) and pass `ComponentJson.check` + `CustomComponents.check` with the live brand.
+  The server validates all `custom` component references in the merged screen against existing plus
+  newly created components, publishes the brand-new components (which cannot affect any existing
+  live screen), and saves the screen as a draft. The screen id and all other stored screen
+  configuration remain server-owned.
+- An AI edit never publishes the screen. The editor refreshes from the saved draft; only the newest
+  AI response can be undone, and only if the stored draft still matches that response. Undo restores
+  the exact previous draft (or discards the generated draft to return to the prior live screen) and
+  removes any `createdComponents` from that turn that are no longer referenced by any screen.
 - Validation errors are shown in the chat and can be sent back to the model with “Ask AI to fix.”
 
 ## Consequences

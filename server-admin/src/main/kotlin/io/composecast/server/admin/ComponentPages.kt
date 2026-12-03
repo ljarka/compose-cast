@@ -408,7 +408,7 @@ internal fun ApplicationCall.customComponents(): Map<String, ComponentDefinition
         .mapNotNull { (id, json) -> ComponentJson.check(json).definition?.let { id to it } }.toMap()
 
 /** New component ids: safe in URLs and file names (`components/<id>.json`). */
-private val COMPONENT_ID = Regex("[a-z0-9][a-z0-9_-]{0,63}")
+internal val COMPONENT_ID = Regex("[a-z0-9][a-z0-9_-]{0,63}")
 
 private val NOTICES = mapOf(
     "saved" to "Draft saved (as formatted JSON). Screens still use the published version.",
@@ -472,6 +472,9 @@ private fun String.scriptSafe() = replace("</", "<\\/")
  * [ComponentJson.check] + the id rule + [CustomComponents.check] (whitelist, trial parse) with the
  * live brand: what publishing would find, while typing.
  */
+internal fun checkComponent(id: String, json: String, settings: SettingsStore): ComponentJson.Checked =
+    check(id, json, settings)
+
 private fun check(id: String, json: String, settings: SettingsStore): ComponentJson.Checked {
     val checked = ComponentJson.check(json)
     val definition = checked.definition ?: return checked
