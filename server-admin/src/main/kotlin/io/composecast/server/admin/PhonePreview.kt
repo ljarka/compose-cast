@@ -236,7 +236,9 @@ private suspend fun ApplicationCall.screenPng(
         respond404()
         return null
     }
-    val json = stored.draftJson ?: stored.liveJson.orEmpty()
+    val saved = stored.draftJson ?: stored.liveJson.orEmpty()
+    // `?node=` (the editor's selection) frames that component in this image only; nothing is saved.
+    val json = request.queryParameters["node"]?.let { PreviewHighlight.apply(saved, it) } ?: saved
     val dark = request.queryParameters["theme"] == "dark"
     return try {
         withContext(Dispatchers.IO) { renderer.png(publishing.document(json), dark) }

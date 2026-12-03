@@ -21,6 +21,7 @@ headings in `server-admin`.
 | ID | Template | Handler | Description |
 |---|---|---|---|
 | `admin:visual.header` | `visual.ftl` | `VisualPages.kt`, `ScreenPages.kt` | Screen title, status/live badge, Publish & Preview on phone toolbar |
+| `admin:visual.phone` | `visual.ftl` | `PhonePreview.kt`, `PreviewHighlight.kt` | Phone preview image with Light/Dark switch; `?node=` frames the selected component (preview only) |
 | `admin:visual.preview` | `visual.ftl` | `ScreenPages.kt` | "Preview on your phone" QR code card (`POST …/preview`) |
 | `admin:visual.tree` | `visual.ftl` | `VisualPages.kt` | Component tree (`nav.tree`): `.tree-row[data-node]` rows with ▾/▸ `.tree-toggle` (Alt+click = subtree), `.tree-all` Collapse all / Expand all; collapsed paths in `localStorage` |
 | `admin:visual.panel.screen` | `visual.ftl` | `VisualPages.kt` | Screen-level properties form (`?node=`) |

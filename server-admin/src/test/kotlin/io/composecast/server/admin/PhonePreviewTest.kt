@@ -69,6 +69,47 @@ class PhonePreviewTest {
     }
 
     @Test
+    fun `the selected component is framed in the preview only`() = host.run(phoneRenderer = fake) { client ->
+        host.screens.publish("main", live, by = "import")
+        host.screens.saveDraft("main", draft)
+        val cookie = with(host) { client.loginAs(Role.EDITOR) }
+
+        val page = client.page(cookie, "/admin/screens/main/visual?node=components.0").bodyAsText()
+        assertContains(page, "src=\"/admin/screens/main/phone.png?node=components.0\"")
+        assertContains(page, "data-preview-query=\"node=components.0\"")
+        val framed = client.page(cookie, "/admin/screens/main/phone.png?node=components.0").bodyAsText()
+        assertContains(
+            framed,
+            "\"border\":{\"width\":${PreviewHighlight.WIDTH},\"color\":\"${PreviewHighlight.COLOR}\"}",
+        )
+        assertContains(framed, "Draft")
+        assertEquals(draft, host.screens.get("main")?.draftJson) // nothing saved
+
+        // The screen, a list heading or an unknown path: the screen as it is, no frame.
+        assertFalse("phone.png?node" in client.page(cookie, "/admin/screens/main/visual").bodyAsText())
+        for (node in listOf("", "components", "components.7", "data.x")) {
+            assertEquals("png:rc:$draft", client.page(cookie, "/admin/screens/main/phone.png?node=$node").bodyAsText())
+        }
+    }
+
+    @Test
+    fun `framing keeps the component's own modifier and replaces only its border`() {
+        val json = """{"title":"T","components":[{"type":"column","children":[""" +
+            """{"type":"text","text":"A","modifier":{"padding":8,"border":{"width":1,"color":"#000000"}}}]}]}"""
+        val framed = PreviewHighlight.apply(json, "components.0.children.0")!!
+        assertContains(framed, "\"padding\":${8 + PreviewHighlight.WIDTH}") // content moves inside the frame
+        assertContains(framed, "\"color\":\"${PreviewHighlight.COLOR}\"")
+        assertFalse("#000000" in framed)
+        val button = PreviewHighlight.apply(
+            """{"title":"T","components":[{"type":"button","label":"Go"}]}""",
+            "components.0",
+        )!!
+        assertFalse("padding" in button) // keeps the built-in button padding (an explicit one would replace it)
+        assertContains(button, PreviewHighlight.COLOR)
+        assertEquals(null, PreviewHighlight.apply("not json", "components.0"))
+    }
+
+    @Test
     fun `a viewer sees the phone frame too`() = host.run(phoneRenderer = fake) { client ->
         host.screens.publish("main", live, by = "import")
         val cookie = with(host) { client.loginAs(Role.VIEWER) }

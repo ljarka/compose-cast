@@ -9,6 +9,7 @@ import io.composecast.server.admin.AdminAiSupport
 import io.composecast.server.admin.AdminTestHost
 import io.composecast.server.admin.ComponentAiClient
 import io.composecast.server.admin.ImageAiClient
+import io.composecast.server.admin.PhoneRenderer
 import io.composecast.server.admin.Role
 import io.composecast.server.admin.adminFreeMarker
 import io.composecast.server.admin.adminRoutes
@@ -29,6 +30,7 @@ internal class AdminPlaywrightHarness(
     val host: AdminTestHost = AdminTestHost(),
     private val aiClient: ComponentAiClient = ComponentAiClient(),
     private val imageAiClient: ImageAiClient = ImageAiClient(),
+    private val phoneRenderer: PhoneRenderer? = null,
 ) : AutoCloseable {
     val adminEmail = "admin@example.com"
     val adminPassword = host.password
@@ -52,6 +54,7 @@ internal class AdminPlaywrightHarness(
                     probe = host.probe,
                     components = host.components,
                     ai = AdminAiSupport(chat = aiClient, image = imageAiClient, media = host.media),
+                    phoneRenderer = phoneRenderer,
                 )
             }
         }.start(wait = false)

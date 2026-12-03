@@ -88,6 +88,15 @@ How the screen-building parts of the admin panel (`server-admin`) work and why. 
   `ScreenPublishing.document` and drawn by the `preview-renderer` service (real player). Only when
   `COMPOSECAST_PREVIEW_RENDERER_URL` is set. Errors (data source down, renderer down) are an SVG
   message in the frame. Measured: edit saved → new image 0.14 s.
+- **Selection frame on the phone:** with a component selected, the image is
+  `phone.png?node=<path>` and `PreviewHighlight` frames that component with a 3 dp `#FF2D9B` border
+  in the JSON rendered for this image only (never saved). RC paints a border under the content
+  ([fact 17](remote-compose.md)), so the frame also adds 3 dp padding: fixed/fill-sized components
+  keep their place, content-sized ones grow 6 dp in the preview; buttons and cards without explicit
+  padding keep their built-in padding (an explicit one would replace it). Chosen over a
+  Photoshop-style "hide layer" eye: in a flow layout hiding reflows everything, and it would be a
+  second "hide" next to the real `modifier.visibility`. The theme switch and autosave keep the
+  `node=` parameter (`data-preview-query` on the image).
 
 ## Tests
 

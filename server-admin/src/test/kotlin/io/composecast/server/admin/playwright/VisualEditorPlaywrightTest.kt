@@ -9,6 +9,7 @@ import io.composecast.server.admin.AdminTestHost
 import io.composecast.server.admin.AiChatMessage
 import io.composecast.server.admin.AppKeys
 import io.composecast.server.admin.ComponentAiClient
+import io.composecast.server.admin.PhoneRenderer
 import io.composecast.server.admin.Role
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -353,6 +354,30 @@ class VisualEditorPlaywrightTest {
     }
 
     @Test
+    fun `phone preview frames the selected component and keeps the frame when the theme changes`() {
+        val host = AdminTestHost()
+        host.screens.publish("framed", """{"title":"F","components":[{"type":"text","text":"Hi"}]}""", by = "import")
+        val requested = java.util.concurrent.CopyOnWriteArrayList<String>()
+        val renderer = PhoneRenderer { document -> PNG_1X1.also { requested += document.decodeToString() } }
+        AdminPlaywrightHarness(host, phoneRenderer = renderer).use { env ->
+            env.newContext().use { context ->
+                val page = context.newPage()
+                env.loginAsAdmin(page)
+                page.navigate("/admin/screens/framed/visual?node=components.0")
+                val img = page.locator("#screen-phone-img")
+                assertThat(img).hasAttribute("src", java.util.regex.Pattern.compile("node=components\\.0"))
+
+                page.click(".preview-theme button[data-preview-mode='dark']")
+                assertThat(img).hasAttribute("src", java.util.regex.Pattern.compile("theme=dark&node=components\\.0"))
+
+                // The screen node: no frame parameter.
+                page.navigate("/admin/screens/framed/visual?node=")
+                assertThat(img).not().hasAttribute("src", java.util.regex.Pattern.compile("node="))
+            }
+        }
+    }
+
+    @Test
     fun `json editor rejects invalid json then publishes and rolls back`() {
         AdminPlaywrightHarness().use { env ->
             env.newContext().use { context ->
@@ -414,5 +439,12 @@ class VisualEditorPlaywrightTest {
                 assertTrue(page.locator("#json").getAttribute("readonly") != null, "Viewer textarea must be readonly")
             }
         }
+    }
+
+    private companion object {
+        /** A valid 1×1 PNG, so the browser shows an image. */
+        val PNG_1X1: ByteArray = java.util.Base64.getDecoder().decode(
+            "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=",
+        )
     }
 }

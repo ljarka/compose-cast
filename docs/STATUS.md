@@ -86,7 +86,7 @@ history — do not edit by hand (`check-docs.sh` fails when it is stale). Detail
 | Etap 5 — Components for real apps | 15/19 |
 | Etap 6 — Milestone 1: Example weather app (external project) | 5/7 |
 | Etap 7 — App shells & SDKs | 6/10 |
-| Etap 8 — Admin panel MVP | 10/14 |
+| Etap 8 — Admin panel MVP | 11/15 |
 | Etap 9 — White-label app export + TV shows milestone | 1/6 |
 | Etap 10 — Interactivity (DivKit core) | 1/8 |
 | Etap 11 — Release 0.1.0-alpha | 0/2 |
@@ -97,9 +97,9 @@ history — do not edit by hand (`check-docs.sh` fails when it is stale). Detail
 
 ## Recent work (docs/history.md)
 
+- Selection frame on the phone preview
 - Collapsible component tree
 - Fix: AI screen assistant on the screen's main page
 - AI-generated screen layouts
 - AI chat composer polish
 - AI component suggestions auto-apply
-- AI chat empty state

@@ -314,7 +314,9 @@
       if (!base) return;
       img.dataset.baseSrc = base;
       img.dataset.previewTheme = theme;
-      img.src = base + "?theme=" + theme + (bust ? "&t=" + Date.now() : "");
+      // data-preview-query: extra parameters kept on every reload (the editor's `node=` selection frame).
+      const extra = img.dataset.previewQuery ? "&" + img.dataset.previewQuery : "";
+      img.src = base + "?theme=" + theme + extra + (bust ? "&t=" + Date.now() : "");
     }
     window.composeCastPreviewTheme = function (img) {
       return (img && img.dataset.previewTheme) || currentAdminTheme();

@@ -247,10 +247,12 @@
     </div>
     <#if phone>
     <aside class="phone" aria-label="Phone preview">
-      <@layout.previewTheme "#screen-phone-img"/>
-      <img id="screen-phone-img" src="/admin/screens/${id?url}/phone.png" width="411" height="914"
+      <@layout.previewTheme "#screen-phone-img"/><@layout.uid "admin:visual.phone"/>
+      <img id="screen-phone-img" src="/admin/screens/${id?url}/phone.png<#if componentType?has_content>?node=${node?url}</#if>" width="411" height="914"
+        <#if componentType?has_content>data-preview-query="node=${node?url}"</#if>
         alt="The saved screen as the app draws it on a phone">
-      <p class="muted help">Drawn by the app's own player from the saved draft. Updates on every save.</p>
+      <p class="muted help">Drawn by the app's own player from the saved draft. Updates on every save.
+        <#if componentType?has_content>The selected component has a pink frame (preview only, not saved).</#if></p>
     </aside>
     </#if>
   </div>
@@ -541,7 +543,8 @@
             if (phoneImg) {
               const base = (phoneImg.dataset.baseSrc || phoneImg.src).split("?")[0];
               const theme = window.composeCastPreviewTheme ? window.composeCastPreviewTheme(phoneImg) : "light";
-              phoneImg.src = base + "?theme=" + theme + "&t=" + Date.now();
+              const extra = phoneImg.dataset.previewQuery ? "&" + phoneImg.dataset.previewQuery : "";
+              phoneImg.src = base + "?theme=" + theme + extra + "&t=" + Date.now();
             }
             return true;
           })();

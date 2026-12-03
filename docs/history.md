@@ -525,3 +525,8 @@ README roadmap's "Etap" numbers.
 107. **Collapsible component tree** (2026-12-03, T-029): the visual editor's tree gets file-explorer
      style ▾/▸ toggles per level (Alt+click = whole subtree) plus Collapse all / Expand all; state is
      per screen in `localStorage`, the selected node's ancestors stay expanded. Playwright-covered.
+108. **Selection frame on the phone preview** (2026-12-03, T-029): `phone.png?node=` frames the selected
+     component (border + inset padding in the preview JSON only; `PreviewHighlight`). The first version
+     (border only) was invisible on images: RC paints decorators under the content
+     ([remote-compose.md](remote-compose.md) fact 17). Checked with the real renderer on the demo
+     screens (text, image, button in dark mode, nested column).

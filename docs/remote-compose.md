@@ -418,6 +418,12 @@ Verified while building T-057 (alpha23, 2026-11-26; Robolectric, a grid of taps 
     from its package-private `mColors` map; `paint.ops.color`, `setColor`, `text.color`, and
     `linearGradient.colors` (via `colorIdMask`) all pass the registered `addThemedColor` ID instead
     of a literal ARGB int, so custom components switch cleanly on `player.setTheme(LIGHT / DARK)`.
+17. **A component's decorators are painted under its content** (`LayoutComponent.internalPaintingComponent`,
+    `remote-core` alpha23, 2026-12-03): `mComponentModifiers.paint` (background, border, …) runs
+    first, then the content (`handleOperations`, children). Border and background are paint-only: no
+    layout change. So an `image` or a child with a background that fills the component hides its
+    border completely (seen in the admin's selection frame, phone preview). To keep a border visible
+    over content, inset the content with padding (sizes include padding: fixed/fill sizes stay put).
 
 ## Live updates (verified alpha23, 2026-11-24, PoC on the emulator)
 

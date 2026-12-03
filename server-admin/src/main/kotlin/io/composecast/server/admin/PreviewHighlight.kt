@@ -1,0 +1,71 @@
+package io.composecast.server.admin
+
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.intOrNull
+import kotlinx.serialization.json.put
+
+/**
+ * The visual editor's selection frame on the phone preview: the selected component gets a
+ * [COLOR] border in the screen JSON that is rendered for the preview image only (never saved).
+ *
+ * A border is a paint-only modifier in Remote Compose, but it is painted before the component's
+ * content (`LayoutComponent.internalPaintingComponent`, alpha23): an image or a child with a
+ * background covered it completely. So the component's padding also grows by [WIDTH] on every side:
+ * the content moves inside the frame. Sizes include the padding, so a component with a fixed or
+ * fill size keeps its place; one that wraps its content grows by 2 × [WIDTH] dp in the preview.
+ * Buttons and cards without an explicit padding keep their built-in one instead (it already insets
+ * the content; an explicit padding would replace it).
+ */
+internal object PreviewHighlight {
+    /** Loud on light and dark screens and unlike typical brand colors. */
+    const val COLOR = "#FF2D9B"
+
+    /** dp: visible on the scaled-down phone image. */
+    const val WIDTH = 3
+
+    /** Types the renderer pads when the modifier has no padding (`defaultPadding`, sdk-server `Style.kt`). */
+    private val BUILT_IN_PADDING = setOf("button", "card")
+
+    /**
+     * [json] with the component at [path] framed, or null when [path] is not a component (the
+     * screen, a list heading, a data source) or the JSON cannot be read: the caller then renders
+     * the screen unchanged.
+     */
+    fun apply(json: String, path: String): String? {
+        if (path.isEmpty()) return null
+        val root = runCatching { Json.parseToJsonElement(json) as? JsonObject }.getOrNull() ?: return null
+        val node = ScreenTree.get(root, path) as? JsonObject ?: return null
+        if (node["type"] !is JsonPrimitive) return null
+        val modifier = node["modifier"] as? JsonObject ?: JsonObject(emptyMap())
+        val border = buildJsonObject {
+            put("width", WIDTH)
+            put("color", COLOR)
+        }
+        val type = (node["type"] as JsonPrimitive).content
+        // A component with built-in padding keeps it (an explicit padding would replace it and shrink
+        // the component); that padding already keeps the content off the frame.
+        val keepPadding = modifier["padding"] == null && type in BUILT_IN_PADDING
+        val framing = if (keepPadding) {
+            mapOf("border" to border)
+        } else {
+            mapOf("border" to border, "padding" to inset(modifier["padding"]))
+        }
+        val framed = JsonObject(node + ("modifier" to JsonObject(modifier + framing)))
+        return ScreenTree.set(root, path, framed).toString()
+    }
+
+    /** [padding] (a number or `{start, top, end, bottom}`) plus [WIDTH] on every side. */
+    private fun inset(padding: JsonElement?): JsonElement {
+        if (padding is JsonPrimitive) return JsonPrimitive((padding.intOrNull ?: 0) + WIDTH)
+        val sides = padding as? JsonObject ?: JsonObject(emptyMap())
+        return buildJsonObject {
+            for (side in listOf("start", "top", "end", "bottom")) {
+                put(side, ((sides[side] as? JsonPrimitive)?.intOrNull ?: 0) + WIDTH)
+            }
+        }
+    }
+}
