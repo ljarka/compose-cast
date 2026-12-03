@@ -97,9 +97,9 @@ history — do not edit by hand (`check-docs.sh` fails when it is stale). Detail
 
 ## Recent work (docs/history.md)
 
+- Screen AI prompt: fewer rejected screens
 - Remote Compose alpha23 → alpha25
 - Fix: `spacing` made scrolling rows taller
 - JSON code editor
 - Selection frame on the phone preview
 - Collapsible component tree
-- Fix: AI screen assistant on the screen's main page

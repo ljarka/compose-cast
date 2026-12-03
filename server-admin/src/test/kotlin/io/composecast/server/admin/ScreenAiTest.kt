@@ -30,6 +30,39 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class ScreenAiTest {
+
+    /** What the system prompt tells the model about modifiers, colors and bindings is what the validation does. */
+    @Test
+    fun `prompt rules match the screen validation`() {
+        fun problems(component: String) = ScreenJson.check(
+            """{"id":"s","title":"S","components":[{"type":"row","children":[$component]}]}""",
+        ).problems
+        // Allowed as the prompt says.
+        listOf(
+            """{"type":"text","text":"Hello Anna!","modifier":{"scroll":"vertical","padding":{"start":8}}}""",
+            """{"type":"custom","component":"tile","args":{"n":"1"},"modifier":{"width":96,"height":96,"weight":1}}""",
+            """{"type":"text","text":"x","color":"#FF5A00"}""",
+        ).forEach { assertEquals(emptyList(), problems(it), it) }
+        // Rejected, and named in the prompt as mistakes to avoid.
+        listOf(
+            """{"type":"text","text":"x","modifier":{"scroll":true}}""",
+            """{"type":"text","text":"Hello {{user.name}}"}""",
+            """{"type":"text","text":"x","color":"{{brand.primary}}"}""",
+        ).forEach { assertTrue(problems(it).isNotEmpty(), "should be refused: $it") }
+        val prompt = ScreenAi.systemPrompt(
+            title = "S",
+            components = kotlinx.serialization.json.JsonArray(emptyList()),
+            dataSourceNames = emptyList(),
+            parameterNames = emptyList(),
+            valueNames = emptyList(),
+            customComponents = emptyMap(),
+            canCreateCustomComponents = true,
+            brandColorsJson = "{}",
+        )
+        listOf("never true/false", "Never invent placeholders", "only #RRGGBB or #AARRGGBB", "custom included")
+            .forEach { assertContains(prompt, it) }
+    }
+
     private val host = AdminTestHost()
     private val initial = ScreenDefinition(
         id = "main",

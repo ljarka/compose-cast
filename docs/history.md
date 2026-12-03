@@ -545,3 +545,8 @@ README roadmap's "Etap" numbers.
      migrated in `sdk-server/render`, two internals reached by name (`RcInternals.kt`). Behavior kept:
      all screenshot goldens identical, preview renderer and emulator (Maestro smoke/layouts/live) OK,
      known facts re-checked ([remote-compose.md](remote-compose.md) → alpha23 → alpha25).
+112. **Screen AI prompt: fewer rejected screens** (2026-12-03, owner: generated screens usually failed
+     validation): the prompt now lists every modifier field with its type (`scroll` was described
+     without values, the model sent `true`), says `custom` accepts a modifier, and that `{{…}}` is a
+     validated binding (the model wrote placeholders like `{{user.name}}`). It had also wrongly
+     offered `{{brand.field}}` for screen colors (only hex is valid there). A test pins the claims.

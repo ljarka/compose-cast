@@ -70,7 +70,7 @@ internal object ScreenAi {
         Available custom components (reuse these when suitable):
         $existingComponentsSummary
 
-        Current app brand colors (prefer these, or use {{brand.field}}):
+        Current app brand colors (prefer these; in the screen write their #hex values):
         $brandColorsJson
 
         Current editable screen content:
@@ -96,12 +96,30 @@ internal object ScreenAi {
         - kpi: value, label, caption, color. slider: controls (an existing screen value), step, color, trackColor.
         - custom: component (an available or newly created custom component id), args (object of string values for its params).
         Containers use "children" arrays; nested component lists are allowed to depth 32.
-        Most components accept modifier: padding, width/height (dp, "fill", or "wrap"), weight on row/column
-        children, background, cornerRadius or shape:"circle", border:{width,color}, scroll on containers,
-        and semantics:{description,role,...}. Alignments: start|center|end; arrangements also accept
-        spaceBetween|spaceAround|spaceEvenly. Use valid color values (#RRGGBB/#AARRGGBB or {{brand.field}}).
-        Existing data bindings use {{source.path}}, {{params.name}}, or {{values.name}}. Use only listed
-        roots and don't put secrets in component fields. In repeat templates use the repeat alias and {{${'$'}index}}.
+        Every component, custom included, accepts an optional "modifier" object with exactly these fields:
+        - padding: number (dp, all sides) or {"start","top","end","bottom"} numbers.
+        - width, height: number (dp), "fill" or "wrap". minWidth, maxWidth, minHeight, maxHeight: numbers.
+        - weight: number > 0, only on direct children of a row or column.
+        - background: color. cornerRadius: number. shape: "circle". border: {"width": number, "color": color}.
+        - scroll: the STRING "vertical" or "horizontal" (never true/false), on containers only.
+        - action: same action object as a button. semantics: {"description", "role", ...}.
+        Alignments: start|center|end; arrangements also accept spaceBetween|spaceAround|spaceEvenly.
+        Colors in the screen: only #RRGGBB or #AARRGGBB ({{brand.field}} works only inside "newComponents"
+        designs, not in screen components). Numbers are JSON numbers, not strings
+        (except custom "args", whose values are always strings).
+
+        Text and bindings: "{{...}}" is a data binding and is validated. Allowed roots are only
+        {{source.path}} for the data sources listed above, {{params.name}} and {{values.name}}.
+        Never invent placeholders such as {{user.name}} or {{product.price}} and
+        never write template syntax for sample content: write realistic literal text instead
+        (for example "Hello Anna!", "129,99 zł"). Don't put secrets in component fields.
+        In repeat templates use the repeat alias and {{${'$'}index}}.
+
+        Common mistakes to avoid: "scroll": true (use "vertical"/"horizontal"); "spacing" or "padding"
+        as strings; "weight" on a component whose parent is not a row/column; a "spacer" with "width"
+        (it only has "height"; use the parent's "spacing" for gaps); fields that are not listed above.
+        Do not wrap a custom component in a box just to size it: put width/height/weight in its own
+        modifier.
         $newComponentsSection
         $newImagesSection
         """.trimIndent()
