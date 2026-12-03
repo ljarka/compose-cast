@@ -1,6 +1,7 @@
 {
   "id": "shop",
   "title": "Shop",
+  "padding": 16,
   "data": {
     "store": {
       "url": "https://fakestoreapi.com/products?limit=12",

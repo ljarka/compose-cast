@@ -163,6 +163,7 @@ internal class BoundScreen(val definition: ScreenDefinition, private val fetcher
             ScreenDefinition(
                 id,
                 title,
+                padding = definition.padding,
                 live = definition.live,
                 values = boundValues,
                 components = bindComponents(definition.components, roots),
@@ -171,6 +172,7 @@ internal class BoundScreen(val definition: ScreenDefinition, private val fetcher
             ScreenDefinition(
                 id,
                 title,
+                padding = definition.padding,
                 live = definition.live,
                 components = bindComponents(definition.error, mapOf(PARAMS to paramsJson)),
             )

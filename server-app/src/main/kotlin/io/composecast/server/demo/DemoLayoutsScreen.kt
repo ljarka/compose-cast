@@ -16,6 +16,7 @@ import io.composecast.server.sdk.RegistryBuilder
  */
 internal fun RegistryBuilder.layoutsScreen() {
     screen("layouts") {
+        padding = Padding(16)
         title = "Layouts"
         text("Rows, columns and boxes", style = "h2")
         spacer(12)

@@ -29,6 +29,7 @@ import androidx.compose.remote.creation.json.RemoteComposeJsonParser
 import androidx.compose.remote.creation.profile.Profile
 import io.composecast.protocol.BrandConfig
 import io.composecast.protocol.ComponentDefinition
+import io.composecast.protocol.Padding
 import io.composecast.protocol.ScreenDefinition
 import io.composecast.server.sdk.ImageCache
 import io.composecast.server.sdk.ImageLoader
@@ -173,9 +174,28 @@ internal class RemoteComposeRenderer(
                     val values = ScreenValues.allocate(this, writer, screen)
                     val visibility = VisibilityStates.allocate(this, screen)
                     val custom = CustomContext(components, brandColors, darkBrandColors, targetLevel, ::scratchWriter)
-                    val renderEnv = env.withRenderState(writer, theme, values, visibility, custom)
+                    val pad = screen.padding ?: Padding(0)
+                    val renderEnv = env.withRenderState(
+                        writer,
+                        theme,
+                        values,
+                        visibility,
+                        custom,
+                        screenPaddingX = (pad.start + pad.end).toFloat(),
+                    )
                     Column(
-                        Modifier.fillMaxSize().background(theme.background).verticalScroll().padding(SCREEN_PADDING),
+                        Modifier.fillMaxSize().background(theme.background).verticalScroll().let { root ->
+                            if (pad == Padding(0)) {
+                                root
+                            } else {
+                                root.padding(
+                                    start = pad.start.toFloat(),
+                                    top = pad.top.toFloat(),
+                                    end = pad.end.toFloat(),
+                                    bottom = pad.bottom.toFloat(),
+                                )
+                            }
+                        },
                     ) {
                         renderChildren(renderEnv, screen.components, Slot(Axis.Vertical) { m, w -> m.weight(w) })
                     }
@@ -367,6 +387,8 @@ internal class RenderEnv(
     val values: ScreenValues = ScreenValues.EMPTY,
     val visibility: VisibilityStates = VisibilityStates.EMPTY,
     val custom: CustomContext = CustomContext.EMPTY,
+    /** dp: the screen's own padding, start + end (`ScreenDefinition.padding`; images size by it). */
+    val screenPaddingX: Float = 0f,
     private val loadImage: (String) -> EncodedImage?,
 ) {
     /** One RC JSON parser per document (custom components, ADR 0033), on the active [writer]. */
@@ -392,6 +414,7 @@ internal class RenderEnv(
         values: ScreenValues,
         visibility: VisibilityStates = VisibilityStates.EMPTY,
         custom: CustomContext = CustomContext.EMPTY,
+        screenPaddingX: Float = 0f,
     ): RenderEnv = RenderEnv(
         primary,
         surface,
@@ -403,6 +426,7 @@ internal class RenderEnv(
         values,
         visibility,
         custom,
+        screenPaddingX,
         loadImage,
     )
 

@@ -86,7 +86,7 @@ history — do not edit by hand (`check-docs.sh` fails when it is stale). Detail
 | Etap 5 — Components for real apps | 15/19 |
 | Etap 6 — Milestone 1: Example weather app (external project) | 5/7 |
 | Etap 7 — App shells & SDKs | 6/10 |
-| Etap 8 — Admin panel MVP | 12/16 |
+| Etap 8 — Admin panel MVP | 13/17 |
 | Etap 9 — White-label app export + TV shows milestone | 1/6 |
 | Etap 10 — Interactivity (DivKit core) | 1/8 |
 | Etap 11 — Release 0.1.0-alpha | 0/2 |
@@ -97,9 +97,9 @@ history — do not edit by hand (`check-docs.sh` fails when it is stale). Detail
 
 ## Recent work (docs/history.md)
 
+- Screen padding is a screen field, default 0
 - Fix: images invisible after some custom components
 - Code card collapsible, no jump to the code
 - Screen AI prompt: fewer rejected screens
 - Remote Compose alpha23 → alpha25
 - Fix: `spacing` made scrolling rows taller
-- JSON code editor

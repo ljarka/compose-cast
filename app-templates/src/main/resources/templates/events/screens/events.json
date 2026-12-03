@@ -1,6 +1,7 @@
 {
   "id": "events",
   "title": "Programme",
+  "padding": 16,
   "components": [
     {
       "type": "image",

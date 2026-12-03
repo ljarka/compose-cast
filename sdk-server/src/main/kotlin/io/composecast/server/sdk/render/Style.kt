@@ -33,4 +33,3 @@ internal const val MARQUEE_VELOCITY_DP_S = 30f
 /** dp; larger than half of any component, so the rounded clip becomes a circle/pill. */
 internal const val CIRCLE_RADIUS = 10_000f
 internal const val IMAGE_NAME_PREFIX = "image:"
-internal const val SCREEN_PADDING = 16f

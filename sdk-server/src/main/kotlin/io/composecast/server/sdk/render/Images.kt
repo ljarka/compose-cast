@@ -50,13 +50,13 @@ internal fun RcScope.renderImage(env: RenderEnv, node: Component.Image, slot: Sl
                 defaultHeight = Dimension.Dp((image.width / aspectRatio).roundToInt()),
             )
             else -> {
-                val contentWidthDp = windowWidth() / density() - 2 * SCREEN_PADDING
+                val contentWidthDp = windowWidth() / density() - env.screenPaddingX
                 boxModel(env, node.modifier, slot).height(written(contentWidthDp / aspectRatio))
             }
         }
         else -> {
             val ratio = image.height.toFloat() / image.width
-            val contentWidthDp = windowWidth() / density() - 2 * SCREEN_PADDING
+            val contentWidthDp = windowWidth() / density() - env.screenPaddingX
             boxModel(env, node.modifier, slot)
                 .height(written(min(contentWidthDp * ratio, image.height.toFloat())))
         }

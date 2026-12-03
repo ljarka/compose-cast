@@ -1,6 +1,7 @@
 {
   "id": "news",
   "title": "Top stories",
+  "padding": 16,
   "data": {
     "hn": {
       "url": "https://hn.algolia.com/api/v1/search?tags=front_page&hitsPerPage=20",

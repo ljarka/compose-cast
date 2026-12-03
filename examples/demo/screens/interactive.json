@@ -1,6 +1,7 @@
 {
   "id": "interactive",
   "title": "Interactive",
+  "padding": 16,
   "values": {
     "volume": {
       "default": "40"

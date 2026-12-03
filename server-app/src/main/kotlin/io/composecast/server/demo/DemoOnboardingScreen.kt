@@ -1,11 +1,13 @@
 package io.composecast.server.demo
 
 import io.composecast.protocol.Action
+import io.composecast.protocol.Padding
 import io.composecast.server.sdk.RegistryBuilder
 
 /** The demo `onboarding` screen. */
 internal fun RegistryBuilder.onboardingScreen() {
     screen("onboarding") {
+        padding = Padding(16)
         title = "Get Started"
         text("How it works", style = "h2")
         text("The server defines your UI. The app renders it.", style = "body")

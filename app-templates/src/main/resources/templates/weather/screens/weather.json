@@ -1,6 +1,7 @@
 {
   "id": "weather",
   "title": "{{params.city}}",
+  "padding": 16,
   "params": {
     "lat": {
       "default": "52.52"

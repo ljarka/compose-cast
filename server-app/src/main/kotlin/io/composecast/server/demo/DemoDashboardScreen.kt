@@ -4,6 +4,7 @@ import io.composecast.protocol.Action
 import io.composecast.protocol.Alignment
 import io.composecast.protocol.Dimension
 import io.composecast.protocol.Modifier
+import io.composecast.protocol.Padding
 import io.composecast.protocol.TextAlign
 import io.composecast.server.sdk.RegistryBuilder
 
@@ -13,6 +14,7 @@ import io.composecast.server.sdk.RegistryBuilder
  */
 internal fun RegistryBuilder.dashboardScreen() {
     screen("dashboard") {
+        padding = Padding(16)
         title = "Dashboard"
         text("Service health", style = "h2")
         spacer(12)

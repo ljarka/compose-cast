@@ -1,6 +1,7 @@
 {
   "id": "onboarding",
   "title": "Get Started",
+  "padding": 16,
   "components": [
     {
       "type": "text",

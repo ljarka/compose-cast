@@ -152,11 +152,17 @@ class VisualPagesTest {
             "/admin/screens/main/visual?node=",
             mapOf(
                 "title" to "Start",
+                "padding.start" to "16",
+                "padding.top" to "8",
+                "padding.end" to "16",
+                "padding.bottom" to "0",
                 "lookups" to """{"icons": {"*": "x"}}""",
             ),
         )
         val draft = ScreenJson.decode(screens.get("main")!!.draftJson!!, "draft")
         assertEquals("Start", draft.title)
+        // The screen's margin (default none = 0) is a field of the Screen form.
+        assertEquals(io.composecast.protocol.Padding(16, 8, 16, 0), draft.padding)
         assertEquals(mapOf("icons" to mapOf("*" to "x")), draft.lookups)
         assertEquals(screen.components, draft.components)
         // T-032: every saved edit goes to the editor's open preview (if any) as the saved draft.

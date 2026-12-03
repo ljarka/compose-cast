@@ -10,6 +10,7 @@ import io.composecast.server.sdk.RegistryBuilder
  */
 internal fun RegistryBuilder.adaptiveScreen() {
     screen("adaptive") {
+        padding = Padding(16)
         title = "Adaptive"
         text("FitBox", style = "h3")
         spacer(8)

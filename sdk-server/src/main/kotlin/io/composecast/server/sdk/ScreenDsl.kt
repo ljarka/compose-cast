@@ -11,6 +11,7 @@ import io.composecast.protocol.DataSource
 import io.composecast.protocol.FontWeight
 import io.composecast.protocol.Live
 import io.composecast.protocol.Modifier
+import io.composecast.protocol.Padding
 import io.composecast.protocol.ParamSpec
 import io.composecast.protocol.RepeatItems
 import io.composecast.protocol.ScreenDefinition
@@ -329,6 +330,9 @@ public open class ComponentsBuilder internal constructor(private val context: St
 @ScreenDslMarker
 public class ScreenBuilder internal constructor(public val id: String) : ComponentsBuilder("Screen '$id'") {
     public var title: String = id
+
+    /** dp between the screen's edges and its components; null = 0 (edge to edge). */
+    public var padding: Padding? = null
     private val params = linkedMapOf<String, ParamSpec>()
     private val data = linkedMapOf<String, DataSource>()
     private val lookups = linkedMapOf<String, Map<String, String>>()
@@ -393,14 +397,15 @@ public class ScreenBuilder internal constructor(public val id: String) : Compone
     }
 
     internal fun build(): ScreenDefinition = ScreenDefinition(
-        id,
-        title,
-        params.toMap(),
-        data.toMap(),
-        live,
-        lookups.toMap(),
-        values.toMap(),
-        components.toList(),
-        error,
+        id = id,
+        title = title,
+        padding = padding,
+        params = params.toMap(),
+        data = data.toMap(),
+        live = live,
+        lookups = lookups.toMap(),
+        values = values.toMap(),
+        components = components.toList(),
+        error = error,
     )
 }

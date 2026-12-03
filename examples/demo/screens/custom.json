@@ -1,6 +1,7 @@
 {
   "id": "custom",
   "title": "Custom components",
+  "padding": 16,
   "components": [
     {
       "type": "text",

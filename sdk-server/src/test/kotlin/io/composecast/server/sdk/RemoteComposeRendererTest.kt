@@ -246,6 +246,26 @@ class RemoteComposeRendererTest {
     }
 
     @Test
+    fun `screen padding is 0 unless the screen sets it`() {
+        val registry = composeCast(fakeImages) {
+            screen("edge") { text("A") }
+            screen("framed") {
+                padding = io.composecast.protocol.Padding(16)
+                text("A")
+            }
+        }
+
+        // The root column's modifiers come right after its line in the dump.
+        fun rootModifiers(id: String) = assertNotNull(registry.get(id)).describe()
+            .substringAfter("COLUMN [").substringBefore("CORE_TEXT")
+        assertTrue("PaddingModifierOperation" !in rootModifiers("edge"), rootModifiers("edge"))
+        assertTrue(
+            "PaddingModifierOperation(16.0, 16.0, 16.0, 16.0)" in rootModifiers("framed"),
+            rootModifiers("framed"),
+        )
+    }
+
+    @Test
     fun `spacing is RC spacedBy without weights and spacers with weights or space arrangements`() {
         val registry = composeCast(fakeImages) {
             screen("plain") {

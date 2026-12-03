@@ -17,6 +17,11 @@ import kotlinx.serialization.json.Json
 public data class ScreenDefinition(
     val id: String,
     val title: String = id,
+    /**
+     * dp between the screen's edges and its components; JSON: a number (all sides) or
+     * `{start, top, end, bottom}`. Absent = 0: the components reach the edges (owner, 2026-12-03).
+     */
+    val padding: Padding? = null,
     /** Query parameters the screen reads as `{{params.x}}` (T-006). */
     val params: Map<String, ParamSpec> = emptyMap(),
     /** HTTP JSON sources, by name; bound as `{{name.path}}` (T-006, ADR 0008). */

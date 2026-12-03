@@ -1,6 +1,7 @@
 package io.composecast.server.demo
 
 import io.composecast.protocol.Action
+import io.composecast.protocol.Padding
 import io.composecast.server.sdk.RegistryBuilder
 
 /**
@@ -9,6 +10,7 @@ import io.composecast.server.sdk.RegistryBuilder
  */
 internal fun RegistryBuilder.echoScreen() {
     dynamicScreen("echo") { ctx ->
+        padding = Padding(16)
         val word = ctx.param("word")
         title = "Echo"
         text("You sent", style = "caption")

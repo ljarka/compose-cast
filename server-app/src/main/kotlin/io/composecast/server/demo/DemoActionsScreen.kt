@@ -1,6 +1,7 @@
 package io.composecast.server.demo
 
 import io.composecast.protocol.Action
+import io.composecast.protocol.Padding
 import io.composecast.server.sdk.RegistryBuilder
 
 /**
@@ -8,6 +9,7 @@ import io.composecast.server.sdk.RegistryBuilder
  */
 internal fun RegistryBuilder.actionsScreen() {
     screen("actions") {
+        padding = Padding(16)
         title = "Actions"
         text("Every action type", style = "h2")
         button("Open URL", Action.OpenUrl("https://example.com"))

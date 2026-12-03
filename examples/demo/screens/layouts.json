@@ -1,6 +1,7 @@
 {
   "id": "layouts",
   "title": "Layouts",
+  "padding": 16,
   "components": [
     {
       "type": "text",

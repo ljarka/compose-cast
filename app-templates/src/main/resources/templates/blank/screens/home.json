@@ -1,6 +1,7 @@
 {
   "id": "home",
   "title": "Home",
+  "padding": 16,
   "components": [
     {
       "type": "text",

@@ -5,6 +5,7 @@ import io.composecast.protocol.Alignment
 import io.composecast.protocol.ButtonVariant
 import io.composecast.protocol.Dimension
 import io.composecast.protocol.Modifier
+import io.composecast.protocol.Padding
 import io.composecast.protocol.TextAlign
 import io.composecast.protocol.Visibility
 import io.composecast.protocol.VisibilityTransition
@@ -16,6 +17,7 @@ import io.composecast.server.sdk.RegistryBuilder
  */
 internal fun RegistryBuilder.interactiveScreen() {
     screen("interactive") {
+        padding = Padding(16)
         title = "Interactive"
         value("volume", default = 40f, min = 0f, max = 100f)
         value("temp", default = 21f, min = 15f, max = 30f)

@@ -1,6 +1,7 @@
 {
   "id": "product",
   "title": "Product",
+  "padding": 16,
   "params": {
     "id": {
       "default": "1"

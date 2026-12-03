@@ -1,6 +1,7 @@
 {
   "id": "event",
   "title": "{{params.id | lookup:titles}}",
+  "padding": 16,
   "params": {
     "id": {
       "default": "1"

@@ -1,6 +1,7 @@
 {
   "id": "data",
   "title": "{{params.city}}",
+  "padding": 16,
   "params": {
     "lat": {
       "default": "52.52"

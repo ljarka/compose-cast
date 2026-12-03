@@ -24,6 +24,11 @@ Actions: `navigate` (screen, params), `open_url` (url), `reload`, `track` (event
 `custom` (payload), and on-device visibility actions `toggle` (target), `show` (target), `hide` (target).
 Full examples: `examples/demo/screens/`; cases: `ScreenJsonTest`.
 
+Screen `padding` (owner, 2026-12-03): dp between the screen's edges and its components, a number or
+`{start, top, end, bottom}` like `modifier.padding`; **absent = 0**, the components reach the edges.
+Edited in the visual editor's Screen form. Until 2026-12-03 the renderer always added 16 dp; the
+bundled demo screens and templates now say `"padding": 16` to keep their look.
+
 ### Containers and modifiers (T-012, [ADR 0020](decisions/0020-component-tree-and-modifiers.md))
 
 ```json

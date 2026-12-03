@@ -1,6 +1,7 @@
 package io.composecast.server.demo
 
 import io.composecast.protocol.ComponentJson
+import io.composecast.protocol.Padding
 import io.composecast.server.sdk.RegistryBuilder
 
 /** Ids of the demo's custom components (`examples/demo/components/<id>.json`, same files as resources). */
@@ -19,6 +20,7 @@ internal fun RegistryBuilder.demoComponents() {
 /** Tiles drawn by the `parcel-tile` custom component: raw RC JSON with vector icons from SVG paths. */
 internal fun RegistryBuilder.customScreen() {
     screen("custom") {
+        padding = Padding(16)
         title = "Custom components"
         text("Custom components", style = "h2")
         text(

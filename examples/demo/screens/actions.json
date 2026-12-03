@@ -1,6 +1,7 @@
 {
   "id": "actions",
   "title": "Actions",
+  "padding": 16,
   "components": [
     {
       "type": "text",

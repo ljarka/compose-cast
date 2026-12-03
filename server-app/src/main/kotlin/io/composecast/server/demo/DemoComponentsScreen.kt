@@ -6,6 +6,7 @@ import io.composecast.protocol.ButtonVariant
 import io.composecast.protocol.ContentScale
 import io.composecast.protocol.FontWeight
 import io.composecast.protocol.Modifier
+import io.composecast.protocol.Padding
 import io.composecast.protocol.Shape
 import io.composecast.protocol.TextAlign
 import io.composecast.protocol.TextOverflow
@@ -16,6 +17,7 @@ import io.composecast.server.sdk.RegistryBuilder
  */
 internal fun RegistryBuilder.componentsScreen() {
     screen("components") {
+        padding = Padding(16)
         title = "Components"
         text(
             "Styled & centered headline",

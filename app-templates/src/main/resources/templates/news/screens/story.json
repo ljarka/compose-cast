@@ -1,6 +1,7 @@
 {
   "id": "story",
   "title": "Story",
+  "padding": 16,
   "params": {
     "id": {
       "default": "1"

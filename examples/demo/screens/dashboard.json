@@ -1,6 +1,7 @@
 {
   "id": "dashboard",
   "title": "Dashboard",
+  "padding": 16,
   "components": [
     {
       "type": "text",

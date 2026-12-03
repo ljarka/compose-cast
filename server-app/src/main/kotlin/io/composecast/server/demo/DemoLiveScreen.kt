@@ -3,6 +3,7 @@ package io.composecast.server.demo
 import io.composecast.protocol.Alignment
 import io.composecast.protocol.Dimension
 import io.composecast.protocol.Modifier
+import io.composecast.protocol.Padding
 import io.composecast.protocol.TextAlign
 import io.composecast.server.sdk.RegistryBuilder
 import java.util.Locale
@@ -16,6 +17,7 @@ import kotlin.math.sin
  */
 internal fun RegistryBuilder.liveScreen(clock: () -> Long = System::currentTimeMillis) {
     dynamicScreen("live") {
+        padding = Padding(16)
         val t = clock() / MS_PER_S
         val cpu = (CPU_MID + CPU_SWING * sin(t / 3) + CPU_JITTER * sin(t * 1.7)).roundToInt()
         val memory = MEM_MID + MEM_SWING * sin(t / 7)

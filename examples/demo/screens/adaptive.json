@@ -1,6 +1,7 @@
 {
   "id": "adaptive",
   "title": "Adaptive",
+  "padding": 16,
   "components": [
     {
       "type": "text",

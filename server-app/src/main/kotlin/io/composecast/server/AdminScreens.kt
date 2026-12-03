@@ -5,6 +5,7 @@ import io.composecast.protocol.Component
 import io.composecast.protocol.ComponentDefinition
 import io.composecast.protocol.ComponentJson
 import io.composecast.protocol.Live
+import io.composecast.protocol.Padding
 import io.composecast.protocol.ScreenDefinition
 import io.composecast.protocol.ScreenJson
 import io.composecast.server.admin.AdminAuth
@@ -218,6 +219,8 @@ class AdminScreens(
         val screen = ScreenDefinition(
             id = "__component-${definition.id}",
             title = definition.title,
+            // The component alone with a frame of screen background: `componentThumbnail` crops by it.
+            padding = Padding(16),
             components = listOf(Component.Custom(definition.id, CustomComponents.sampleArgs(definition))),
         )
         val registry = composeCast(effectiveImageLoader, dataLoader, env) {

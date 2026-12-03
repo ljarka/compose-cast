@@ -12,6 +12,7 @@ import io.composecast.server.sdk.RegistryBuilder
  */
 internal fun RegistryBuilder.collectionsScreen() {
     screen("collections") {
+        padding = Padding(16)
         title = "Collections"
         text("Gallery", style = "h3")
         spacer(8)

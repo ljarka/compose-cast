@@ -1,6 +1,7 @@
 package io.composecast.server.demo
 
 import io.composecast.protocol.Action
+import io.composecast.protocol.Padding
 import io.composecast.server.sdk.RegistryBuilder
 
 /**
@@ -10,6 +11,7 @@ import io.composecast.server.sdk.RegistryBuilder
  */
 internal fun RegistryBuilder.dataScreen() {
     screen("data") {
+        padding = Padding(16)
         title = "{{params.city}}"
         param("lat", default = "52.52")
         param("lon", default = "13.41")

@@ -558,3 +558,8 @@ README roadmap's "Etap" numbers.
      transparent badge left alpha 0 ([remote-compose.md](remote-compose.md) behavior 22). Found by
      rendering variants with the real player (other image, sizes, sections removed). Images and icons
      are now written with alpha 0.999; both players draw the screen correctly, goldens unchanged.
+115. **Screen padding is a screen field, default 0** (2026-12-03, owner: no margin around the
+     document in the Preview app): the renderer used to wrap every screen in a fixed 16 dp
+     (`SCREEN_PADDING`); now `ScreenDefinition.padding` (Screen form in the visual editor, absent = 0).
+     Bundled demo screens, templates and the panel's component preview set 16 dp, so all goldens are
+     unchanged; the binder now carries the field over (it rebuilt bound screens without it).

@@ -16,6 +16,7 @@ import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.captureRoboImage
 import io.composecast.android.ComposeCastScreen
 import io.composecast.android.ScreenDocument
+import io.composecast.protocol.Padding
 import io.composecast.server.demoScreens
 import io.composecast.server.sdk.DataLoader
 import io.composecast.server.sdk.DataRequest
@@ -130,6 +131,7 @@ class DemoScreensScreenshotTest {
             )
             screen("brand") {
                 title = "Brand colors"
+                padding = Padding(16)
                 card(spacing = 8) {
                     text("Warsaw", style = "h2")
                     text("Partly cloudy, 21°")

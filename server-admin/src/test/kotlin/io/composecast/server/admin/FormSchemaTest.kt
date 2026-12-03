@@ -44,7 +44,7 @@ class FormSchemaTest {
             assertTrue(jsonFields.containsAll(raw), "$type: unexpected JSON-value fields ${raw - jsonFields}")
         }
         assertEquals(
-            listOf("title", "params", "live", "lookups"),
+            listOf("title", "padding", "params", "live", "lookups"),
             FormSchema.screenFields.map {
                 it.key
             },

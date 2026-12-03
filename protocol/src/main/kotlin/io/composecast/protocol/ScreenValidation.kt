@@ -7,6 +7,9 @@ package io.composecast.protocol
 /** Structural problems (no template checks): id, values, components and error components. */
 internal fun ScreenDefinition.screenContentProblems(): List<String> = buildList {
     if (id.isBlank()) add("id: must not be blank")
+    padding?.let { p ->
+        if (listOf(p.start, p.top, p.end, p.bottom).any { it < 0 }) add("padding: must be >= 0, was $p")
+    }
     live?.let {
         if (it.everyMs !in Live.MIN_EVERY_MS..Live.MAX_EVERY_MS) {
             add("live.everyMs: must be ${Live.MIN_EVERY_MS}..${Live.MAX_EVERY_MS}, was ${it.everyMs}")

@@ -1,6 +1,7 @@
 {
   "id": "collections",
   "title": "Collections",
+  "padding": 16,
   "components": [
     {
       "type": "text",
