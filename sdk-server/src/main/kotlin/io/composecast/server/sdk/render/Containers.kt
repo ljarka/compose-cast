@@ -5,6 +5,8 @@ import androidx.compose.remote.creation.dsl.RcScope
 import androidx.compose.remote.creation.dsl.fillMaxWidth
 import androidx.compose.remote.creation.dsl.height
 import androidx.compose.remote.creation.dsl.width
+import androidx.compose.remote.creation.modifiers.RecordingModifier
+import io.composecast.protocol.Arrangement
 import io.composecast.protocol.Component
 import io.composecast.protocol.Padding
 
@@ -33,12 +35,13 @@ internal fun RcScope.renderColumn(env: RenderEnv, node: Component.Column, slot: 
         renderChildren(env, node.children, Slot(Axis.Vertical) { m, w -> m.weight(w) }, node.spacing)
     }
 } else {
+    val native = usesSpacedBy(node.spacing, node.verticalArrangement, node.children)
     Column(
-        modifier = boxModel(env, node.modifier, slot),
+        modifier = boxModel(env, node.modifier, slot).spacedBy(node.spacing, native),
         horizontal = node.horizontalAlignment.horizontal(),
         vertical = node.verticalArrangement.vertical(),
     ) {
-        renderChildren(env, node.children, Slot(Axis.Vertical) { m, w -> m.weight(w) }, node.spacing)
+        renderChildren(env, node.children, Slot(Axis.Vertical) { m, w -> m.weight(w) }, if (native) 0 else node.spacing)
     }
 }
 
@@ -51,12 +54,44 @@ internal fun RcScope.renderRow(env: RenderEnv, node: Component.Row, slot: Slot) 
         renderChildren(env, node.children, Slot(Axis.Horizontal) { m, w -> m.weight(w) }, node.spacing)
     }
 } else {
+    val native = usesSpacedBy(node.spacing, node.horizontalArrangement, node.children)
     Row(
-        modifier = boxModel(env, node.modifier, slot),
+        modifier = boxModel(env, node.modifier, slot).spacedBy(node.spacing, native),
         horizontal = node.horizontalAlignment(),
         vertical = node.verticalAlignment.vertical(),
     ) {
-        renderChildren(env, node.children, Slot(Axis.Horizontal) { m, w -> m.weight(w) }, node.spacing)
+        renderChildren(
+            env,
+            node.children,
+            Slot(Axis.Horizontal) { m, w ->
+                m.weight(w)
+            },
+            if (native) 0 else node.spacing,
+        )
+    }
+}
+
+/**
+ * `spacing` as RC's own `spacedBy` instead of spacer boxes between the children
+ * (docs/remote-compose.md, "Behaviors that bit us" 21): while measuring
+ * a wrap-height row (wrap-width column) RC gives each child only the space the earlier ones left of
+ * the *visible* size, and spacers use it up too; in a scrolling row the children past the edge were
+ * then measured too narrow and made the row taller. `spacedBy` is added only after that loop and
+ * places children exactly like a spacer. RC ignores it when sharing space among `weight` children
+ * and adds it to the gap of the `space*` arrangements, so those keep the spacers.
+ */
+private fun usesSpacedBy(spacing: Int, arrangement: Arrangement, children: List<Component>) = spacing > 0 &&
+    arrangement in SPACED_BY_ARRANGEMENTS &&
+    children.none { it.modifier.weight != null }
+
+private val SPACED_BY_ARRANGEMENTS = setOf(Arrangement.Start, Arrangement.Center, Arrangement.End)
+
+private fun Modifier.spacedBy(spacing: Int, native: Boolean): Modifier =
+    if (native) then(SpacedBy(spacing.toFloat())) else this
+
+private class SpacedBy(private val dp: Float) : Modifier.Element {
+    override fun applyTo(modifier: RecordingModifier) {
+        modifier.spacedBy(dp)
     }
 }
 

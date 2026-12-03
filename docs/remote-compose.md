@@ -310,6 +310,20 @@ All creation and player classes are `@RestrictTo(LIBRARY_GROUP)` (alpha20–alph
     measured for the old text — a longer text is clipped (`"OK"` → `"De"`) and stays clipped in a
     wrap-content `Text`; with `Modifier.fillMaxWidth()` it is re-laid out shortly after (≈ next
     frames). Give live texts a fixed or full width. Verified alpha23 (Robolectric + emulator).
+21. **A wrap-height row is measured against its visible width; spacers use it up**
+    (`RowLayout.computeWrapSize`, `LegacyMeasurePolicy` / `BaseModernMeasurePolicy`, alpha23,
+    2026-12-03): the height of a row whose height wraps is taken from one pass that measures the
+    children one after another with `maxWidth = what the earlier children left of the visible
+    width` (`currentMaxWidth -= m.getW()`), even with `horizontalScroll` (the scroll pass with
+    `Float.MAX_VALUE` only lays out). Spacer boxes between children are children too, so `spacing`
+    used up the width sooner and the columns past the screen edge, measured too narrow, made the
+    row much taller (admin `allegro2`: spacing 12 → ≈70 dp of empty space under a story row, 0 →
+    none). `ColumnLayout` is the same along the height. RC's own `spacedBy` (`RecordingModifier.spacedBy`,
+    written by `startRow/startColumn`) is added only after that loop and places children exactly like a
+    spacer (`tx += spacedBy`, gone children skipped), but `computeSize` ignores it when sharing space
+    among `weight` children and the `space*` arrangements add it to their gap. The renderer uses
+    `spacedBy` for plain rows/columns without weights and start/center/end arrangement
+    (`Containers.kt`); goldens unchanged. Verified with the real player (preview renderer).
 
 21. **Equal texts share one id**: `RemoteComposeWriter.addText` returns the existing id for an
     identical string (`mState.dataGetId(text)`). If data makes two texts equal (or no longer

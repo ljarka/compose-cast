@@ -246,6 +246,36 @@ class RemoteComposeRendererTest {
     }
 
     @Test
+    fun `spacing is RC spacedBy without weights and spacers with weights or space arrangements`() {
+        val registry = composeCast(fakeImages) {
+            screen("plain") {
+                row(spacing = 12) {
+                    text("A")
+                    text("B")
+                }
+            }
+            screen("weighted") {
+                row(spacing = 12) {
+                    text("A", modifier = Modifier(weight = 1f))
+                    text("B")
+                }
+            }
+            screen("spread") {
+                row(spacing = 12, horizontalArrangement = Arrangement.SpaceBetween) {
+                    text("A")
+                    text("B")
+                }
+            }
+        }
+        val plain = assertNotNull(registry.get("plain")).describe()
+        assertTrue("BOX" !in plain, "a spacer box in:\n$plain")
+        listOf("weighted", "spread").forEach {
+            val dump = assertNotNull(registry.get(it)).describe()
+            assertTrue("BOX" in dump, "no spacer in $it:\n$dump")
+        }
+    }
+
+    @Test
     fun `text options, image options, icon, divider, card and button variants emit expected ops`() {
         val registry = composeCast(fakeImages) {
             screen("styled") {

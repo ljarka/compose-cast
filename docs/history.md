@@ -535,3 +535,8 @@ README roadmap's "Etap" numbers.
      highlighting, bracket matching, folding (folded blocks show `{ row … }`), search, Format,
      Select/Copy block and a cursor path breadcrumb linked to the tree. Found on the way: the admin CSP
      blocked CDN stylesheets, and foldgutter set in the constructor draws no markers until a scroll.
+110. **Fix: `spacing` made scrolling rows taller** (2026-12-03): reported on the owner's `allegro2`
+     story row (spacing 12 → ≈70 dp of empty space below). RC measures a wrap-height row against its
+     visible width and the spacer boxes used it up, so off-screen columns were measured too narrow
+     ([remote-compose.md](remote-compose.md) behavior 21). Plain rows/columns without weights now use
+     RC `spacedBy`; checked with the real renderer (spacing 0/12/32 → same height), goldens unchanged.
