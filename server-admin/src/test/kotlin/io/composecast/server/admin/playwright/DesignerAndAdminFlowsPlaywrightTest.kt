@@ -291,6 +291,19 @@ class DesignerAndAdminFlowsPlaywrightTest {
                     page.locator("button.ui-id-btn[data-ui-id]").count() > 0,
                     "Enabling debug mode should render AI reference ID buttons",
                 )
+
+                // Page styles must not squash them: each one keeps its 22px box and a visible icon,
+                // e.g. the designer's Size ID inside the `.tools` row (owner 2026-12-05: an empty square).
+                page.navigate("/admin/components")
+                page.fill("#id", "debug-card")
+                page.click("form[action='/admin/components'] button[type=submit]")
+                page.waitForURL("**/admin/components/debug-card/design")
+                val sizeId = page.locator("button.ui-id-btn[data-ui-id='admin:designer.size']")
+                assertThat(sizeId).isVisible()
+                val button = assertNotNull(sizeId.boundingBox())
+                val icon = assertNotNull(sizeId.locator("svg.icon-link").boundingBox())
+                assertEquals(22.0, button.width, 0.5)
+                assertEquals(13.0, icon.width, 0.5)
             }
         }
     }

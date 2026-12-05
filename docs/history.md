@@ -581,3 +581,6 @@ README roadmap's "Etap" numbers.
      **Params**: Title, Description, params. Layers, Properties, the phone, Publish, Code and History
      stay in both. `#params` keeps the tab on reload. Next (backlog): a selected layer highlights the
      params it uses.
+120. **Fix: designer Size reference ID** (2026-12-05, owner): in debug mode the `admin:designer.size`
+     ID button showed as an empty square (the designer's `.tools button` padding/border squashed its
+     icon); `.tools button` rules now skip `.ui-id-btn`. Playwright checks its size and icon.

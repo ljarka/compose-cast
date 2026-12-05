@@ -97,9 +97,9 @@ history — do not edit by hand (`check-docs.sh` fails when it is stale). Detail
 
 ## Recent work (docs/history.md)
 
+- Fix: designer Size reference ID
 - Designer tabs Design / Params
 - Designer params name + usage
 - Custom component name + link in the visual editor
 - Screens list order by drag and drop
 - Screen padding is a screen field, default 0
-- Fix: images invisible after some custom components

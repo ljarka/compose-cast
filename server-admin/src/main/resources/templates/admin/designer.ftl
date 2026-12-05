@@ -8,9 +8,9 @@
   .designer h2 { font-size: 14px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin: 0 0 8px; }
   .tools { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 8px; align-items: center; }
   .tools-end { margin-left: auto; display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
-  .tools button { display: inline-flex; align-items: center; justify-content: center; gap: 4px; margin: 0; padding: 5px 9px; font-size: 13px; background: var(--card); color: var(--fg); border: 1px solid var(--line); }
+  .tools button:not(.ui-id-btn) { display: inline-flex; align-items: center; justify-content: center; gap: 4px; margin: 0; padding: 5px 9px; font-size: 13px; background: var(--card); color: var(--fg); border: 1px solid var(--line); }
   .tools select { padding: 4px 8px; font-size: 13px; }
-  .tools button svg { width: 15px; height: 15px; display: block; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .tools button:not(.ui-id-btn) svg { width: 15px; height: 15px; display: block; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
   .tools button.active { background: var(--accent); color: #fff; border-color: var(--accent); }
   .tools .sep { width: 1px; height: 22px; background: var(--line); margin: 0 3px; }
   .stage { background: repeating-conic-gradient(var(--line) 0 25%, transparent 0 50%) 0 0 / 16px 16px;
