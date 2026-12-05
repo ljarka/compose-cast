@@ -78,37 +78,6 @@ class DesignerAndAdminFlowsPlaywrightTest {
     }
 
     @Test
-    fun `new component form picks the canvas size before drawing`() {
-        AdminPlaywrightHarness().use { env ->
-            env.newContext().use { context ->
-                val page = context.newPage()
-                env.loginAsAdmin(page)
-
-                page.navigate("/admin/components")
-                assertThat(page.locator("#size-custom")).isHidden()
-                page.fill("#id", "square-tile")
-                page.click("label.size-option:has(input[value=square])")
-                page.click("form[action='/admin/components'] button[type=submit]")
-                page.waitForURL("**/admin/components/square-tile/design")
-                assertThat(page.locator("#size-readout")).containsText("172×172")
-                assertThat(
-                    page.locator("#size-presets button[data-preset-h='172']"),
-                ).hasAttribute("aria-pressed", "true")
-
-                page.navigate("/admin/components")
-                page.fill("#id", "thin-bar")
-                page.click("label.size-option:has(input[value=custom])")
-                assertThat(page.locator("#size-custom")).isVisible()
-                page.fill("#size-width", "360")
-                page.fill("#size-height", "48")
-                page.click("form[action='/admin/components'] button[type=submit]")
-                page.waitForURL("**/admin/components/thin-bar/design")
-                assertThat(page.locator("#size-readout")).containsText("360×48")
-            }
-        }
-    }
-
-    @Test
     fun `designer tabs switch between design and params, params show their name and a copyable usage`() {
         AdminPlaywrightHarness().use { env ->
             env.newContext().use { context ->

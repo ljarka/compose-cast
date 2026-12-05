@@ -70,7 +70,6 @@ headings in `server-admin`.
 | `admin:designer.layers` | `designer.ftl` | `designer.js` | Layers list and reorder/duplicate/delete buttons |
 | `admin:designer.tabs` | `designer.ftl` | `designer.js` (`showPane`) | Design / Params tabs above the middle column (`#params` in the URL keeps Params on reload) |
 | `admin:designer.size` | `designer.ftl` | `ComponentPages.kt` (`SIZE_PRESETS`), `designer.js` (`renderSize`) | Design tab: Size presets + Canvas width, Canvas height, Width on screen |
-| `admin:components.new.size` | `components.ftl` | `ComponentPages.kt` (`canvasSize`) | New component form: "How much space does it need?" — size presets or Custom canvas, picked before drawing |
 | `admin:designer.component` | `designer.ftl` | `designer.js` (`renderComponent`) | Params tab: component Title, Description and its params (Name, Usage + Copy, Type, Default, Description) |
 | `admin:designer.code` | `designer.ftl` | `designer.js` | Designer Code panel (JSON & compiled Remote Compose tabs) |
 | `admin:designer.ai` | `designer.ftl` | `ComponentPages.kt`, `component-ai.js` | AI Assistant chat card in the component Designer (with inspiration image upload) |

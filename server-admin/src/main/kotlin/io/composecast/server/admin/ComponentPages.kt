@@ -10,7 +10,6 @@ import io.composecast.server.store.ComponentStore
 import io.composecast.server.store.SettingsStore
 import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
-import io.ktor.http.Parameters
 import io.ktor.server.application.ApplicationCall
 import io.ktor.server.freemarker.respondTemplate
 import io.ktor.server.request.receiveParameters
@@ -50,26 +49,22 @@ internal fun Route.componentPages(
         post {
             val form = call.receiveParameters()
             val id = form["id"].orEmpty().trim()
-            val size = canvasSize(form)
             val error = when {
                 !COMPONENT_ID.matches(
                     id,
                 ) -> "The id may use a–z, 0–9, '-' and '_' (at most 64, starting with a letter or digit)."
                 components.get(id) != null -> "A component '$id' already exists."
-                size == null ->
-                    "Pick a size: canvas width 40–2000 dp, height 8–2000 dp, " +
-                        "width on screen 10–100%."
                 else -> null
             }
             if (error != null) {
                 call.response.status(HttpStatusCode.UnprocessableEntity)
-                return@post call.list(components, error, id, form)
+                return@post call.list(components, error, id)
             }
             // New components start as a drawing (T-057; the designer shows the JSON too) on the
-            // canvas picked in the form (owner 2026-12-05: space first, then draw). Only
-            // `start=json` (API, tests) creates a hand-written RC JSON starter.
+            // first size preset; the designer's Size row changes it (owner 2026-12-05: not in this
+            // form). Only `start=json` (API, tests) creates a hand-written RC JSON starter.
             if (form["start"] != "json") {
-                components.saveDraft(id, ComponentJson.encode(starterDesign(id, size!!)))
+                components.saveDraft(id, ComponentJson.encode(starterDesign(id)))
                 return@post call.seeOther("/admin/components/${id.urlEncoded()}/design")
             }
             components.saveDraft(id, ComponentJson.encode(starter(id)))
@@ -439,12 +434,11 @@ private fun starter(id: String) = ComponentDefinition(
 )
 
 /**
- * A canvas size for new components and the designer's Size buttons: the artboard ([width] ×
+ * A canvas size of the designer's Size buttons: the artboard ([width] ×
  * [height] dp, the height is also the height on the phone) and [fill], the share of the parent's
  * width the component takes on screen.
  */
 internal data class SizePreset(
-    val key: String,
     val label: String,
     val icon: String,
     val width: Int,
@@ -456,7 +450,6 @@ internal data class SizePreset(
 
     val model: Map<String, Any>
         get() = mapOf(
-            "key" to key,
             "label" to label,
             "icon" to icon,
             "width" to width,
@@ -466,42 +459,22 @@ internal data class SizePreset(
         )
 }
 
-/** Shared by the New component form and the designer's Size row, in this order; the first is the default. */
+/** The designer's Size row, in this order; new components start on the first (owner 2026-12-05). */
 internal val SIZE_PRESETS = listOf(
-    SizePreset("full", "Full", "▬", 360, 120, 1.0),
-    SizePreset("tall", "Tall", "▭", 360, 220, 1.0),
-    SizePreset("half", "Half", "◧", 172, 120, 0.5),
-    SizePreset("square", "Square", "▢", 172, 172, 0.5),
-    SizePreset("vertical", "Vertical", "▮", 172, 260, 0.5),
+    SizePreset("Full", "▬", 360, 120, 1.0),
+    SizePreset("Tall", "▭", 360, 220, 1.0),
+    SizePreset("Half", "◧", 172, 120, 0.5),
+    SizePreset("Square", "▢", 172, 172, 0.5),
+    SizePreset("Vertical", "▮", 172, 260, 0.5),
 )
 
-/**
- * The canvas from the New component form: a preset's `size` key, or `custom` with `width`, `height`
- * (dp) and `fill` (0.1..1); no `size` = the first preset. Null when the numbers are out of range.
- */
-internal fun canvasSize(form: Parameters): ComponentDesign? {
-    val key = form["size"]?.takeIf { it.isNotBlank() } ?: SIZE_PRESETS.first().key
-    val design = if (key == "custom") {
-        val width = form["width"]?.trim()?.toFloatOrNull() ?: return null
-        val height = form["height"]?.trim()?.toFloatOrNull() ?: return null
-        val fill = form["fill"]?.trim()?.toFloatOrNull() ?: return null
-        ComponentDesign(width = width, height = height, fillWidth = fill)
-    } else {
-        val preset = SIZE_PRESETS.firstOrNull { it.key == key } ?: return null
-        ComponentDesign(
-            width = preset.width.toFloat(),
-            height = preset.height.toFloat(),
-            fillWidth = preset.fill.toFloat(),
-        )
-    }
-    return design.takeIf { it.problems().isEmpty() }
-}
-
-/** A blank canvas of [size] ready to draw on or fill with AI (T-057). */
-private fun starterDesign(id: String, size: ComponentDesign) = ComponentDefinition(
+/** A blank canvas of the first size preset, ready to draw on or fill with AI (T-057). */
+private fun starterDesign(id: String) = ComponentDefinition(
     id = id,
     rcVersion = CustomComponents.RC_VERSION,
-    design = size.copy(elements = emptyList()),
+    design = SIZE_PRESETS.first().let {
+        ComponentDesign(width = it.width.toFloat(), height = it.height.toFloat(), fillWidth = it.fill.toFloat())
+    },
 )
 
 /** `{{brand.<field>}}` values for the designer's preview (light + dark): the set brand, else the renderer's look. */
@@ -547,12 +520,7 @@ private fun check(id: String, json: String, settings: SettingsStore): ComponentJ
     return ComponentJson.Checked(definition.takeIf { problems.isEmpty() }, problems)
 }
 
-private suspend fun ApplicationCall.list(
-    components: ComponentStore,
-    error: String? = null,
-    newId: String = "",
-    form: Parameters? = null,
-) {
+private suspend fun ApplicationCall.list(components: ComponentStore, error: String? = null, newId: String = "") {
     val rows = components.list().map { stored ->
         val definition = (stored.draftJson ?: stored.liveJson)?.let { ComponentJson.check(it).definition }
         mapOf(
@@ -573,12 +541,6 @@ private suspend fun ApplicationCall.list(
             "components" to rows,
             "error" to error.orEmpty(),
             "newId" to newId,
-            "sizePresets" to SIZE_PRESETS.map { it.model },
-            // The form keeps what was picked when it comes back with an error.
-            "newSize" to (form?.get("size") ?: SIZE_PRESETS.first().key),
-            "newWidth" to (form?.get("width") ?: SIZE_PRESETS.first().width.toString()),
-            "newHeight" to (form?.get("height") ?: SIZE_PRESETS.first().height.toString()),
-            "newFill" to (form?.get("fill") ?: "1"),
             "rcVersion" to CustomComponents.RC_VERSION,
         ),
     )

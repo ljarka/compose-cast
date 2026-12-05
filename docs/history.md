@@ -592,3 +592,7 @@ README roadmap's "Etap" numbers.
      rounded corners belong to a rect's radius; new components and the AI examples no longer set
      `cornerRadius` (still supported, so existing components keep their rounded clip, editable in
      Code).
+122. **No size in the New component form** (2026-12-05, owner): picking the size while typing the
+     id made no sense; the form asks only the id again, a new component starts on the default
+     canvas (Full, 360×120 dp) and the size is changed in the designer's size row (presets from
+     `SIZE_PRESETS`). Reverts the form part of entry 121.

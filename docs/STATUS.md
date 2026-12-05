@@ -97,9 +97,9 @@ history — do not edit by hand (`check-docs.sh` fails when it is stale). Detail
 
 ## Recent work (docs/history.md)
 
+- No size in the New component form
 - Canvas size first
 - Fix: designer Size reference ID
 - Designer tabs Design / Params
 - Designer params name + usage
 - Custom component name + link in the visual editor
-- Screens list order by drag and drop
