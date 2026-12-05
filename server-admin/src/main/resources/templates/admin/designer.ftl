@@ -36,6 +36,11 @@
   .props .check input { width: auto; }
   .props .hint { font-size: 12px; color: var(--muted); margin: 2px 0 0; }
   .param { border: 1px solid var(--line); border-radius: 6px; padding: 6px; margin-bottom: 6px; }
+  .param-head { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+  .param-name { font-size: 14px; overflow-wrap: anywhere; }
+  .props .usage { display: flex; gap: 6px; align-items: center; }
+  .props .usage code { flex: 1; min-width: 0; padding: 5px 6px; border: 1px solid var(--line); border-radius: 6px;
+                       font-size: 12px; overflow-wrap: anywhere; user-select: all; cursor: text; }
   #status { font-size: 14px; min-height: 1.5em; }
   #problems li { color: var(--error); font-size: 14px; }
   .phone-preview img { width: 100%; border-radius: 12px; border: 1px solid var(--line); }

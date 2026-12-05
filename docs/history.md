@@ -571,3 +571,7 @@ README roadmap's "Etap" numbers.
      node reads `custom (story-bubble)` in the tree and the panel heading, and the panel gets an
      "Edit component" link to its designer (`/admin/components/<id>/design`) or, for a raw RC JSON
      component, its JSON editor (`Editing.componentLink`, only for live components).
+118. **Designer params name + usage** (2026-12-05, owner): each param in the component designer shows
+     `Name: <name>` and a **Usage** snippet `{{params.<name>}}` with a Copy button (selects the snippet
+     where the clipboard is unavailable, e.g. plain HTTP), then Type, Default, Description — so it is
+     obvious params are referenced by name. Playwright adds a param and copies its usage.

@@ -1106,6 +1106,46 @@
 
   // ---------- property forms ----------
   /** A label above its input (and hint), in one box so `.grid2` can put two side by side. */
+  /** A snippet (selected whole on click) with a Copy button; without a clipboard (plain HTTP) Copy selects it. */
+  function usageField(text) {
+    const row = document.createElement('div');
+    row.className = 'usage';
+    const snippet = document.createElement('code');
+    snippet.textContent = text;
+    snippet.setAttribute('aria-label', 'Usage');
+    const select = () => {
+      const range = document.createRange();
+      range.selectNodeContents(snippet);
+      const selection = window.getSelection();
+      selection.removeAllRanges();
+      selection.addRange(range);
+    };
+    const copy = document.createElement('button');
+    copy.type = 'button';
+    copy.className = 'small';
+    copy.textContent = 'Copy';
+    copy.title = `Copy ${text}`;
+    const done = (label) => {
+      copy.textContent = label;
+      setTimeout(() => { copy.textContent = 'Copy'; }, 1500);
+    };
+    copy.addEventListener('click', () => {
+      const fallback = () => {
+        select();
+        let ok = false;
+        try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+        done(ok ? 'Copied' : 'Press ⌘/Ctrl+C');
+      };
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(text).then(() => done('Copied'), fallback);
+      } else {
+        fallback();
+      }
+    });
+    row.append(snippet, copy);
+    return row;
+  }
+
   function field(parent, label, input, hint) {
     const box = document.createElement('div');
     const l = document.createElement('label');
@@ -1315,10 +1355,13 @@
       const box = document.createElement('div');
       box.className = 'param';
       const title = document.createElement('div');
-      title.style.display = 'flex';
-      title.style.justifyContent = 'space-between';
-      const code = document.createElement('code');
-      code.textContent = `{{params.${name}}}`;
+      title.className = 'param-head';
+      const label = document.createElement('span');
+      label.className = 'param-name';
+      label.append('Name: ');
+      const nameEl = document.createElement('strong');
+      nameEl.textContent = name;
+      label.appendChild(nameEl);
       const del = document.createElement('button');
       del.type = 'button';
       del.className = 'small';
@@ -1332,8 +1375,9 @@
         renderStage();
         scheduleSave();
       });
-      title.append(code, del);
+      title.append(label, del);
       box.appendChild(title);
+      field(box, 'Usage', usageField(`{{params.${name}}}`), 'Put this in a text, color or action to use the value set on each screen.');
       field(box, 'Type', select([['text', 'Text'], ['color', 'Color'], ['number', 'Number'], ['action', 'Action']], param.type || 'text', (v) => {
         param.type = v === 'text' ? undefined : v;
       }));

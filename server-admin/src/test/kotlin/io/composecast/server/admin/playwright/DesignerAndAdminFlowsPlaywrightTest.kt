@@ -1,5 +1,6 @@
 package io.composecast.server.admin.playwright
 
+import com.microsoft.playwright.Locator
 import com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat
 import io.composecast.server.admin.AdminTestHost
 import io.composecast.server.admin.AppKeys
@@ -71,6 +72,37 @@ class DesignerAndAdminFlowsPlaywrightTest {
                 page.reload()
                 assertThat(page.locator("#stage svg")).isVisible()
                 assertEquals(initial + 2, elementCount(), "Reloaded designer should restore saved elements")
+            }
+        }
+    }
+
+    @Test
+    fun `designer params show their name and a copyable usage`() {
+        AdminPlaywrightHarness().use { env ->
+            env.newContext().use { context ->
+                context.grantPermissions(listOf("clipboard-read", "clipboard-write"))
+                val page = context.newPage()
+                env.loginAsAdmin(page)
+
+                page.navigate("/admin/components")
+                page.fill("#id", "story-bubble")
+                page.click("form[action='/admin/components'] button[type=submit]")
+                page.waitForURL("**/admin/components/story-bubble/design")
+
+                page.fill("input[placeholder='new param name']", "title")
+                page.click(".props .color:has(input[placeholder='new param name']) button")
+
+                val param = page.locator(".param").first()
+                assertThat(param.locator(".param-name")).hasText("Name: title")
+                assertThat(param.locator("code[aria-label=Usage]")).hasText("{{params.title}}")
+                param.locator(".usage button").click()
+                assertThat(param.locator(".usage button")).hasText("Copied")
+                assertEquals("{{params.title}}", page.evaluate("() => navigator.clipboard.readText()"))
+                assertThat(param.locator("label", Locator.LocatorOptions().setHasText("Type"))).isVisible()
+                assertThat(param.locator("label", Locator.LocatorOptions().setHasText("Default"))).isVisible()
+                assertThat(
+                    param.locator("label", Locator.LocatorOptions().setHasText("Description")),
+                ).isVisible()
             }
         }
     }
