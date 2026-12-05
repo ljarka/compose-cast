@@ -1253,8 +1253,23 @@
     let syncPicker = () => {};
     if (window.composeCastColorPicker) {
       const picker = window.composeCastColorPicker({
-        value: e[key] || '',
+        // A {{params.x}} value shows its default color in the chip.
+        value: e[key] ? (placeholder(e[key]) ? hex6(e[key]) : e[key]) : '',
         disabled: !canEdit,
+        // The component's color params, picked as {{params.x}} (owner 2026-12-06).
+        tokensTitle: 'Params',
+        tokens: () => Object.entries(def.params)
+          .filter(([, p]) => p.type === 'color')
+          .map(([n, p]) => ({ label: n, value: `{{params.${n}}}`, color: p.default || null })),
+        onToken: (value) => {
+          pushUndo();
+          e[key] = value;
+          text.value = value;
+          renderStage();
+          renderLayers();
+          markUsedParams();
+          scheduleSave();
+        },
         onInput: (hex) => {
           applyHex(hex);
         },
@@ -1285,7 +1300,7 @@
       const hadValue = Boolean(e[key]);
       pushUndo();
       e[key] = text.value.trim() || null;
-      syncPicker(e[key]);
+      syncPicker(e[key] && placeholder(e[key]) ? hex6(e[key]) : e[key]);
       renderStage();
       if (hadValue !== Boolean(e[key])) renderProps();
       scheduleSave();

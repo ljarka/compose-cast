@@ -143,6 +143,43 @@ class DesignerAndAdminFlowsPlaywrightTest {
     }
 
     @Test
+    fun `the color picker offers the component's color params`() {
+        val host = AdminTestHost()
+        host.components.publish(
+            "pill",
+            """{"id":"pill","rcVersion":"1.0.0-alpha23","params":{"bg":{"type":"color","default":"#FF5A00"},
+            "accent":{"type":"color"},"label":{"default":"New"}},"design":{"width":120,"height":40,"elements":[
+            {"id":"r","name":"Background","type":"rect","w":120,"h":40,"fill":"#FF112233"}]}}""",
+            by = "import",
+        )
+        AdminPlaywrightHarness(host).use { env ->
+            env.newContext().use { context ->
+                val page = context.newPage()
+                env.loginAsAdmin(page)
+                page.navigate("/admin/components/pill/design")
+                page.locator("#layers li", Page.LocatorOptions().setHasText("Background")).click()
+                val picker = page.locator("#props details.cc-picker").first()
+                picker.locator("summary").click()
+                val tokens = picker.locator("button.cc-token")
+                // Only color params; text params cannot be a color.
+                assertEquals(
+                    listOf("{{params.bg}}", "{{params.accent}}"),
+                    tokens.all().map {
+                        it.getAttribute("data-token")
+                    },
+                )
+                tokens.first().click()
+                assertEquals(
+                    "{{params.bg}}",
+                    page.evaluate("() => window.composeCastDesigner.definition().design.elements[0].fill"),
+                )
+                assertThat(page.locator("#props .color input[type=text]").first()).hasValue("{{params.bg}}")
+                page.waitForCondition { host.components.get("pill")?.draftJson?.contains("{{params.bg}}") == true }
+            }
+        }
+    }
+
+    @Test
     fun `designer tabs switch between design and params, params show their name and a copyable usage`() {
         AdminPlaywrightHarness().use { env ->
             env.newContext().use { context ->

@@ -36,6 +36,11 @@ How the screen-building parts of the admin panel (`server-admin`) work and why. 
 - **Designer: params of the selected layer:** on the Params tab the params the selected layer uses
   (`{{params.x}}` in any of its strings: text, colors, action) get a pink frame
   (`markUsedParams` after every render and property change; no re-render, so typing keeps focus).
+- **Color picker** (`window.composeCastColorPicker` in `_layout.ftl`, shared by Settings, the
+  visual editor and the designer): HSV area + hue, then optional named values (`opts.tokens()` →
+  `{label, value, color}`, read on every open, picked through `opts.onToken`), then the Material
+  palette. The designer passes its **color** params as `{{params.x}}` (swatch = the default,
+  checkerboard without one); a field holding `{{params.x}}` shows the default in its chip.
 - **Custom components (T-049, ADR 0033):** their own page (**Components**), a JSON editor because the
   body is raw RC JSON (an LLM writes it best; AI chat = T-033). The editor runs the same check as
   publishing (definition, whitelist, trial parse with the live brand) while typing, and shows the

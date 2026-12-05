@@ -267,6 +267,17 @@
     button.cc-swatch { margin: 0; padding: 0; width: 28px; height: 24px; border-radius: 5px;
       border: 1px solid rgba(128,128,128,.35); cursor: pointer; }
     button.cc-swatch:hover { transform: scale(1.1); border-color: var(--fg); }
+    /* Named values offered by the page (the designer's color params): a swatch and the name. */
+    .cc-token-list { display: flex; flex-direction: column; gap: 4px; margin-bottom: 8px; }
+    button.cc-token { display: flex; align-items: center; gap: 8px; margin: 0; padding: 3px 6px; width: 100%;
+      background: var(--bg); color: var(--fg); border: 1px solid var(--line); border-radius: 5px; cursor: pointer;
+      font: 12px ui-monospace, SFMono-Regular, Menlo, monospace; text-align: left; }
+    button.cc-token:hover { border-color: var(--fg); }
+    .cc-token-swatch { flex: 0 0 auto; width: 20px; height: 16px; border-radius: 4px; border: 1px solid rgba(128,128,128,.35);
+      background-image: linear-gradient(45deg, #ccc 25%, transparent 25%, transparent 75%, #ccc 75%),
+        linear-gradient(45deg, #ccc 25%, transparent 25%, transparent 75%, #ccc 75%);
+      background-size: 8px 8px; background-position: 0 0, 4px 4px; }
+    .cc-token-swatch > span { display: block; width: 100%; height: 100%; border-radius: 3px; }
   </style>
   <#if htmx><script src="https://unpkg.com/htmx.org@2.0.11/dist/htmx.min.js" integrity="sha384-2OatzQy1H+Zd/IIrjr1TcuDGqLXeHhbooAyJY1KdQMKnr4LZ22k31GBLdYKHmVjg" crossorigin="anonymous"></script></#if>
 </head>
@@ -455,6 +466,43 @@
       hueThumb.className = "cc-hue-thumb";
       hue.appendChild(hueThumb);
 
+      // opts.tokens() → [{label, value, color}]: named values (e.g. "{{params.bg}}") listed above the
+      // palette, read each time the picker opens; a click hands the value to opts.onToken.
+      const tokenHeading = document.createElement("p");
+      tokenHeading.className = "cc-swatch-title";
+      tokenHeading.textContent = opts.tokensTitle || "Values";
+      const tokenList = document.createElement("div");
+      tokenList.className = "cc-token-list";
+      function renderTokens() {
+        const tokens = opts.tokens ? opts.tokens() : [];
+        tokenHeading.hidden = tokenList.hidden = tokens.length === 0;
+        tokenList.innerHTML = "";
+        tokens.forEach(function (tk) {
+          const b = document.createElement("button");
+          b.type = "button";
+          b.className = "cc-token";
+          b.dataset.token = tk.value;
+          b.title = tk.value + (tk.color ? " (" + tk.color + ")" : "");
+          const sw = document.createElement("span");
+          sw.className = "cc-token-swatch";
+          const fill = document.createElement("span");
+          if (tk.color) fill.style.background = tk.color;
+          sw.appendChild(fill);
+          const name = document.createElement("span");
+          name.textContent = tk.label;
+          b.append(sw, name);
+          b.addEventListener("click", function () {
+            if (disabled) return;
+            const hex = parseHex6(tk.color);
+            if (hex) hsv = hexToHsv(hex, hsv.h);
+            renderControls(hex);
+            if (opts.onToken) opts.onToken(tk.value);
+            details.open = false;
+          });
+          tokenList.appendChild(b);
+        });
+      }
+
       const heading = document.createElement("p");
       heading.className = "cc-swatch-title";
       heading.textContent = "Material Design";
@@ -528,6 +576,7 @@
 
       details.addEventListener("toggle", function () {
         if (!details.open) return;
+        renderTokens();
         document.querySelectorAll("details.cc-picker[open]").forEach(function (other) {
           if (other !== details) other.open = false;
         });
@@ -535,7 +584,8 @@
         details.classList.toggle("cc-pop-right", rect.left + 240 > window.innerWidth);
       });
 
-      pop.append(sv, hue, heading, grid);
+      pop.append(sv, hue, tokenHeading, tokenList, heading, grid);
+      renderTokens();
       details.append(summary, pop);
       renderControls(parseHex6(opts.value));
 
