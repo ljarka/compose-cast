@@ -175,7 +175,6 @@ internal object ScreenAi {
           "design": {
             "width": 360,
             "height": 140,
-            "cornerRadius": 16,
             "elements": [
               { "id": "bg", "type": "rect", "x": 0, "y": 0, "w": 360, "h": 140, "anchor": "stretch", "fill": "{{brand.primaryColor}}", "fill2": "{{brand.secondaryColor}}", "gradientAngle": 135, "radius": 16 },
               { "id": "city", "type": "text", "x": 20, "y": 24, "w": 220, "h": 28, "anchor": "stretch", "text": "{{params.city}}", "fontSize": 18, "bold": true, "fill": "#FFFFFF" },

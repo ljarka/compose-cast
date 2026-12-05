@@ -37,9 +37,9 @@
   .props .hint { font-size: 12px; color: var(--muted); margin: 2px 0 0; }
   .designer-tabs { margin-bottom: 12px; }
   .designer-tabs button.chip { padding: 6px 16px; font-size: 14px; }
-  .size-fields { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 8px; margin-bottom: 8px; }
+  .size-fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 8px; margin-bottom: 8px; }
   .size-fields label { margin-top: 0; }
-  @media (max-width: 700px) { .size-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 700px) { .size-fields { grid-template-columns: minmax(0, 1fr); } }
   .param { border: 1px solid var(--line); border-radius: 6px; padding: 6px; margin-bottom: 6px; }
   .param-head { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
   .param-name { font-size: 14px; overflow-wrap: anywhere; }
@@ -83,11 +83,9 @@
       <#if canEdit>
       <div class="tools" id="size-presets" role="group" aria-label="Component size presets" style="margin: 0">
         <span class="muted" style="font-size: 12px; margin-right: 2px">Size<@layout.uid "admin:designer.size"/></span>
-        <button type="button" data-preset-w="360" data-preset-h="120" data-preset-fill="1" title="Full width banner (360×120 dp)">▬ Full</button>
-        <button type="button" data-preset-w="360" data-preset-h="220" data-preset-fill="1" title="Full width large widget (360×220 dp)">▭ Tall</button>
-        <button type="button" data-preset-w="172" data-preset-h="120" data-preset-fill="0.5" title="Half width widget (172×120 dp)">◧ Half</button>
-        <button type="button" data-preset-w="172" data-preset-h="172" data-preset-fill="0.5" title="Square half-width widget (172×172 dp)">▢ Square</button>
-        <button type="button" data-preset-w="172" data-preset-h="260" data-preset-fill="0.5" title="Vertical tall widget (172×260 dp)">▮ Vertical</button>
+        <#list sizePresets as p>
+        <button type="button" data-preset-w="${p.width?c}" data-preset-h="${p.height?c}" data-preset-fill="${p.fill}" title="${p.label}: ${p.hint}">${p.icon} ${p.label}</button>
+        </#list>
         <span id="size-readout" class="muted" style="font-size: 12px; margin-left: 4px"></span>
       </div>
       </#if>

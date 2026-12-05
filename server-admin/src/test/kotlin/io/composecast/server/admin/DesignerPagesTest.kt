@@ -57,6 +57,11 @@ class DesignerPagesTest {
             assertFalse("\"body\"" in draft)
             val starter = ComponentJson.decode(draft, "t")
             assertTrue(starter.design!!.elements.isEmpty(), "new component starts with an empty artboard")
+            // No size picked (API): the first preset, Full; no component-wide corners.
+            assertEquals(360f, starter.design!!.width)
+            assertEquals(120f, starter.design!!.height)
+            assertEquals(1f, starter.design!!.fillWidth)
+            assertEquals(0f, starter.design!!.cornerRadius)
             assertEquals("box", starter.body["type"]!!.jsonPrimitive.content) // compiled on decode
 
             val page = client.page(cookie, "/admin/components/card/design").bodyAsText()
@@ -178,5 +183,37 @@ class DesignerPagesTest {
         }
         assertEquals("/admin/components/plain/design", created.headers[HttpHeaders.Location])
         assertNotNull(ComponentJson.decode(host.components.get("plain")!!.draftJson!!, "t").design)
+    }
+
+    @Test
+    fun `a new component starts on the canvas size picked in the form`() = host.run(withComponents = true) { client ->
+        val cookie = with(host) { client.loginAs(Role.EDITOR) }
+        suspend fun create(vararg fields: Pair<String, String>) = client.submitForm(
+            "/admin/components",
+            parameters { fields.forEach { (k, v) -> append(k, v) } },
+        ) { header(HttpHeaders.Cookie, cookie) }
+        fun design(id: String) = ComponentJson.decode(host.components.get(id)!!.draftJson!!, "t").design!!
+
+        // The form lists the presets, Full picked.
+        val list = client.page(cookie, "/admin/components").bodyAsText()
+        assertContains(list, "name=\"size\" value=\"full\" checked")
+        assertContains(list, "172×172 dp · 50% of the width")
+
+        assertEquals(HttpStatusCode.SeeOther, create("id" to "sq", "size" to "square").status)
+        assertEquals(Triple(172f, 172f, 0.5f), design("sq").let { Triple(it.width, it.height, it.fillWidth) })
+
+        val custom = create("id" to "own", "size" to "custom", "width" to "300", "height" to "48", "fill" to "1")
+        assertEquals(HttpStatusCode.SeeOther, custom.status)
+        assertEquals(Triple(300f, 48f, 1f), design("own").let { Triple(it.width, it.height, it.fillWidth) })
+
+        // Out of range: nothing created, the form comes back with what was typed.
+        val bad = create("id" to "tiny", "size" to "custom", "width" to "10", "height" to "48", "fill" to "1")
+        assertEquals(HttpStatusCode.UnprocessableEntity, bad.status)
+        assertEquals(null, host.components.get("tiny"))
+        val form = bad.bodyAsText()
+        assertContains(form, "Pick a size")
+        assertContains(form, "name=\"size\" value=\"custom\" checked")
+        assertContains(form, "name=\"width\" type=\"number\" min=\"40\" max=\"2000\" value=\"10\"")
+        assertEquals(HttpStatusCode.UnprocessableEntity, create("id" to "x", "size" to "huge").status)
     }
 }

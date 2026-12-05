@@ -83,7 +83,7 @@ history — do not edit by hand (`check-docs.sh` fails when it is stale). Detail
 | Etap 2 — Foundations ✅ | 6/6 |
 | Etap 3 — iOS spike: dropped | 0/0 |
 | Etap 4 — Data sources (APIs) — ADR 0008 | 4/4 |
-| Etap 5 — Components for real apps | 16/21 |
+| Etap 5 — Components for real apps | 17/22 |
 | Etap 6 — Milestone 1: Example weather app (external project) | 5/7 |
 | Etap 7 — App shells & SDKs | 6/10 |
 | Etap 8 — Admin panel MVP | 14/18 |
@@ -97,9 +97,9 @@ history — do not edit by hand (`check-docs.sh` fails when it is stale). Detail
 
 ## Recent work (docs/history.md)
 
+- Canvas size first
 - Fix: designer Size reference ID
 - Designer tabs Design / Params
 - Designer params name + usage
 - Custom component name + link in the visual editor
 - Screens list order by drag and drop
-- Screen padding is a screen field, default 0

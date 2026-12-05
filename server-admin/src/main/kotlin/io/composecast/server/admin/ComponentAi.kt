@@ -240,7 +240,7 @@ internal class ComponentAiClient(private val transport: AiHttpTransport = Defaul
 - `width`: number, 40..2000 dp (default 360). Artboard reference width (e.g. 360 for full width, 172 for half width).
 - `height`: number, 8..2000 dp (default 160). Component height on screen.
 - `fillWidth`: number, 0.1..1.0 (default 1.0 = full width; 0.5 = half width widget).
-- `cornerRadius`: number >= 0 dp. Clips the whole component.
+- `cornerRadius`: do not set it (the designer has no field for it). Round corners with the background `rect`'s `radius`.
 - `elements`: array of up to 200 elements, drawn bottom-to-top (first = background, last = foreground).
 
 Each element in `design.elements`:
@@ -312,7 +312,6 @@ Your job is to create or modify the JSON definition of custom component "$compon
   "design": {
     "width": 360,
     "height": 140,
-    "cornerRadius": 16,
     "elements": [ ... ]
   }
 }

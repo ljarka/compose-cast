@@ -584,3 +584,11 @@ README roadmap's "Etap" numbers.
 120. **Fix: designer Size reference ID** (2026-12-05, owner): in debug mode the `admin:designer.size`
      ID button showed as an empty square (the designer's `.tools button` padding/border squashed its
      icon); `.tools button` rules now skip `.ui-id-btn`. Playwright checks its size and icon.
+121. **Canvas size first** (2026-12-05, owner): the New component form asks "How much space does it
+     need?" (Full, Tall, Half, Square, Vertical, or Custom width/height/width on screen) and the
+     designer opens on that canvas; presets live in one list (`SIZE_PRESETS`) for the form and the
+     designer's Size buttons. The designer's size row is the canvas: Canvas width, Canvas height
+     (also the height on the phone), Width on screen. The component-wide **Corners** field is gone:
+     rounded corners belong to a rect's radius; new components and the AI examples no longer set
+     `cornerRadius` (still supported, so existing components keep their rounded clip, editable in
+     Code).

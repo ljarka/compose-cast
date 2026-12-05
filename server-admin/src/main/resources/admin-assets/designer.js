@@ -1332,14 +1332,18 @@
       e.type === 'tap' ? 'An invisible area that runs this action.' : 'Optional: tapping this element runs the action.');
   }
 
-  /** The size row of the Design tab: exact numbers next to the Size presets. */
+  /**
+   * The size row of the Design tab: the canvas (artboard) next to the Size presets. Rounded corners
+   * belong to shapes (a rect's radius); a component-wide `cornerRadius` from before stays in the
+   * JSON (Code panel) but has no field here (owner 2026-12-05).
+   */
   function renderSize() {
     const c = sizeEl;
     c.innerHTML = '';
-    field(c, 'Height', input('number', D().height, (v) => { D().height = v; syncSizePresets(); }, { min: 8 }));
-    field(c, 'Corners', input('number', D().cornerRadius, (v) => { D().cornerRadius = v; }, { min: 0 }));
-    const artboard = field(c, 'Artboard width', input('number', D().width, (v) => { D().width = v; syncSizePresets(); }, { min: 40 }));
-    artboard.title = 'The width you design on; phones vary (anchors).';
+    const w = field(c, 'Canvas width', input('number', D().width, (v) => { D().width = v; syncSizePresets(); }, { min: 40 }));
+    w.title = 'The width you design on. Phones vary: each element keeps its anchor.';
+    const h = field(c, 'Canvas height', input('number', D().height, (v) => { D().height = v; syncSizePresets(); }, { min: 8 }));
+    h.title = 'Also the component\'s height on the phone (dp).';
     field(c, 'Width on screen', select([
       ['1', 'Full width (100%)'],
       ['0.5', 'Half width (50%)'],
@@ -1842,7 +1846,7 @@
       b.textContent = 'Start a design (replaces the JSON body)';
       b.addEventListener('click', () => {
         if (!confirm('Replace the hand-written body with a new design?')) return;
-        def.design = { width: 360, height: 120, cornerRadius: 16, elements: [] };
+        def.design = { width: 360, height: 120, cornerRadius: 0, elements: [] };
         normalize();
         renderComponent();
         renderAll();
