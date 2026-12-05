@@ -97,9 +97,9 @@ history — do not edit by hand (`check-docs.sh` fails when it is stale). Detail
 
 ## Recent work (docs/history.md)
 
+- Repeat Items typed in the form, editor columns, refused-save message
 - "Height", not "Canvas height"
 - RC research from a local androidx clone
 - Design width + Fill / Wrap
 - No "Width on screen" in the designer
 - Canvas = checkerboard
-- No size in the New component form

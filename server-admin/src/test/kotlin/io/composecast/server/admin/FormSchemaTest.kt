@@ -116,6 +116,26 @@ class FormSchemaTest {
     }
 
     @Test
+    fun `a repeat's Items typed as a bare path is saved as a path string`() {
+        val fields = FormSchema.componentFields("repeat")!!
+        for ((typed, saved) in listOf(
+            "products.items" to "\"products.items\"",
+            "items" to "\"items\"",
+            "\"shows\"" to "\"shows\"",
+            """{"day": "meteo.daily.time"}""" to """{"day":"meteo.daily.time"}""",
+        )) {
+            val problems = mutableListOf<String>()
+            val parsed = FormSchema.parse(fields, mapOf("items" to typed, "as" to "item")::get, problems)
+            assertEquals(emptyList(), problems)
+            assertEquals(saved, parsed["items"].toString(), typed)
+            val screen = """{"id":"s","data":{"products":{"url":"https://example.com"},"items":{"url":"https://example.com"},
+                "meteo":{"url":"https://example.com"},"shows":{"url":"https://example.com"}},
+                "components":[{"type":"repeat","items":${parsed["items"]},"template":[{"type":"text","text":"x"}]}]}"""
+            assertEquals(emptyList(), ScreenJson.check(screen).problems, typed)
+        }
+    }
+
+    @Test
     fun `the screen form makes a screen live with Every ms and normal again when it is blank (T-047)`() {
         val live = FormSchema.parse(
             FormSchema.screenFields,

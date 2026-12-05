@@ -20,6 +20,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.doubleOrNull
 
 /**
  * Property forms generated from the screen model's `SerialDescriptor`s (T-029 C2, ADR 0028): every
@@ -269,9 +270,12 @@ internal object FormSchema {
                     Kind.JsonValue -> if (trimmed.isEmpty()) {
                         null
                     } else {
-                        runCatching {
-                            Json.parseToJsonElement(trimmed)
-                        }.getOrElse { JsonPrimitive(trimmed) }
+                        // parseToJsonElement accepts unquoted words (`products.items`) as non-string
+                        // literals; anything that is not real JSON (number, true/false/null, quoted,
+                        // object, array) is the plain text the owner typed.
+                        runCatching { Json.parseToJsonElement(trimmed) }.getOrNull()
+                            ?.takeUnless { it.isUnquotedWord() }
+                            ?: JsonPrimitive(trimmed)
                     }
                     // An optional group nobody filled in stays absent (its required fields must not create it).
                     is Kind.Group -> if (field.optional &&
@@ -292,3 +296,7 @@ internal object FormSchema {
             }
         }
 }
+
+/** A non-string literal that is neither a number, `true`/`false` nor `null`: a bare word, not JSON. */
+private fun JsonElement.isUnquotedWord(): Boolean =
+    this is JsonPrimitive && this !is JsonNull && !isString && booleanOrNull == null && doubleOrNull == null

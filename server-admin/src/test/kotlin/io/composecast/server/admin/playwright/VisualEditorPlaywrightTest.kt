@@ -587,6 +587,85 @@ class VisualEditorPlaywrightTest {
         }
     }
 
+    @Test
+    fun `repeat Items typed as a bare path saves, and a refused value says why`() {
+        val host = AdminTestHost()
+        val screenJson = """
+            {"id":"rep","title":"Rep","data":{"items":{"url":"https://example.com/a"},"products":{"url":"https://example.com/a"}},
+             "components":[{"type":"repeat","items":"items","template":[{"type":"text","text":"{{item.title}}"}]}]}
+        """.trimIndent()
+        host.screens.publish("rep", screenJson, by = "import")
+        AdminPlaywrightHarness(host).use { env ->
+            env.newContext().use { context ->
+                val page = context.newPage()
+                env.loginAsAdmin(page)
+                page.navigate("/admin/screens/rep/visual?node=components.0")
+                val status = page.locator("#autosave-status")
+
+                page.locator("[name='items']").fill("nope.items")
+                assertThat(status).containsText("Not saved:")
+                assertThat(status).containsText("nope")
+
+                page.locator("[name='items']").fill("products.items")
+                assertThat(status).hasText("Saved")
+                val draft = assertNotNull(host.screens.get("rep")?.draftJson)
+                assertTrue(draft.contains("\"items\": \"products.items\""), draft)
+            }
+        }
+    }
+
+    @Test
+    fun `a long data source address does not widen the form over the tree`() {
+        val host = AdminTestHost()
+        val longUrl = "https://gist.githubusercontent.com/someone/" + "0123456789abcdef".repeat(8) + "/raw/" +
+            "fedcba9876543210".repeat(5) + "/gistfile1.txt"
+        val screenJson = """
+            {"id":"long","title":"Long","data":{"items":{"url":"$longUrl"}},
+             "components":[{"type":"repeat","items":"items.items","template":[{"type":"text","text":"{{item.title}}"}]}]}
+        """.trimIndent()
+        host.screens.publish("long", screenJson, by = "import")
+        AdminPlaywrightHarness(host).use { env ->
+            env.newContext().use { context ->
+                val page = context.newPage()
+                page.setViewportSize(1280, 800)
+                env.loginAsAdmin(page)
+                for (node in listOf("", "data.items", "components.0")) {
+                    page.navigate("/admin/screens/long/visual?node=$node")
+                    if (System.getenv("PLAYWRIGHT_SCREENSHOTS") != null) {
+                        page.screenshot(
+                            com.microsoft.playwright.Page.ScreenshotOptions()
+                                .setPath(
+                                    java.nio.file.Paths.get(
+                                        System.getenv("PLAYWRIGHT_SCREENSHOTS"),
+                                        "${node.ifEmpty {
+                                            "screen"
+                                        }}.png",
+                                    ),
+                                )
+                                .setFullPage(true),
+                        )
+                    }
+                    val tree = assertNotNull(page.locator("nav.tree").boundingBox())
+                    val panel = assertNotNull(page.locator(".panel").boundingBox())
+                    val split = assertNotNull(page.locator(".split").boundingBox())
+                    assertTrue(tree.width >= 200, "$node: tree squeezed to ${tree.width}px")
+                    assertTrue(panel.x + panel.width <= split.x + split.width + 1, "$node: form wider than the page")
+                    val screenLink = page.locator(".tree-tools > a").first()
+                    val cut = screenLink.evaluate("a => a.scrollWidth > a.clientWidth") as Boolean
+                    assertTrue(!cut, "$node: the tree's Screen link is cut off")
+                    val pageOverflows = page.evaluate(
+                        "() => document.querySelector('.shell-main').scrollWidth > document.querySelector('.shell-main').clientWidth",
+                    ) as Boolean
+                    assertTrue(!pageOverflows, "$node: the page scrolls sideways")
+                    if (node == "") {
+                        val name = assertNotNull(page.locator(".item-row .item-name").first().boundingBox())
+                        assertTrue(name.height < 30, "the source name is broken over lines (${name.height}px high)")
+                    }
+                }
+            }
+        }
+    }
+
     /** Replaces the code editor's text the way an edit does (the textarea is hidden behind CodeMirror). */
     private fun setCode(page: com.microsoft.playwright.Page, text: String) {
         page.evaluate("t => document.getElementById('json').composeCastEditor.setValue(t)", text)

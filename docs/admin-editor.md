@@ -79,6 +79,12 @@ How the screen-building parts of the admin panel (`server-admin`) work and why. 
   address) and "Delete this data source" are `Palette.addSource` / `deleteSource`. Saving the
   screen form keeps `id`, `data`, `components`, `error` from the stored JSON. Deleting a source that
   components still bind to is refused by the normal check.
+- **JSON-value fields** (`FormSchema.Kind.JsonValue`: repeat Items, params, lookups, headers):
+  real JSON (object, array, quoted string, number, `true`/`false`/`null`) is kept; anything else
+  is the text typed. `Json.parseToJsonElement` accepts bare words (`products.items`) as unquoted
+  literals, which no serializer reads as a string: such a word is saved as a string.
+- **Autosave errors:** a refused save (422) shows the server's problems from the returned page
+  (`Not saved: components[0].items: …`), not only "Invalid value".
 - **Field picker (T-031 W3):** `GET …/visual/fields?node=` (HTMX fragment `_fields.ftl`):
   `DataFields` probes each source with `ApiProbe` (params → their defaults, secrets from env) and
   lists `{{source.path}}` with samples (objects 3 levels deep, lists as one entry, max 80); inside a

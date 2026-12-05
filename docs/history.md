@@ -620,3 +620,9 @@ README roadmap's "Etap" numbers.
 127. **"Height", not "Canvas height"** (2026-12-05, owner): the size row reads Design width, Height,
      Width. "Design" stays only on the width (under Fill the phone's width differs); the height is
      always the height on the phone.
+128. **Repeat Items typed in the form, editor columns, refused-save message** (2026-12-05, owner):
+     a JSON-value field read a bare word (`products.items`) through `Json.parseToJsonElement`,
+     which keeps it as an unquoted literal, so a repeat's Items could never be changed in the form
+     ("Invalid value"); bare words are now text (`FormSchema`). The autosave shows the server's
+     problems instead of only "Invalid value". A long data source address widened the middle
+     column over the tree (`2fr` = `minmax(auto, 2fr)`): the columns are `minmax(0, 2fr)` now.

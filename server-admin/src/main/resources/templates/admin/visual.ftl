@@ -551,7 +551,10 @@
               if (submitOnError) {
                 panelForm.submit();
               } else {
-                setStatus("Invalid value — fix highlighted fields", true);
+                // The 422 page lists what the server refused: show it, not just "invalid".
+                const page = new DOMParser().parseFromString(await res.text(), "text/html");
+                const problems = [...page.querySelectorAll(".panel .problems li")].map((li) => li.textContent.trim());
+                setStatus(problems.length ? "Not saved: " + problems.join("; ") : "Invalid value — fix highlighted fields", true);
               }
               return false;
             }

@@ -76,11 +76,12 @@
     .row { display: flex; gap: 12px; align-items: end; flex-wrap: wrap; }
     .row > div { flex: 1 1 200px; }
     code { font: 14px ui-monospace, SFMono-Regular, Menlo, monospace; }
-    .split { display: grid; grid-template-columns: minmax(240px, 1fr) 2fr; gap: 16px; align-items: start; }
+    /* minmax(0, …): long unbreakable text (a data source address) must not widen the form over the tree. */
+    .split { display: grid; grid-template-columns: minmax(240px, 1fr) minmax(0, 2fr); gap: 16px; align-items: start; }
     @media (max-width: 760px) { .split { grid-template-columns: 1fr; } }
     /* T-048: phone preview beside the editor; below it on narrower screens. */
     .wide.with-phone { max-width: 1440px; }
-    .split.with-phone { grid-template-columns: minmax(220px, 1fr) 2fr minmax(220px, 300px); }
+    .split.with-phone { grid-template-columns: minmax(220px, 1fr) minmax(0, 2fr) minmax(220px, 300px); }
     .phone { position: sticky; top: 16px; }
     /* Screens list thumbnails (the phone preview scaled down by the server). */
     td.thumb { width: 90px; padding: 8px 12px 8px 8px; }
@@ -109,7 +110,7 @@
     td.thumb-wide img { width: 180px; aspect-ratio: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); }
     .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
     .phone img { display: block; width: 100%; height: auto; box-sizing: border-box; border: 10px solid #1d1d1f; border-radius: 32px; background: #fff; }
-    @media (max-width: 1100px) { .split.with-phone { grid-template-columns: minmax(240px, 1fr) 2fr; } .split.with-phone .phone { grid-column: 1 / -1; position: static; max-width: 320px; } }
+    @media (max-width: 1100px) { .split.with-phone { grid-template-columns: minmax(240px, 1fr) minmax(0, 2fr); } .split.with-phone .phone { grid-column: 1 / -1; position: static; max-width: 320px; } }
     @media (max-width: 760px) { .split.with-phone { grid-template-columns: 1fr; } }
     .tree a, .tree-list { display: block; padding: 4px 8px; border-radius: 6px; text-decoration: none; color: inherit;
                           white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -135,6 +136,7 @@
     details.group .fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 0 12px; margin-top: 8px; }
     details.group .fields > details, details.group .fields > .field:has(textarea), details.group .fields > .variant-type { grid-column: 1 / -1; }
     .required { color: var(--error); }
+    .panel { min-width: 0; }
     .panel > .card { margin-bottom: 16px; }
     .toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 8px; }
     .toolbar button { margin: 0; padding: 6px 12px; }
@@ -177,7 +179,7 @@
                 color: inherit; transition: border-color .15s ease; }
     .item-row:hover { border-color: var(--accent); }
     .item-main { display: flex; align-items: center; gap: 10px; min-width: 0; }
-    .item-name { font-weight: 600; color: var(--fg); }
+    .item-name { font-weight: 600; color: var(--fg); flex-shrink: 0; }
     .item-meta { font-size: 13px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .item-badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 600;
                   background: var(--card); border: 1px solid var(--line); color: var(--accent); white-space: nowrap; }
