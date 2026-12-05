@@ -13,8 +13,8 @@
   .tools button:not(.ui-id-btn) svg { width: 15px; height: 15px; display: block; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
   .tools button.active { background: var(--accent); color: #fff; border-color: var(--accent); }
   .tools .sep { width: 1px; height: 22px; background: var(--line); margin: 0 3px; }
-  .stage { background: repeating-conic-gradient(var(--line) 0 25%, transparent 0 50%) 0 0 / 16px 16px;
-    border: 1px solid var(--line); border-radius: 8px; padding: 32px; overflow: auto; }
+  /* Outside the canvas: plain. The canvas (the svg) draws its own checkerboard. */
+  .stage { background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 32px; overflow: auto; }
   .stage svg { display: block; margin: 0 auto; overflow: visible; user-select: none; touch-action: none; }
   .layers { list-style: none; margin: 0; padding: 2px; max-height: 50vh; overflow: auto; }
   .layers li { display: flex; gap: 6px; align-items: center; padding: 4px 6px; border-radius: 6px; cursor: pointer; font-size: 14px; }
@@ -120,7 +120,7 @@
     </div>
     <div id="status" aria-live="polite"></div>
     <ul id="problems" aria-live="polite"></ul>
-    <p class="muted" style="font-size: 13px">Sizes are dp. The component fills the screen width; on wider or narrower phones each element keeps its <em>anchor</em>. Texts and colors can use <code>{{params.name}}</code> or <code>{{brand.primaryColor}}</code>. Every change is saved as the draft; screens use the component after <strong>Publish</strong>.</p>
+    <p class="muted" style="font-size: 13px">The checkerboard is the canvas: the space the component takes on the screen. Its height is the height on the phone; its width follows the phone, and each element keeps its <em>anchor</em>. The component has no background of its own: squares show through, so draw a rectangle for one. Sizes are dp. Texts and colors can use <code>{{params.name}}</code> or <code>{{brand.primaryColor}}</code>. Every change is saved as the draft; screens use the component after <strong>Publish</strong>.</p>
     <#if canEdit><form method="post" action="/admin/components/${id?url}/publish" id="publish-form"><input type="hidden" name="from" value="design"><input type="hidden" name="json" id="publish-json"><button type="submit">Publish</button></form></#if>
 <div data-pane="design"><#assign aiMode = "design"><#assign aiUid = "admin:designer.ai"><#include "_ai_chat.ftl"></div>
 <div class="designer-code">

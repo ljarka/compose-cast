@@ -45,7 +45,7 @@
     d.width = d.width ?? 360;
     d.height = d.height ?? 160;
     d.fillWidth = d.fillWidth ?? 1;
-    d.cornerRadius = d.cornerRadius ?? 0;
+    // No component-wide corners by default (owner 2026-12-05): an old `cornerRadius` is kept, none is added.
     d.elements = (d.elements || []).map((e) => Object.assign({}, DEFAULTS, e));
   }
   normalize();
@@ -173,13 +173,22 @@
       width: d.width * zoom, height: d.height * zoom, viewBox: `0 0 ${d.width} ${d.height}`, tabindex: 0,
     }, stage);
     const defs = node('defs', {}, svg);
+    const radius = d.cornerRadius || 0;
     node('clipPath', { id: 'artboard-clip' }, defs).appendChild(
-      node('rect', { width: d.width, height: d.height, rx: d.cornerRadius, ry: d.cornerRadius }),
+      node('rect', { width: d.width, height: d.height, rx: radius, ry: radius }),
     );
-    const bg = artboardDark ? ((brand.dark && brand.dark.backgroundColor) || '#141218') : '#ffffff';
+    // The canvas is the checkerboard itself (owner 2026-12-05): the component has no background of
+    // its own, so transparent parts show as squares, as in image editors. 8 px squares at any zoom;
+    // the Light/Dark switch only changes their tone (and the brand colors of the elements).
+    const tile = 16 / zoom;
+    const squares = artboardDark ? ['#1e1c22', '#2a2830'] : ['#ffffff', '#e6e6ec'];
+    const checker = node('pattern', { id: 'canvas-checker', width: tile, height: tile, patternUnits: 'userSpaceOnUse' }, defs);
+    node('rect', { width: tile, height: tile, fill: squares[0] }, checker);
+    node('rect', { width: tile / 2, height: tile / 2, fill: squares[1] }, checker);
+    node('rect', { x: tile / 2, y: tile / 2, width: tile / 2, height: tile / 2, fill: squares[1] }, checker);
     node('rect', {
-      width: d.width, height: d.height, rx: d.cornerRadius, ry: d.cornerRadius, fill: cssColor(bg) || bg,
-      stroke: '#b0b0b8', 'stroke-width': 1 / zoom, 'stroke-dasharray': `${4 / zoom} ${4 / zoom}`, 'data-bg': '1',
+      width: d.width, height: d.height, rx: radius, ry: radius, fill: 'url(#canvas-checker)',
+      stroke: '#9a9aa6', 'stroke-width': 1 / zoom, 'data-bg': '1',
     }, svg);
     const content = node('g', { 'clip-path': 'url(#artboard-clip)' }, svg);
     d.elements.forEach((e) => {
@@ -1846,7 +1855,7 @@
       b.textContent = 'Start a design (replaces the JSON body)';
       b.addEventListener('click', () => {
         if (!confirm('Replace the hand-written body with a new design?')) return;
-        def.design = { width: 360, height: 120, cornerRadius: 0, elements: [] };
+        def.design = { width: 360, height: 120, elements: [] };
         normalize();
         renderComponent();
         renderAll();

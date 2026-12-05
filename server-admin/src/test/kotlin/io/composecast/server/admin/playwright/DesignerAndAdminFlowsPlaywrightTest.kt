@@ -135,6 +135,10 @@ class DesignerAndAdminFlowsPlaywrightTest {
                 // Back to Design: the canvas returns.
                 page.click("#tab-design")
                 assertThat(page.locator("#stage svg")).isVisible()
+                // The canvas is the checkerboard (no white sheet), and no component-wide corners are added.
+                assertThat(page.locator("#stage svg rect[data-bg]")).hasAttribute("fill", "url(#canvas-checker)")
+                val design = page.evaluate("() => JSON.stringify(window.composeCastDesigner.definition().design)")
+                assertFalse("cornerRadius" in (design as String), design)
                 assertThat(page.locator("#component-props")).isHidden()
             }
         }

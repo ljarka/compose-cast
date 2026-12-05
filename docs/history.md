@@ -596,3 +596,8 @@ README roadmap's "Etap" numbers.
      id made no sense; the form asks only the id again, a new component starts on the default
      canvas (Full, 360×120 dp) and the size is changed in the designer's size row (presets from
      `SIZE_PRESETS`). Reverts the form part of entry 121.
+123. **Canvas = checkerboard** (2026-12-05, owner): the designer's white sheet (a preview of the screen
+     background, not part of the component) is gone; the canvas itself is the checkerboard of
+     width × height (transparent, as on the phone), outside it the stage is plain. The page explains
+     the canvas: the space the component takes on the screen. The designer no longer writes
+     `"cornerRadius": 0` into the JSON.
