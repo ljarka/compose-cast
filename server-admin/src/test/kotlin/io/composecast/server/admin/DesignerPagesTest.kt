@@ -60,14 +60,16 @@ class DesignerPagesTest {
             // A new component starts on the first size preset, Full; no component-wide corners.
             assertEquals(360f, starter.design!!.width)
             assertEquals(120f, starter.design!!.height)
-            assertEquals(1f, starter.design!!.fillWidth)
+            assertEquals(1f, starter.design!!.fillWidth) // the default: no fillWidth written
+            assertFalse("fillWidth" in draft)
             assertEquals(0f, starter.design!!.cornerRadius)
             assertEquals("box", starter.body["type"]!!.jsonPrimitive.content) // compiled on decode
 
             val page = client.page(cookie, "/admin/components/card/design").bodyAsText()
             assertContains(page, "<script type=\"application/json\" id=\"definition\">")
             assertContains(page, "id=\"size-presets\"")
-            assertContains(page, "data-preset-fill=\"0.5\"")
+            assertContains(page, "data-preset-w=\"172\" data-preset-h=\"172\"")
+            assertFalse("data-preset-fill" in page)
             assertContains(page, "src=\"/admin/components/designer.js\"")
             assertContains(page, "id=\"code-json\"") // the JSON under the artboard
             val script = client.page(cookie, "/admin/components/designer.js")

@@ -37,10 +37,9 @@
   .props .hint { font-size: 12px; color: var(--muted); margin: 2px 0 0; }
   .designer-tabs { margin-bottom: 12px; }
   .designer-tabs button.chip { padding: 6px 16px; font-size: 14px; }
-  .size-fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 8px; margin-bottom: 8px; }
+  .size-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 160px)); gap: 0 8px; margin-bottom: 8px; }
   .size-fields label { margin-top: 0; }
-  @media (max-width: 700px) { .size-fields { grid-template-columns: minmax(0, 1fr); } }
-  .param { border: 1px solid var(--line); border-radius: 6px; padding: 6px; margin-bottom: 6px; }
+    .param { border: 1px solid var(--line); border-radius: 6px; padding: 6px; margin-bottom: 6px; }
   .param-head { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
   .param-name { font-size: 14px; overflow-wrap: anywhere; }
   .props .usage { display: flex; gap: 6px; align-items: center; }
@@ -84,7 +83,7 @@
       <div class="tools" id="size-presets" role="group" aria-label="Component size presets" style="margin: 0">
         <span class="muted" style="font-size: 12px; margin-right: 2px">Size<@layout.uid "admin:designer.size"/></span>
         <#list sizePresets as p>
-        <button type="button" data-preset-w="${p.width?c}" data-preset-h="${p.height?c}" data-preset-fill="${p.fill}" title="${p.label}: ${p.hint}">${p.icon} ${p.label}</button>
+        <button type="button" data-preset-w="${p.width?c}" data-preset-h="${p.height?c}" title="${p.label}: ${p.hint}">${p.icon} ${p.label}</button>
         </#list>
         <span id="size-readout" class="muted" style="font-size: 12px; margin-left: 4px"></span>
       </div>
@@ -120,7 +119,7 @@
     </div>
     <div id="status" aria-live="polite"></div>
     <ul id="problems" aria-live="polite"></ul>
-    <p class="muted" style="font-size: 13px">The checkerboard is the canvas: the space the component takes on the screen. Its height is the height on the phone; its width follows the phone, and each element keeps its <em>anchor</em>. The component has no background of its own: squares show through, so draw a rectangle for one. Sizes are dp. Texts and colors can use <code>{{params.name}}</code> or <code>{{brand.primaryColor}}</code>. Every change is saved as the draft; screens use the component after <strong>Publish</strong>.</p>
+    <p class="muted" style="font-size: 13px">The checkerboard is the canvas: the space the component takes on the screen. Its height is the height on the phone; its width follows the place the screen gives it (the screen width, a grid cell), and each element keeps its <em>anchor</em>. The component has no background of its own: squares show through, so draw a rectangle for one. Sizes are dp. Texts and colors can use <code>{{params.name}}</code> or <code>{{brand.primaryColor}}</code>. Every change is saved as the draft; screens use the component after <strong>Publish</strong>.</p>
     <#if canEdit><form method="post" action="/admin/components/${id?url}/publish" id="publish-form"><input type="hidden" name="from" value="design"><input type="hidden" name="json" id="publish-json"><button type="submit">Publish</button></form></#if>
 <div data-pane="design"><#assign aiMode = "design"><#assign aiUid = "admin:designer.ai"><#include "_ai_chat.ftl"></div>
 <div class="designer-code">

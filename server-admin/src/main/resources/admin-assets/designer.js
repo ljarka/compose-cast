@@ -44,7 +44,7 @@
     const d = def.design;
     d.width = d.width ?? 360;
     d.height = d.height ?? 160;
-    d.fillWidth = d.fillWidth ?? 1;
+    // No "Width on screen" (owner 2026-12-05): the screen decides; an old `fillWidth` is kept, none is added.
     // No component-wide corners by default (owner 2026-12-05): an old `cornerRadius` is kept, none is added.
     d.elements = (d.elements || []).map((e) => Object.assign({}, DEFAULTS, e));
   }
@@ -1353,10 +1353,6 @@
     w.title = 'The width you design on. Phones vary: each element keeps its anchor.';
     const h = field(c, 'Canvas height', input('number', D().height, (v) => { D().height = v; syncSizePresets(); }, { min: 8 }));
     h.title = 'Also the component\'s height on the phone (dp).';
-    field(c, 'Width on screen', select([
-      ['1', 'Full width (100%)'],
-      ['0.5', 'Half width (50%)'],
-    ], String(D().fillWidth ?? 1), (v) => { D().fillWidth = parseFloat(v); syncSizePresets(); }));
     syncSizePresets();
   }
 
@@ -1809,14 +1805,15 @@
     if (sizePresetsEl) {
       sizePresetsEl.querySelectorAll('button[data-preset-w]').forEach((b) => {
         const match = Number(b.dataset.presetW) === Number(d.width) &&
-          Number(b.dataset.presetH) === Number(d.height) &&
-          Math.abs(Number(b.dataset.presetFill) - Number(fw)) < 0.01;
+          Number(b.dataset.presetH) === Number(d.height);
         b.classList.toggle('active', match);
         b.setAttribute('aria-pressed', match ? 'true' : 'false');
       });
     }
     if (sizeReadoutEl) {
-      sizeReadoutEl.textContent = `${Math.round(d.width)}×${Math.round(d.height)} dp · ${Math.round(fw * 100)}%`;
+      // An old fillWidth below 1 still works (JSON only): say so instead of hiding it.
+      const part = fw < 1 ? ` · ${Math.round(fw * 100)}% of its place (old setting, see Code)` : '';
+      sizeReadoutEl.textContent = `${Math.round(d.width)}×${Math.round(d.height)} dp${part}`;
     }
   }
   if (sizePresetsEl && canEdit) {
@@ -1826,7 +1823,6 @@
       pushUndo();
       D().width = Number(btn.dataset.presetW);
       D().height = Number(btn.dataset.presetH);
-      D().fillWidth = Number(btn.dataset.presetFill);
       renderComponent();
       renderAll();
       scheduleSave();

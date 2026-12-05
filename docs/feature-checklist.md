@@ -50,7 +50,7 @@ Android only ([ADR 0022](decisions/0022-android-only.md), owner 2026-11-16).
 - [x] Screens list with a small phone image per screen (the preview renderer, scaled by the server) — T-048 follow-up
 - [x] Component designer: draw custom components on an artboard (shapes, gradients, SVG icon import, texts, tap areas, anchors), compiled to RC JSON — T-057 ([ADR 0034](decisions/0034-component-designer.md))
 - [x] Designer tabs: **Design** (size presets + exact size, tools, canvas, AI assistant) and **Params** (component title, description, params with name and copyable `{{params.<name>}}` usage) — owner 2026-12-05
-- [x] New components start on a default canvas (Full, 360×120 dp); the designer's size row is the canvas (presets + width, height, width on screen) — owner 2026-12-05
+- [x] New components start on a default canvas (Full, 360×120 dp); the designer's size row is the canvas (presets + width, height); the screen decides the width on screen (grid cell, screen width) — owner 2026-12-05
 - [ ] Designer: selecting a layer highlights the params it uses in the Params tab (like a selected layer is framed on the canvas) — owner 2026-12-05
 - [x] Custom components written in raw RC JSON (any shape, gradient, vector icon), reused by name, edited in the admin — T-049 ([ADR 0033](decisions/0033-custom-components-raw-rc-json.md))
 - [x] Dashboard components on canvas: `gauge`, `sparkline`, `kpi` — T-047 step 1

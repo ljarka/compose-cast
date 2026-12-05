@@ -54,7 +54,12 @@ class DesignerAndAdminFlowsPlaywrightTest {
 
                 // Switch artboard size preset to Square (172×172 dp) and verify readout.
                 page.click("button[data-preset-w='172'][data-preset-h='172']")
-                assertTrue(page.locator("#size-readout").innerText().contains("172"))
+                assertThat(page.locator("#size-readout")).hasText("172×172 dp")
+                assertFalse(
+                    "fillWidth" in
+                        (page.evaluate("() => JSON.stringify(window.composeCastDesigner.definition())") as String),
+                    "presets set only the canvas",
+                )
 
                 // Toggle artboard Light/Dark preview button.
                 val themeBefore = page.locator("#artboard-theme").innerText()
@@ -94,10 +99,8 @@ class DesignerAndAdminFlowsPlaywrightTest {
                 assertThat(page.locator("#size-presets")).isVisible()
                 // The canvas size and its share of the screen; no component-wide corners (owner 2026-12-05).
                 assertThat(page.locator("#size-props label")).hasText(
-                    arrayOf("Canvas width", "Canvas height", "Width on screen"),
+                    arrayOf("Canvas width", "Canvas height"),
                 )
-                assertThat(page.locator("#size-props label", Page.LocatorOptions().setHasText("Width on screen")))
-                    .isVisible()
                 assertThat(page.locator("#tools")).isVisible()
                 assertThat(page.locator("#stage svg")).isVisible()
                 assertThat(page.locator("#ai")).isVisible()

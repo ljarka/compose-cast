@@ -601,3 +601,8 @@ README roadmap's "Etap" numbers.
      width × height (transparent, as on the phone), outside it the stage is plain. The page explains
      the canvas: the space the component takes on the screen. The designer no longer writes
      `"cornerRadius": 0` into the JSON.
+124. **No "Width on screen" in the designer** (2026-12-05, owner): the component fills the place the
+     screen gives it (screen width, grid cell, row weight), so a component-level 50% only shrank it
+     inside its cell. The field is gone and the Size presets set only the canvas (Half/Square/Vertical
+     = 172 dp tiles for a grid of 2); the AI prompt says not to set `fillWidth`. An old `fillWidth`
+     < 1 still works (one component on the owner's server) and the size readout names it.

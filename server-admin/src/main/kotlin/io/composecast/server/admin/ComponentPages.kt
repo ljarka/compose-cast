@@ -434,38 +434,29 @@ private fun starter(id: String) = ComponentDefinition(
 )
 
 /**
- * A canvas size of the designer's Size buttons: the artboard ([width] ×
- * [height] dp, the height is also the height on the phone) and [fill], the share of the parent's
- * width the component takes on screen.
+ * A canvas size of the designer's Size buttons ([width] × [height] dp; the height is also the
+ * height on the phone). [use] says what it suits. How wide the component is on screen is up to the
+ * screen (it fills its place: the screen width, a grid cell, a row weight), not the component
+ * (owner 2026-12-05: no "Width on screen").
  */
-internal data class SizePreset(
-    val label: String,
-    val icon: String,
-    val width: Int,
-    val height: Int,
-    val fill: Double,
-) {
-    val hint: String
-        get() = "$width×$height dp · ${if (fill == 1.0) "full width" else "${(fill * 100).toInt()}% of the width"}"
-
+internal data class SizePreset(val label: String, val icon: String, val width: Int, val height: Int, val use: String) {
     val model: Map<String, Any>
         get() = mapOf(
             "label" to label,
             "icon" to icon,
             "width" to width,
             "height" to height,
-            "fill" to fill.toString().removeSuffix(".0"),
-            "hint" to hint,
+            "hint" to "$width×$height dp · $use",
         )
 }
 
 /** The designer's Size row, in this order; new components start on the first (owner 2026-12-05). */
 internal val SIZE_PRESETS = listOf(
-    SizePreset("Full", "▬", 360, 120, 1.0),
-    SizePreset("Tall", "▭", 360, 220, 1.0),
-    SizePreset("Half", "◧", 172, 120, 0.5),
-    SizePreset("Square", "▢", 172, 172, 0.5),
-    SizePreset("Vertical", "▮", 172, 260, 0.5),
+    SizePreset("Full", "▬", 360, 120, "a banner across the screen"),
+    SizePreset("Tall", "▭", 360, 220, "a large card across the screen"),
+    SizePreset("Half", "◧", 172, 120, "a tile, two side by side (grid of 2)"),
+    SizePreset("Square", "▢", 172, 172, "a square tile, two side by side"),
+    SizePreset("Vertical", "▮", 172, 260, "a tall tile, two side by side"),
 )
 
 /** A blank canvas of the first size preset, ready to draw on or fill with AI (T-057). */
@@ -473,7 +464,7 @@ private fun starterDesign(id: String) = ComponentDefinition(
     id = id,
     rcVersion = CustomComponents.RC_VERSION,
     design = SIZE_PRESETS.first().let {
-        ComponentDesign(width = it.width.toFloat(), height = it.height.toFloat(), fillWidth = it.fill.toFloat())
+        ComponentDesign(width = it.width.toFloat(), height = it.height.toFloat())
     },
 )
 

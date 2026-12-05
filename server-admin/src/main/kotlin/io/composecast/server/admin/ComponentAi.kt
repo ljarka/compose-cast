@@ -239,7 +239,7 @@ internal class ComponentAiClient(private val transport: AiHttpTransport = Defaul
 ### `design` schema (preferred — compiles automatically to Remote Compose)
 - `width`: number, 40..2000 dp (default 360). Artboard reference width (e.g. 360 for full width, 172 for half width).
 - `height`: number, 8..2000 dp (default 160). Component height on screen.
-- `fillWidth`: number, 0.1..1.0 (default 1.0 = full width; 0.5 = half width widget).
+- `fillWidth`: do not set it. The component fills the place the screen gives it (the screen width, a grid cell); for a half-width tile design on `width` 172 and put it in a grid of 2 on the screen.
 - `cornerRadius`: do not set it (the designer has no field for it). Round corners with the background `rect`'s `radius`.
 - `elements`: array of up to 200 elements, drawn bottom-to-top (first = background, last = foreground).
 
