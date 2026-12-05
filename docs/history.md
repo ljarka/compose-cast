@@ -617,3 +617,6 @@ README roadmap's "Etap" numbers.
      (`git log -S` on `libraryversions.toml`; alpha25 = `4b0d353e601^`, identical to the published
      sources jar), what it adds over the jars (tests, Documentation, history) and the next alpha's diff;
      agents may `git pull --ff-only` it.
+127. **"Height", not "Canvas height"** (2026-12-05, owner): the size row reads Design width, Height,
+     Width. "Design" stays only on the width (under Fill the phone's width differs); the height is
+     always the height on the phone.

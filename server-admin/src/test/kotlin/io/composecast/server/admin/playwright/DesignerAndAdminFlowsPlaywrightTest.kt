@@ -99,7 +99,7 @@ class DesignerAndAdminFlowsPlaywrightTest {
                 assertThat(page.locator("#size-presets")).isVisible()
                 // The canvas size and its share of the screen; no component-wide corners (owner 2026-12-05).
                 assertThat(page.locator("#size-props label")).hasText(
-                    arrayOf("Design width", "Canvas height", "Width"),
+                    arrayOf("Design width", "Height", "Width"),
                 )
                 // Width: Fill (default, not written) / Wrap (exactly the design width; anchors off).
                 assertThat(page.locator("button[data-width-mode=fill]")).hasAttribute("aria-pressed", "true")

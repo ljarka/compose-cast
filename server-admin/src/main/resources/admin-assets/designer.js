@@ -1357,8 +1357,9 @@
     const wrapped = D().widthMode === 'wrap';
     const w = field(c, 'Design width', input('number', D().width, (v) => { D().width = v; syncSizePresets(); }, { min: 40 }));
     w.title = wrapped ? 'The component is exactly this wide on the phone (dp).' : 'The width you draw on. On the phone the component fills its place; elements keep their anchors.';
-    const h = field(c, 'Canvas height', input('number', D().height, (v) => { D().height = v; syncSizePresets(); }, { min: 8 }));
-    h.title = 'Also the component\'s height on the phone (dp).';
+    // "Design" only where the phone may differ (width under Fill); the height is always real (owner 2026-12-05).
+    const h = field(c, 'Height', input('number', D().height, (v) => { D().height = v; syncSizePresets(); }, { min: 8 }));
+    h.title = 'The component\'s height on the phone (dp), in both width modes.';
     const modes = document.createElement('div');
     modes.className = 'width-mode';
     modes.setAttribute('role', 'group');
