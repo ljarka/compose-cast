@@ -635,3 +635,4 @@ README roadmap's "Etap" numbers.
      the form; a list chip sets the path without braces. Typing a path or a zip object still works.
 131. **Designer: Show params** (2026-12-06, owner): a header checkbox shows the `{{params.x}}`
      texts use instead of their defaults, as chips on one line (a name is longer than its value).
+132. **Designer: the selected layer's params are framed on the Params tab** (2026-12-06, owner).

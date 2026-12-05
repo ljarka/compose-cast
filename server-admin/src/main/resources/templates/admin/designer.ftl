@@ -44,6 +44,8 @@
   .width-mode button.chip { flex: 1; margin: 0; padding: 4px 8px; font-size: 13px; }
   .width-mode button.chip[aria-pressed="true"] { background: var(--accent); color: #fff; border-color: var(--accent); }
     .param { border: 1px solid var(--line); border-radius: 6px; padding: 6px; margin-bottom: 6px; }
+  /* The params the selected layer uses (owner 2026-12-06): framed like the selection on the phone. */
+  .param.used { border-color: #FF2D9B; box-shadow: 0 0 0 1px #FF2D9B; }
   .param-head { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
   .param-name { font-size: 14px; overflow-wrap: anywhere; }
   .props .usage { display: flex; gap: 6px; align-items: center; }

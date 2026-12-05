@@ -97,9 +97,9 @@ history — do not edit by hand (`check-docs.sh` fails when it is stale). Detail
 
 ## Recent work (docs/history.md)
 
+- Designer: the selected layer's params are framed on the Params tab
 - Designer: Show params
 - Repeat Items is picked from the data's lists
 - A selected repeat is framed on the phone
 - Repeat Items typed in the form, editor columns, refused-save message
 - "Height", not "Canvas height"
-- RC research from a local androidx clone

@@ -111,6 +111,38 @@ class DesignerAndAdminFlowsPlaywrightTest {
     }
 
     @Test
+    fun `selecting a layer on the Params tab frames the params it uses`() {
+        val host = AdminTestHost()
+        host.components.publish(
+            "tag",
+            """{"id":"tag","rcVersion":"1.0.0-alpha23","params":{"label":{"default":"New"},"bg":{"type":"color","default":"#FF5A00"},
+            "unused":{"default":"x"}},"design":{"width":120,"height":40,"elements":[
+            {"id":"r","name":"Background","type":"rect","w":120,"h":40,"fill":"{{params.bg}}"},
+            {"id":"t","name":"Label","type":"text","w":120,"h":40,"text":"{{ params.label }}!"}]}}""",
+            by = "import",
+        )
+        AdminPlaywrightHarness(host).use { env ->
+            env.newContext().use { context ->
+                val page = context.newPage()
+                env.loginAsAdmin(page)
+                page.navigate("/admin/components/tag/design")
+                page.click("#tab-params")
+                val used = page.locator("#pane-params .param.used")
+                assertThat(used).hasCount(0)
+
+                page.locator("#layers li", Page.LocatorOptions().setHasText("Label")).click()
+                assertThat(used).hasCount(1)
+                assertThat(used).hasAttribute("data-param", "label")
+
+                page.locator("#layers li", Page.LocatorOptions().setHasText("Background")).click()
+                assertThat(used).hasCount(1)
+                assertThat(used).hasAttribute("data-param", "bg")
+                assertEquals(null, host.components.get("tag")?.draftJson) // selecting saves nothing
+            }
+        }
+    }
+
+    @Test
     fun `designer tabs switch between design and params, params show their name and a copyable usage`() {
         AdminPlaywrightHarness().use { env ->
             env.newContext().use { context ->

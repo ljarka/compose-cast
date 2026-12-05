@@ -1210,6 +1210,7 @@
       onChange(type === 'checkbox' ? i.checked : type === 'number' ? (i.value === '' ? 0 : +i.value) : i.value);
       renderStage();
       renderLayers();
+      markUsedParams();
       scheduleSave();
     });
     return i;
@@ -1434,6 +1435,7 @@
     Object.entries(def.params).forEach(([name, param]) => {
       const box = document.createElement('div');
       box.className = 'param';
+      box.dataset.param = name;
       const title = document.createElement('div');
       title.className = 'param-head';
       const label = document.createElement('span');
@@ -1485,6 +1487,24 @@
       row.append(name, add);
       c.appendChild(row);
     }
+    markUsedParams();
+  }
+
+  /** Frames the params the selected layer uses (any of its texts, colors or action). */
+  function markUsedParams() {
+    const e = sel();
+    const used = new Set();
+    if (e) {
+      Object.values(e).forEach((v) => {
+        if (typeof v !== 'string') return;
+        for (const m of v.matchAll(/\{\{\s*params\.([A-Za-z_][A-Za-z0-9_]*)/g)) used.add(m[1]);
+      });
+    }
+    componentEl.querySelectorAll('.param[data-param]').forEach((box) => {
+      const isUsed = used.has(box.dataset.param);
+      box.classList.toggle('used', isUsed);
+      box.title = isUsed ? 'Used by the selected layer' : '';
+    });
   }
 
   function renderAll() {
@@ -1492,6 +1512,7 @@
     renderLayers();
     renderProps();
     renderCode();
+    markUsedParams();
   }
 
   // ---------- code (JSON under the artboard, like the screen editor) ----------
