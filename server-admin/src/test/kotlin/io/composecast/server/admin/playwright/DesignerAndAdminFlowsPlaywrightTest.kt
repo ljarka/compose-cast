@@ -83,12 +83,15 @@ class DesignerAndAdminFlowsPlaywrightTest {
     }
 
     @Test
-    fun `Show params shows the params a text uses instead of their defaults, remembered on reload`() {
+    fun `Show params lists each layer's params and frames their elements, remembered on reload`() {
         val host = AdminTestHost()
         host.components.publish(
             "badge",
-            """{"id":"badge","rcVersion":"1.0.0-alpha23","params":{"count":{"default":"5"}},"design":{"width":120,"height":40,
-            "elements":[{"id":"t","type":"text","w":120,"h":40,"text":"Count {{params.count}}"}]}}""",
+            """{"id":"badge","rcVersion":"1.0.0-alpha23","params":{"count":{"default":"5"},"bg":{"type":"color","default":"#FF5A00"}},
+            "design":{"width":120,"height":40,"elements":[
+            {"id":"r","name":"Background","type":"rect","w":120,"h":40,"fill":"{{params.bg}}"},
+            {"id":"d","name":"Dot","type":"ellipse","w":8,"h":8,"fill":"#FF000000"},
+            {"id":"t","type":"text","w":120,"h":40,"text":"Count {{params.count}}"}]}}""",
             by = "import",
         )
         AdminPlaywrightHarness(host).use { env ->
@@ -97,14 +100,22 @@ class DesignerAndAdminFlowsPlaywrightTest {
                 env.loginAsAdmin(page)
                 page.navigate("/admin/components/badge/design")
                 val text = page.locator("#stage foreignObject div").first()
+                val tags = page.locator("#layers .layer-params code")
+                val frames = page.locator("#stage [data-param-frame]")
                 assertThat(text).hasText("Count 5")
+                assertThat(tags).hasCount(0)
+                assertThat(frames).hasCount(0)
+
                 page.check("#show-params")
-                assertThat(text).hasText("Count {{params.count}}")
+                assertThat(text).hasText("Count 5") // the canvas keeps the defaults
+                assertEquals(listOf("count", "bg"), tags.allInnerTexts()) // layers top-down: text, dot, background
+                assertThat(frames).hasCount(2) // the dot uses no param
+
                 page.reload()
                 assertThat(page.locator("#show-params")).isChecked()
-                assertThat(page.locator("#stage foreignObject div").first()).hasText("Count {{params.count}}")
+                assertThat(page.locator("#stage [data-param-frame]")).hasCount(2)
                 page.uncheck("#show-params")
-                assertThat(page.locator("#stage foreignObject div").first()).hasText("Count 5")
+                assertThat(page.locator("#stage [data-param-frame]")).hasCount(0)
                 assertEquals(null, host.components.get("badge")?.draftJson) // a view setting: nothing saved
             }
         }

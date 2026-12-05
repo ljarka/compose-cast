@@ -20,6 +20,10 @@
   .layers li { display: flex; gap: 6px; align-items: center; padding: 4px 6px; border-radius: 6px; cursor: pointer; font-size: 14px; }
   .layers li.selected { box-shadow: inset 0 0 0 2px var(--accent); background: var(--bg); }
   .layers li .name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .layers-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  .layers-head label.toggle { margin: 0; font-size: 13px; font-weight: 400; text-transform: none; letter-spacing: 0; }
+  .layers li .layer-params { display: flex; gap: 3px; flex: 0 1 auto; min-width: 0; overflow: hidden; }
+  .layers li .layer-params code { font-size: 11px; padding: 0 4px; border-radius: 4px; background: #FF2D9B; color: #fff; white-space: nowrap; }
   .layers li.hidden .name { opacity: .45; text-decoration: line-through; }
   .layer-actions button { margin: 0; padding: 4px 10px; background: var(--card); color: var(--fg); border: 1px solid var(--line); }
   .layers button, .props button.small { margin: 0; padding: 0 6px; font-size: 13px; background: transparent; color: var(--accent); border: 1px solid var(--line); }
@@ -67,16 +71,16 @@
 </style>
 <div style="max-width: 1500px; margin: 16px auto 0; padding: 0 16px">
   <p style="margin: 0"><a href="/admin/components">← Components</a> · <a href="#ai">AI</a> · <a href="#code">Code</a> · <a href="#history">History</a> · <a href="/admin/components/${id?url}">JSON editor</a></p>
-  <div style="display: flex; align-items: center; gap: 16px; flex-wrap: wrap">
-    <h1 style="margin: 8px 0"><code>${id}</code> <span class="status status-${status}">${status}</span> <span class="muted" style="font-size: 16px">Designer</span><@layout.uid "admin:designer.header"/></h1>
-    <label class="toggle" style="margin: 0; font-weight: 400" title="Texts on the canvas show the {{params.…}} they use instead of the default values"><input type="checkbox" id="show-params"> Show params<@layout.uid "admin:designer.showParams"/></label>
-  </div>
+  <h1 style="margin: 8px 0"><code>${id}</code> <span class="status status-${status}">${status}</span> <span class="muted" style="font-size: 16px">Designer</span><@layout.uid "admin:designer.header"/></h1>
   <#if notice?has_content><p class="ok" role="status">${notice}</p></#if>
 </div>
 <div class="designer" id="designer" data-id="${id}" data-can-edit="${canEdit?c}">
   <aside>
     <div class="card">
-      <h2>Layers<@layout.uid "admin:designer.layers"/></h2>
+      <div class="layers-head">
+        <h2>Layers<@layout.uid "admin:designer.layers"/></h2>
+        <label class="toggle" title="Layers list the params they use; on the canvas, elements that use params are framed"><input type="checkbox" id="show-params"> Show params<@layout.uid "admin:designer.showParams"/></label>
+      </div>
       <ul class="layers" id="layers"></ul>
       <div class="layer-actions">
         <button type="button" data-cmd="up" title="Bring forward">▲</button>

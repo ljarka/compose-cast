@@ -28,11 +28,12 @@ How the screen-building parts of the admin panel (`server-admin`) work and why. 
   anchor decides how it follows other phone widths. The design is compiled to the RC JSON body, so
   publishing, the palette and screens work as for hand-written components. New components start as
   a drawing.
-- **Designer: Show params** (header checkbox, remembered in `localStorage`): canvas texts show
-  the `{{params.x}}` they use as pink chips on one line instead of the default value (or `[x]`
-  when there is none); such texts are drawn outside the artboard clip so a name longer than its
-  value stays readable. Colors from params keep their default (a name cannot be painted). A view
-  setting only: nothing is saved.
+- **Designer: Show params** (checkbox next to *Layers*, remembered in `localStorage`): each
+  layer lists the params it uses as chips (`usedParams`: `{{params.x}}` in any of its strings);
+  on the canvas every visible element that uses a param gets the selection's blue frame
+  (`drawParamFrames`, `data-param-frame`). Texts keep their default values. A view setting only:
+  nothing is saved. (First version replaced the canvas texts with the names; owner 2026-12-06: the
+  layers show the names, the canvas only marks where params are.)
 - **Designer: params of the selected layer:** on the Params tab the params the selected layer uses
   (`{{params.x}}` in any of its strings: text, colors, action) get a pink frame
   (`markUsedParams` after every render and property change; no re-render, so typing keeps focus).

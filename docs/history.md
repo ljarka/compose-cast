@@ -640,3 +640,5 @@ README roadmap's "Etap" numbers.
      the shared picker (`opts.tokens`) sets `{{params.x}}`; text params are not listed.
 134. **Designer: `{ }` params button next to Text and On tap** (2026-12-06, owner): lists the
      component's params of the field's type, greyed out while there is none.
+135. **Show params reworked** (2026-12-06, owner): the checkbox sits next to *Layers*; layers list the
+     params they use, the canvas frames those elements in blue and keeps the default texts.

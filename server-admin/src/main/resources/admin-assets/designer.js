@@ -33,7 +33,7 @@
   let selected = null;
   let zoom = 2;
   let artboardDark = false;
-  let showParams = false; // texts show {{params.x}} instead of the default (owner 2026-12-06)
+  let showParams = false; // layers list their params, the canvas frames their elements (owner 2026-12-06)
   const undoStack = [];
   const redoStack = [];
   let drag = null;
@@ -121,35 +121,12 @@
   function resolveText(text) {
     return (text || '').replace(/\{\{\s*([A-Za-z]+)\.([A-Za-z_][A-Za-z0-9_]*)\s*}}/g, (all, r, n) => {
       if (r === 'params') {
-        if (showParams) return all;
         const p = def.params[n];
         return p && p.default ? p.default : `[${n}]`;
       }
       if (r === 'brand') return brand[n] || all;
       return all;
     });
-  }
-
-  /**
-   * Show params: the text's `{{params.x}}` as chips on one line that may run past the element (a
-   * name is longer than its value), readable on any fill. Called after the div got its text.
-   */
-  function showParamChips(div, fo) {
-    const text = div.textContent;
-    div.textContent = '';
-    text.split(/(\{\{\s*params\.[A-Za-z_][A-Za-z0-9_]*\s*}})/).forEach((part, i) => {
-      if (!part) return;
-      if (i % 2 === 0) { div.appendChild(document.createTextNode(part)); return; }
-      const chip = document.createElement('span');
-      chip.className = 'param-chip';
-      chip.textContent = part.replace(/\s+/g, '');
-      Object.assign(chip.style, {
-        background: '#FF2D9B', color: '#fff', borderRadius: '4px', padding: '0 4px', fontSize: '0.75em',
-        fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace', verticalAlign: 'middle',
-      });
-      div.appendChild(chip);
-    });
-    fo.setAttribute('overflow', 'visible');
   }
 
   /** `#RRGGBB`, `#AARRGGBB` or a placeholder → a CSS color (null = none). Respects `artboardDark`. */
@@ -217,9 +194,9 @@
     }, svg);
     const content = node('g', { 'clip-path': 'url(#artboard-clip)' }, svg);
     d.elements.forEach((e) => {
-      // Show params: a text's {{params.x}} is longer than its value; drawn unclipped so it can be read.
-      if (!e.hidden) drawElement(e, showParams && e.type === 'text' ? svg : content, defs);
+      if (!e.hidden) drawElement(e, content, defs);
     });
+    if (showParams) drawParamFrames();
     if (edit) drawEditOverlay(); else drawSelection();
     if (pen) drawPen();
     svg.addEventListener('pointerdown', onPointerDown);
@@ -285,14 +262,12 @@
         const div = document.createElement('div');
         div.setAttribute('data-id', e.id);
         div.textContent = resolveText(e.text);
-        if (showParams) showParamChips(div, fo);
         Object.assign(div.style, {
           font: `${e.bold ? 700 : 400} ${e.fontSize}px/1.25 Roboto, system-ui, sans-serif`,
           color: cssColor(e.fill, e.darkFill) || '#000', textAlign: e.textAlign === 'end' ? 'right' : e.textAlign === 'center' ? 'center' : 'left',
           opacity: e.opacity, display: '-webkit-box', WebkitBoxOrient: 'vertical', WebkitLineClamp: String(e.maxLines),
           overflow: 'hidden', overflowWrap: 'anywhere', cursor: 'default',
         });
-        if (showParams) Object.assign(div.style, { display: 'block', whiteSpace: 'nowrap', overflow: 'visible', WebkitLineClamp: 'unset' });
         fo.appendChild(div);
         break;
       }
@@ -311,6 +286,28 @@
     const x1 = Math.min(e.x, e.x + e.w);
     const y1 = Math.min(e.y, e.y + e.h);
     return { x: x1, y: y1, w: Math.abs(e.w), h: Math.abs(e.h) };
+  }
+
+  /** The names of the params [e] uses (`{{params.x}}` in any of its texts, colors or action). */
+  function usedParams(e) {
+    const used = new Set();
+    Object.values(e || {}).forEach((v) => {
+      if (typeof v !== 'string') return;
+      for (const m of v.matchAll(/\{\{\s*params\.([A-Za-z_][A-Za-z0-9_]*)/g)) used.add(m[1]);
+    });
+    return [...used];
+  }
+
+  /** Show params: every visible element that uses a param gets the selection's blue frame. */
+  function drawParamFrames() {
+    D().elements.forEach((e) => {
+      if (e.hidden || !usedParams(e).length) return;
+      const b = bounds(e);
+      node('rect', {
+        x: b.x, y: b.y, width: b.w, height: b.h, fill: 'none', stroke: '#3b5bdb', 'stroke-width': 1.5 / zoom,
+        'pointer-events': 'none', 'data-param-frame': e.id,
+      }, svg);
+    });
   }
 
   function drawSelection() {
@@ -1132,7 +1129,20 @@
         renderAll();
         scheduleSave();
       });
-      li.append(icon, name, eye);
+      li.append(icon, name);
+      const params = showParams ? usedParams(e) : [];
+      if (params.length) {
+        const tags = document.createElement('span');
+        tags.className = 'layer-params';
+        tags.title = params.map((n) => `{{params.${n}}}`).join(', ');
+        params.forEach((n) => {
+          const c = document.createElement('code');
+          c.textContent = n;
+          tags.appendChild(c);
+        });
+        li.appendChild(tags);
+      }
+      li.appendChild(eye);
       li.addEventListener('click', () => {
         selected = e.id;
         renderAll();
@@ -1587,14 +1597,7 @@
   /** Frames the params the selected layer uses (any of its texts, colors or action). */
   function markUsedParams() {
     refreshParamPickers();
-    const e = sel();
-    const used = new Set();
-    if (e) {
-      Object.values(e).forEach((v) => {
-        if (typeof v !== 'string') return;
-        for (const m of v.matchAll(/\{\{\s*params\.([A-Za-z_][A-Za-z0-9_]*)/g)) used.add(m[1]);
-      });
-    }
+    const used = new Set(usedParams(sel()));
     componentEl.querySelectorAll('.param[data-param]').forEach((box) => {
       const isUsed = used.has(box.dataset.param);
       box.classList.toggle('used', isUsed);
