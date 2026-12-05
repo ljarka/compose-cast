@@ -1,6 +1,7 @@
 package io.composecast.server.admin.playwright
 
 import com.microsoft.playwright.Locator
+import com.microsoft.playwright.Page
 import com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat
 import io.composecast.server.admin.AdminTestHost
 import io.composecast.server.admin.AppKeys
@@ -77,7 +78,7 @@ class DesignerAndAdminFlowsPlaywrightTest {
     }
 
     @Test
-    fun `designer params show their name and a copyable usage`() {
+    fun `designer tabs switch between design and params, params show their name and a copyable usage`() {
         AdminPlaywrightHarness().use { env ->
             env.newContext().use { context ->
                 context.grantPermissions(listOf("clipboard-read", "clipboard-write"))
@@ -88,6 +89,30 @@ class DesignerAndAdminFlowsPlaywrightTest {
                 page.fill("#id", "story-bubble")
                 page.click("form[action='/admin/components'] button[type=submit]")
                 page.waitForURL("**/admin/components/story-bubble/design")
+
+                // Design (default): size presets + exact size, tools, canvas, AI; no Component panel.
+                assertThat(page.locator("#size-presets")).isVisible()
+                assertThat(page.locator("#size-props label", Page.LocatorOptions().setHasText("Height"))).isVisible()
+                assertThat(page.locator("#size-props label", Page.LocatorOptions().setHasText("Width on screen")))
+                    .isVisible()
+                assertThat(page.locator("#tools")).isVisible()
+                assertThat(page.locator("#stage svg")).isVisible()
+                assertThat(page.locator("#ai")).isVisible()
+                assertThat(page.locator("#component-props")).isHidden()
+
+                // Params: the Component panel instead; layers, properties, publish, code, history stay.
+                page.click("#tab-params")
+                assertThat(page.locator("#tab-params")).hasAttribute("aria-selected", "true")
+                assertThat(page.locator("#component-props")).isVisible()
+                for (hidden in listOf("#size-presets", "#size-props", "#tools", "#stage", "#ai")) {
+                    assertThat(page.locator(hidden)).isHidden()
+                }
+                for (shown in listOf("#layers", "#props", "#publish-form", "#code", "#history")) {
+                    assertThat(page.locator(shown)).isVisible()
+                }
+                page.reload() // #params keeps the tab
+                assertThat(page.locator("#component-props")).isVisible()
+                assertThat(page.locator("#stage")).isHidden()
 
                 page.fill("input[placeholder='new param name']", "title")
                 page.click(".props .color:has(input[placeholder='new param name']) button")
@@ -103,6 +128,11 @@ class DesignerAndAdminFlowsPlaywrightTest {
                 assertThat(
                     param.locator("label", Locator.LocatorOptions().setHasText("Description")),
                 ).isVisible()
+
+                // Back to Design: the canvas returns.
+                page.click("#tab-design")
+                assertThat(page.locator("#stage svg")).isVisible()
+                assertThat(page.locator("#component-props")).isHidden()
             }
         }
     }

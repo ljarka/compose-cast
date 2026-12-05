@@ -35,6 +35,11 @@
   .props .check { display: flex; gap: 6px; align-items: center; margin-top: 8px; font-size: 14px; }
   .props .check input { width: auto; }
   .props .hint { font-size: 12px; color: var(--muted); margin: 2px 0 0; }
+  .designer-tabs { margin-bottom: 12px; }
+  .designer-tabs button.chip { padding: 6px 16px; font-size: 14px; }
+  .size-fields { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 8px; margin-bottom: 8px; }
+  .size-fields label { margin-top: 0; }
+  @media (max-width: 700px) { .size-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   .param { border: 1px solid var(--line); border-radius: 6px; padding: 6px; margin-bottom: 6px; }
   .param-head { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
   .param-name { font-size: 14px; overflow-wrap: anywhere; }
@@ -66,16 +71,18 @@
         <button type="button" data-cmd="delete" title="Delete (Del)">✕</button>
       </div>
     </div>
-    <div class="card" style="margin-top: 16px">
-      <h2>Component<@layout.uid "admin:designer.component"/></h2>
-      <div class="props" id="component-props"></div>
-    </div>
   </aside>
   <section>
+    <div class="toolbar designer-tabs" role="tablist" aria-label="Designer view">
+      <button type="button" id="tab-design" class="chip" role="tab" aria-selected="true" aria-controls="pane-design">Design</button>
+      <button type="button" id="tab-params" class="chip" role="tab" aria-selected="false" aria-controls="pane-params">Params</button>
+      <@layout.uid "admin:designer.tabs"/>
+    </div>
+    <div id="pane-design" role="tabpanel" aria-labelledby="tab-design">
     <div class="tools" aria-label="Artboard controls">
       <#if canEdit>
       <div class="tools" id="size-presets" role="group" aria-label="Component size presets" style="margin: 0">
-        <span class="muted" style="font-size: 12px; margin-right: 2px">Size</span>
+        <span class="muted" style="font-size: 12px; margin-right: 2px">Size<@layout.uid "admin:designer.size"/></span>
         <button type="button" data-preset-w="360" data-preset-h="120" data-preset-fill="1" title="Full width banner (360×120 dp)">▬ Full</button>
         <button type="button" data-preset-w="360" data-preset-h="220" data-preset-fill="1" title="Full width large widget (360×220 dp)">▭ Tall</button>
         <button type="button" data-preset-w="172" data-preset-h="120" data-preset-fill="0.5" title="Half width widget (172×120 dp)">◧ Half</button>
@@ -89,6 +96,7 @@
         <button type="button" id="artboard-theme" title="Preview Light / Dark colors on the artboard">☀ Light</button>
       </div>
     </div>
+    <div class="props size-fields" id="size-props" aria-label="Component size"></div>
     <div class="tools" id="tools" style="margin-bottom: 12px">
       <button type="button" data-tool="select" title="Select and move (V)">↖ Select</button>
       <button type="button" data-tool="rect" title="Rectangle (R)">▭ Rect</button>
@@ -105,11 +113,18 @@
       </div>
     </div>
     <div class="stage" id="stage"></div>
+    </div>
+    <div id="pane-params" role="tabpanel" aria-labelledby="tab-params" hidden>
+      <div class="card">
+        <h2>Component<@layout.uid "admin:designer.component"/></h2>
+        <div class="props" id="component-props"></div>
+      </div>
+    </div>
     <div id="status" aria-live="polite"></div>
     <ul id="problems" aria-live="polite"></ul>
     <p class="muted" style="font-size: 13px">Sizes are dp. The component fills the screen width; on wider or narrower phones each element keeps its <em>anchor</em>. Texts and colors can use <code>{{params.name}}</code> or <code>{{brand.primaryColor}}</code>. Every change is saved as the draft; screens use the component after <strong>Publish</strong>.</p>
     <#if canEdit><form method="post" action="/admin/components/${id?url}/publish" id="publish-form"><input type="hidden" name="from" value="design"><input type="hidden" name="json" id="publish-json"><button type="submit">Publish</button></form></#if>
-<#assign aiMode = "design"><#assign aiUid = "admin:designer.ai"><#include "_ai_chat.ftl">
+<div data-pane="design"><#assign aiMode = "design"><#assign aiUid = "admin:designer.ai"><#include "_ai_chat.ftl"></div>
 <div class="designer-code">
   <h2 id="code">Code<@layout.uid "admin:designer.code"/></h2>
   <div class="card">

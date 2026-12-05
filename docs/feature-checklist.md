@@ -49,6 +49,8 @@ Android only ([ADR 0022](decisions/0022-android-only.md), owner 2026-11-16).
 - [x] Components list with each component's image (cut from the phone preview); designer shows the JSON and the compiled RC JSON under the artboard — T-057
 - [x] Screens list with a small phone image per screen (the preview renderer, scaled by the server) — T-048 follow-up
 - [x] Component designer: draw custom components on an artboard (shapes, gradients, SVG icon import, texts, tap areas, anchors), compiled to RC JSON — T-057 ([ADR 0034](decisions/0034-component-designer.md))
+- [x] Designer tabs: **Design** (size presets + exact size, tools, canvas, AI assistant) and **Params** (component title, description, params with name and copyable `{{params.<name>}}` usage) — owner 2026-12-05
+- [ ] Designer: selecting a layer highlights the params it uses in the Params tab (like a selected layer is framed on the canvas) — owner 2026-12-05
 - [x] Custom components written in raw RC JSON (any shape, gradient, vector icon), reused by name, edited in the admin — T-049 ([ADR 0033](decisions/0033-custom-components-raw-rc-json.md))
 - [x] Dashboard components on canvas: `gauge`, `sparkline`, `kpi` — T-047 step 1
 - [x] Live screens, server: opt-in `live`, `/screens/{id}/live` WebSocket with RC data-update documents (ADR 0029) — T-047 step 2

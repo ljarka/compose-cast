@@ -575,3 +575,9 @@ README roadmap's "Etap" numbers.
      `Name: <name>` and a **Usage** snippet `{{params.<name>}}` with a Copy button (selects the snippet
      where the clipboard is unavailable, e.g. plain HTTP), then Type, Default, Description — so it is
      obvious params are referenced by name. Playwright adds a param and copies its usage.
+119. **Designer tabs Design / Params** (2026-12-05, owner): the Component panel moved from the left
+     column to the middle, behind tabs above the artboard. **Design**: size presets with the exact
+     size fields (Height, Corners, Artboard width, Width on screen), tools, artboard, AI assistant.
+     **Params**: Title, Description, params. Layers, Properties, the phone, Publish, Code and History
+     stay in both. `#params` keeps the tab on reload. Next (backlog): a selected layer highlights the
+     params it uses.

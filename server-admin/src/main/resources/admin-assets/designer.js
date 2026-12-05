@@ -25,6 +25,7 @@
   const layersEl = $('#layers');
   const propsEl = $('#props');
   const componentEl = $('#component-props');
+  const sizeEl = $('#size-props');
   const statusEl = $('#status');
   const problemsEl = $('#problems');
 
@@ -1331,22 +1332,28 @@
       e.type === 'tap' ? 'An invisible area that runs this action.' : 'Optional: tapping this element runs the action.');
   }
 
-  function renderComponent() {
-    const c = componentEl;
+  /** The size row of the Design tab: exact numbers next to the Size presets. */
+  function renderSize() {
+    const c = sizeEl;
     c.innerHTML = '';
-    field(c, 'Title', input('text', def.title || '', (v) => { def.title = v; }));
-    field(c, 'Description', input('textarea', def.description || '', (v) => { def.description = v; }));
-    const g = document.createElement('div');
-    g.className = 'grid2';
-    c.appendChild(g);
-    field(g, 'Height', input('number', D().height, (v) => { D().height = v; syncSizePresets(); }, { min: 8 }));
-    field(g, 'Corners', input('number', D().cornerRadius, (v) => { D().cornerRadius = v; }, { min: 0 }));
-    field(c, 'Artboard width', input('number', D().width, (v) => { D().width = v; syncSizePresets(); }, { min: 40 }), 'The width you design on; phones vary (anchors).');
+    field(c, 'Height', input('number', D().height, (v) => { D().height = v; syncSizePresets(); }, { min: 8 }));
+    field(c, 'Corners', input('number', D().cornerRadius, (v) => { D().cornerRadius = v; }, { min: 0 }));
+    const artboard = field(c, 'Artboard width', input('number', D().width, (v) => { D().width = v; syncSizePresets(); }, { min: 40 }));
+    artboard.title = 'The width you design on; phones vary (anchors).';
     field(c, 'Width on screen', select([
       ['1', 'Full width (100%)'],
       ['0.5', 'Half width (50%)'],
     ], String(D().fillWidth ?? 1), (v) => { D().fillWidth = parseFloat(v); syncSizePresets(); }));
     syncSizePresets();
+  }
+
+  /** The Params tab: the component's title, description and params (and the Design tab's size row). */
+  function renderComponent() {
+    renderSize();
+    const c = componentEl;
+    c.innerHTML = '';
+    field(c, 'Title', input('text', def.title || '', (v) => { def.title = v; }));
+    field(c, 'Description', input('textarea', def.description || '', (v) => { def.description = v; }));
     const h = document.createElement('h2');
     h.textContent = 'Params';
     h.style.marginTop = '16px';
@@ -1471,6 +1478,31 @@
     $('#tab-rc').setAttribute('aria-selected', String(rc));
     if (rc && !compiled) rcEl.textContent = 'Compiled on the next save…';
   }
+  // ---------- Design / Params tabs (the URL hash #params keeps the choice on reload) ----------
+  function showPane(name) {
+    const params = name === 'params';
+    $('#tab-design').setAttribute('aria-selected', String(!params));
+    $('#tab-params').setAttribute('aria-selected', String(params));
+    $('#pane-design').hidden = params;
+    $('#pane-params').hidden = !params;
+    document.querySelectorAll('[data-pane=design]').forEach((el) => { el.hidden = params; });
+  }
+  function paneFromHash() {
+    if (location.hash === '#params') showPane('params');
+    else if (location.hash === '#ai') {
+      showPane('design'); // the AI card lives in the Design tab: show it, then go there
+      $('#ai').scrollIntoView();
+    } else if (location.hash === '#design') showPane('design');
+  }
+  ['design', 'params'].forEach((name) => {
+    $(`#tab-${name}`).addEventListener('click', () => {
+      showPane(name);
+      history.replaceState(null, '', name === 'params' ? '#params' : location.pathname + location.search);
+    });
+  });
+  window.addEventListener('hashchange', paneFromHash);
+  paneFromHash();
+
   if ($('#tab-json')) {
     $('#tab-json').addEventListener('click', () => showTab(false));
     $('#tab-rc').addEventListener('click', () => {
