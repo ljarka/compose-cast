@@ -615,6 +615,41 @@ class VisualEditorPlaywrightTest {
     }
 
     @Test
+    fun `repeat Items offers the data's lists and a list chip sets the path`() {
+        val host = AdminTestHost()
+        host.apiResponses["https://example.com/shop"] =
+            """{"items":[{"title":"A","tags":["x"]}],"meta":{"pages":[1,2]}}"""
+        val screenJson = """
+            {"id":"lists","title":"Lists","data":{"shop":{"url":"https://example.com/shop"}},
+             "components":[{"type":"repeat","items":"shop.items","template":[{"type":"text","text":"{{item.title}}"}]}]}
+        """.trimIndent()
+        host.screens.publish("lists", screenJson, by = "import")
+        AdminPlaywrightHarness(host).use { env ->
+            env.newContext().use { context ->
+                val page = context.newPage()
+                env.loginAsAdmin(page)
+                page.navigate("/admin/screens/lists/visual?node=components.0")
+                val options = page.locator("#f-items-lists option")
+                assertThat(options).hasCount(2)
+                assertEquals(listOf("shop.items", "shop.meta.pages"), options.all().map { it.getAttribute("value") })
+                assertEquals("f-items-lists", page.locator("#f-items").getAttribute("list"))
+
+                page.locator("#f-items").fill("")
+                page.click("text=Show fields from the data")
+                page.waitForResponse({ it.url().contains("/autosave") || it.request().method() == "POST" }) {
+                    page.locator("#f-items").focus()
+                    page.locator("[data-binding='{{shop.meta.pages}}']").click()
+                }
+                assertEquals("shop.meta.pages", page.locator("#f-items").inputValue())
+                assertThat(page.locator("#autosave-status")).hasText("Saved")
+                assertTrue(
+                    assertNotNull(host.screens.get("lists")?.draftJson).contains("\"items\": \"shop.meta.pages\""),
+                )
+            }
+        }
+    }
+
+    @Test
     fun `a long data source address does not widen the form over the tree`() {
         val host = AdminTestHost()
         val longUrl = "https://gist.githubusercontent.com/someone/" + "0123456789abcdef".repeat(8) + "/raw/" +

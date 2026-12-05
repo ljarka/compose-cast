@@ -630,3 +630,6 @@ README roadmap's "Etap" numbers.
      "Cannot build this screen" (the frame is a modifier, a repeat has none). `PreviewHighlight`
      wraps the repeat's items in a container like its parent and frames that; checked with the
      real preview renderer on the owner's screen.
+130. **Repeat Items is picked from the data's lists** (2026-12-06, owner: "why not a dropdown?"):
+     the Items field suggests every list the screen's sources hold (`products.items`), loaded after
+     the form; a list chip sets the path without braces. Typing a path or a zip object still works.

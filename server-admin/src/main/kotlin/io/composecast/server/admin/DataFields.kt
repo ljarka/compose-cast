@@ -58,6 +58,15 @@ internal class DataFields(private val probe: ApiProbe) {
         }
     }
 
+    /**
+     * Paths a `repeat` at [node] can iterate (`products.items`, an outer repeat's `item.tags`), with
+     * what they hold now: every list among the [groups]' fields, braces removed.
+     */
+    fun lists(screen: JsonObject, node: String): List<Field> = groups(screen, node).flatMap { group ->
+        group.fields.filter { it.sample.startsWith(LIST_SAMPLE) }
+            .map { Field(it.binding.removePrefix("{{").removeSuffix("}}"), it.sample) }
+    }.distinctBy { it.binding }
+
     /** `{{alias.…}}` of a repeat whose items are a path (`shows`, `src.results`) or a zip (`{"day": "…"}`). */
     private fun itemGroup(alias: String, items: JsonElement, data: Map<String, Result<JsonElement>>): Group {
         val title = "Each item of the repeat ({{$alias}})"
@@ -93,6 +102,7 @@ internal class DataFields(private val probe: ApiProbe) {
 
     companion object {
         private const val MAX_FIELDS = 80
+        private const val LIST_SAMPLE = "a list of "
         private val PARAM = Regex("""\{\{\s*params\.([A-Za-z0-9_]+)\s*}}""")
 
         /** `{{params.x}}` → the param's default; secrets stay for the probe to resolve. */
@@ -105,7 +115,7 @@ internal class DataFields(private val probe: ApiProbe) {
                 is JsonObject -> if (depth <= 3) {
                     json.forEach { (key, value) -> addAll(flatten("$prefix.$key", value, depth + 1)) }
                 }
-                is JsonArray -> add(Field("{{$prefix}}", "a list of ${json.size}"))
+                is JsonArray -> add(Field("{{$prefix}}", "$LIST_SAMPLE${json.size}"))
                 is JsonNull -> Unit
                 is JsonPrimitive -> add(Field("{{$prefix}}", json.content.take(60)))
             }

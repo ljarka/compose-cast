@@ -162,6 +162,17 @@ internal fun Route.visualPages(
                 ),
             )
         }
+        // HTMX: the options of a repeat's Items (the lists in the screen's data), loaded after the form.
+        get("/lists") {
+            val editing = call.editing(screens) ?: return@get
+            val node = call.request.queryParameters["node"].orEmpty()
+            if (!editing.exists(node)) return@get call.respondText("No node '$node'", status = HttpStatusCode.NotFound)
+            val lists = withContext(Dispatchers.IO) { dataFields.lists(editing.root, node) }
+            call.respondTemplate(
+                "admin/_lists.ftl",
+                mapOf("lists" to lists.map { mapOf("path" to it.binding, "sample" to it.sample) }),
+            )
+        }
         // HTMX: re-render the form from what is typed (e.g. another action type picked); saves nothing.
         post("/panel") {
             val editing = call.editing(screens) ?: return@post
@@ -617,6 +628,9 @@ internal fun formRows(
                     base + mapOf(
                         "input" to when {
                             dynamicChoices != null -> "choice"
+                            // A repeat's Items: a path picked from the data's lists (a zip object stays JSON).
+                            field.path == "items" && kind == FormSchema.Kind.JsonValue &&
+                                !current.trimStart().startsWith("{") -> "path-list"
                             field.input != null -> field.input
                             kind == FormSchema.Kind.Text -> if (field.key.contains("color", ignoreCase = true) ||
                                 field.key == "background"
@@ -673,7 +687,7 @@ private val HELP = mapOf(
     "cornerRadius" to "dp",
     "url" to "https://… (may use {{bindings}})",
     "text" to "may use {{bindings}}",
-    "items" to "a data path (e.g. meteo.daily.time) or {\"name\": \"path\", …}",
+    "items" to "pick a list of the data, or type a path (e.g. meteo.daily.time) or {\"name\": \"path\", …}",
     "params" to "JSON object, e.g. {\"id\": \"{{item.id}}\"}",
     "data" to "JSON: data sources by name (docs/screen-json-format.md)",
     "lookups" to "JSON: value tables for the lookup filter",

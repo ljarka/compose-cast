@@ -29,6 +29,10 @@
         </select>
       <#elseif r.input == "number">
         <input id="f-${r.path}" name="${r.path}" type="number" step="${r.step}" value="${r.value}">
+      <#elseif r.input == "path-list">
+        <input id="f-${r.path}" name="${r.path}" value="${r.value}" list="f-${r.path}-lists" data-path-list="true"
+               placeholder="pick a list or type a path" autocomplete="off">
+        <datalist id="f-${r.path}-lists" hx-get="${panelUrl?replace("/visual/panel", "/visual/lists")}" hx-trigger="load" hx-swap="innerHTML"></datalist>
       <#elseif r.input == "json">
         <textarea id="f-${r.path}" name="${r.path}" rows="${r.lines}" class="json" spellcheck="false">${r.value}</textarea>
       <#else>

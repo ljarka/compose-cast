@@ -368,6 +368,11 @@
       const chip = e.target.closest("[data-binding]");
       if (!chip) return;
       if (!last) { document.getElementById("picker-hint").classList.add("error"); return; }
+      if (last.dataset.pathList) { // a repeat's Items is a path, not text with {{bindings}}
+        last.value = chip.dataset.binding.replace(/^\{\{\s*|\s*\}\}$/g, "");
+        last.focus();
+        return;
+      }
       const text = chip.dataset.binding, start = last.selectionStart ?? last.value.length, end = last.selectionEnd ?? start;
       last.value = last.value.slice(0, start) + text + last.value.slice(end);
       last.focus();

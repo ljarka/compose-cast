@@ -85,6 +85,12 @@ How the screen-building parts of the admin panel (`server-admin`) work and why. 
   literals, which no serializer reads as a string: such a word is saved as a string.
 - **Autosave errors:** a refused save (422) shows the server's problems from the returned page
   (`Not saved: components[0].items: …`), not only "Invalid value".
+- **Repeat Items picker:** a repeat's Items (when not a zip object) is an `<input list>` whose
+  `<datalist>` loads after the form (`hx-trigger="load"`, `GET …/visual/lists?node=`,
+  `_lists.ftl`): `DataFields.lists` = every list among the field picker's fields (sources probed
+  like the picker; an outer repeat's item lists too), braces removed. Loaded separately so a slow
+  source never delays the form; typing a path stays possible. A field picker chip clicked while
+  Items has the focus replaces its value with the path, without `{{ }}`.
 - **Field picker (T-031 W3):** `GET …/visual/fields?node=` (HTMX fragment `_fields.ftl`):
   `DataFields` probes each source with `ApiProbe` (params → their defaults, secrets from env) and
   lists `{{source.path}}` with samples (objects 3 levels deep, lists as one entry, max 80); inside a
