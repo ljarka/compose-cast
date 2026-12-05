@@ -612,3 +612,8 @@ README roadmap's "Etap" numbers.
      `DesignWidthModeTest` and on the emulator). The designer's size row: Design width, Canvas
      height, Width Fill / Wrap with a hint; Wrap disables anchors. The AI schema knows `widthMode`.
      Next (backlog): height that keeps proportions / fills the parent, after RC research.
+126. **RC research from a local androidx clone** (2026-12-05, owner): `docs/remote-compose.md` (How
+     to research the API) explains reading `compose/remote` from `~/androidx` at the release commit
+     (`git log -S` on `libraryversions.toml`; alpha25 = `4b0d353e601^`, identical to the published
+     sources jar), what it adds over the jars (tests, Documentation, history) and the next alpha's diff;
+     agents may `git pull --ff-only` it.

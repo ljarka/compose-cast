@@ -207,6 +207,27 @@ unzip -q $A-$V-sources.jar -d $A
 Put downloads in a scratch directory, not in the repo. Most behavior lives in `remote-core`
 (`CoreDocument`, `operations/layout/managers/*`, `operations/layout/modifiers/*`, `Limits`).
 
+**Better, when a local androidx clone exists** (owner's machine: `~/androidx`, a full clone of
+github.com/androidx/androidx, 2026-12-05): all RC modules in one tree under `compose/remote/`, plus
+what the jars lack — tests and `integration-tests`, `compose/remote/Documentation`
+(`RemoteComposeWireFormat.md.html`, `TESTING_GUIDE.md`), the team's `compose/remote/AGENTS.md`, and
+`git log`/`blame` for why something changed. **`androidx-main` is ahead of the release we use**: read the
+release state, never the working tree. Agents may pull it to see newer changes (owner, 2026-12-05);
+that is safe because reads go through a release commit, which a pull never moves.
+
+```bash
+cd ~/androidx && git pull --ff-only -q                              # agents may update it (owner 2026-12-05)
+git log --format='%h %ad %s' --date=short -S '"1.0.0-alpha26"' -- libraryversions.toml   # key REMOTECOMPOSE; take the "Bump RC …" commit (Wear versions match too)
+# the commit that bumps to the NEXT version, minus one, is the release: alpha25 = 4b0d353e601^
+# (verified 2026-12-05: 69 remote-creation-core files identical to the published sources jar)
+R=4b0d353e601^
+git grep -n 'registerModifierParser("width"' $R -- compose/remote          # search the release
+git show "${R}:compose/remote/remote-creation-core/src/main/java/androidx/compose/remote/creation/json/DefaultModifierParsers.java"   # ${R}: zsh reads $R:c as a modifier
+git diff --stat $R androidx-main -- compose/remote                           # what the next alpha changes
+```
+Before an RC upgrade, check the diff between the two release commits and read it alongside the
+[release notes](https://developer.android.com/jetpack/androidx/releases/compose-remote).
+
 ---
 
 ## Watching releases
