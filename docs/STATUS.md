@@ -97,9 +97,9 @@ history — do not edit by hand (`check-docs.sh` fails when it is stale). Detail
 
 ## Recent work (docs/history.md)
 
+- A selected repeat is framed on the phone
 - Repeat Items typed in the form, editor columns, refused-save message
 - "Height", not "Canvas height"
 - RC research from a local androidx clone
 - Design width + Fill / Wrap
 - No "Width on screen" in the designer
-- Canvas = checkerboard

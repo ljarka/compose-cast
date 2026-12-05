@@ -626,3 +626,7 @@ README roadmap's "Etap" numbers.
      ("Invalid value"); bare words are now text (`FormSchema`). The autosave shows the server's
      problems instead of only "Invalid value". A long data source address widened the middle
      column over the tree (`2fr` = `minmax(auto, 2fr)`): the columns are `minmax(0, 2fr)` now.
+129. **A selected repeat is framed on the phone** (2026-12-06, owner): selecting a `repeat` showed
+     "Cannot build this screen" (the frame is a modifier, a repeat has none). `PreviewHighlight`
+     wraps the repeat's items in a container like its parent and frames that; checked with the
+     real preview renderer on the owner's screen.

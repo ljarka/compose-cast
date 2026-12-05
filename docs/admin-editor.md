@@ -108,6 +108,10 @@ How the screen-building parts of the admin panel (`server-admin`) work and why. 
   second "hide" next to the real `modifier.visibility`. The theme switch and autosave keep the
   `node=` parameter (`data-preview-query` on the image).
 
+  A `repeat` has no modifier (it expands in place into its parent; framing it made the screen
+  invalid: "Cannot build this screen"), so its items are wrapped, in the preview only, in a
+  container of the parent's direction with the parent's spacing and alignment (column: `fill`
+  width; row; box) that gets the frame; in a grid or flow each template item is framed instead.
 - **JSON code editor ([ADR 0037](decisions/0037-json-code-editor-codemirror.md)):** every
   `<textarea data-code="json">` + `<@layout.jsonEditor/>` becomes CodeMirror 5 (CDN, SRI). The
   textarea stays the form field: its `value` property is redirected to the editor and edits fire

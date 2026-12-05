@@ -1,6 +1,7 @@
 package io.composecast.server.admin
 
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -40,6 +41,50 @@ internal object PreviewHighlight {
         val root = runCatching { Json.parseToJsonElement(json) as? JsonObject }.getOrNull() ?: return null
         val node = ScreenTree.get(root, path) as? JsonObject ?: return null
         if (node["type"] !is JsonPrimitive) return null
+        if ((node["type"] as JsonPrimitive).content == "repeat") return repeat(root, path, node)?.toString()
+        return ScreenTree.set(root, path, framed(node)).toString()
+    }
+
+    /**
+     * A repeat has no modifier (it expands in place into its parent): its items are wrapped in a
+     * container of the parent's direction (same spacing and alignment) that gets the frame. In a
+     * grid or flow a wrapper would become one cell, so each item of the template is framed instead.
+     * Inside another repeat's template (or an unknown parent) nothing is framed.
+     */
+    private fun repeat(root: JsonObject, path: String, node: JsonObject): JsonObject? {
+        val segments = path.split('.')
+        val parentPath = segments.dropLast(2).joinToString(".")
+        val parent = if (parentPath.isEmpty()) null else ScreenTree.get(root, parentPath) as? JsonObject
+        val parentType = (parent?.get("type") as? JsonPrimitive)?.content ?: "column"
+        fun copied(vararg keys: String) = keys.mapNotNull { key -> parent?.get(key)?.let { key to it } }.toMap()
+        val wrapper = when (parentType) {
+            "column", "card", "expandable" -> mapOf("type" to JsonPrimitive("column")) +
+                copied("spacing", "horizontalAlignment") +
+                ("modifier" to buildJsonObject { put("width", "fill") })
+            "row" -> mapOf("type" to JsonPrimitive("row")) + copied("spacing", "verticalAlignment")
+            "box", "fitBox" -> mapOf("type" to JsonPrimitive("box")) +
+                copied("horizontalAlignment", "verticalAlignment")
+            "grid", "flow" -> {
+                val template = node["template"] as? JsonArray ?: return null
+                val items = template.map { item ->
+                    (item as? JsonObject)?.takeIf { it.hasModifier() }?.let(::framed)
+                        ?: item
+                }
+                return ScreenTree.set(root, path, JsonObject(node + ("template" to JsonArray(items))))
+            }
+            else -> return null
+        }
+        val framedWrapper = framed(JsonObject(wrapper + ("children" to JsonArray(listOf(node)))))
+        return ScreenTree.set(root, path, framedWrapper)
+    }
+
+    /** Every component type has a modifier except `repeat`. */
+    private fun JsonObject.hasModifier() = (this["type"] as? JsonPrimitive)?.content.let {
+        it != null && it != "repeat"
+    }
+
+    /** [node] with the frame: a border, and the padding grown by [WIDTH] (see the class comment). */
+    private fun framed(node: JsonObject): JsonObject {
         val modifier = node["modifier"] as? JsonObject ?: JsonObject(emptyMap())
         val border = buildJsonObject {
             put("width", WIDTH)
@@ -54,8 +99,7 @@ internal object PreviewHighlight {
         } else {
             mapOf("border" to border, "padding" to inset(modifier["padding"]))
         }
-        val framed = JsonObject(node + ("modifier" to JsonObject(modifier + framing)))
-        return ScreenTree.set(root, path, framed).toString()
+        return JsonObject(node + ("modifier" to JsonObject(modifier + framing)))
     }
 
     /** [padding] (a number or `{start, top, end, bottom}`) plus [WIDTH] on every side. */

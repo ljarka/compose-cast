@@ -20,6 +20,7 @@ import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /** T-048: the editor's phone frame, `phone.png`, and the renderer client. */
@@ -107,6 +108,32 @@ class PhonePreviewTest {
         assertFalse("padding" in button) // keeps the built-in button padding (an explicit one would replace it)
         assertContains(button, PreviewHighlight.COLOR)
         assertEquals(null, PreviewHighlight.apply("not json", "components.0"))
+    }
+
+    @Test
+    fun `a selected repeat frames a container of its items that the screen accepts`() {
+        val repeat = """{"type":"repeat","items":"shop.items","template":[{"type":"text","text":"{{item.title}}"}]}"""
+        fun screen(components: String) =
+            """{"id":"s","title":"T","data":{"shop":{"url":"https://example.com"}},"components":[$components]}"""
+        val cases = mapOf(
+            screen(repeat) to "components.0",
+            screen("""{"type":"column","spacing":8,"children":[$repeat]}""") to "components.0.children.0",
+            screen("""{"type":"row","spacing":4,"children":[$repeat]}""") to "components.0.children.0",
+            screen("""{"type":"box","children":[$repeat]}""") to "components.0.children.0",
+            screen("""{"type":"grid","columns":2,"children":[$repeat]}""") to "components.0.children.0",
+        )
+        for ((json, path) in cases) {
+            val framed = assertNotNull(PreviewHighlight.apply(json, path), path)
+            assertEquals(emptyList(), ScreenJson.check(framed).problems, framed)
+            assertContains(framed, PreviewHighlight.COLOR)
+            assertContains(framed, "\"type\":\"repeat\"") // the items are still bound by the repeat
+        }
+        val inColumn = PreviewHighlight.apply(cases.entries.elementAt(1).key, "components.0.children.0")!!
+        assertContains(inColumn, "\"children\":[{\"type\":\"column\",\"spacing\":8") // same spacing as the parent
+        val inRow = PreviewHighlight.apply(cases.entries.elementAt(2).key, "components.0.children.0")!!
+        assertContains(inRow, "\"children\":[{\"type\":\"row\",\"spacing\":4")
+        val inGrid = PreviewHighlight.apply(cases.entries.elementAt(4).key, "components.0.children.0")!!
+        assertContains(inGrid, "\"children\":[{\"type\":\"repeat\"") // no wrapper cell: each item is framed
     }
 
     @Test
