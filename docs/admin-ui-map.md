@@ -67,6 +67,7 @@ headings in `server-admin`.
 | ID | Template | Handler | Description |
 |---|---|---|---|
 | `admin:designer.header` | `designer.ftl` | `ComponentPages.kt`, `designer.js` | Designer page header (`{id} Designer`) |
+| `admin:designer.showParams` | `designer.ftl` | `designer.js` | *Show params* checkbox: canvas texts show `{{params.x}}` instead of defaults (remembered in `localStorage`) |
 | `admin:designer.layers` | `designer.ftl` | `designer.js` | Layers list and reorder/duplicate/delete buttons |
 | `admin:designer.tabs` | `designer.ftl` | `designer.js` (`showPane`) | Design / Params tabs above the middle column (`#params` in the URL keeps Params on reload) |
 | `admin:designer.size` | `designer.ftl` | `ComponentPages.kt` (`SIZE_PRESETS`), `designer.js` (`renderSize`) | Design tab: Size presets + Design width, Height, Width: Fill / Wrap |

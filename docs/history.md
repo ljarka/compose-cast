@@ -633,3 +633,5 @@ README roadmap's "Etap" numbers.
 130. **Repeat Items is picked from the data's lists** (2026-12-06, owner: "why not a dropdown?"):
      the Items field suggests every list the screen's sources hold (`products.items`), loaded after
      the form; a list chip sets the path without braces. Typing a path or a zip object still works.
+131. **Designer: Show params** (2026-12-06, owner): a header checkbox shows the `{{params.x}}`
+     texts use instead of their defaults, as chips on one line (a name is longer than its value).

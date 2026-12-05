@@ -59,7 +59,10 @@
 </style>
 <div style="max-width: 1500px; margin: 16px auto 0; padding: 0 16px">
   <p style="margin: 0"><a href="/admin/components">← Components</a> · <a href="#ai">AI</a> · <a href="#code">Code</a> · <a href="#history">History</a> · <a href="/admin/components/${id?url}">JSON editor</a></p>
-  <h1 style="margin: 8px 0"><code>${id}</code> <span class="status status-${status}">${status}</span> <span class="muted" style="font-size: 16px">Designer</span><@layout.uid "admin:designer.header"/></h1>
+  <div style="display: flex; align-items: center; gap: 16px; flex-wrap: wrap">
+    <h1 style="margin: 8px 0"><code>${id}</code> <span class="status status-${status}">${status}</span> <span class="muted" style="font-size: 16px">Designer</span><@layout.uid "admin:designer.header"/></h1>
+    <label class="toggle" style="margin: 0; font-weight: 400" title="Texts on the canvas show the {{params.…}} they use instead of the default values"><input type="checkbox" id="show-params"> Show params<@layout.uid "admin:designer.showParams"/></label>
+  </div>
   <#if notice?has_content><p class="ok" role="status">${notice}</p></#if>
 </div>
 <div class="designer" id="designer" data-id="${id}" data-can-edit="${canEdit?c}">

@@ -83,6 +83,34 @@ class DesignerAndAdminFlowsPlaywrightTest {
     }
 
     @Test
+    fun `Show params shows the params a text uses instead of their defaults, remembered on reload`() {
+        val host = AdminTestHost()
+        host.components.publish(
+            "badge",
+            """{"id":"badge","rcVersion":"1.0.0-alpha23","params":{"count":{"default":"5"}},"design":{"width":120,"height":40,
+            "elements":[{"id":"t","type":"text","w":120,"h":40,"text":"Count {{params.count}}"}]}}""",
+            by = "import",
+        )
+        AdminPlaywrightHarness(host).use { env ->
+            env.newContext().use { context ->
+                val page = context.newPage()
+                env.loginAsAdmin(page)
+                page.navigate("/admin/components/badge/design")
+                val text = page.locator("#stage foreignObject div").first()
+                assertThat(text).hasText("Count 5")
+                page.check("#show-params")
+                assertThat(text).hasText("Count {{params.count}}")
+                page.reload()
+                assertThat(page.locator("#show-params")).isChecked()
+                assertThat(page.locator("#stage foreignObject div").first()).hasText("Count {{params.count}}")
+                page.uncheck("#show-params")
+                assertThat(page.locator("#stage foreignObject div").first()).hasText("Count 5")
+                assertEquals(null, host.components.get("badge")?.draftJson) // a view setting: nothing saved
+            }
+        }
+    }
+
+    @Test
     fun `designer tabs switch between design and params, params show their name and a copyable usage`() {
         AdminPlaywrightHarness().use { env ->
             env.newContext().use { context ->

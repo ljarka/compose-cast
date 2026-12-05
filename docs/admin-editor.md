@@ -28,6 +28,11 @@ How the screen-building parts of the admin panel (`server-admin`) work and why. 
   anchor decides how it follows other phone widths. The design is compiled to the RC JSON body, so
   publishing, the palette and screens work as for hand-written components. New components start as
   a drawing.
+- **Designer: Show params** (header checkbox, remembered in `localStorage`): canvas texts show
+  the `{{params.x}}` they use as pink chips on one line instead of the default value (or `[x]`
+  when there is none); such texts are drawn outside the artboard clip so a name longer than its
+  value stays readable. Colors from params keep their default (a name cannot be painted). A view
+  setting only: nothing is saved.
 - **Custom components (T-049, ADR 0033):** their own page (**Components**), a JSON editor because the
   body is raw RC JSON (an LLM writes it best; AI chat = T-033). The editor runs the same check as
   publishing (definition, whitelist, trial parse with the live brand) while typing, and shows the
