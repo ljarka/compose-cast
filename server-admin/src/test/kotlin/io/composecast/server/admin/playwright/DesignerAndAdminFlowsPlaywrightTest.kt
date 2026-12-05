@@ -180,6 +180,51 @@ class DesignerAndAdminFlowsPlaywrightTest {
     }
 
     @Test
+    fun `a params button next to Text and On tap lists the params of their type`() {
+        val host = AdminTestHost()
+        host.components.publish(
+            "counter",
+            """{"id":"counter","rcVersion":"1.0.0-alpha23","params":{"label":{"default":"Items"},
+            "count":{"type":"number","default":"3"},"bg":{"type":"color","default":"#FF5A00"}},
+            "design":{"width":120,"height":40,"elements":[
+            {"id":"t","name":"Label","type":"text","w":120,"h":40,"text":"Total: "}]}}""",
+            by = "import",
+        )
+        AdminPlaywrightHarness(host).use { env ->
+            env.newContext().use { context ->
+                val page = context.newPage()
+                env.loginAsAdmin(page)
+                page.navigate("/admin/components/counter/design")
+                page.locator("#layers li", Page.LocatorOptions().setHasText("Label")).click()
+                val pickers = page.locator("#props details.param-picker")
+                assertThat(pickers).hasCount(2) // Text and On tap
+                // No action params: the On tap button is greyed out.
+                assertThat(pickers.nth(1)).hasAttribute("data-disabled", "true")
+                assertThat(pickers.nth(0)).hasAttribute("data-disabled", "false")
+
+                pickers.nth(0).locator("summary").click()
+                val tokens = pickers.nth(0).locator("button.cc-token")
+                assertThat(tokens).hasCount(2) // filled when the popover opens
+                assertEquals(
+                    listOf("{{params.label}}", "{{params.count}}"),
+                    tokens.all().map {
+                        it.getAttribute("data-token")
+                    },
+                )
+                tokens.nth(1).click()
+                assertEquals(
+                    "Total: {{params.count}}",
+                    page.evaluate("() => window.composeCastDesigner.definition().design.elements[0].text"),
+                )
+                page.waitForCondition {
+                    host.components.get("counter")?.draftJson?.contains("Total: {{params.count}}") ==
+                        true
+                }
+            }
+        }
+    }
+
+    @Test
     fun `designer tabs switch between design and params, params show their name and a copyable usage`() {
         AdminPlaywrightHarness().use { env ->
             env.newContext().use { context ->

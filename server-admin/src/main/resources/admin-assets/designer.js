@@ -1235,6 +1235,85 @@
     return s;
   }
 
+  /**
+   * A `{ }` button left of [el] listing the component's params of [types] (owner 2026-12-06);
+   * picking one inserts `{{params.x}}` at the cursor ([insert]) or replaces the value. Greyed out
+   * while there is no such param (refreshed by refreshParamPickers after params change).
+   */
+  function withParams(el, types, insert) {
+    const wrap = document.createElement('div');
+    wrap.className = 'color' + (el.tagName === 'TEXTAREA' ? ' top' : '');
+    const details = document.createElement('details');
+    details.className = 'cc-picker param-picker';
+    details.dataset.types = types.join(',');
+    const summary = document.createElement('summary');
+    summary.className = 'param-picker-button';
+    summary.textContent = '{ }';
+    summary.setAttribute('aria-label', 'Insert a param');
+    const pop = document.createElement('div');
+    pop.className = 'cc-picker-pop';
+    const title = document.createElement('p');
+    title.className = 'cc-swatch-title';
+    title.style.borderTop = '0';
+    title.style.paddingTop = '0';
+    title.textContent = 'Params';
+    const list = document.createElement('div');
+    list.className = 'cc-token-list';
+    pop.append(title, list);
+    details.append(summary, pop);
+    details.addEventListener('toggle', () => {
+      if (!details.open) return;
+      list.innerHTML = '';
+      paramsOf(types).forEach(([name, param]) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'cc-token';
+        b.dataset.token = `{{params.${name}}}`;
+        const kind = document.createElement('span');
+        kind.className = 'muted';
+        kind.textContent = param.type || 'text';
+        const label = document.createElement('span');
+        label.style.flex = '1';
+        label.textContent = name + (param.default ? ` = ${param.default}` : '');
+        b.append(label, kind);
+        b.addEventListener('click', () => {
+          const token = b.dataset.token;
+          if (insert) {
+            const start = el.selectionStart ?? el.value.length;
+            const end = el.selectionEnd ?? start;
+            el.value = el.value.slice(0, start) + token + el.value.slice(end);
+          } else {
+            el.value = token;
+          }
+          details.open = false;
+          el.dispatchEvent(new Event('change'));
+        });
+        list.appendChild(b);
+      });
+    });
+    wrap.append(details, el);
+    refreshParamPicker(details);
+    return wrap;
+  }
+
+  function paramsOf(types) {
+    return Object.entries(def.params).filter(([, p]) => types.includes(p.type || 'text'));
+  }
+
+  function refreshParamPicker(details) {
+    const types = details.dataset.types.split(',');
+    const none = !canEdit || paramsOf(types).length === 0;
+    details.dataset.disabled = String(none);
+    if (none) details.open = false;
+    details.title = paramsOf(types).length
+      ? 'Insert a param'
+      : `No ${types.join(' or ')} params yet: add one on the Params tab`;
+  }
+
+  function refreshParamPickers() {
+    document.querySelectorAll('#props details.param-picker').forEach(refreshParamPicker);
+  }
+
   function colorField(parent, label, e, key, allowNone, placeholderText) {
     const wrap = document.createElement('div');
     wrap.className = 'color';
@@ -1332,7 +1411,7 @@
     ), wrapped ? 'Width is Wrap: the component never changes width, so this has no effect.' : null);
     if (wrapped) anchorSelect.disabled = true;
     if (e.type === 'text') {
-      field(p, 'Text', input('textarea', e.text, set('text')), 'Use {{params.name}} for a value set on each screen.');
+      field(p, 'Text', withParams(input('textarea', e.text, set('text')), ['text', 'number'], true), 'Use {{params.name}} for a value set on each screen.');
       colorField(p, 'Color', e, 'fill');
       colorField(p, 'Color (Dark mode)', e, 'darkFill', true, 'same as light');
       const t = document.createElement('div');
@@ -1383,7 +1462,7 @@
       }
     }
     field(p, 'Opacity', input('number', e.opacity, set('opacity'), { min: 0, max: 1, step: 0.05 }));
-    field(p, 'On tap', input('text', e.action, (v) => { e.action = v.trim() || null; }, { placeholder: 'navigate:screen or {{params.action}}' }),
+    field(p, 'On tap', withParams(input('text', e.action, (v) => { e.action = v.trim() || null; }, { placeholder: 'navigate:screen or {{params.action}}' }), ['action'], false),
       e.type === 'tap' ? 'An invisible area that runs this action.' : 'Optional: tapping this element runs the action.');
   }
 
@@ -1507,6 +1586,7 @@
 
   /** Frames the params the selected layer uses (any of its texts, colors or action). */
   function markUsedParams() {
+    refreshParamPickers();
     const e = sel();
     const used = new Set();
     if (e) {

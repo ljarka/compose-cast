@@ -638,3 +638,5 @@ README roadmap's "Etap" numbers.
 132. **Designer: the selected layer's params are framed on the Params tab** (2026-12-06, owner).
 133. **Designer color picker offers the color params** (2026-12-06, owner): a *Params* section in
      the shared picker (`opts.tokens`) sets `{{params.x}}`; text params are not listed.
+134. **Designer: `{ }` params button next to Text and On tap** (2026-12-06, owner): lists the
+     component's params of the field's type, greyed out while there is none.

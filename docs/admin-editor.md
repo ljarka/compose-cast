@@ -41,6 +41,12 @@ How the screen-building parts of the admin panel (`server-admin`) work and why. 
   `{label, value, color}`, read on every open, picked through `opts.onToken`), then the Material
   palette. The designer passes its **color** params as `{{params.x}}` (swatch = the default,
   checkerboard without one); a field holding `{{params.x}}` shows the default in its chip.
+- **Designer: params buttons** (`withParams`): every property that takes a param has a `{ }`
+  button on its left (the color fields have the color picker's *Params* section instead): Text
+  lists the text and number params and inserts at the cursor; On tap lists the action params and
+  replaces the value. Greyed out (`data-disabled`) while the component has no param of that type;
+  `refreshParamPickers` runs with `markUsedParams`, so adding a param enables it. Number fields
+  (position, size, …) take no params in a design.
 - **Custom components (T-049, ADR 0033):** their own page (**Components**), a JSON editor because the
   body is raw RC JSON (an LLM writes it best; AI chat = T-033). The editor runs the same check as
   publishing (definition, whitelist, trial parse with the live brand) while typing, and shows the

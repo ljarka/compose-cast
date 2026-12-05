@@ -32,6 +32,12 @@
   .props .color { display: flex; gap: 6px; align-items: center; }
   .props .color input[type=color] { width: 36px; flex: 0 0 36px; padding: 0; height: 30px; }
   .props .color details.cc-picker > summary { height: 30px; }
+  .props .color.top { align-items: flex-start; }
+  .props .color > textarea, .props .color > input { flex: 1; min-width: 0; }
+  /* The params button: braces like {{params.x}}, as the color chip shows a color. */
+  .param-picker-button { font: 700 13px ui-monospace, SFMono-Regular, Menlo, monospace; color: #FF2D9B; letter-spacing: -1px; }
+  details.param-picker[data-disabled="true"] > summary { color: var(--muted); }
+  details.param-picker[data-disabled="true"] { cursor: not-allowed; }
   .props .check { display: flex; gap: 6px; align-items: center; margin-top: 8px; font-size: 14px; }
   .props .check input { width: auto; }
   .props .hint { font-size: 12px; color: var(--muted); margin: 2px 0 0; }
