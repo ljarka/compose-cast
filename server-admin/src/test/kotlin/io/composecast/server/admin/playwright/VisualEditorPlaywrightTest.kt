@@ -138,6 +138,33 @@ class VisualEditorPlaywrightTest {
     }
 
     @Test
+    fun `a selected custom component is named in the tree and panel and links to its designer`() {
+        val host = AdminTestHost()
+        host.components.publish(
+            "story-bubble",
+            """{"id":"story-bubble","rcVersion":"${io.composecast.server.sdk.CustomComponents.RC_VERSION}",
+            "design":{"width":80,"height":80,"elements":[{"id":"bg","type":"ellipse","w":80,"h":80,"fill":"#FF112233"}]}}""",
+            by = "import",
+        )
+        host.screens.publish(
+            "stories",
+            ScreenJson.encode(ScreenDefinition(id = "stories", components = listOf(Component.Custom("story-bubble")))),
+            by = "import",
+        )
+        AdminPlaywrightHarness(host).use { env ->
+            env.newContext().use { context ->
+                val page = context.newPage()
+                env.loginAsAdmin(page)
+                page.navigate("/admin/screens/stories/visual?node=components.0")
+                assertThat(page.locator(".tree a[aria-current=true] code")).hasText("custom (story-bubble)")
+                assertThat(page.locator(".card-title h2")).containsText("custom (story-bubble)")
+                page.click("a.component-link")
+                page.waitForURL("**/admin/components/story-bubble/design")
+            }
+        }
+    }
+
+    @Test
     fun `AI screen assistant creates new custom components and removes them on undo`() {
         val host = AdminTestHost()
         val original = ScreenJson.encode(

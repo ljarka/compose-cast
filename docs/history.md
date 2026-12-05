@@ -567,3 +567,7 @@ README roadmap's "Etap" numbers.
      `/admin/screens` (only the cards, not the action cards); the order is saved on drop
      (`POST /admin/screen-order`, setting `screen_order`) and affects only the admin list. New screens
      go last. Playwright drags a card and checks the order after a reload.
+117. **Custom component name + link in the visual editor** (2026-12-05, owner): a selected `custom`
+     node reads `custom (story-bubble)` in the tree and the panel heading, and the panel gets an
+     "Edit component" link to its designer (`/admin/components/<id>/design`) or, for a raw RC JSON
+     component, its JSON editor (`Editing.componentLink`, only for live components).

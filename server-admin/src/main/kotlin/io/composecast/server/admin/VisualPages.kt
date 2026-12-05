@@ -400,7 +400,18 @@ internal class Editing(
         "new-value" -> "Add screen value"
         "value" -> "Screen value: ${path.removePrefix("values.")}"
         "list" -> "List: ${path.substringAfterLast('.')}"
-        else -> type(path).orEmpty()
+        else -> node(path)?.let(ScreenTree::displayType).orEmpty()
+    }
+
+    /**
+     * Where a `custom` node's component is edited: its designer when it was drawn there, else its
+     * JSON editor; null for other nodes and for components that are not live.
+     */
+    fun componentLink(path: String): String? {
+        if (mode(path) != "component" || type(path) != "custom") return null
+        val definition = customDefinition(path) ?: return null
+        val base = "/admin/components/${definition.id.urlEncoded()}"
+        return if (definition.design != null) "$base/design" else base
     }
 
     companion object {
@@ -470,6 +481,7 @@ internal fun visualModel(
         "history" to historyRows(screens, editing.stored.id),
         "node" to node,
         "nodeLabel" to editing.label(node),
+        "componentLink" to editing.componentLink(node).orEmpty(),
         "mode" to editing.mode(node),
         "componentType" to (
             ((ScreenTree.get(editing.root, node) as? JsonObject)?.get("type") as? JsonPrimitive)?.content.orEmpty()
@@ -487,6 +499,7 @@ internal fun visualModel(
                 "depth" to it.depth,
                 "type" to it.type.orEmpty(),
                 "label" to it.label,
+                "component" to it.component.orEmpty(),
                 "isContainer" to (it.type in Palette.containers),
                 "isList" to (
                     it.type == null && it.path != "data" && !it.path.startsWith("data.") &&

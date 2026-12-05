@@ -49,7 +49,7 @@
         <#assign hasKids = t?has_next && tree[t?index + 1].depth gt t.depth>
         <div class="tree-row" data-depth="${t.depth}" data-node="${t.path}" style="padding-left: ${t.depth * 16}px"><#if hasKids><button type="button" class="tree-toggle" aria-expanded="true" aria-label="Collapse ${t.type?has_content?then(t.type, t.label)}" title="Collapse / expand (Alt+click: all levels below)">▾</button><#else><span class="tree-toggle-spacer"></span></#if><a href="/admin/screens/${id?url}/visual?node=${t.path?url}"
            <#if canEdit><#if t.type?has_content>draggable="true" data-path="${t.path}" data-container="${t.isContainer?c}"<#elseif t.isList>data-path="${t.path}" data-list="true"</#if></#if>
-           class="<#if !t.type?has_content>tree-list</#if><#if t.path == node> selected</#if>"<#if t.path == node> aria-current="true"</#if>><#if t.type?has_content><code>${t.type}</code> <span class="muted">${t.label}</span><#else>${t.label}</#if></a></div>
+           class="<#if !t.type?has_content>tree-list</#if><#if t.path == node> selected</#if>"<#if t.path == node> aria-current="true"</#if>><#if t.type?has_content><code>${t.type}<#if t.component?has_content> (${t.component})</#if></code> <span class="muted">${t.label}</span><#else>${t.label}</#if></a></div>
       </#list>
     </nav>
     <div class="panel">
@@ -96,7 +96,10 @@
           <p style="margin-top: 0"><a href="/admin/screens/${id?url}/visual?node=">← Back to Screen</a></p>
         </#if>
         <div class="card-head">
-          <h2>${nodeLabel}<@layout.uid "admin:visual.panel.${mode}"/></h2>
+          <div class="card-title">
+            <h2>${nodeLabel}<@layout.uid "admin:visual.panel.${mode}"/></h2>
+            <#if componentLink?has_content><a class="component-link" href="${componentLink}" title="Open this component's settings">Edit component</a><@layout.uid "admin:visual.panel.component.link"/></#if>
+          </div>
           <#if canEdit && (mode == "component" || mode == "source" || mode == "value")>
           <details class="menu">
             <summary aria-label="Actions for ${nodeLabel}">⋯</summary>

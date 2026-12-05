@@ -166,6 +166,8 @@
     label.toggle input { width: auto; }
     .card-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 8px; }
     .card-head h2 { margin: 0; }
+    .card-title { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; min-width: 0; }
+    .component-link { font-size: 14px; white-space: nowrap; }
     .btn-link { display: inline-block; padding: 6px 14px; font-size: 14px; font-weight: 600; color: #fff;
                 background: var(--accent); border-radius: 6px; text-decoration: none; white-space: nowrap; }
     .btn-link:hover { opacity: .9; }

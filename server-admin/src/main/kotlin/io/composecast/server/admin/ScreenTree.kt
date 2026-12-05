@@ -10,8 +10,17 @@ import kotlinx.serialization.json.JsonPrimitive
  * `components.0.children.2` (list name, index, …). Works on JSON so nothing is lost or reordered.
  */
 internal object ScreenTree {
-    /** One line of the outline: a list heading ([type] null) or a component. */
-    data class Row(val path: String, val depth: Int, val type: String?, val label: String)
+    /**
+     * One line of the outline: a list heading ([type] null) or a component; [component] is a
+     * `custom` node's component id (shown as `custom (story-bubble)`).
+     */
+    data class Row(
+        val path: String,
+        val depth: Int,
+        val type: String?,
+        val label: String,
+        val component: String? = null,
+    )
 
     /** Top-level component lists of a screen. */
     private val SCREEN_LISTS = listOf("components", "error")
@@ -29,7 +38,7 @@ internal object ScreenTree {
     private fun addNode(rows: MutableList<Row>, path: String, node: JsonElement, depth: Int) {
         val obj = node as? JsonObject ?: return
         val type = (obj["type"] as? JsonPrimitive)?.content ?: "?"
-        rows += Row(path, depth, type, summary(obj))
+        rows += Row(path, depth, type, summary(obj), customId(obj))
         val lists = FormSchema.componentTypes[type]?.let(FormSchema::componentLists).orEmpty()
         for (list in lists) {
             val items = obj[list] as? JsonArray
@@ -39,6 +48,19 @@ internal object ScreenTree {
             if (lists.size > 1) rows += Row("$path.$list", depth + 1, null, list)
             items?.forEachIndexed { i, item -> addNode(rows, "$path.$list.$i", item, childDepth) }
         }
+    }
+
+    /** The component id of a `custom` node, else null. */
+    fun customId(obj: JsonObject): String? = if ((obj["type"] as? JsonPrimitive)?.content == "custom") {
+        (obj["component"] as? JsonPrimitive)?.content?.takeIf(String::isNotBlank)
+    } else {
+        null
+    }
+
+    /** A component's type for headings: `custom (story-bubble)` for a custom one. */
+    fun displayType(obj: JsonObject): String {
+        val type = (obj["type"] as? JsonPrimitive)?.content ?: "?"
+        return customId(obj)?.let { "$type ($it)" } ?: type
     }
 
     /** What a component shows, for the outline: its text, label, title or URL. */

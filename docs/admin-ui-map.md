@@ -26,7 +26,8 @@ headings in `server-admin`.
 | `admin:visual.tree` | `visual.ftl` | `VisualPages.kt` | Component tree (`nav.tree`): `.tree-row[data-node]` rows with ▾/▸ `.tree-toggle` (Alt+click = subtree), `.tree-all` Collapse all / Expand all; collapsed paths in `localStorage` |
 | `admin:visual.panel.screen` | `visual.ftl` | `VisualPages.kt` | Screen-level properties form (`?node=`) |
 | `admin:visual.screen-ai` | `visual.ftl` | `VisualPages.kt`, `screen-ai.js` | Screen-level AI chat: generate a validated component tree and undo the latest draft change |
-| `admin:visual.panel.component` | `visual.ftl` | `VisualPages.kt` | Selected component properties form + Duplicate/Delete menu |
+| `admin:visual.panel.component` | `visual.ftl` | `VisualPages.kt` | Selected component properties form + Duplicate/Delete menu; a custom one is titled `custom (<id>)` |
+| `admin:visual.panel.component.link` | `visual.ftl` | `VisualPages.kt` (`componentLink`) | "Edit component" link of a selected custom component → its designer (`/admin/components/<id>/design`) or JSON editor |
 | `admin:visual.panel.source` | `visual.ftl` | `VisualPages.kt` | Selected data source form (`?node=data.<name>`) |
 | `admin:visual.panel.value` | `visual.ftl` | `VisualPages.kt` | Selected screen value form (`?node=values.<name>`) |
 | `admin:visual.panel.new-source` | `visual.ftl` | `VisualPages.kt` | "Add data source" form (`?node=data.__new__`) |

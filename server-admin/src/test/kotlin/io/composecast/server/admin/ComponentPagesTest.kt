@@ -141,6 +141,11 @@ class ComponentPagesTest {
         assertContains(form, "#RRGGBB or #AARRGGBB · empty = #FFCD00")
         assertContains(form, "<option value=\"badge\"")
         assertFalse("name=\"args\"" in form, "no raw JSON field for a known component")
+        // The tree and the panel name the component; the panel links to its editor (JSON: no design).
+        assertContains(form, "<code>custom (promo)</code>")
+        assertContains(form, "<h2>custom (promo)")
+        assertContains(form, "href=\"/admin/components/promo\"")
+        assertFalse("href=\"/admin/components/promo/design\"" in form)
 
         // Empty optional args are left out (their defaults apply).
         val saved = client.post(
@@ -162,6 +167,21 @@ class ComponentPagesTest {
         client.post(cookie, "/admin/screens/main/visual?node=components.0", "component" to "badge", "args.title" to "x")
         val switched = ScreenJson.decode(host.screens.get("main")!!.draftJson!!, "t").components.single()
         assertEquals(Component.Custom("badge", mapOf("count" to "1")), switched)
+
+        // A component drawn in the designer links to its designer.
+        host.components.publish(
+            "bubble",
+            """{"id":"bubble","rcVersion":"1.0.0-alpha23","design":{"width":80,"height":80,"elements":[
+            {"id":"bg","type":"ellipse","w":80,"h":80,"fill":"#FF112233"}]}}""",
+            by = "a@x",
+        )
+        host.screens.saveDraft(
+            "main",
+            ScreenJson.encode(ScreenDefinition(id = "main", components = listOf(Component.Custom("bubble")))),
+        )
+        val designed = client.page(cookie, "/admin/screens/main/visual?node=components.0").bodyAsText()
+        assertContains(designed, "<code>custom (bubble)</code>")
+        assertContains(designed, "href=\"/admin/components/bubble/design\"")
     }
 
     @Test
