@@ -37,8 +37,12 @@
   .props .hint { font-size: 12px; color: var(--muted); margin: 2px 0 0; }
   .designer-tabs { margin-bottom: 12px; }
   .designer-tabs button.chip { padding: 6px 16px; font-size: 14px; }
-  .size-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 160px)); gap: 0 8px; margin-bottom: 8px; }
+  .size-fields { display: grid; grid-template-columns: repeat(3, minmax(0, 160px)); gap: 0 8px; margin-bottom: 8px; }
   .size-fields label { margin-top: 0; }
+  .size-fields .size-hint { grid-column: 1 / -1; }
+  .width-mode { display: flex; gap: 4px; }
+  .width-mode button.chip { flex: 1; margin: 0; padding: 4px 8px; font-size: 13px; }
+  .width-mode button.chip[aria-pressed="true"] { background: var(--accent); color: #fff; border-color: var(--accent); }
     .param { border: 1px solid var(--line); border-radius: 6px; padding: 6px; margin-bottom: 6px; }
   .param-head { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
   .param-name { font-size: 14px; overflow-wrap: anywhere; }

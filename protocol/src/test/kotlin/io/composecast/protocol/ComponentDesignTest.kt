@@ -9,6 +9,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /** T-057: designs compile to the RC JSON the T-049 pipeline renders; how pictures look is in compat-tests. */
@@ -55,6 +56,21 @@ class ComponentDesignTest {
         assertEquals("90.0", body.modifier("height").toString())
         assertEquals("12.0", body.modifier("clip").toString())
         assertNotNull(body.modifier("fillMaxWidth"))
+    }
+
+    @Test
+    fun `wrap makes the box exactly the design width, fill is the default and not written`() {
+        val wrap = ComponentDesign(width = 80f, height = 80f, widthMode = DesignWidthMode.Wrap).toBody()
+        assertEquals("80.0", wrap.modifier("width").toString())
+        assertNull(wrap.modifier("fillMaxWidth"))
+        val fill = ComponentDesign(width = 80f, height = 80f).toBody()
+        assertNotNull(fill.modifier("fillMaxWidth"))
+        assertNull(fill.modifier("width"))
+
+        val json = """{"id":"b","rcVersion":"x","design":{"width":80,"height":80,"widthMode":"wrap"}}"""
+        assertEquals(DesignWidthMode.Wrap, ComponentJson.decode(json, "t").design!!.widthMode)
+        val plain = ComponentDefinition(id = "b", rcVersion = "x", design = ComponentDesign())
+        assertFalse("widthMode" in ComponentJson.encode(plain))
     }
 
     @Test

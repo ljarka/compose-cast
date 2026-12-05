@@ -67,6 +67,7 @@
     delete copy.body;
     if (copy.design) {
       if (copy.design.fillWidth === 1 || copy.design.fillWidth === undefined) delete copy.design.fillWidth;
+      if (copy.design.widthMode !== 'wrap') delete copy.design.widthMode; // fill is the default
       copy.design.elements = copy.design.elements.map((e) => {
         const out = {};
         Object.keys(e).forEach((k) => {
@@ -1281,10 +1282,12 @@
     field(g, 'Y', input('number', e.y, set('y')));
     field(g, 'Width', input('number', e.w, set('w')));
     field(g, 'Height', input('number', e.h, set('h')));
-    field(p, 'On other widths', select(
+    const wrapped = D().widthMode === 'wrap';
+    const anchorSelect = field(p, 'On other widths', select(
       [['left', 'Keep distance from left'], ['right', 'Keep distance from right'], ['center', 'Keep distance from center'], ['stretch', 'Stretch with the component']],
       e.anchor, set('anchor'),
-    ));
+    ), wrapped ? 'Width is Wrap: the component never changes width, so this has no effect.' : null);
+    if (wrapped) anchorSelect.disabled = true;
     if (e.type === 'text') {
       field(p, 'Text', input('textarea', e.text, set('text')), 'Use {{params.name}} for a value set on each screen.');
       colorField(p, 'Color', e, 'fill');
@@ -1342,17 +1345,50 @@
   }
 
   /**
-   * The size row of the Design tab: the canvas (artboard) next to the Size presets. Rounded corners
-   * belong to shapes (a rect's radius); a component-wide `cornerRadius` from before stays in the
-   * JSON (Code panel) but has no field here (owner 2026-12-05).
+   * The size row of the Design tab: the canvas (artboard) next to the Size presets, and how wide the
+   * component is on the phone — Fill (its place; Design width only places elements by their
+   * anchors) or Wrap (exactly Design width). Rounded corners belong to shapes (a rect's radius); a
+   * component-wide `cornerRadius` from before stays in the JSON (Code panel) but has no field here
+   * (owner 2026-12-05).
    */
   function renderSize() {
     const c = sizeEl;
     c.innerHTML = '';
-    const w = field(c, 'Canvas width', input('number', D().width, (v) => { D().width = v; syncSizePresets(); }, { min: 40 }));
-    w.title = 'The width you design on. Phones vary: each element keeps its anchor.';
+    const wrapped = D().widthMode === 'wrap';
+    const w = field(c, 'Design width', input('number', D().width, (v) => { D().width = v; syncSizePresets(); }, { min: 40 }));
+    w.title = wrapped ? 'The component is exactly this wide on the phone (dp).' : 'The width you draw on. On the phone the component fills its place; elements keep their anchors.';
     const h = field(c, 'Canvas height', input('number', D().height, (v) => { D().height = v; syncSizePresets(); }, { min: 8 }));
     h.title = 'Also the component\'s height on the phone (dp).';
+    const modes = document.createElement('div');
+    modes.className = 'width-mode';
+    modes.setAttribute('role', 'group');
+    modes.setAttribute('aria-label', 'Width on the phone');
+    [['fill', 'Fill'], ['wrap', 'Wrap']].forEach(([mode, label]) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'chip';
+      b.dataset.widthMode = mode;
+      b.textContent = label;
+      b.setAttribute('aria-pressed', String((D().widthMode || 'fill') === mode));
+      b.disabled = !canEdit;
+      b.addEventListener('click', () => {
+        if ((D().widthMode || 'fill') === mode) return;
+        pushUndo();
+        if (mode === 'wrap') D().widthMode = 'wrap'; else delete D().widthMode;
+        renderSize();
+        renderProps();
+        renderCode();
+        scheduleSave();
+      });
+      modes.appendChild(b);
+    });
+    field(c, 'Width', modes);
+    const hint = document.createElement('p');
+    hint.className = 'hint size-hint';
+    hint.textContent = wrapped
+      ? `Wrap: the component is exactly ${Math.round(D().width)} dp wide on the phone.`
+      : 'Fill: the component stretches to its place (screen width, grid cell); Design width is only where you draw, elements keep their anchors.';
+    c.appendChild(hint);
     syncSizePresets();
   }
 

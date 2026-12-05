@@ -99,7 +99,21 @@ class DesignerAndAdminFlowsPlaywrightTest {
                 assertThat(page.locator("#size-presets")).isVisible()
                 // The canvas size and its share of the screen; no component-wide corners (owner 2026-12-05).
                 assertThat(page.locator("#size-props label")).hasText(
-                    arrayOf("Canvas width", "Canvas height"),
+                    arrayOf("Design width", "Canvas height", "Width"),
+                )
+                // Width: Fill (default, not written) / Wrap (exactly the design width; anchors off).
+                assertThat(page.locator("button[data-width-mode=fill]")).hasAttribute("aria-pressed", "true")
+                page.click("button[data-width-mode=wrap]")
+                assertThat(page.locator("button[data-width-mode=wrap]")).hasAttribute("aria-pressed", "true")
+                assertThat(page.locator("#size-props .size-hint")).containsText("exactly 360 dp wide")
+                assertEquals(
+                    "wrap",
+                    page.evaluate("() => window.composeCastDesigner.definition().design.widthMode"),
+                )
+                page.click("button[data-width-mode=fill]")
+                assertEquals(
+                    null,
+                    page.evaluate("() => window.composeCastDesigner.definition().design.widthMode ?? null"),
                 )
                 assertThat(page.locator("#tools")).isVisible()
                 assertThat(page.locator("#stage svg")).isVisible()

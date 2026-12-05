@@ -160,8 +160,10 @@ is compiled on every read (designed components are stored without `body`):
     { "id": "go", "type": "tap", "x": 20, "y": 108, "w": 120, "h": 36, "action": "navigate:data" } ] } }
 ```
 
-- Units are dp on an artboard `width` wide (default 360); the component fills the screen width and
-  is `height` high. Elements are listed bottom first.
+- Units are dp on an artboard `width` wide (default 360, the **design width**); the component is
+  `height` high. `widthMode`: `fill` (default) fills the place the screen gives it (screen width,
+  grid cell) and elements follow their `anchor`; `wrap` makes it exactly `width` dp wide (badges,
+  bubbles, buttons). Elements are listed bottom first.
 - Types: `rect` (`radius`), `ellipse`, `line` (from x,y to x+w,y+h; w/h may be negative), `path`
   (SVG data in the element's box, or in `pathWidth`×`pathHeight` scaled to w×h), `text` (`text`,
   `fontSize`, `bold`, `textAlign` start/center/end, `maxLines`; `fill` is its color), `tap` (an

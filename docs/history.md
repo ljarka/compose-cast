@@ -606,3 +606,9 @@ README roadmap's "Etap" numbers.
      inside its cell. The field is gone and the Size presets set only the canvas (Half/Square/Vertical
      = 172 dp tiles for a grid of 2); the AI prompt says not to set `fillWidth`. An old `fillWidth`
      < 1 still works (one component on the owner's server) and the size readout names it.
+125. **Design width + Fill / Wrap** (2026-12-05, owner): `ComponentDesign.widthMode` — `fill`
+     (default, `fillMaxWidth`; the width is only the design width, elements follow anchors) or
+     `wrap` (RC JSON `width` = the design width; verified in alpha25 sources, compat
+     `DesignWidthModeTest` and on the emulator). The designer's size row: Design width, Canvas
+     height, Width Fill / Wrap with a hint; Wrap disables anchors. The AI schema knows `widthMode`.
+     Next (backlog): height that keeps proportions / fills the parent, after RC research.

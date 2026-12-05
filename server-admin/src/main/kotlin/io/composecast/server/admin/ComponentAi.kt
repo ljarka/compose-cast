@@ -237,7 +237,8 @@ internal class ComponentAiClient(private val transport: AiHttpTransport = Defaul
         /** Shared `design` schema reference used by both component AI and screen AI. */
         val DESIGN_SCHEMA_GUIDE: String = """
 ### `design` schema (preferred — compiles automatically to Remote Compose)
-- `width`: number, 40..2000 dp (default 360). Artboard reference width (e.g. 360 for full width, 172 for half width).
+- `width`: number, 40..2000 dp (default 360). Design width: the artboard you place elements on (e.g. 360 for full width, 172 for a half-width tile).
+- `widthMode`: `"fill"` (default, omit it) = the component fills the width the screen gives it and elements follow their `anchor`; `"wrap"` = exactly `width` dp wide (use it for small things: badges, bubbles, icon buttons).
 - `height`: number, 8..2000 dp (default 160). Component height on screen.
 - `fillWidth`: do not set it. The component fills the place the screen gives it (the screen width, a grid cell); for a half-width tile design on `width` 172 and put it in a grid of 2 on the screen.
 - `cornerRadius`: do not set it (the designer has no field for it). Round corners with the background `rect`'s `radius`.

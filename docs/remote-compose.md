@@ -492,6 +492,13 @@ Verified while building T-057 (alpha23, 2026-11-26; Robolectric, a grid of taps 
     (`RcJsonBridge.registerFloat`, used to pass `{{values.<name>}}` into custom component `number`
     params). `ExpressionParser.parseExpressionWithAnim` also accepts `{"value": <expr>, "anim": <sec>}`
     as a shorthand for `floatExpression(rpn, anim(sec))`.
+19. **`width` modifier in RC JSON = a fixed width in dp** (verified alpha25 sources
+    `DefaultModifierParsers` + player, 2026-12-05): `"width": <float>` → `RecordingModifier.width`,
+    the same unit as `"height"`. A designed component with `widthMode: wrap` compiles to it instead
+    of `fillMaxWidth`; in a screen column it sits at the start, exactly that wide (compat
+    `DesignWidthModeTest`, and on the emulator in the Preview app: an 80 dp circle next to a
+    full-width card). Canvas expressions using `width` then see the fixed width, so anchors resolve
+    to the design positions.
 
 ## Live updates (verified alpha23, 2026-11-24, PoC on the emulator)
 

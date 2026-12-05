@@ -17,13 +17,18 @@ import kotlin.math.sin
  * RC JSON body that the rest of the pipeline (ADR 0033: whitelist, trial parse, publish,
  * re-validation) already handles.
  *
- * The component fills the screen's width and is [height] dp high. [width] is the artboard width the
- * owner designs on; on other widths each element follows its [DesignElement.anchor].
+ * The component is [height] dp high. Its width follows [widthMode]: [DesignWidthMode.Fill] (the
+ * default) fills the place the screen gives it, and [width] is only the design width — on other
+ * widths each element follows its [DesignElement.anchor]; [DesignWidthMode.Wrap] makes it exactly
+ * [width] dp wide, so anchors change nothing.
  */
 @Serializable
 public data class ComponentDesign(
+    /** The design width (dp); with [DesignWidthMode.Wrap] also the width on the phone. */
     val width: Float = DEFAULT_WIDTH,
     val height: Float = DEFAULT_HEIGHT,
+    /** Fill the parent's width (default) or wrap to exactly [width] dp. */
+    val widthMode: DesignWidthMode = DesignWidthMode.Fill,
     /** Fraction of the parent width (`0.1..1.0`): `1.0` = full width, `0.5` = half width. */
     val fillWidth: Float = 1f,
     /** Rounded corners of the whole component (dp), clipping everything inside. */
@@ -68,7 +73,12 @@ public data class ComponentDesign(
     public fun toBody(): JsonObject = buildJsonObject {
         put("type", "box")
         putJsonArray("modifiers") {
-            add(obj("fillMaxWidth", if (fillWidth == 1f) JsonPrimitive(1) else JsonPrimitive(fillWidth)))
+            when (widthMode) {
+                DesignWidthMode.Fill ->
+                    add(obj("fillMaxWidth", if (fillWidth == 1f) JsonPrimitive(1) else JsonPrimitive(fillWidth)))
+                // RC JSON `width` = RecordingModifier.width(dp), like `height` (verified alpha25 sources).
+                DesignWidthMode.Wrap -> add(obj("width", JsonPrimitive(width)))
+            }
             add(obj("height", JsonPrimitive(height)))
             if (cornerRadius > 0f) add(obj("clip", JsonPrimitive(cornerRadius)))
         }
@@ -438,6 +448,18 @@ public enum class DesignElementType {
     /** An invisible area that only runs [DesignElement.action]. */
     @SerialName("tap")
     Tap,
+}
+
+/** How wide a designed component is on the phone (owner 2026-12-05). */
+@Serializable
+public enum class DesignWidthMode {
+    /** The width of its place (screen, grid cell); elements follow their anchors. */
+    @SerialName("fill")
+    Fill,
+
+    /** Exactly the design width in dp. */
+    @SerialName("wrap")
+    Wrap,
 }
 
 /** How an element follows the component's width when it differs from the artboard's. */
