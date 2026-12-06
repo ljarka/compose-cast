@@ -101,9 +101,9 @@ history — do not edit by hand (`check-docs.sh` fails when it is stale). Detail
 
 ## Recent work (docs/history.md)
 
+- README badges
 - Tech-debt review → two tasks
 - `server-scripting` removed
 - Weather app is no longer a milestone
 - New screen / New component forms on top; designer Code card like the screen editor's
 - Admin accent = the logo's teal
-- Designer color picker offers brand colors

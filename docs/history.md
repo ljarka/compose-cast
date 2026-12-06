@@ -673,3 +673,6 @@ README roadmap's "Etap" numbers.
 146. **Tech-debt review → two tasks** (2026-12-06, owner): T-063 (admin assets out of templates,
      vendored HTMX/CodeMirror, CSP without `unsafe-inline` scripts) and T-064 (Gradle 10 readiness:
      detekt 2.x, `preview-renderer` delegate syntax).
+147. **README badges** (2026-12-06, owner, like Picfort): latest release, downloads, lines of code
+     (`.github/workflows/badges.yml` → shields endpoint JSON on the `badges` branch), Remote Compose
+     version (checked against `libs.versions.toml` by `check-docs.sh`), platform, license.

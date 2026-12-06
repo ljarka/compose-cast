@@ -42,5 +42,5 @@ Upgrade RC **alone**, never together with other dependencies.
    Material3 frame? Fix the renderer; re-record only for intended changes.
 5. **Device** — [verify-on-emulator.md](verify-on-emulator.md).
 6. **Docs** — ADR 0004 table (new column), `docs/screen-json-format.md` → Custom components (whitelist, RC JSON rules), `docs/remote-compose.md` (current version, re-verified
-   facts), `docs/history.md`, version in root `AGENTS.md` and README status line.
+   facts), `docs/history.md`, version in root `AGENTS.md`, README status line and the README's Remote Compose badge.
 7. `./scripts/verify.sh`.

@@ -1,6 +1,12 @@
 # compose-cast
 
 [![CI](https://github.com/ljarka/compose-cast/actions/workflows/ci.yml/badge.svg)](https://github.com/ljarka/compose-cast/actions/workflows/ci.yml)
+[![Latest release](https://img.shields.io/github/v/release/ljarka/compose-cast)](https://github.com/ljarka/compose-cast/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/ljarka/compose-cast/total)](https://github.com/ljarka/compose-cast/releases)
+[![Lines of code](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/ljarka/compose-cast/badges/loc.json)](.github/workflows/badges.yml)
+[![Remote Compose](https://img.shields.io/badge/Remote%20Compose-1.0.0--alpha25-4285F4)](https://developer.android.com/jetpack/androidx/releases/compose-remote)
+[![Platform](https://img.shields.io/badge/platform-Android-3DDC84)](docs/decisions/0022-android-only.md)
+[![License](https://img.shields.io/badge/license-Apache%202.0-blue)](LICENSE)
 
 **compose-cast** is an open-source server-driven UI framework for Android built on top of
 [Remote Compose](https://developer.android.com/jetpack/compose/remote-compose) (AndroidX).
