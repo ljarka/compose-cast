@@ -9,9 +9,8 @@ is exactly `ready` (there is at most one), read its file and do exactly that.** 
 | [T-061 Android SDK consumer sample, CI verification & developer guide](T-061-sdk-consumer-sample-and-docs.md) | Roadmap I1 | ready |
 | [T-068 Mixed apps: a two-way bridge between native code and server-driven screens](T-068-mixed-apps-native-bridge.md) | Roadmap I2 | queued (after T-061); spike + ADR first |
 | [T-066 Remote Compose showcase: gallery + capability matrix](T-066-remote-compose-showcase.md) | Roadmap S1 | queued (after T-068) |
-| [T-067 Spike: compose-cast documents in community RC players (beyond Android)](T-067-community-players-spike.md) | Roadmap S2 | queued (after T-066) |
 | [T-065 First real integration: an existing Android app embeds `sdk-android`](T-065-first-real-integration.md) | Roadmap I3 | needs design detail (owner: which app and which screen) |
-| [T-056 Live screen fan-out and refactoring of largest files](T-056-live-fanout-and-refactoring.md) | quality | queued (after T-067) |
+| [T-056 Live screen fan-out and refactoring of largest files](T-056-live-fanout-and-refactoring.md) | quality | queued (after T-066) |
 | [T-064 Gradle 10 readiness: detekt 2.x and no deprecated Kotlin DSL](T-064-gradle-10-readiness.md) | quality | queued (after T-056) |
 | [T-063 Admin assets: no inline JS/CSS, strict CSP, no CDN at runtime](T-063-admin-assets-csp-no-cdn.md) | quality | queued (after T-064); starts with an ADR amending 0012/0037 |
 | [T-018 Canvas: progress, charts, gradients](T-018-canvas-charts.md) | Roadmap S3 | queued (after T-063) |
@@ -96,6 +95,7 @@ Finished tasks stay here for the commit hash and their file (the design record);
 | [T-053 SQLite schema migrations, foreign keys, and expired session cleanup](T-053-sqlite-migrations-and-sessions.md) | quality | done (`1a73521`) |
 | [T-054 Server I/O offloading, database-aware `/health`, and graceful shutdown](T-054-server-io-health-shutdown.md) | quality | done (`feb2023`) |
 | [T-055 Static analysis (`detekt`) and `explicitApi()` for published libraries](T-055-explicit-api-and-detekt.md) | quality | done (`97b83d6`) |
+| [T-067 Spike: compose-cast documents in community RC players (beyond Android)](T-067-community-players-spike.md) | Roadmap S2 | done (2026-12-06) |
 | [T-005 iOS spike](T-005-ios-spike.md) | Etap 3 | dropped (Android only, ADR 0022) |
 | [T-025 Milestone 1: weather app in its own repo + measurements](T-025-weather-app-milestone.md) | Etap 6 | dropped (owner 2026-12-06, ADR 0038) — repository, screenshots and measurements were done; VPS/HTTPS check moved to roadmap B3 |
 | [T-046 Milestone 2: TV shows app built only in the admin](T-046-tv-shows-milestone.md) | Roadmap F | dropped (ADR 0040) |

@@ -14,9 +14,8 @@ history — do not edit by hand (`check-docs.sh` fails when it is stale). Detail
 | [T-061 Android SDK consumer sample, CI verification & developer guide](tasks/T-061-sdk-consumer-sample-and-docs.md) | Roadmap I1 | ready |
 | [T-068 Mixed apps: a two-way bridge between native code and server-driven screens](tasks/T-068-mixed-apps-native-bridge.md) | Roadmap I2 | queued (after T-061); spike + ADR first |
 | [T-066 Remote Compose showcase: gallery + capability matrix](tasks/T-066-remote-compose-showcase.md) | Roadmap S1 | queued (after T-068) |
-| [T-067 Spike: compose-cast documents in community RC players (beyond Android)](tasks/T-067-community-players-spike.md) | Roadmap S2 | queued (after T-066) |
 | [T-065 First real integration: an existing Android app embeds `sdk-android`](tasks/T-065-first-real-integration.md) | Roadmap I3 | needs design detail (owner: which app and which screen) |
-| [T-056 Live screen fan-out and refactoring of largest files](tasks/T-056-live-fanout-and-refactoring.md) | quality | queued (after T-067) |
+| [T-056 Live screen fan-out and refactoring of largest files](tasks/T-056-live-fanout-and-refactoring.md) | quality | queued (after T-066) |
 | [T-064 Gradle 10 readiness: detekt 2.x and no deprecated Kotlin DSL](tasks/T-064-gradle-10-readiness.md) | quality | queued (after T-056) |
 | [T-063 Admin assets: no inline JS/CSS, strict CSP, no CDN at runtime](tasks/T-063-admin-assets-csp-no-cdn.md) | quality | queued (after T-064); starts with an ADR amending 0012/0037 |
 | [T-018 Canvas: progress, charts, gradients](tasks/T-018-canvas-charts.md) | Roadmap S3 | queued (after T-063) |
@@ -73,6 +72,7 @@ history — do not edit by hand (`check-docs.sh` fails when it is stale). Detail
 | [T-053 SQLite schema migrations, foreign keys, and expired session cleanup](tasks/T-053-sqlite-migrations-and-sessions.md) | quality | done (`1a73521`) |
 | [T-054 Server I/O offloading, database-aware `/health`, and graceful shutdown](tasks/T-054-server-io-health-shutdown.md) | quality | done (`feb2023`) |
 | [T-055 Static analysis (`detekt`) and `explicitApi()` for published libraries](tasks/T-055-explicit-api-and-detekt.md) | quality | done (`97b83d6`) |
+| [T-067 Spike: compose-cast documents in community RC players (beyond Android)](tasks/T-067-community-players-spike.md) | Roadmap S2 | done (2026-12-06) |
 | [T-005 iOS spike](tasks/T-005-ios-spike.md) | Etap 3 | dropped (Android only, ADR 0022) |
 | [T-025 Milestone 1: weather app in its own repo + measurements](tasks/T-025-weather-app-milestone.md) | Etap 6 | dropped (owner 2026-12-06, ADR 0038) — repository, screenshots and measurements were done; VPS/HTTPS check moved to roadmap B3 |
 | [T-046 Milestone 2: TV shows app built only in the admin](tasks/T-046-tv-shows-milestone.md) | Roadmap F | dropped (ADR 0040) |
@@ -106,9 +106,9 @@ history — do not edit by hand (`check-docs.sh` fails when it is stale). Detail
 
 ## Recent work (docs/history.md)
 
+- T-067 community RC players spike
 - README shows the admin panel; T-068 mixed apps
 - Developers first + Remote Compose showcase
 - README badges
 - Tech-debt review → two tasks
 - `server-scripting` removed
-- Weather app is no longer a milestone

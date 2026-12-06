@@ -688,3 +688,12 @@ README roadmap's "Etap" numbers.
      Playwright `AdminReadmeScreenshots`); device screenshots cut to four. New T-068: native ↔ server
      screen bridge (host variables via RC `setUserLocal*`, app events with arguments, guide + sample),
      verified player API in alpha25 sources; host variables moved there from T-017.
+150. **T-067 community RC players spike** (2026-12-06, [task](tasks/T-067-community-players-spike.md)):
+     tested all 13 demo `.rc` documents (RC `1.0.0-alpha25`) in `camaelon/remotecompose-experiments`
+     C++/Skia (`84b4100`, `rc2image --theme light`) and `deanalvero/remotecomposeplayer-cmp`
+     (`da75737`, JVM). C++/Skia parses 13/13 and renders 9/13 faithfully (including custom SVG/gradient
+     components, dashboards, adaptive layouts, and local `StateLayout` tap toggle); the other 4 miss
+     only `LAYOUT_IMAGE` (op 234) painting. `deanalvero` CMP parses 0/13 (fails on `COLOR_THEME` 196;
+     also lacks `CoreText`, `HostNamedAction`, `DATA_BITMAP`/`LAYOUT_IMAGE`). Compatibility table added
+     to `docs/remote-compose.md`; recommendation: keep ADR 0022 (Android-only) for now, and if iOS
+     returns later, base it on `camaelon` C++/Skia rather than `deanalvero` CMP.
