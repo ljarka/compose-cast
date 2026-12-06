@@ -48,7 +48,7 @@ built: [specs/tech-stack.md](specs/tech-stack.md) · what comes next: [specs/roa
 | Loading new markup without release | Whole document per request; player `updateDocument` | Per screen ✅; live screens over WebSocket ✅ |
 | Data from APIs | — (server-side) | HTTP data sources + field bindings + admin wizard ✅ |
 | Visibility actions (analytics) | no equivalent found | Planned (SDK-side) ⏳ |
-| Platforms: Android, iOS, web, KMP | Official player: Android only | Android ✅ (only target) |
+| Platforms: Android, iOS, web, KMP | Official player: Android only; community players exist ([rc-players](https://github.com/yschimke/rc-players) plays 13/13 demo screens) | Android ✅ (supported target; see [community players](docs/remote-compose.md#community-players)) |
 | Playground / visual editor | — | `/admin` visual editor, drafts/history/rollback, component designer & real-player phone preview ✅ |
 
 ## Screenshots
