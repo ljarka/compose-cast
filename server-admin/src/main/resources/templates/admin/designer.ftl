@@ -45,22 +45,32 @@
   .props .check { display: flex; gap: 6px; align-items: center; margin-top: 8px; font-size: 14px; }
   .props .check input { width: auto; }
   .props .hint { font-size: 12px; color: var(--muted); margin: 2px 0 0; }
-  .designer-tabs { margin-bottom: 12px; }
-  .designer-tabs button.chip { padding: 6px 16px; font-size: 14px; }
+  /* Design | Params are tabs, not buttons (owner 2026-12-06): an underlined bar, the active tab joins the line. */
+  .designer-tabs { gap: 0; margin-bottom: 12px; border-bottom: 1px solid var(--line); align-items: flex-end; }
+  .designer-tabs button.tab { margin: 0 0 -1px; padding: 8px 18px; font-size: 14px; font-weight: 500; background: transparent;
+    color: var(--muted); border: 0; border-bottom: 3px solid transparent; border-radius: 6px 6px 0 0; cursor: pointer; }
+  .designer-tabs button.tab:hover { color: var(--fg); background: var(--bg); }
+  .designer-tabs button.tab[aria-selected="true"] { color: var(--accent); border-bottom-color: var(--accent); font-weight: 600; }
+  .designer-tabs button.tab:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+  .designer-tabs .ui-id-btn { align-self: center; }
   .size-fields { display: grid; grid-template-columns: repeat(3, minmax(0, 160px)); gap: 0 8px; margin-bottom: 8px; }
   .size-fields label { margin-top: 0; }
   .size-fields .size-hint { grid-column: 1 / -1; }
   .width-mode { display: flex; gap: 4px; }
   .width-mode button.chip { flex: 1; margin: 0; padding: 4px 8px; font-size: 13px; }
   .width-mode button.chip[aria-pressed="true"] { background: var(--accent); color: #fff; border-color: var(--accent); }
-    .param { border: 1px solid var(--line); border-radius: 6px; padding: 6px; margin-bottom: 6px; }
+  /* Each param is its own card (owner 2026-12-06: the list ran together): tinted, separated, a header bar with the name. */
+  .params-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-top: 16px; }
+  .params-head h2 { margin: 0; }
+  .params-usage { font-size: 13px; color: var(--muted); }
+  .params-usage code { color: #FF2D9B; font-size: 12px; user-select: all; }
+  .param { background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 0 10px 10px; margin: 10px 0; }
+  .param-head { margin: 0 -10px 4px; padding: 6px 10px; border-bottom: 1px solid var(--line); border-radius: 8px 8px 0 0; background: var(--card); }
+  .param-name code { font-size: 13px; padding: 1px 6px; border-radius: 4px; background: #FF2D9B; color: #fff; }
   /* The params the selected layer uses (owner 2026-12-06): framed like the selection on the phone. */
   .param.used { border-color: #FF2D9B; box-shadow: 0 0 0 1px #FF2D9B; }
   .param-head { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
   .param-name { font-size: 14px; overflow-wrap: anywhere; }
-  .props .usage { display: flex; gap: 6px; align-items: center; }
-  .props .usage code { flex: 1; min-width: 0; padding: 5px 6px; border: 1px solid var(--line); border-radius: 6px;
-                       font-size: 12px; overflow-wrap: anywhere; user-select: all; cursor: text; }
   #status { font-size: 14px; min-height: 1.5em; }
   #problems li { color: var(--error); font-size: 14px; }
   .phone-preview img { width: 100%; border-radius: 12px; border: 1px solid var(--line); }
@@ -92,8 +102,8 @@
   </aside>
   <section>
     <div class="toolbar designer-tabs" role="tablist" aria-label="Designer view">
-      <button type="button" id="tab-design" class="chip" role="tab" aria-selected="true" aria-controls="pane-design">Design</button>
-      <button type="button" id="tab-params" class="chip" role="tab" aria-selected="false" aria-controls="pane-params">Params</button>
+      <button type="button" id="tab-design" class="tab" role="tab" aria-selected="true" aria-controls="pane-design">Design</button>
+      <button type="button" id="tab-params" class="tab" role="tab" aria-selected="false" aria-controls="pane-params">Params</button>
       <@layout.uid "admin:designer.tabs"/>
     </div>
     <div id="pane-design" role="tabpanel" aria-labelledby="tab-design">
@@ -134,6 +144,11 @@
       <div class="card">
         <h2>Component<@layout.uid "admin:designer.component"/></h2>
         <div class="props" id="component-props"></div>
+        <div class="params-head">
+          <h2>Params<@layout.uid "admin:designer.params"/></h2>
+          <span class="params-usage" title="Put this in a text, color or action (or pick it with the {{ }} button) to use the value set on each screen">Usage <code>{{params.name}}</code></span>
+        </div>
+        <div class="props" id="component-params"></div>
       </div>
     </div>
     <div id="status" aria-live="polite"></div>

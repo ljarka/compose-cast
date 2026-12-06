@@ -642,3 +642,8 @@ README roadmap's "Etap" numbers.
      component's params of the field's type, greyed out while there is none.
 135. **Show params reworked** (2026-12-06, owner): the checkbox sits next to *Layers*; layers list the
      params they use, the canvas frames those elements in blue and keeps the default texts.
+136. **Designer Params list readable** (2026-12-06, owner): no per-param *Usage* field (the `{ }` picker
+     inserts params); the *Params* heading shows `{{params.name}}` once and has the `admin:designer.params`
+     debug ID; each param is a tinted card with a header bar (name chip), Type + Default side by side.
+137. **Designer tabs look like tabs** (2026-12-06, owner): *Design | Params* are an underlined tab bar
+     (`button.tab`, the active one in accent with a 3 px underline on the bar's line) instead of chips.

@@ -97,9 +97,9 @@ history — do not edit by hand (`check-docs.sh` fails when it is stale). Detail
 
 ## Recent work (docs/history.md)
 
+- Designer tabs look like tabs
+- Designer Params list readable
 - Show params reworked
 - Designer: `{ }` params button next to Text and On tap
 - Designer color picker offers the color params
 - Designer: the selected layer's params are framed on the Params tab
-- Designer: Show params
-- Repeat Items is picked from the data's lists

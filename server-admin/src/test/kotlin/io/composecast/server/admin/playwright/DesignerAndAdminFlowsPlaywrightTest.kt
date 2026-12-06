@@ -290,17 +290,30 @@ class DesignerAndAdminFlowsPlaywrightTest {
                 page.fill("input[placeholder='new param name']", "title")
                 page.click(".props .color:has(input[placeholder='new param name']) button")
 
-                val param = page.locator(".param").first()
-                assertThat(param.locator(".param-name")).hasText("Name: title")
-                assertThat(param.locator("code[aria-label=Usage]")).hasText("{{params.title}}")
-                param.locator(".usage button").click()
-                assertThat(param.locator(".usage button")).hasText("Copied")
-                assertEquals("{{params.title}}", page.evaluate("() => navigator.clipboard.readText()"))
+                // One usage pattern next to the Params heading (with its debug ID), not a Usage field per param.
+                assertThat(page.locator(".params-head h2")).containsText("Params")
+                assertThat(page.locator(".params-usage code")).hasText("{{params.name}}")
+                val param = page.locator("#component-params .param").first()
+                assertThat(param.locator(".param-name code")).hasText("title")
+                assertThat(param.locator(".param-name")).hasAttribute("title", "{{params.title}}")
+                assertThat(param.locator("label", Locator.LocatorOptions().setHasText("Usage"))).hasCount(0)
                 assertThat(param.locator("label", Locator.LocatorOptions().setHasText("Type"))).isVisible()
                 assertThat(param.locator("label", Locator.LocatorOptions().setHasText("Default"))).isVisible()
                 assertThat(
                     param.locator("label", Locator.LocatorOptions().setHasText("Description")),
                 ).isVisible()
+
+                if (System.getenv("PLAYWRIGHT_SCREENSHOTS") != null) { // look at the tabs and the params list
+                    page.fill("input[placeholder='new param name']", "accent")
+                    page.click(".props .color:has(input[placeholder='new param name']) button")
+                    page.screenshot(
+                        com.microsoft.playwright.Page.ScreenshotOptions()
+                            .setPath(
+                                java.nio.file.Paths.get(System.getenv("PLAYWRIGHT_SCREENSHOTS"), "designer-params.png"),
+                            )
+                            .setFullPage(true),
+                    )
+                }
 
                 // Back to Design: the canvas returns.
                 page.click("#tab-design")

@@ -71,7 +71,8 @@ headings in `server-admin`.
 | `admin:designer.layers` | `designer.ftl` | `designer.js` | Layers list and reorder/duplicate/delete buttons |
 | `admin:designer.tabs` | `designer.ftl` | `designer.js` (`showPane`) | Design / Params tabs above the middle column (`#params` in the URL keeps Params on reload) |
 | `admin:designer.size` | `designer.ftl` | `ComponentPages.kt` (`SIZE_PRESETS`), `designer.js` (`renderSize`) | Design tab: Size presets + Design width, Height, Width: Fill / Wrap |
-| `admin:designer.component` | `designer.ftl` | `designer.js` (`renderComponent`) | Params tab: component Title, Description and its params (Name, Usage + Copy, Type, Default, Description) |
+| `admin:designer.component` | `designer.ftl` | `designer.js` (`renderComponent`) | Params tab: component Title and Description |
+| `admin:designer.params` | `designer.ftl` | `designer.js` (`renderComponent`) | Params heading with the usage pattern `{{params.name}}` and the params list: one card per param (name chip, Type, Default, Description, ✕), Add |
 | `admin:designer.code` | `designer.ftl` | `designer.js` | Designer Code panel (JSON & compiled Remote Compose tabs) |
 | `admin:designer.ai` | `designer.ftl` | `ComponentPages.kt`, `component-ai.js` | AI Assistant chat card in the component Designer (with inspiration image upload) |
 | `admin:designer.history` | `designer.ftl` | `ComponentPages.kt` | Component history table in the designer (pending Draft + Revert, published revisions, Roll back, Remove) |

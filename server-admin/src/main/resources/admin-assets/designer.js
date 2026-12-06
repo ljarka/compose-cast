@@ -25,6 +25,7 @@
   const layersEl = $('#layers');
   const propsEl = $('#props');
   const componentEl = $('#component-props');
+  const paramsEl = $('#component-params');
   const sizeEl = $('#size-props');
   const statusEl = $('#status');
   const problemsEl = $('#problems');
@@ -1154,46 +1155,6 @@
 
   // ---------- property forms ----------
   /** A label above its input (and hint), in one box so `.grid2` can put two side by side. */
-  /** A snippet (selected whole on click) with a Copy button; without a clipboard (plain HTTP) Copy selects it. */
-  function usageField(text) {
-    const row = document.createElement('div');
-    row.className = 'usage';
-    const snippet = document.createElement('code');
-    snippet.textContent = text;
-    snippet.setAttribute('aria-label', 'Usage');
-    const select = () => {
-      const range = document.createRange();
-      range.selectNodeContents(snippet);
-      const selection = window.getSelection();
-      selection.removeAllRanges();
-      selection.addRange(range);
-    };
-    const copy = document.createElement('button');
-    copy.type = 'button';
-    copy.className = 'small';
-    copy.textContent = 'Copy';
-    copy.title = `Copy ${text}`;
-    const done = (label) => {
-      copy.textContent = label;
-      setTimeout(() => { copy.textContent = 'Copy'; }, 1500);
-    };
-    copy.addEventListener('click', () => {
-      const fallback = () => {
-        select();
-        let ok = false;
-        try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
-        done(ok ? 'Copied' : 'Press ⌘/Ctrl+C');
-      };
-      if (navigator.clipboard && window.isSecureContext) {
-        navigator.clipboard.writeText(text).then(() => done('Copied'), fallback);
-      } else {
-        fallback();
-      }
-    });
-    row.append(snippet, copy);
-    return row;
-  }
-
   function field(parent, label, input, hint) {
     const box = document.createElement('div');
     const l = document.createElement('label');
@@ -1532,10 +1493,9 @@
     c.innerHTML = '';
     field(c, 'Title', input('text', def.title || '', (v) => { def.title = v; }));
     field(c, 'Description', input('textarea', def.description || '', (v) => { def.description = v; }));
-    const h = document.createElement('h2');
-    h.textContent = 'Params';
-    h.style.marginTop = '16px';
-    c.appendChild(h);
+    // The Params heading (with its debug ID and the one usage pattern) is in designer.ftl; the list goes under it.
+    const p = paramsEl;
+    p.innerHTML = '';
     Object.entries(def.params).forEach(([name, param]) => {
       const box = document.createElement('div');
       box.className = 'param';
@@ -1544,9 +1504,9 @@
       title.className = 'param-head';
       const label = document.createElement('span');
       label.className = 'param-name';
-      label.append('Name: ');
-      const nameEl = document.createElement('strong');
+      const nameEl = document.createElement('code');
       nameEl.textContent = name;
+      label.title = `{{params.${name}}}`;
       label.appendChild(nameEl);
       const del = document.createElement('button');
       del.type = 'button';
@@ -1563,13 +1523,15 @@
       });
       title.append(label, del);
       box.appendChild(title);
-      field(box, 'Usage', usageField(`{{params.${name}}}`), 'Put this in a text, color or action to use the value set on each screen.');
-      field(box, 'Type', select([['text', 'Text'], ['color', 'Color'], ['number', 'Number'], ['action', 'Action']], param.type || 'text', (v) => {
+      const typeDefault = document.createElement('div');
+      typeDefault.className = 'grid2';
+      field(typeDefault, 'Type', select([['text', 'Text'], ['color', 'Color'], ['number', 'Number'], ['action', 'Action']], param.type || 'text', (v) => {
         param.type = v === 'text' ? undefined : v;
       }));
-      field(box, 'Default', input('text', param.default ?? '', (v) => { param.default = v === '' ? undefined : v; }));
+      field(typeDefault, 'Default', input('text', param.default ?? '', (v) => { param.default = v === '' ? undefined : v; }));
+      box.appendChild(typeDefault);
       field(box, 'Description', input('text', param.description || '', (v) => { param.description = v || undefined; }));
-      c.appendChild(box);
+      p.appendChild(box);
     });
     if (canEdit) {
       const row = document.createElement('div');
@@ -1589,7 +1551,7 @@
         scheduleSave();
       });
       row.append(name, add);
-      c.appendChild(row);
+      p.appendChild(row);
     }
     markUsedParams();
   }
@@ -1598,7 +1560,7 @@
   function markUsedParams() {
     refreshParamPickers();
     const used = new Set(usedParams(sel()));
-    componentEl.querySelectorAll('.param[data-param]').forEach((box) => {
+    paramsEl.querySelectorAll('.param[data-param]').forEach((box) => {
       const isUsed = used.has(box.dataset.param);
       box.classList.toggle('used', isUsed);
       box.title = isUsed ? 'Used by the selected layer' : '';
