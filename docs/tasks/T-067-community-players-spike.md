@@ -84,5 +84,9 @@ Five community players were evaluated against all 13 demo `.rc` documents (RC `1
   - Ships a versioned **SwiftPM XCFramework** (iOS + macOS, no Kotlin toolchain needed in Swift apps)
     and a **KMP/CMP** library, plus a **Wasm** bundle (which could also replace or complement the
     Docker `preview-renderer` in `/admin` later).
-  - Once Xcode is installed locally, a small follow-up spike can verify `yschimke/rc-players`'s
-    XCFramework on the iOS Simulator (including `onEvent` navigation and live WebSocket updates).
+  - **Verified on iOS Simulator (2026-12-06, Xcode 26.6, iPhone 17 Pro / iOS 26.5):** a minimal SwiftUI
+    app linking the published `v4.6.0` `RcComposePlayer.xcframework` fetched live `.rc` documents
+    from `server-app` over HTTP and rendered `main`, `dashboard`, `custom`, and `interactive`
+    pixel-faithfully (`Debug` simulator `.app` bundle: 57 MB). Remaining to verify if we open an
+    iOS ADR: `onEvent` navigation taps, live WebSocket data updates, and Release `ios-arm64` IPA
+    size delta.
