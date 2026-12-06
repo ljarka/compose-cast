@@ -78,25 +78,10 @@ remote images are replaced by a generated gradient). CI fails when rendering cha
 ./gradlew :compat-tests:recordRoborazziDebug   # accept intentional changes, then commit the PNGs
 ```
 
-### Example app: Weather
-
-A separate app repository, [ljarka/weather-app](https://github.com/ljarka/weather-app), using compose-cast like any product would: 4 JSON screens, live
-[Open-Meteo](https://open-meteo.com) data through data sources, an Android app with no Kotlin
-(`compose-cast.properties` + the `io.composecast.app` plugin). On the emulator against the server
-in Docker, 2026-11-18:
-
-<table>
-  <tr>
-    <td align="center"><img src="docs/images/weather-app/main.png" width="200" alt="Weather now"><br><code>main</code></td>
-    <td align="center"><img src="docs/images/weather-app/hourly.png" width="200" alt="Next 24 hours"><br><code>hourly</code></td>
-    <td align="center"><img src="docs/images/weather-app/daily.png" width="200" alt="Next 7 days"><br><code>daily</code></td>
-    <td align="center"><img src="docs/images/weather-app/cities.png" width="200" alt="City list"><br><code>cities</code></td>
-  </tr>
-</table>
-
 ### Performance
 
-The weather app's server (Docker on an Apple-silicon Mac, `ab -c 10`, 2026-11-18):
+A server with 4 JSON screens backed by live [Open-Meteo](https://open-meteo.com) data sources (Docker on an
+Apple-silicon Mac, `ab -c 10`, 2026-11-18):
 
 | Measurement | Result |
 |---|---|
