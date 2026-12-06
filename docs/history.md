@@ -699,3 +699,11 @@ README roadmap's "Etap" numbers.
      `deanalvero/RemoteComposeUI` (`231fa0d`) is an early 20-opcode SwiftUI prototype. Compatibility
      table added to `docs/remote-compose.md`; recommendation: keep ADR 0022 while finishing Android
      integration (T-061/T-068/T-065), and when iOS (or Web) returns, build on `yschimke/rc-players`.
+151. **Experimental iOS preview sample (`examples/ios-preview/`)** (2026-12-06, owner,
+     [ADR 0041](decisions/0041-experimental-ios-preview-via-rc-players.md)): added a minimal SwiftUI
+     iOS app (`project.yml` + `ComposeCastIosApp.swift`) powered by `yschimke/rc-players` (`4.6.0`
+     SwiftPM XCFramework, verified on iPhone 17 Pro / iOS 26.5 Simulator against `server-app` on
+     `main`, `dashboard`, `custom`, `interactive`). Android remains the primary, CI-tested target.
+     Simulator builds exclude `x86_64` (the XCFramework's simulator slice is arm64-only); the README
+     "On the device" table now shows Android goldens and iOS Simulator captures (`docs/images/ios/`)
+     of `main`, `dashboard`, `collections`, `custom` side by side.

@@ -48,7 +48,7 @@ built: [specs/tech-stack.md](specs/tech-stack.md) · what comes next: [specs/roa
 | Loading new markup without release | Whole document per request; player `updateDocument` | Per screen ✅; live screens over WebSocket ✅ |
 | Data from APIs | — (server-side) | HTTP data sources + field bindings + admin wizard ✅ |
 | Visibility actions (analytics) | no equivalent found | Planned (SDK-side) ⏳ |
-| Platforms: Android, iOS, web, KMP | Official player: Android only; community players exist ([rc-players](https://github.com/yschimke/rc-players) plays 13/13 demo screens) | Android ✅ (supported target; see [community players](docs/remote-compose.md#community-players)) |
+| Platforms: Android, iOS, web, KMP | Official player: Android only; community players exist ([rc-players](https://github.com/yschimke/rc-players) plays 13/13 demo screens) | Android ✅ (supported target; experimental iOS sample in [`examples/ios-preview/`](examples/ios-preview/README.md), [ADR 0041](docs/decisions/0041-experimental-ios-preview-via-rc-players.md)) |
 | Playground / visual editor | — | `/admin` visual editor, drafts/history/rollback, component designer & real-player phone preview ✅ |
 
 ## Screenshots
@@ -75,21 +75,39 @@ the preview renderer in Docker; look at the PNGs before committing).
 ### On the device
 
 Demo screens from [`demo/`](server-app/src/main/kotlin/io/composecast/server/demo/), rendered to Remote
-Compose documents by the server SDK and played by the Android SDK's `RemoteComposePlayer`:
+Compose documents by the server SDK. The same `.rc` bytes are played on **Android** by the official
+AndroidX player (`sdk-android`) and on **iOS** by the community
+[rc-players](https://github.com/yschimke/rc-players) SwiftUI player in the experimental
+[`examples/ios-preview/`](examples/ios-preview/README.md) app
+([ADR 0041](docs/decisions/0041-experimental-ios-preview-via-rc-players.md)):
 
 <table>
+  <tr>
+    <th>Android</th><th></th><th></th><th></th>
+  </tr>
   <tr>
     <td align="center"><img src="compat-tests/src/test/screenshots/main.png" width="200" alt="Home screen"><br><code>main</code></td>
     <td align="center"><img src="compat-tests/src/test/screenshots/dashboard.png" width="200" alt="Dashboard with gauges, key figures and a sparkline"><br><code>dashboard</code> (RC canvas)</td>
     <td align="center"><img src="compat-tests/src/test/screenshots/collections.png" width="200" alt="Gallery, flow chips and grids"><br><code>collections</code></td>
     <td align="center"><img src="compat-tests/src/test/screenshots/custom.png" width="200" alt="Custom component written in raw Remote Compose JSON"><br><code>custom</code> (RC JSON)</td>
   </tr>
+  <tr>
+    <th>iOS (experimental)</th><th></th><th></th><th></th>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/images/ios/main.png" width="200" alt="Home screen on the iOS Simulator"><br><code>main</code></td>
+    <td align="center"><img src="docs/images/ios/dashboard.png" width="200" alt="Dashboard on the iOS Simulator"><br><code>dashboard</code> (RC canvas)</td>
+    <td align="center"><img src="docs/images/ios/collections.png" width="200" alt="Gallery, flow chips and grids on the iOS Simulator"><br><code>collections</code></td>
+    <td align="center"><img src="docs/images/ios/custom.png" width="200" alt="Custom components on the iOS Simulator"><br><code>custom</code> (RC JSON)</td>
+  </tr>
 </table>
 
 The device images are the golden files of the screenshot tests in `compat-tests` (all of them:
 [`compat-tests/src/test/screenshots/`](compat-tests/src/test/screenshots/))
 (Robolectric + [Roborazzi](https://github.com/takahirom/roborazzi), no emulator or network;
-remote images are replaced by a generated gradient). CI fails when rendering changes.
+remote images are replaced by a generated gradient). CI fails when rendering changes. The iOS images
+are manual iPhone 17 Pro Simulator captures (iOS 26.5, real remote images, not CI-tested); how to
+retake them: [`examples/ios-preview/`](examples/ios-preview/README.md#screenshots).
 
 ```bash
 ./gradlew :compat-tests:verifyRoborazziDebug   # compare with the goldens

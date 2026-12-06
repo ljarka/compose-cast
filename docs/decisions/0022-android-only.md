@@ -3,7 +3,7 @@
 - Status: Accepted (owner, 2026-11-16)
 - Date: 2026-11-16
 - Supersedes: [0007](0007-ios-strategy-spike.md)
-- Amended by: [0040](0040-developers-first-and-remote-compose-showcase.md) — a time-boxed spike with community players (T-067) is allowed; Android stays the only supported target
+- Amended by: [0040](0040-developers-first-and-remote-compose-showcase.md) — a time-boxed spike with community players (T-067) is allowed; [0041](0041-experimental-ios-preview-via-rc-players.md) — experimental SwiftUI iOS preview sample in `examples/ios-preview/` via `yschimke/rc-players`; Android stays the only supported, CI-tested target
 
 ## Context
 

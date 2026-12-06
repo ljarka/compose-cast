@@ -106,9 +106,9 @@ history — do not edit by hand (`check-docs.sh` fails when it is stale). Detail
 
 ## Recent work (docs/history.md)
 
+- Experimental iOS preview sample (`examples/ios-preview/`)
 - T-067 community RC players spike
 - README shows the admin panel; T-068 mixed apps
 - Developers first + Remote Compose showcase
 - README badges
 - Tech-debt review → two tasks
-- `server-scripting` removed

@@ -27,7 +27,7 @@ one (never silently contradict an accepted ADR).
 | [0019](0019-self-hosted-maven-reposilite.md) | Android artifacts on a self-hosted Maven repository (Reposilite on the VPS) | Accepted |
 | [0020](0020-component-tree-and-modifiers.md) | Component tree (column/row/box) and a fixed box-model modifier | Accepted |
 | [0021](0021-version-negotiation.md) | Client–server version negotiation (compatibility policy) | Accepted |
-| [0022](0022-android-only.md) | Android only: iOS is out of scope | Accepted (amended by 0040: community-player spike allowed) |
+| [0022](0022-android-only.md) | Android only: iOS is out of scope | Accepted (amended by 0040, 0041: experimental iOS sample in `examples/ios-preview/`) |
 | [0023](0023-module-structure.md) | Small modules, each with its own AGENTS.md; dependency direction | Accepted |
 | [0024](0024-generic-preview-app.md) | Preview in a generic "compose-cast Preview" app | Accepted (amends 0013) |
 | [0025](0025-owner-app-built-by-github-actions.md) | The owner's app is built by GitHub Actions in its exported repository | Accepted; deferred by 0040 |
@@ -46,6 +46,7 @@ one (never silently contradict an accepted ADR).
 | [0038](0038-weather-app-not-a-milestone.md) | The weather app is no longer a milestone (amends 0017) | Accepted |
 | [0039](0039-no-screen-kts-scripting.md) | No `.screen.kts` scripting: the `server-scripting` module is removed | Accepted |
 | [0040](0040-developers-first-and-remote-compose-showcase.md) | Developers first, and a showcase of Remote Compose (mission change) | Accepted |
+| [0041](0041-experimental-ios-preview-via-rc-players.md) | Experimental iOS preview app via `yschimke/rc-players` (amends 0022) | Accepted |
 
 ## Template
 
