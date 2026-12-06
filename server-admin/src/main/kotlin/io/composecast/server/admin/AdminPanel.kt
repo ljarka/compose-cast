@@ -182,7 +182,7 @@ internal fun Route.adminRoutes(
             usersPages(auth)
             templatesPages(screens, settings, publishing)
             phoneRenderer?.let { phonePreview(screens, publishing, it) }
-            components?.let { componentPages(it, settings, publishing, phoneRenderer, ai.chat) }
+            components?.let { componentPages(it, screens, settings, publishing, phoneRenderer, ai.chat) }
             ai.media?.let { mediaRoutes(it, settings, ai.image) }
             extra()
         }

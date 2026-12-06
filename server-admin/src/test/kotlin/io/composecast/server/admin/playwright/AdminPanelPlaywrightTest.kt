@@ -116,6 +116,48 @@ class AdminPanelPlaywrightTest {
     }
 
     @Test
+    fun `components list shows used and unused components in two sections`() {
+        AdminPlaywrightHarness().use { env ->
+            env.newContext().use { context ->
+                val page = context.newPage()
+                env.loginAsAdmin(page)
+                for (id in listOf("promo", "spare")) {
+                    page.navigate("/admin/components")
+                    page.fill("#id", id)
+                    page.click("form[action='/admin/components'] button[type=submit]")
+                    page.waitForURL("**/admin/components/$id/design")
+                }
+                env.host.screens.saveDraft(
+                    "main",
+                    """{"id": "main", "components": [{"type": "custom", "component": "promo"}]}""",
+                )
+
+                page.navigate("/admin/components")
+                val used = page.locator("#components-used")
+                val unused = page.locator("#components-unused")
+                assertThat(used.locator("h2")).containsText("Used on screens")
+                assertThat(used.locator("tr[data-component=promo] .used-on a")).hasText("main")
+                assertThat(used.locator("tr[data-component=spare]")).hasCount(0)
+                assertThat(unused.locator("h2")).containsText("Not used")
+                assertThat(unused.locator("tr[data-component=spare]")).isVisible()
+                assertThat(unused.locator("tr[data-component=promo]")).hasCount(0)
+                if (System.getenv("PLAYWRIGHT_SCREENSHOTS") != null) {
+                    page.screenshot(
+                        com.microsoft.playwright.Page.ScreenshotOptions()
+                            .setPath(
+                                java.nio.file.Paths.get(System.getenv("PLAYWRIGHT_SCREENSHOTS"), "components-list.png"),
+                            )
+                            .setFullPage(true),
+                    )
+                }
+
+                used.locator("tr[data-component=promo] .used-on a").click()
+                page.waitForURL("**/admin/screens/main")
+            }
+        }
+    }
+
+    @Test
     fun `component designer loads svg artboard and draws rectangle`() {
         AdminPlaywrightHarness().use { env ->
             env.newContext().use { context ->

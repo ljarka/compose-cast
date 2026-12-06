@@ -54,7 +54,9 @@ headings in `server-admin`.
 
 | ID | Template | Handler | Description |
 |---|---|---|---|
-| `admin:components.header` | `components.ftl` | `ComponentPages.kt` | Components list table with thumbnails and delete menu |
+| `admin:components.header` | `components.ftl` | `ComponentPages.kt` | Components page header |
+| `admin:components.used` | `components.ftl` | `ComponentPages.kt` (`componentUses`) | *Used on screens* section: components a screen's draft or live JSON uses, with a Screens column linking to them (thumbnails, delete menu) |
+| `admin:components.unused` | `components.ftl` | `ComponentPages.kt` (`componentUses`) | *Not used* section: components no screen uses |
 | `admin:components.new` | `components.ftl` | `ComponentPages.kt` | "New component" creation form (`POST /admin/components`) |
 | `admin:component.header` | `component.ftl` | `ComponentPages.kt` | Component JSON editor header (`/admin/components/{id}`) |
 | `admin:component.preview` | `component.ftl` | `ComponentPages.kt` | Component phone preview card |

@@ -93,6 +93,36 @@ class ComponentPagesTest {
     }
 
     @Test
+    fun `the list splits components into used on screens and not used`() = host.run(withComponents = true) { client ->
+        val cookie = with(host) { client.loginAs(Role.EDITOR) }
+        client.post(cookie, "/admin/components", "id" to "promo", "start" to "json")
+        client.post(cookie, "/admin/components", "id" to "spare", "start" to "json")
+        // A draft use counts; so does a live one on another screen (raw JSON, nested in a column).
+        host.screens.saveDraft(
+            "main",
+            ScreenJson.encode(ScreenDefinition(id = "main", components = listOf(Component.Custom("promo")))),
+        )
+        host.screens.publish(
+            "news",
+            ScreenJson.encode(
+                ScreenDefinition(id = "news", components = listOf(Component.Column(listOf(Component.Custom("promo"))))),
+            ),
+            "t",
+        )
+
+        val body = client.page(cookie, "/admin/components").bodyAsText()
+        val used = body.substringAfter("id=\"components-used\"").substringBefore("id=\"components-unused\"")
+        val unused = body.substringAfter("id=\"components-unused\"").substringBefore("New component")
+        assertContains(used, "data-component=\"promo\"")
+        assertContains(used, "href=\"/admin/screens/main\"")
+        assertContains(used, "href=\"/admin/screens/news\"")
+        assertFalse("data-component=\"spare\"" in used)
+        assertContains(unused, "data-component=\"spare\"")
+        assertFalse("data-component=\"promo\"" in unused)
+        assertEquals(mapOf("promo" to listOf("main", "news")), componentUses(host.screens))
+    }
+
+    @Test
     fun `a viewer can read but not change components`() = host.run(withComponents = true) { client ->
         val cookie = with(host) { client.loginAs(Role.VIEWER) }
         assertEquals(HttpStatusCode.OK, client.page(cookie, "/admin/components").status)

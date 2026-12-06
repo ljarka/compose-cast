@@ -47,6 +47,7 @@ Android only ([ADR 0022](decisions/0022-android-only.md), owner 2026-11-16).
 - [x] Accessibility: content descriptions, roles — T-016
 - [ ] Canvas: progress bar/ring, line/bar charts, rating, gradients — T-018
 - [x] Components list with each component's image (cut from the phone preview); designer shows the JSON and the compiled RC JSON under the artboard — T-057
+- [x] Components list split into *Used on screens* (links to the screens) and *Not used* (owner 2026-12-06)
 - [x] Screens list with a small phone image per screen (the preview renderer, scaled by the server) — T-048 follow-up
 - [x] Component designer: draw custom components on an artboard (shapes, gradients, SVG icon import, texts, tap areas, anchors), compiled to RC JSON — T-057 ([ADR 0034](decisions/0034-component-designer.md))
 - [x] Designer tabs: **Design** (size presets + exact size, tools, canvas, AI assistant) and **Params** (component title, description, params with name and copyable `{{params.<name>}}` usage) — owner 2026-12-05

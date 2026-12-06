@@ -7,6 +7,7 @@ import io.composecast.protocol.ComponentJson
 import io.composecast.protocol.ComponentParam
 import io.composecast.server.sdk.CustomComponents
 import io.composecast.server.store.ComponentStore
+import io.composecast.server.store.ScreenStore
 import io.composecast.server.store.SettingsStore
 import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
@@ -24,6 +25,8 @@ import io.ktor.util.AttributeKey
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
@@ -39,13 +42,14 @@ import java.net.URLEncoder
  */
 internal fun Route.componentPages(
     components: ComponentStore,
+    screens: ScreenStore,
     settings: SettingsStore,
     publishing: ScreenPublishing,
     phoneRenderer: PhoneRenderer?,
     aiClient: ComponentAiClient = ComponentAiClient(),
 ) {
     route("/components") {
-        get { call.list(components) }
+        get { call.list(components, screens) }
         post {
             val form = call.receiveParameters()
             val id = form["id"].orEmpty().trim()
@@ -58,7 +62,7 @@ internal fun Route.componentPages(
             }
             if (error != null) {
                 call.response.status(HttpStatusCode.UnprocessableEntity)
-                return@post call.list(components, error, id)
+                return@post call.list(components, screens, error, id)
             }
             // New components start as a drawing (T-057; the designer shows the JSON too) on the
             // first size preset; the designer's Size row changes it (owner 2026-12-05: not in this
@@ -358,7 +362,7 @@ internal fun Route.componentPages(
                 }
                 if (failure != null) {
                     call.response.status(HttpStatusCode.UnprocessableEntity)
-                    return@post call.list(components, error = failure)
+                    return@post call.list(components, screens, error = failure)
                 }
                 call.seeOther("/admin/components")
             }
@@ -511,7 +515,39 @@ private fun check(id: String, json: String, settings: SettingsStore): ComponentJ
     return ComponentJson.Checked(definition.takeIf { problems.isEmpty() }, problems)
 }
 
-private suspend fun ApplicationCall.list(components: ComponentStore, error: String? = null, newId: String = "") {
+/**
+ * The screens that use each component: a `{"type": "custom", "component": id}` node anywhere in a
+ * screen's draft or live JSON. Read from the raw JSON, so a screen that does not validate still counts.
+ */
+internal fun componentUses(screens: ScreenStore): Map<String, List<String>> {
+    val uses = sortedMapOf<String, MutableSet<String>>()
+    fun walk(e: JsonElement, screen: String) {
+        when (e) {
+            is JsonObject -> {
+                val type = (e["type"] as? JsonPrimitive)?.takeIf { it.isString }?.content
+                val component = (e["component"] as? JsonPrimitive)?.takeIf { it.isString }?.content
+                if (type == "custom" && component != null) uses.getOrPut(component) { sortedSetOf() } += screen
+                e.values.forEach { walk(it, screen) }
+            }
+            is JsonArray -> e.forEach { walk(it, screen) }
+            else -> Unit
+        }
+    }
+    screens.list().forEach { stored ->
+        listOfNotNull(stored.draftJson, stored.liveJson).forEach { json ->
+            runCatching { Json.parseToJsonElement(json) }.getOrNull()?.let { walk(it, stored.id) }
+        }
+    }
+    return uses.mapValues { it.value.toList() }
+}
+
+private suspend fun ApplicationCall.list(
+    components: ComponentStore,
+    screens: ScreenStore,
+    error: String? = null,
+    newId: String = "",
+) {
+    val uses = componentUses(screens)
     val rows = components.list().map { stored ->
         val definition = (stored.draftJson ?: stored.liveJson)?.let { ComponentJson.check(it).definition }
         mapOf(
@@ -524,12 +560,16 @@ private suspend fun ApplicationCall.list(components: ComponentStore, error: Stri
             *timeFields("publishedAt", stored.publishedAt).toTypedArray(),
             "publishedBy" to stored.publishedBy.orEmpty(),
             "designed" to (definition?.design != null),
+            "usedOn" to uses[stored.id].orEmpty(),
         )
     }
+    val (used, unused) = rows.partition { (it["usedOn"] as List<*>).isNotEmpty() }
     respondTemplate(
         "admin/components.ftl",
         page("Components") + mapOf(
             "components" to rows,
+            "used" to used,
+            "unused" to unused,
             "error" to error.orEmpty(),
             "newId" to newId,
             "rcVersion" to CustomComponents.RC_VERSION,

@@ -647,3 +647,5 @@ README roadmap's "Etap" numbers.
      debug ID; each param is a tinted card with a header bar (name chip), Type + Default side by side.
 137. **Designer tabs look like tabs** (2026-12-06, owner): *Design | Params* are an underlined tab bar
      (`button.tab`, the active one in accent with a 3 px underline on the bar's line) instead of chips.
+138. **Components list: used / not used** (2026-12-06, owner): `/admin/components` splits into *Used on
+     screens* (with links to the screens, from their draft or live JSON) and *Not used*.

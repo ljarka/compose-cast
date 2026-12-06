@@ -83,7 +83,7 @@ history — do not edit by hand (`check-docs.sh` fails when it is stale). Detail
 | Etap 2 — Foundations ✅ | 6/6 |
 | Etap 3 — iOS spike: dropped | 0/0 |
 | Etap 4 — Data sources (APIs) — ADR 0008 | 4/4 |
-| Etap 5 — Components for real apps | 18/24 |
+| Etap 5 — Components for real apps | 19/25 |
 | Etap 6 — Milestone 1: Example weather app (external project) | 5/7 |
 | Etap 7 — App shells & SDKs | 6/10 |
 | Etap 8 — Admin panel MVP | 14/18 |
@@ -97,9 +97,9 @@ history — do not edit by hand (`check-docs.sh` fails when it is stale). Detail
 
 ## Recent work (docs/history.md)
 
+- Components list: used / not used
 - Designer tabs look like tabs
 - Designer Params list readable
 - Show params reworked
 - Designer: `{ }` params button next to Text and On tap
 - Designer color picker offers the color params
-- Designer: the selected layer's params are framed on the Params tab
