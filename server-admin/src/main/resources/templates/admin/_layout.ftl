@@ -482,40 +482,55 @@
       hueThumb.className = "cc-hue-thumb";
       hue.appendChild(hueThumb);
 
-      // opts.tokens() → [{label, value, color}]: named values (e.g. "{{params.bg}}") listed above the
-      // palette, read each time the picker opens; a click hands the value to opts.onToken.
-      const tokenHeading = document.createElement("p");
-      tokenHeading.className = "cc-swatch-title";
-      tokenHeading.textContent = opts.tokensTitle || "Values";
-      const tokenList = document.createElement("div");
-      tokenList.className = "cc-token-list";
+      // Named values (e.g. "{{params.bg}}", "{{brand.primaryColor}}") listed above the palette, in groups:
+      // opts.tokenGroups = [{title, tokens: () → [{label, value, color}]}] (or one group: opts.tokens +
+      // opts.tokensTitle). Read each time the picker opens; a click hands the value to opts.onToken.
+      const groups = opts.tokenGroups || (opts.tokens ? [{ title: opts.tokensTitle || "Values", tokens: opts.tokens }] : []);
+      const tokenBox = document.createElement("div");
+      tokenBox.className = "cc-token-groups";
+      // #AARRGGBB (the RC/brand form) as CSS; #RRGGBB and the rest pass through.
+      function cssOf(color) {
+        const s = (color || "").trim();
+        if (!/^#[0-9a-fA-F]{8}$/.test(s)) return s;
+        return "rgba(" + [3, 5, 7].map(function (i) { return parseInt(s.slice(i, i + 2), 16); }).join(",") + "," +
+          (parseInt(s.slice(1, 3), 16) / 255).toFixed(3) + ")";
+      }
       function renderTokens() {
-        const tokens = opts.tokens ? opts.tokens() : [];
-        tokenHeading.hidden = tokenList.hidden = tokens.length === 0;
-        tokenList.innerHTML = "";
-        tokens.forEach(function (tk) {
-          const b = document.createElement("button");
-          b.type = "button";
-          b.className = "cc-token";
-          b.dataset.token = tk.value;
-          b.title = tk.value + (tk.color ? " (" + tk.color + ")" : "");
-          const sw = document.createElement("span");
-          sw.className = "cc-token-swatch";
-          const fill = document.createElement("span");
-          if (tk.color) fill.style.background = tk.color;
-          sw.appendChild(fill);
-          const name = document.createElement("span");
-          name.textContent = tk.label;
-          b.append(sw, name);
-          b.addEventListener("click", function () {
-            if (disabled) return;
-            const hex = parseHex6(tk.color);
-            if (hex) hsv = hexToHsv(hex, hsv.h);
-            renderControls(hex);
-            if (opts.onToken) opts.onToken(tk.value);
-            details.open = false;
+        tokenBox.innerHTML = "";
+        groups.forEach(function (group) {
+          const tokens = group.tokens ? group.tokens() : [];
+          if (!tokens.length) return;
+          const title = document.createElement("p");
+          title.className = "cc-swatch-title";
+          title.textContent = group.title;
+          const list = document.createElement("div");
+          list.className = "cc-token-list";
+          list.dataset.group = group.title;
+          tokens.forEach(function (tk) {
+            const b = document.createElement("button");
+            b.type = "button";
+            b.className = "cc-token";
+            b.dataset.token = tk.value;
+            b.title = tk.value + (tk.color ? " (" + tk.color + ")" : "");
+            const sw = document.createElement("span");
+            sw.className = "cc-token-swatch";
+            const fill = document.createElement("span");
+            if (tk.color) fill.style.background = cssOf(tk.color);
+            sw.appendChild(fill);
+            const name = document.createElement("span");
+            name.textContent = tk.label;
+            b.append(sw, name);
+            b.addEventListener("click", function () {
+              if (disabled) return;
+              const hex = parseHex6(tk.color);
+              if (hex) hsv = hexToHsv(hex, hsv.h);
+              renderControls(hex);
+              if (opts.onToken) opts.onToken(tk.value);
+              details.open = false;
+            });
+            list.appendChild(b);
           });
-          tokenList.appendChild(b);
+          tokenBox.append(title, list);
         });
       }
 
@@ -600,7 +615,7 @@
         details.classList.toggle("cc-pop-right", rect.left + 240 > window.innerWidth);
       });
 
-      pop.append(sv, hue, tokenHeading, tokenList, heading, grid);
+      pop.append(sv, hue, tokenBox, heading, grid);
       renderTokens();
       details.append(summary, pop);
       renderControls(parseHex6(opts.value));

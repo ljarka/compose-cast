@@ -655,3 +655,5 @@ README roadmap's "Etap" numbers.
 140. **Admin logo and brand icons** (2026-12-06, owner): the header shows the compose-cast logo (the app's
      ripple-medallion launcher icon on the Preview app's slate frame, also the favicon); *Start from a
      template* and *Create custom components* use icons in the same style (`brandIcon`) instead of emoji.
+141. **Designer color picker offers brand colors** (2026-12-06, owner): a *Brand* section under *Params*
+     lists Primary … Outline as `{{brand.x}}` (shared picker: `tokenGroups`).

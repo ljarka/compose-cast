@@ -38,10 +38,13 @@ How the screen-building parts of the admin panel (`server-admin`) work and why. 
   (`{{params.x}}` in any of its strings: text, colors, action) get a pink frame
   (`markUsedParams` after every render and property change; no re-render, so typing keeps focus).
 - **Color picker** (`window.composeCastColorPicker` in `_layout.ftl`, shared by Settings, the
-  visual editor and the designer): HSV area + hue, then optional named values (`opts.tokens()` →
-  `{label, value, color}`, read on every open, picked through `opts.onToken`), then the Material
-  palette. The designer passes its **color** params as `{{params.x}}` (swatch = the default,
-  checkerboard without one); a field holding `{{params.x}}` shows the default in its chip.
+  visual editor and the designer): HSV area + hue, then optional groups of named values
+  (`opts.tokenGroups` = `[{title, tokens: () → [{label, value, color}]}]`, or one group via
+  `opts.tokens` + `opts.tokensTitle`; read on every open, picked through `opts.onToken`; `#AARRGGBB`
+  swatches converted for CSS), then the Material palette. The designer passes two groups:
+  **Params** (its color params as `{{params.x}}`, swatch = the default, checkerboard without one)
+  and **Brand** (Primary … Outline as `{{brand.x}}`, swatch in the artboard's Light/Dark tone; the
+  phone follows its theme). A field holding a token shows its color in the chip.
 - **Designer: params buttons** (`withParams`): every property that takes a param has a `{ }`
   button on its left (the color fields have the color picker's *Params* section instead): Text
   lists the text and number params and inserts at the cursor; On tap lists the action params and

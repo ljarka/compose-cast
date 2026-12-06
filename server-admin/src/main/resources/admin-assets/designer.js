@@ -9,6 +9,11 @@
   const canEdit = root.dataset.canEdit === 'true';
   const SVG = 'http://www.w3.org/2000/svg';
   const brand = JSON.parse(document.getElementById('brand').textContent);
+  /** The `{{brand.x}}` colors the color picker offers (Settings → Brand), in its order. */
+  const BRAND_COLORS = [
+    ['primaryColor', 'Primary'], ['secondaryColor', 'Secondary'], ['backgroundColor', 'Background'],
+    ['surfaceColor', 'Surface'], ['textColor', 'Text'], ['outlineColor', 'Outline'],
+  ];
   let def = JSON.parse(document.getElementById('definition').textContent);
 
   const DEFAULTS = {
@@ -1306,11 +1311,24 @@
         // A {{params.x}} value shows its default color in the chip.
         value: e[key] ? (placeholder(e[key]) ? hex6(e[key]) : e[key]) : '',
         disabled: !canEdit,
-        // The component's color params, picked as {{params.x}} (owner 2026-12-06).
-        tokensTitle: 'Params',
-        tokens: () => Object.entries(def.params)
-          .filter(([, p]) => p.type === 'color')
-          .map(([n, p]) => ({ label: n, value: `{{params.${n}}}`, color: p.default || null })),
+        // The component's color params as {{params.x}}, and the app's brand colors as {{brand.x}}
+        // (shown in the artboard's Light/Dark tone; the phone follows its theme) (owner 2026-12-06).
+        tokenGroups: [
+          {
+            title: 'Params',
+            tokens: () => Object.entries(def.params)
+              .filter(([, p]) => p.type === 'color')
+              .map(([n, p]) => ({ label: n, value: `{{params.${n}}}`, color: p.default || null })),
+          },
+          {
+            title: 'Brand',
+            tokens: () => BRAND_COLORS.map(([n, label]) => ({
+              label,
+              value: `{{brand.${n}}}`,
+              color: (artboardDark && brand.dark ? brand.dark[n] : brand[n]) || null,
+            })),
+          },
+        ],
         onToken: (value) => {
           pushUndo();
           e[key] = value;

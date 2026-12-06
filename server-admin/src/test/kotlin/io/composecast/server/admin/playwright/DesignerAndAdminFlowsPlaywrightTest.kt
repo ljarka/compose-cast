@@ -154,7 +154,7 @@ class DesignerAndAdminFlowsPlaywrightTest {
     }
 
     @Test
-    fun `the color picker offers the component's color params`() {
+    fun `the color picker offers the component's color params and the brand colors`() {
         val host = AdminTestHost()
         host.components.publish(
             "pill",
@@ -171,7 +171,7 @@ class DesignerAndAdminFlowsPlaywrightTest {
                 page.locator("#layers li", Page.LocatorOptions().setHasText("Background")).click()
                 val picker = page.locator("#props details.cc-picker").first()
                 picker.locator("summary").click()
-                val tokens = picker.locator("button.cc-token")
+                val tokens = picker.locator(".cc-token-list[data-group=Params] button.cc-token")
                 // Only color params; text params cannot be a color.
                 assertEquals(
                     listOf("{{params.bg}}", "{{params.accent}}"),
@@ -186,6 +186,40 @@ class DesignerAndAdminFlowsPlaywrightTest {
                 )
                 assertThat(page.locator("#props .color input[type=text]").first()).hasValue("{{params.bg}}")
                 page.waitForCondition { host.components.get("pill")?.draftJson?.contains("{{params.bg}}") == true }
+
+                // The app's brand colors come next, as {{brand.x}} (owner 2026-12-06).
+                picker.locator("summary").click()
+                val brand = picker.locator(".cc-token-list[data-group=Brand] button.cc-token")
+                assertEquals(
+                    listOf(
+                        "primaryColor",
+                        "secondaryColor",
+                        "backgroundColor",
+                        "surfaceColor",
+                        "textColor",
+                        "outlineColor",
+                    )
+                        .map { "{{brand.$it}}" },
+                    brand.all().map { it.getAttribute("data-token") },
+                )
+                assertThat(brand.first()).containsText("Primary")
+                brand.first().click()
+                assertEquals(
+                    "{{brand.primaryColor}}",
+                    page.evaluate("() => window.composeCastDesigner.definition().design.elements[0].fill"),
+                )
+                page.waitForCondition {
+                    host.components.get("pill")?.draftJson?.contains("{{brand.primaryColor}}") == true
+                }
+                if (System.getenv("PLAYWRIGHT_SCREENSHOTS") != null) {
+                    picker.locator("summary").click()
+                    page.screenshot(
+                        com.microsoft.playwright.Page.ScreenshotOptions()
+                            .setPath(
+                                java.nio.file.Paths.get(System.getenv("PLAYWRIGHT_SCREENSHOTS"), "brand-picker.png"),
+                            ),
+                    )
+                }
             }
         }
     }
