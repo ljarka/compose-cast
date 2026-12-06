@@ -28,7 +28,6 @@ history — do not edit by hand (`check-docs.sh` fails when it is stale). Detail
 | [T-016 Accessibility semantics](tasks/T-016-accessibility.md) | Etap 5 | done (`bd3cd2c`) |
 | [T-026 Image fetch hardening (no private addresses)](tasks/T-026-image-fetch-hardening.md) | Etap 6 | done (`3c81c74`) |
 | [T-039 Split large files and long AGENTS.md](tasks/T-039-split-large-files.md) | chores | done (`5c145b0`) — renderer → `render/` package, protocol model in 4 files, demo screens one per file |
-| [T-025 Milestone 1: weather app in its own repo + measurements](tasks/T-025-weather-app-milestone.md) | Etap 6 | in progress (waiting for owner: domain) — `v0.1.0` released, app runs on it: [ljarka/weather-app](https://github.com/ljarka/weather-app) |
 | [T-043 App bar shows the screen id while loading](tasks/T-043-shell-loading-title.md) | Etap 7 | done (`7241097`) |
 | [T-040 Brand theme colors for component defaults](tasks/T-040-brand-theme-colors.md) | Etap 5 | done (`a88be28`) |
 | [T-041 Lookups keyed by more than one value (day/night)](tasks/T-041-compound-lookup-keys.md) | Etap 4 | done (`9689de6`) |
@@ -73,6 +72,7 @@ history — do not edit by hand (`check-docs.sh` fails when it is stale). Detail
 | [T-055 Static analysis (`detekt`) and `explicitApi()` for published libraries](tasks/T-055-explicit-api-and-detekt.md) | quality | done(`97b83d6`) |
 | [T-056 Live screen fan-out and refactoring of largest files](tasks/T-056-live-fanout-and-refactoring.md) | quality | queued (after T-058) |
 | [T-005 iOS spike](tasks/T-005-ios-spike.md) | Etap 3 | dropped (Android only, ADR 0022) |
+| [T-025 Milestone 1: weather app in its own repo + measurements](tasks/T-025-weather-app-milestone.md) | Etap 6 | dropped (owner 2026-12-06, ADR 0038) — repository, screenshots and measurements were done; VPS/HTTPS check moved to roadmap B3 |
 
 ## Roadmap
 
@@ -84,7 +84,7 @@ history — do not edit by hand (`check-docs.sh` fails when it is stale). Detail
 | Etap 3 — iOS spike: dropped | 0/0 |
 | Etap 4 — Data sources (APIs) — ADR 0008 | 4/4 |
 | Etap 5 — Components for real apps | 19/25 |
-| Etap 6 — Milestone 1: Example weather app (external project) | 5/7 |
+| Etap 6 — Distribution: server on a VPS, apps in their own repositories | 6/7 |
 | Etap 7 — App shells & SDKs | 6/10 |
 | Etap 8 — Admin panel MVP | 14/18 |
 | Etap 9 — White-label app export + TV shows milestone | 1/6 |
@@ -97,9 +97,9 @@ history — do not edit by hand (`check-docs.sh` fails when it is stale). Detail
 
 ## Recent work (docs/history.md)
 
+- Weather app is no longer a milestone
 - New screen / New component forms on top; designer Code card like the screen editor's
 - Admin accent = the logo's teal
 - Designer color picker offers brand colors
 - Admin logo and brand icons
 - Visual editor: custom components + error list card
-- Components list: used / not used

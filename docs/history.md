@@ -663,3 +663,7 @@ README roadmap's "Etap" numbers.
 143. **New screen / New component forms on top; designer Code card like the screen editor's**
      (2026-12-06, owner): the create forms sit above the lists; the designer's Code is a collapsed
      `details` card (remembered) with the shared CodeMirror JSON editor, so it never takes focus.
+144. **Weather app is no longer a milestone** (2026-12-06, owner,
+     [ADR 0038](decisions/0038-weather-app-not-a-milestone.md)): README "Example app" section and its
+     screenshots removed, T-025 `dropped`, roadmap step 0 removed (VPS/HTTPS check → B3), feature
+     checklist Etap 6 renamed; the Weather template and the demo `data` screen stay.

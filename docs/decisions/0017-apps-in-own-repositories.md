@@ -1,6 +1,7 @@
 # 0017 — Apps live in their own repositories, built without framework code changes
 
-- Status: Accepted (owner, 2026-11-08); open question resolved by [ADR 0018](0018-distribution-like-immich.md): option (a)
+- Status: Accepted (owner, 2026-11-08); open question resolved by [ADR 0018](0018-distribution-like-immich.md): option (a);
+  the weather app is no longer Milestone 1 ([ADR 0038](0038-weather-app-not-a-milestone.md))
 - Date: 2026-11-08
 
 ## Context

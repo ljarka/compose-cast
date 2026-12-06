@@ -22,7 +22,7 @@ one (never silently contradict an accepted ADR).
 | [0014](0014-admin-change-history.md) | Admin panel: append-only JSON snapshot log for change history | Superseded by 0016 (rollback semantics kept) |
 | [0015](0015-screen-model-is-the-product.md) | The serializable screen model (`ScreenDefinition`) is the product | Accepted |
 | [0016](0016-admin-storage-sqlite.md) | Admin panel storage: SQLite, accounts, two deployment modes | Accepted |
-| [0017](0017-apps-in-own-repositories.md) | Apps live in their own repositories, built without framework code changes | Accepted (distribution: 0018) |
+| [0017](0017-apps-in-own-repositories.md) | Apps live in their own repositories, built without framework code changes | Accepted (distribution: 0018; milestone dropped by 0038) |
 | [0018](0018-distribution-like-immich.md) | Distribution like Immich: release assets + GHCR image + Maven Central SDK | Accepted; Maven Central part superseded by 0019 |
 | [0019](0019-self-hosted-maven-reposilite.md) | Android artifacts on a self-hosted Maven repository (Reposilite on the VPS) | Accepted |
 | [0020](0020-component-tree-and-modifiers.md) | Component tree (column/row/box) and a fixed box-model modifier | Accepted |
@@ -43,6 +43,7 @@ one (never silently contradict an accepted ADR).
 | [0035](0035-android-sdk-public-api.md) | Three-tier Android mobile architecture: public SDK, shell, zero-code apps (amends 0017, 0018) | Accepted |
 | [0036](0036-ai-screen-authoring.md) | AI screen authoring preserves server-owned configuration | Accepted |
 | [0037](0037-json-code-editor-codemirror.md) | JSON code editor: CodeMirror 5 from the CDN over the existing textarea | Accepted |
+| [0038](0038-weather-app-not-a-milestone.md) | The weather app is no longer a milestone (amends 0017) | Accepted |
 
 ## Template
 

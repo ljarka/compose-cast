@@ -63,18 +63,17 @@ Android only ([ADR 0022](decisions/0022-android-only.md), owner 2026-11-16).
 - [ ] Tabs / bottom navigation defined by the server (app structure, not only screens)
 - [x] Brand surface/text/outline colors for component defaults (`brand.json`) — T-040
 
-### Etap 6 — Milestone 1: Example weather app (external project)
+### Etap 6 — Distribution: server on a VPS, apps in their own repositories
 
-> **External example, not part of this repository** ([ADR 0017](decisions/0017-apps-in-own-repositories.md)):
-> the weather app is an example of using compose-cast in its own separate repository — screens JSON
-> + data sources + `docker-compose.yml` for a VPS (published image, HTTPS) + the Android app
-> configured from `app-template`. Anything missing is added to the framework generically, never as
-> weather-specific code in this project.
+> Every real app lives in its own repository ([ADR 0017](decisions/0017-apps-in-own-repositories.md)):
+> server from the published image, the Android app configured from `app-template`. The external
+> weather app was Milestone 1 until 2026-12-06; it is no longer a milestone
+> ([ADR 0038](decisions/0038-weather-app-not-a-milestone.md)).
 
 - [x] Image fetches never reach private/loopback addresses (SSRF) — T-026
 - [x] Example weather app on [Open-Meteo](https://open-meteo.com) (no API key): current conditions,
   hourly/daily forecast, city list — screens as JSON, data via data sources — built as a separate
-  example repository using the published compose-cast artifacts (`v0.1.0`, 2026-11-23)
+  example repository using the published compose-cast artifacts (`v0.1.0`, 2026-11-23); not a milestone any more (ADR 0038)
 - [ ] Server install like [Immich](https://immich.app/docs/install/docker-compose): `docker-compose.yml`
   + `example.env` from GitHub Releases, image on GHCR (amd64 + arm64), optional HTTPS (Caddy) — T-023
   ([ADR 0018](decisions/0018-distribution-like-immich.md)); files and workflow done, ticked
@@ -85,8 +84,7 @@ Android only ([ADR 0022](decisions/0022-android-only.md), owner 2026-11-16).
 - [x] Server serves JSON screens from a directory (`COMPOSECAST_DATA_DIR`, `PORT`), request logging
 - [x] Backend in one command: Docker image (amd64 + arm64) + `docker-compose.yml`, screens on a
   volume, secrets in `.env`, healthcheck — T-009
-- [ ] Weather app repository, screenshots in this README; RAM/latency measured with per-request rendering — T-025;
-  repository, screenshots and measurements done (runs on `v0.1.0`, 2026-11-23), ticked when it runs on a VPS over https
+- [x] RAM/latency measured with per-request rendering (README → Performance) — T-025 (2026-11-18)
 
 ### Etap 7 — App shells & SDKs
 - [x] Android SDK: `RemoteComposePlayer` in `AndroidView`, Ktor fetch, loading/error, action router

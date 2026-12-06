@@ -1,6 +1,6 @@
 # T-025 — Milestone 1: example weather app (external repository) + measurements
 
-Status: in progress (waiting for owner: domain) · Roadmap: Etap 6 · Depends on: T-023, T-024 (owner steps below) · Module: external repository (+ fixes in existing modules)
+Status: dropped (owner 2026-12-06, [ADR 0038](../decisions/0038-weather-app-not-a-milestone.md): the weather app is no longer a milestone; the VPS/HTTPS check moved to roadmap B3) · Roadmap: Etap 6 · Depends on: T-023, T-024 (owner steps below) · Module: external repository (+ fixes in existing modules)
 
 ## Goal
 

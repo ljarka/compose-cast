@@ -23,7 +23,6 @@ is exactly `ready` (there is at most one), read its file and do exactly that.** 
 | [T-016 Accessibility semantics](T-016-accessibility.md) | Etap 5 | done (`bd3cd2c`) |
 | [T-026 Image fetch hardening (no private addresses)](T-026-image-fetch-hardening.md) | Etap 6 | done (`3c81c74`) |
 | [T-039 Split large files and long AGENTS.md](T-039-split-large-files.md) | chores | done (`5c145b0`) — renderer → `render/` package, protocol model in 4 files, demo screens one per file |
-| [T-025 Milestone 1: weather app in its own repo + measurements](T-025-weather-app-milestone.md) | Etap 6 | in progress (waiting for owner: domain) — `v0.1.0` released, app runs on it: [ljarka/weather-app](https://github.com/ljarka/weather-app) |
 | [T-043 App bar shows the screen id while loading](T-043-shell-loading-title.md) | Etap 7 | done (`7241097`) |
 | [T-040 Brand theme colors for component defaults](T-040-brand-theme-colors.md) | Etap 5 | done (`a88be28`) |
 | [T-041 Lookups keyed by more than one value (day/night)](T-041-compound-lookup-keys.md) | Etap 4 | done (`9689de6`) |
@@ -68,18 +67,19 @@ is exactly `ready` (there is at most one), read its file and do exactly that.** 
 | [T-055 Static analysis (`detekt`) and `explicitApi()` for published libraries](T-055-explicit-api-and-detekt.md) | quality | done(`97b83d6`) |
 | [T-056 Live screen fan-out and refactoring of largest files](T-056-live-fanout-and-refactoring.md) | quality | queued (after T-058) |
 | [T-005 iOS spike](T-005-ios-spike.md) | Etap 3 | dropped (Android only, ADR 0022) |
+| [T-025 Milestone 1: weather app in its own repo + measurements](T-025-weather-app-milestone.md) | Etap 6 | dropped (owner 2026-12-06, ADR 0038) — repository, screenshots and measurements were done; VPS/HTTPS check moved to roadmap B3 |
 
 Rows are in priority order, mirroring [specs/roadmap.md](../../specs/roadmap.md) (constitution,
 owner 2026-11-23): admin panel MVP (T-007, steps A1–A5) → Preview app (T-045) → visual editor
 (T-029) → data wizard (T-031) → live screens + dashboards (T-047) → live edit preview (T-032) → templates (T-030) (owner 2026-11-24: live first, templates build on it) → phone preview in the panel (T-048, owner 2026-11-24) → custom components in RC JSON (T-049, owner 2026-11-26) → component designer (T-057, owner 2026-11-26) → export + GitHub Actions build (T-010) → SDK
 images (T-027) → text input (T-021) → TV shows app built only in the admin (T-046, success
-criterion 1). Rows after T-046 are not ordered yet. T-025 only waits for the owner's domain.
+criterion 1). Rows after T-046 are not ordered yet.
 Reorder the roadmap first, then this table. Statuses `later` and `dropped` are never picked
 automatically.
-Owner, 2026-11-08 / 2026-11-11 ([ADR 0017](../decisions/0017-apps-in-own-repositories.md)): the
-weather app is an **external example of using compose-cast** (in its own separate repository, not
-part of this project) and needs no framework code changes — server from the published
+Owner, 2026-11-08 / 2026-11-11 ([ADR 0017](../decisions/0017-apps-in-own-repositories.md)): every
+real app lives in its own repository and needs no framework code changes — server from the published
 image on a VPS, app = `app-template` configured; missing features are added here, generically.
+(The weather app is no longer a milestone: [ADR 0038](../decisions/0038-weather-app-not-a-milestone.md).)
 **Everything app-specific must be editable in the admin panel** (T-007) — never backend code.
 Distribution like Immich ([ADR 0018](../decisions/0018-distribution-like-immich.md)): compose file +
 `example.env` from GitHub Releases, image on GHCR, Android SDK + Gradle plugin on the owner's Reposilite

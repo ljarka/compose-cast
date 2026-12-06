@@ -13,16 +13,11 @@ Goal of this roadmap: the two success criteria in the [mission](mission.md#what-
 Done: screen model (JSON + DSL), per-request rendering with version negotiation, data sources and
 bindings, component catalog (layouts, text, images, cards, buttons, grids, adaptive, a11y), brand
 colors, Docker distribution (GHCR, Caddy), Android app without Kotlin (plugin on Reposilite,
-release signing), data-dir hot reload, releases `v0.1.0` and `v0.2.0`. Milestone 1 proof: the
-[weather app](https://github.com/ljarka/weather-app) built from JSON only.
+release signing), data-dir hot reload, releases `v0.1.0` and `v0.2.0`. The external weather app
+(T-025) is no longer a milestone ([ADR 0038](../docs/decisions/0038-weather-app-not-a-milestone.md), owner 2026-12-06);
+the server-on-a-VPS-over-HTTPS check moved to B3.
 
 ## Steps
-
-### 0. Close Milestone 1
-
-| # | Step | Done when… |
-|---|---|---|
-| 0.1 | Deploy the weather app on a VPS over HTTPS (T-025; waits for the owner's domain) | The app built with the release config runs against `https://<domain>`; Etap 6 ticked in the [feature checklist](../docs/feature-checklist.md) |
 
 ### A. Admin panel MVP (T-007, split) — the smallest vertical slice
 
@@ -40,7 +35,7 @@ release signing), data-dir hot reload, releases `v0.1.0` and `v0.2.0`. Milestone
 |---|---|---|
 | B1 | Generic **compose-cast Preview** app (built from `app-template`, published in GitHub Releases; [ADR 0024](../docs/decisions/0024-generic-preview-app.md)) | Scanning the admin's QR code connects the installed preview app to the owner's server |
 | B2 | Draft preview: `__preview` screen per session, QR in the editor (ADR 0013 mechanics) | A saved draft is visible in the preview app before publishing |
-| B3 | **Measure "first screen in under 30 minutes"** with the install docs | Fresh VPS → own screen on a phone, time written down; docs fixed until it is < 30 min |
+| B3 | **Measure "first screen in under 30 minutes"** with the install docs | Fresh VPS (HTTPS via Caddy) → own screen on a phone, time written down; docs fixed until it is < 30 min |
 
 ### C. Visual editor (T-029) — no JSON for the owner
 
@@ -55,7 +50,7 @@ release signing), data-dir hot reload, releases `v0.1.0` and `v0.2.0`. Milestone
 | # | Step | Done when… |
 |---|---|---|
 | D1 | Data source wizard: paste an API URL → field picker → list + detail screens (T-031; before the templates, which need data sources — owner 2026-11-23) | A public API (e.g. TVMaze) becomes a list and a detail screen without JSON |
-| D2 | App templates in the admin: news, catalog, events, weather (T-030; after step G — templates can use live screens and dashboard components) | Choosing a template creates a working multi-screen app in one click |
+| D2 | App templates in the admin: news, catalog, events, weather (generic template; T-030; after step G — templates can use live screens and dashboard components) | Choosing a template creates a working multi-screen app in one click |
 
 ### G. Live dashboards (owner, 2026-11-24; done after D1 and **before D2 templates**, which build on it)
 

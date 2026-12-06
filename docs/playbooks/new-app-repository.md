@@ -3,7 +3,7 @@
 How a product app built with compose-cast lives in its own repository
 ([ADR 0017](../decisions/0017-apps-in-own-repositories.md), [ADR 0018](../decisions/0018-distribution-like-immich.md)).
 The repository holds only configuration and content; compose-cast is pulled as a published server
-image and published Android artifacts. First user: the example weather app (Milestone 1).
+image and published Android artifacts. First user: the example weather app (T-025; no longer a milestone, ADR 0038).
 
 ```
 my-app/
