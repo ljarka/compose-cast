@@ -670,3 +670,6 @@ README roadmap's "Etap" numbers.
 145. **`server-scripting` removed** (2026-12-06, owner, [ADR 0039](decisions/0039-no-screen-kts-scripting.md)):
      the empty `.screen.kts` placeholder module, its Dockerfile `COPY`, `verify.sh` step and
      architecture rule R8 are gone; JSON reload and the admin panel cover the use case.
+146. **Tech-debt review → two tasks** (2026-12-06, owner): T-063 (admin assets out of templates,
+     vendored HTMX/CodeMirror, CSP without `unsafe-inline` scripts) and T-064 (Gradle 10 readiness:
+     detekt 2.x, `preview-renderer` delegate syntax).
