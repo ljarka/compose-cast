@@ -153,6 +153,31 @@ class AdminPanelPlaywrightTest {
 
                 used.locator("tr[data-component=promo] .used-on a").click()
                 page.waitForURL("**/admin/screens/main")
+
+                // The visual editor: a card under the tree lists the custom components and the error list.
+                env.host.screens.saveDraft(
+                    "main",
+                    """{"id": "main", "data": {"s": {"url": "https://example.com"}},
+                       "components": [{"type": "text", "text": "Hi"}, {"type": "custom", "component": "promo"}],
+                       "error": [{"type": "text", "text": "Offline"}]}""",
+                )
+                page.navigate("/admin/screens/main/visual")
+                val extras = page.locator("nav.tree .screen-extras")
+                assertThat(extras.locator(".custom-uses code")).hasText("promo")
+                assertThat(extras.locator(".tree-row[data-node='error.0']")).isVisible()
+                assertThat(
+                    page.locator("nav.tree > .card").first().locator(".tree-row[data-node^='error']"),
+                ).hasCount(0)
+                if (System.getenv("PLAYWRIGHT_SCREENSHOTS") != null) {
+                    page.screenshot(
+                        com.microsoft.playwright.Page.ScreenshotOptions()
+                            .setPath(
+                                java.nio.file.Paths.get(System.getenv("PLAYWRIGHT_SCREENSHOTS"), "visual-extras.png"),
+                            ),
+                    )
+                }
+                extras.locator(".custom-uses li > a").first().click()
+                page.waitForURL("**node=components.1")
             }
         }
     }

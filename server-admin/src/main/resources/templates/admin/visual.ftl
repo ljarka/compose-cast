@@ -39,18 +39,33 @@
   </div>
   </#if>
   <div class="split<#if phone> with-phone</#if>">
-    <nav class="card tree" aria-label="Component tree" data-screen="${id}">
+    <#-- The left column (one .tree for collapsing and drag and drop): the component tree, then a card with the
+         custom components the screen uses and its error list (owner 2026-12-06). -->
+    <nav class="tree tree-column" aria-label="Component tree" data-screen="${id}">
+    <div class="card">
       <div class="tree-tools">
         <a href="/admin/screens/${id?url}/visual?node="<#if canEdit> data-path="" data-list="true"</#if><#if node == "" || mode == "source" || mode == "value" || mode == "new-source" || mode == "new-value" || mode == "sources" || mode == "values"> class="selected"</#if>>Screen</a>
         <button type="button" class="tree-all" data-collapse="true" title="Collapse every level">Collapse all</button>
         <button type="button" class="tree-all" data-collapse="false" title="Expand every level">Expand all</button><@layout.uid "admin:visual.tree"/>
       </div>
-      <#list tree as t>
-        <#assign hasKids = t?has_next && tree[t?index + 1].depth gt t.depth>
-        <div class="tree-row" data-depth="${t.depth}" data-node="${t.path}" style="padding-left: ${t.depth * 16}px"><#if hasKids><button type="button" class="tree-toggle" aria-expanded="true" aria-label="Collapse ${t.type?has_content?then(t.type, t.label)}" title="Collapse / expand (Alt+click: all levels below)">▾</button><#else><span class="tree-toggle-spacer"></span></#if><a href="/admin/screens/${id?url}/visual?node=${t.path?url}"
-           <#if canEdit><#if t.type?has_content>draggable="true" data-path="${t.path}" data-container="${t.isContainer?c}"<#elseif t.isList>data-path="${t.path}" data-list="true"</#if></#if>
-           class="<#if !t.type?has_content>tree-list</#if><#if t.path == node> selected</#if>"<#if t.path == node> aria-current="true"</#if>><#if t.type?has_content><code>${t.type}<#if t.component?has_content> (${t.component})</#if></code> <span class="muted">${t.label}</span><#else>${t.label}</#if></a></div>
-      </#list>
+      <@treeRows tree/>
+    </div>
+    <section class="card screen-extras" aria-labelledby="custom-uses-title">
+      <h2 id="custom-uses-title">Custom components<@layout.uid "admin:visual.customComponents"/></h2>
+      <#if customUses?has_content>
+        <ul class="custom-uses">
+        <#list customUses as u>
+          <li><a href="/admin/screens/${id?url}/visual?node=${u.firstPath?url}"<#if u.selected> class="selected"</#if> title="Select its first use in the tree"><code>${u.id}</code><#if u.count gt 1> <span class="muted">×${u.count}</span></#if></a><a class="edit-component" href="${u.link}" title="Edit component ${u.id}">Edit</a></li>
+        </#list>
+        </ul>
+      <#else>
+        <p class="muted">None: add one from the palette's <em>My components</em>.</p>
+      </#if>
+      <#if errorTree?has_content>
+      <h2>On error<@layout.uid "admin:visual.errorList"/></h2>
+      <@treeRows errorTree/>
+      </#if>
+    </section>
     </nav>
     <div class="panel">
       <#if visualProblems?has_content>
@@ -711,3 +726,13 @@
 </script>
 </#if>
 </@layout.page>
+
+<#-- Outline rows (ScreenTree): ▾/▸ toggles, drag sources and list targets. -->
+<#macro treeRows rows>
+  <#list rows as t>
+        <#assign hasKids = t?has_next && rows[t?index + 1].depth gt t.depth>
+        <div class="tree-row" data-depth="${t.depth}" data-node="${t.path}" style="padding-left: ${t.depth * 16}px"><#if hasKids><button type="button" class="tree-toggle" aria-expanded="true" aria-label="Collapse ${t.type?has_content?then(t.type, t.label)}" title="Collapse / expand (Alt+click: all levels below)">▾</button><#else><span class="tree-toggle-spacer"></span></#if><a href="/admin/screens/${id?url}/visual?node=${t.path?url}"
+           <#if canEdit><#if t.type?has_content>draggable="true" data-path="${t.path}" data-container="${t.isContainer?c}"<#elseif t.isList>data-path="${t.path}" data-list="true"</#if></#if>
+           class="<#if !t.type?has_content>tree-list</#if><#if t.path == node> selected</#if>"<#if t.path == node> aria-current="true"</#if>><#if t.type?has_content><code>${t.type}<#if t.component?has_content> (${t.component})</#if></code> <span class="muted">${t.label}</span><#else>${t.label}</#if></a></div>
+  </#list>
+</#macro>

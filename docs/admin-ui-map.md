@@ -24,6 +24,8 @@ headings in `server-admin`.
 | `admin:visual.phone` | `visual.ftl` | `PhonePreview.kt`, `PreviewHighlight.kt` | Phone preview image with Light/Dark switch; `?node=` frames the selected component (preview only) |
 | `admin:visual.preview` | `visual.ftl` | `ScreenPages.kt` | "Preview on your phone" QR code card (`POST …/preview`) |
 | `admin:visual.tree` | `visual.ftl` | `VisualPages.kt` | Component tree (`nav.tree`): `.tree-row[data-node]` rows with ▾/▸ `.tree-toggle` (Alt+click = subtree), `.tree-all` Collapse all / Expand all; collapsed paths in `localStorage` |
+| `admin:visual.customComponents` | `visual.ftl` | `VisualPages.kt` (`customUses`) | Card under the tree: the custom components the screen uses (×count; click = select the first use, *Edit* = its designer / JSON editor) |
+| `admin:visual.errorList` | `visual.ftl` | `VisualPages.kt` (`errorTree`) | *On error* on the same card: the screen's `error` list (shown when a data source fails) and its components — moved out of the tree card; selecting it opens `admin:visual.panel.list` |
 | `admin:visual.panel.screen` | `visual.ftl` | `VisualPages.kt` | Screen-level properties form (`?node=`) |
 | `admin:visual.screen-ai` | `visual.ftl` | `VisualPages.kt`, `screen-ai.js` | Screen-level AI chat: generate a validated component tree and undo the latest draft change |
 | `admin:visual.panel.component` | `visual.ftl` | `VisualPages.kt` | Selected component properties form + Duplicate/Delete menu; a custom one is titled `custom (<id>)` |

@@ -123,6 +123,33 @@ class ComponentPagesTest {
     }
 
     @Test
+    fun `the visual editor lists the screen's custom components and its error list under the tree`() =
+        host.run(withComponents = true) { client ->
+            val cookie = with(host) { client.loginAs(Role.EDITOR) }
+            client.post(cookie, "/admin/components", "id" to "promo", "start" to "json")
+            client.post(cookie, "/admin/components/promo/publish", "json" to host.components.get("promo")!!.draftJson!!)
+            host.screens.saveDraft(
+                "main",
+                """{"id": "main", "data": {"s": {"url": "https://example.com"}},
+                   "components": [{"type": "custom", "component": "promo"},
+                                  {"type": "column", "children": [{"type": "custom", "component": "promo"}]}],
+                   "error": [{"type": "text", "text": "Offline"}]}""",
+            )
+
+            val page = client.page(cookie, "/admin/screens/main/visual").bodyAsText()
+            val treeCard = page.substringAfter(
+                "aria-label=\"Component tree\"",
+            ).substringBefore("class=\"card screen-extras\"")
+            val extras = page.substringAfter("class=\"card screen-extras\"").substringBefore("</nav>")
+            assertFalse("data-node=\"error" in treeCard, "the error list left the tree card")
+            assertContains(extras, "Custom components")
+            assertContains(extras, "<code>promo</code> <span class=\"muted\">×2</span>")
+            assertContains(extras, "href=\"/admin/components/promo\"")
+            assertContains(extras, "data-node=\"error\"")
+            assertContains(extras, "data-node=\"error.0\"")
+        }
+
+    @Test
     fun `a viewer can read but not change components`() = host.run(withComponents = true) { client ->
         val cookie = with(host) { client.loginAs(Role.VIEWER) }
         assertEquals(HttpStatusCode.OK, client.page(cookie, "/admin/components").status)

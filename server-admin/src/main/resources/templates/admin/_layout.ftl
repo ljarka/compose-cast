@@ -120,6 +120,15 @@
     .tree a.drop-after { box-shadow: inset 0 -2px 0 var(--accent); }
     .tree a.drop-inside { background: var(--bg); outline: 2px dashed var(--accent); }
     .tree-list { font-size: 13px; text-transform: uppercase; letter-spacing: .04em; }
+    /* Visual editor left column: the tree card, then custom components + the error list (owner 2026-12-06). */
+    .tree-column { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+    .screen-extras h2 { margin: 0 0 8px; font-size: 15px; }
+    .screen-extras h2 + * { margin-top: 0; }
+    .screen-extras .custom-uses + h2, .screen-extras p + h2 { margin-top: 20px; }
+    .custom-uses { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+    .custom-uses li { display: flex; align-items: center; gap: 6px; }
+    .custom-uses li > a:first-child { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .tree .custom-uses a.edit-component { display: inline; padding: 2px 6px; font-size: 13px; color: var(--accent); }
     .tree-tools { display: flex; align-items: center; gap: 4px; }
     .tree-tools > a { flex: 1; min-width: 0; }
     button.tree-all { margin: 0; padding: 2px 6px; font-size: 12px; color: var(--muted); background: none; border: 0; cursor: pointer; }

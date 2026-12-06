@@ -649,3 +649,6 @@ README roadmap's "Etap" numbers.
      (`button.tab`, the active one in accent with a 3 px underline on the bar's line) instead of chips.
 138. **Components list: used / not used** (2026-12-06, owner): `/admin/components` splits into *Used on
      screens* (with links to the screens, from their draft or live JSON) and *Not used*.
+139. **Visual editor: custom components + error list card** (2026-12-06, owner): under the tree a card
+     lists the custom components the screen uses (count, select, edit) and the *On error* list, which
+     left the tree card.

@@ -479,6 +479,7 @@ internal fun visualModel(
     hasImageAi: Boolean = false,
 ): Map<String, Any> {
     val location = Palette.location(node)
+    val treeRows = ScreenTree.rows(editing.root)
     return mapOf(
         "id" to editing.stored.id,
         "status" to screenStatus(editing.stored),
@@ -504,20 +505,20 @@ internal fun visualModel(
                 location.second == (ScreenTree.get(editing.root, location.first) as? JsonArray)?.lastIndex
             ),
         "isTopLevel" to (location != null && '.' !in location.first),
-        "tree" to ScreenTree.rows(editing.root).map {
-            mapOf(
-                "path" to it.path,
-                "depth" to it.depth,
-                "type" to it.type.orEmpty(),
-                "label" to it.label,
-                "component" to it.component.orEmpty(),
-                "isContainer" to (it.type in Palette.containers),
-                "isList" to (
-                    it.type == null && it.path != "data" && !it.path.startsWith("data.") &&
-                        it.path != "values" && !it.path.startsWith("values.")
-                    ),
-            )
-        },
+        // The error list (and its components) goes on its own card under the tree, with the custom components.
+        "tree" to treeRows.filterNot { isErrorRow(it.path) }.map(::treeRow),
+        "errorTree" to treeRows.filter { isErrorRow(it.path) }.map(::treeRow),
+        "customUses" to
+            treeRows.filter { it.component != null }.groupBy { it.component!! }.toSortedMap().map { (id, uses) ->
+                mapOf(
+                    "id" to id,
+                    "count" to uses.size,
+                    "firstPath" to uses.first().path,
+                    "selected" to uses.any { it.path == node },
+                    // A draft-only component has no live definition yet: its JSON editor still opens it.
+                    "link" to (editing.componentLink(uses.first().path) ?: "/admin/components/${id.urlEncoded()}"),
+                )
+            },
         "rows" to (
             editing.fields(node)?.let {
                 formRows(
@@ -658,6 +659,23 @@ internal fun formRows(
         }
     }
 }
+
+/** The screen's error list (`error`) and the components in it. */
+private fun isErrorRow(path: String) = path == "error" || path.startsWith("error.")
+
+/** One outline row for `visual.ftl`. */
+private fun treeRow(it: ScreenTree.Row) = mapOf(
+    "path" to it.path,
+    "depth" to it.depth,
+    "type" to it.type.orEmpty(),
+    "label" to it.label,
+    "component" to it.component.orEmpty(),
+    "isContainer" to (it.type in Palette.containers),
+    "isList" to (
+        it.type == null && it.path != "data" && !it.path.startsWith("data.") &&
+            it.path != "values" && !it.path.startsWith("values.")
+        ),
+)
 
 private fun collectVisibilityIds(root: JsonObject): List<String> {
     val ids = linkedSetOf<String>()
