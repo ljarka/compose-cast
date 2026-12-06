@@ -1,6 +1,6 @@
 # T-057 — Component designer: draw custom components on an artboard
 
-Status: in progress (step 1–3 done, branch `feat/component-designer`) · Roadmap: G6 (owner 2026-11-26) · Depends on: T-049, T-048, ADR 0033 · Module: protocol, server-admin, server-app (demo), compat-tests
+Status: later (frozen by ADR 0040: the current designer stays; multi-select, Bézier pen, images only on demand) · Roadmap: G6 (owner 2026-11-26) · Depends on: T-049, T-048, ADR 0033 · Module: protocol, server-admin, server-app (demo), compat-tests
 
 ## Goal
 An owner draws a custom component (shapes, gradients, vector icons, texts, tap areas) on an

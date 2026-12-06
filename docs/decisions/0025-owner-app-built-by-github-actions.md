@@ -1,6 +1,6 @@
 # 0025 — The owner's app is built by GitHub Actions in its exported repository
 
-- Status: Accepted (owner, 2026-11-23)
+- Status: Accepted (owner, 2026-11-23); deferred by [ADR 0040](0040-developers-first-and-remote-compose-showcase.md) together with T-010
 - Date: 2026-11-23
 - Refines: [0017](0017-apps-in-own-repositories.md), T-010 (app export)
 

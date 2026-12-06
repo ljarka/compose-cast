@@ -1,6 +1,6 @@
 # T-037 — Analytics in the panel (screens, taps, events)
 
-Status: queued (after T-038) · Roadmap: Etap 12 · Depends on: T-007; used by T-038 (A/B results) · Module: server-analytics, app-shell
+Status: dropped (ADR 0040) · Roadmap: Etap 12 · Depends on: T-007; used by T-038 (A/B results) · Module: server-analytics, app-shell
 
 ## Goal
 The panel shows screen views, taps per button/action, `track` events, daily active devices and

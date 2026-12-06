@@ -22,11 +22,14 @@ screen.
 
 ## Vision
 
-**A self-hosted platform where anyone builds their own Android app without writing code:**
-screens, navigation, data, custom components and brand are defined in a web admin panel on the
-owner's own server (or as JSON files / Kotlin DSL), data comes from any HTTP API bound on the
-server, and a thin Android app renders it natively with AndroidX Remote Compose. **Android only**,
-open source, one server = one product.
+**Self-hosted server-driven UI for Android developers, built on AndroidX Remote Compose:**
+screens are defined on your own server (Kotlin DSL, JSON files or the web admin panel your team uses
+as a CMS), bound to any HTTP API there, and played natively in your app through `sdk-android` —
+no release to change a screen. **Android only**, open source, one server = one product.
+
+compose-cast is also a **showcase of Remote Compose**: every RC capability it uses is demonstrated
+in the demo app, screenshot-tested, and its verified behavior written down in
+[docs/remote-compose.md](docs/remote-compose.md).
 
 Mission, audience, principles and non-goals: **[specs/mission.md](specs/mission.md)** · how it is
 built: [specs/tech-stack.md](specs/tech-stack.md) · what comes next: [specs/roadmap.md](specs/roadmap.md).
@@ -307,7 +310,7 @@ from the server's brand (`GET /brand`), not from this file.
 
 ## Roadmap
 
-The plan — small steps toward "a non-developer ships an app" — is in
+The plan — developers first, a real app using the SDK, and a Remote Compose showcase — is in
 **[specs/roadmap.md](specs/roadmap.md)** (with the [mission](specs/mission.md) and the
 [tech stack](specs/tech-stack.md)). What already works, feature by feature:
 [docs/feature-checklist.md](docs/feature-checklist.md).

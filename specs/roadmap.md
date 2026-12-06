@@ -5,17 +5,22 @@
 > (one agent session, one reviewable series of commits). Steps are done in order; the task queue
 > holds the detail and the status.
 
-Goal of this roadmap: the two success criteria in the [mission](mission.md#what-success-looks-like-12-months) —
-**a non-developer ships an app** and **first screen in under 30 minutes**.
+Goal of this roadmap: the three success criteria in the [mission](mission.md#what-success-looks-like-12-months) —
+**a real app uses it**, **first screen in under 30 minutes** (for a developer) and **a Remote Compose
+showcase**. Direction since 2026-12-06: developers first, plus the RC showcase
+([ADR 0040](../docs/decisions/0040-developers-first-and-remote-compose-showcase.md)). Steps A–H below
+were planned for the earlier non-developer mission; what they built stays.
 
-## Where we are (2026-11-23)
+## Where we are (2026-12-06)
 
 Done: screen model (JSON + DSL), per-request rendering with version negotiation, data sources and
 bindings, component catalog (layouts, text, images, cards, buttons, grids, adaptive, a11y), brand
 colors, Docker distribution (GHCR, Caddy), Android app without Kotlin (plugin on Reposilite,
 release signing), data-dir hot reload, releases `v0.1.0` and `v0.2.0`. The external weather app
 (T-025) is no longer a milestone ([ADR 0038](../docs/decisions/0038-weather-app-not-a-milestone.md), owner 2026-12-06);
-the server-on-a-VPS-over-HTTPS check moved to B3.
+the server-on-a-VPS-over-HTTPS check moved to B3. Since then: admin panel, visual editor, data wizard,
+live screens and dashboards, templates, in-panel phone preview, custom components, component designer
+(frozen) and the public Android SDK (H1–H3).
 
 ## Steps
 
@@ -79,28 +84,42 @@ first-class Material3-free SDK that both `app-shell` and external Android apps u
 | H3 | Dogfood `sdk-android` in `app-shell` (T-060) | `ComposeCastActivity` uses `ComposeCastFlow` / `ComposeCastNavigator`; `app-template` and `app-preview` Maestro flows pass unchanged |
 | H4 | External SDK consumer sample, CI verification & developer guide (T-061) | Standalone sample app (no plugin, no `app-shell`) builds `assembleRelease` (R8) against `maven-dry-run`; `docs/guides/android-sdk.md` and README updated |
 
-### E. Ship the owner's app
+### I. A real app uses it (success criterion 1)
 
 | # | Step | Done when… |
 |---|---|---|
-| E1 | Export the app repository from App Settings: `compose-cast.properties`, launcher icon, `.gitignore` (T-010) | The exported repository builds unchanged with `./gradlew assembleRelease` |
-| E2 | GitHub Actions workflow in the export: signed AAB from keystore + passwords in GitHub secrets ([ADR 0025](../docs/decisions/0025-owner-app-built-by-github-actions.md); T-044 signing) | Pushing the exported repository to GitHub produces a signed AAB artifact |
-| E3 | Guided docs: create keystore, GitHub secrets, upload to Google Play | A non-developer follows them without help |
+| I1 | SDK consumer sample, CI check and developer guide (T-061 = H4) | A standalone app builds against the published SDK; `docs/guides/android-sdk.md` gets a developer from zero to one screen |
+| I2 | First real integration: an existing Android app outside this repository embeds `sdk-android` for one screen (T-065; the owner picks the app and the screen) | The screen ships to the app's users from a compose-cast server; every gap found becomes a generic framework task |
 
-### F. Proof: a non-developer ships an app
+### S. Remote Compose showcase (success criterion 3)
+
+Order follows the RC procedural catalog in [docs/remote-compose.md](../docs/remote-compose.md); every
+step adds demo screens + goldens + verified notes.
 
 | # | Step | Done when… |
 |---|---|---|
-| F1 | Images loaded by the SDK for long lists (T-027) | A 50-item list with images scrolls smoothly; documents stay small |
-| F2 | Text input for search via RC `Custom` (T-021) | A search field drives a data-source parameter |
-| F3 | **TV shows app** (TVMaze) built only in the admin panel, exported, built by GitHub Actions | Signed AAB from the workflow; screenshots and time in the README — success criterion 1 met |
+| S1 | Showcase gallery + capability matrix (T-066) | The demo home links one screen per RC group; the catalog has a "Demonstrated" column; README shows the matrix |
+| S2 | Community players beyond Android, time-boxed spike (T-067, amends ADR 0022) | Compatibility table of the demo documents in the CMP and C++/Skia players in `docs/remote-compose.md`; no iOS SDK |
+| S3 | Canvas: progress, charts, gradients, paths (T-018) | Chart and gradient demos with goldens |
+| S4 | Stateful components: tabs, toggles, visibility, host variables (T-017) | Tabs switch on the device without a request |
+| S5 | Dynamic values: clock, formatted numbers, light/dark, conditions (T-020) | A live clock and a light/dark screen run on the device |
+| S6 | Gestures and effects: long-press, double-tap, ripple, haptics, graphics layer (T-019) | Demo screen with each gesture/effect |
+| S7 | Native views through RC `Custom` (text input) (T-021) | A search field drives a data-source parameter |
+| S8 | Advanced RC: macros, drag, sensors, particles, sound (T-022) | Each feature demonstrated or marked not applicable with the reason |
 
-## After the success criteria
+### Quality (between steps)
 
-Not ordered yet; each becomes a step when a real app needs it: feature flags and A/B tests (T-038), analytics in the panel (T-037), AI assistant
-(T-033), offline cache (T-028), canvas charts (T-018), forms (T-034), app user accounts (T-035),
-push (T-036), stateful components (T-017), gestures/effects (T-019), dynamic values incl.
-light/dark (T-020), advanced RC features (T-022).
+T-056 (live fan-out, split largest files), T-064 (Gradle 10 readiness), T-063 (admin assets, strict
+CSP, no CDN — needed for servers without internet).
+
+## Deferred and dropped (ADR 0040)
+
+- **Later** — comes back when a real integration needs it: app export + GitHub Actions build +
+  Play guide (T-010, ADR 0025; former steps E1–E3), SDK-loaded images (T-027), offline cache (T-028),
+  forms (T-034).
+- **Frozen:** component designer (T-057) in its current state.
+- **Dropped:** TV shows app built only in the admin (T-046, former F3), rest of the AI assistant
+  (T-033), Supabase accounts (T-035), push (T-036), analytics (T-037), feature flags / A/B (T-038).
 
 ## Changing this roadmap
 

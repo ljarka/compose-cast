@@ -5,34 +5,31 @@ history — do not edit by hand (`check-docs.sh` fails when it is stale). Detail
 
 ## Next
 
-- **[T-061 Android SDK consumer sample, CI verification & developer guide](tasks/T-061-sdk-consumer-sample-and-docs.md)** (Roadmap H4) — the `ready` task.
+- **[T-061 Android SDK consumer sample, CI verification & developer guide](tasks/T-061-sdk-consumer-sample-and-docs.md)** (Roadmap I1) — the `ready` task.
 
 ## Task queue (priority order)
 
 | Task | Roadmap | Status |
 |---|---|---|
-| [T-045 Generic Preview app + draft preview](tasks/T-045-preview-app.md) | Roadmap B | waiting for the owner — B1 Preview app + `/connect`, B2 draft preview done; B3 needs a fresh VPS + signing secrets (T-029 goes on meanwhile) |
-| [T-057 Component designer (draw on an artboard)](tasks/T-057-component-designer.md) | Roadmap G6 | in progress — model + compiler, admin routes, designer with SVG import done (ADR 0034); next: owner tries it, then multi-select, Bézier pen, images |
-| [T-061 Android SDK consumer sample, CI verification & developer guide](tasks/T-061-sdk-consumer-sample-and-docs.md) | Roadmap H4 | ready |
-| [T-056 Live screen fan-out and refactoring of largest files](tasks/T-056-live-fanout-and-refactoring.md) | quality | queued (after T-061) |
+| [T-061 Android SDK consumer sample, CI verification & developer guide](tasks/T-061-sdk-consumer-sample-and-docs.md) | Roadmap I1 | ready |
+| [T-066 Remote Compose showcase: gallery + capability matrix](tasks/T-066-remote-compose-showcase.md) | Roadmap S1 | queued (after T-061) |
+| [T-067 Spike: compose-cast documents in community RC players (beyond Android)](tasks/T-067-community-players-spike.md) | Roadmap S2 | queued (after T-066) |
+| [T-065 First real integration: an existing Android app embeds `sdk-android`](tasks/T-065-first-real-integration.md) | Roadmap I2 | needs design detail (owner: which app and which screen) |
+| [T-056 Live screen fan-out and refactoring of largest files](tasks/T-056-live-fanout-and-refactoring.md) | quality | queued (after T-067) |
 | [T-064 Gradle 10 readiness: detekt 2.x and no deprecated Kotlin DSL](tasks/T-064-gradle-10-readiness.md) | quality | queued (after T-056) |
 | [T-063 Admin assets: no inline JS/CSS, strict CSP, no CDN at runtime](tasks/T-063-admin-assets-csp-no-cdn.md) | quality | queued (after T-064); starts with an ADR amending 0012/0037 |
-| [T-010 Settings export (properties + icon)](tasks/T-010-app-export.md) | Etap 9 | in progress — Design rewritten; next: AppExportService + route |
-| [T-027 Images loaded by the SDK (lists)](tasks/T-027-sdk-loaded-images.md) | Etap 5 | queued (after T-010); roadmap F1 |
-| [T-021 Native components via RC `Custom` (text input)](tasks/T-021-native-components.md) | Etap 10 | queued (after T-027); roadmap F2; spike first |
-| [T-046 Milestone 2: TV shows app built only in the admin](tasks/T-046-tv-shows-milestone.md) | Roadmap F | queued (after T-021); roadmap F3 — success criterion 1 |
-| [T-038 Feature flags and A/B tests](tasks/T-038-feature-flags-ab.md) | Etap 12 | queued (after T-046) |
-| [T-037 Analytics in the panel](tasks/T-037-analytics.md) | Etap 12 | queued (after T-038) |
-| [T-033 AI assistant in the panel](tasks/T-033-ai-assistant.md) | Etap 8 | queued (after T-037; remaining: AI brand palette suggestions; screen layout split to T-062) |
-| [T-028 Offline: disk cache of the last screen](tasks/T-028-offline-disk-cache.md) | Etap 7 | queued (after T-033) |
-| [T-018 Canvas: progress, charts, gradients](tasks/T-018-canvas-charts.md) | Etap 5 | queued (after T-028) |
-| [T-034 Forms and submit](tasks/T-034-forms-submit.md) | Etap 10 | queued (after T-018) |
-| [T-035 App user accounts (Supabase)](tasks/T-035-app-user-auth-supabase.md) | Etap 10 | queued (after T-034) |
-| [T-036 Push notifications (FCM)](tasks/T-036-push-notifications.md) | Etap 12 | queued (after T-035) |
-| [T-017 Stateful components (tabs, toggles, visibility)](tasks/T-017-stateful-components.md) | Etap 10 | queued (after T-036) |
-| [T-019 Gestures and visual effects](tasks/T-019-gestures-effects.md) | Etap 5 | later (only when a real app needs it) |
-| [T-020 Dynamic values (clock, light/dark, conditions)](tasks/T-020-dynamic-values.md) | Etap 7/10 | later (light/dark may be pulled forward by a real app) |
-| [T-022 Advanced RC features (templates, drag, sensors)](tasks/T-022-advanced-rc-features.md) | Etap 10 | later (pick by real use case) |
+| [T-018 Canvas: progress, charts, gradients](tasks/T-018-canvas-charts.md) | Roadmap S3 | queued (after T-063) |
+| [T-017 Stateful components (tabs, toggles, visibility)](tasks/T-017-stateful-components.md) | Roadmap S4 | queued (after T-018) |
+| [T-020 Dynamic values (clock, light/dark, conditions)](tasks/T-020-dynamic-values.md) | Roadmap S5 | queued (after T-017) |
+| [T-019 Gestures and visual effects](tasks/T-019-gestures-effects.md) | Roadmap S6 | queued (after T-020) |
+| [T-021 Native components via RC `Custom` (text input)](tasks/T-021-native-components.md) | Roadmap S7 | queued (after T-019); spike first |
+| [T-022 Advanced RC features (templates, drag, sensors)](tasks/T-022-advanced-rc-features.md) | Roadmap S8 | queued (after T-021) |
+| [T-045 Generic Preview app + draft preview](tasks/T-045-preview-app.md) | Roadmap B | waiting for the owner — B1 Preview app + `/connect`, B2 draft preview done; B3 needs a fresh VPS + signing secrets (T-029 goes on meanwhile) |
+| [T-057 Component designer (draw on an artboard)](tasks/T-057-component-designer.md) | Roadmap G6 | later (frozen by ADR 0040: the current designer stays; multi-select, Bézier pen, images only on demand) |
+| [T-010 Settings export (properties + icon)](tasks/T-010-app-export.md) | Etap 9 | later (ADR 0040: no-code export deferred; design kept) |
+| [T-027 Images loaded by the SDK (lists)](tasks/T-027-sdk-loaded-images.md) | Etap 5 | later (when a real integration needs long image lists) |
+| [T-028 Offline: disk cache of the last screen](tasks/T-028-offline-disk-cache.md) | Etap 7 | later (when a real integration needs offline) |
+| [T-034 Forms and submit](tasks/T-034-forms-submit.md) | Etap 10 | later (when a real integration needs forms; needs T-021) |
 | Task | Roadmap | Status |
 | --- | --- | --- |
 | [T-001 Typed actions](tasks/T-001-typed-actions.md) | Etap 2 | done (`8c8dabb`) |
@@ -77,6 +74,12 @@ history — do not edit by hand (`check-docs.sh` fails when it is stale). Detail
 | [T-055 Static analysis (`detekt`) and `explicitApi()` for published libraries](tasks/T-055-explicit-api-and-detekt.md) | quality | done (`97b83d6`) |
 | [T-005 iOS spike](tasks/T-005-ios-spike.md) | Etap 3 | dropped (Android only, ADR 0022) |
 | [T-025 Milestone 1: weather app in its own repo + measurements](tasks/T-025-weather-app-milestone.md) | Etap 6 | dropped (owner 2026-12-06, ADR 0038) — repository, screenshots and measurements were done; VPS/HTTPS check moved to roadmap B3 |
+| [T-046 Milestone 2: TV shows app built only in the admin](tasks/T-046-tv-shows-milestone.md) | Roadmap F | dropped (ADR 0040) |
+| [T-033 AI assistant in the panel](tasks/T-033-ai-assistant.md) | Etap 8 | dropped (ADR 0040; AI screen layout shipped in T-062) |
+| [T-035 App user accounts (Supabase)](tasks/T-035-app-user-auth-supabase.md) | Etap 10 | dropped (ADR 0040) |
+| [T-036 Push notifications (FCM)](tasks/T-036-push-notifications.md) | Etap 12 | dropped (ADR 0040) |
+| [T-037 Analytics in the panel](tasks/T-037-analytics.md) | Etap 12 | dropped (ADR 0040) |
+| [T-038 Feature flags and A/B tests](tasks/T-038-feature-flags-ab.md) | Etap 12 | dropped (ADR 0040) |
 
 ## Roadmap
 
@@ -91,19 +94,20 @@ history — do not edit by hand (`check-docs.sh` fails when it is stale). Detail
 | Etap 6 — Distribution: server on a VPS, apps in their own repositories | 6/7 |
 | Etap 7 — App shells & SDKs | 6/10 |
 | Etap 8 — Admin panel MVP | 14/18 |
-| Etap 9 — White-label app export + TV shows milestone | 1/6 |
+| Etap 9 — White-label app export + TV shows milestone (deferred / dropped by ADR 0040) | 1/6 |
 | Etap 10 — Interactivity (DivKit core) | 1/8 |
 | Etap 11 — Release 0.1.0-alpha | 0/2 |
-| Etap 12 — Feature flags, A/B tests, analytics, push | 0/8 |
+| Etap 12 — Feature flags, A/B tests, analytics, push (dropped by ADR 0040: use your own backend) | 0/8 |
 
 ## Waiting for a decision or design
 
+- [T-065 First real integration: an existing Android app embeds `sdk-android`](tasks/T-065-first-real-integration.md): needs design detail (owner: which app and which screen)
 
 ## Recent work (docs/history.md)
 
+- Developers first + Remote Compose showcase
 - README badges
 - Tech-debt review → two tasks
 - `server-scripting` removed
 - Weather app is no longer a milestone
 - New screen / New component forms on top; designer Code card like the screen editor's
-- Admin accent = the logo's teal

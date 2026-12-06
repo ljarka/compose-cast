@@ -1,6 +1,6 @@
 # T-046 — Milestone 2: TV shows app built only in the admin panel
 
-Status: queued (after T-021) · Roadmap: specs/roadmap.md F3 (success criterion 1) · Depends on: T-007, T-045, T-029, T-030, T-031, T-010, T-027, T-021 · Module: external repository (+ generic fixes)
+Status: dropped (ADR 0040) · Roadmap: specs/roadmap.md F3 (success criterion 1) · Depends on: T-007, T-045, T-029, T-030, T-031, T-010, T-027, T-021 · Module: external repository (+ generic fixes)
 
 ## Goal
 

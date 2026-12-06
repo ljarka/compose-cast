@@ -1,9 +1,10 @@
 # compose-cast — AGENTS.md
 
-Server-driven UI framework: the **whole app UI is defined on the server** (Kotlin DSL now, admin
-panel later), data comes from external HTTP APIs bound on the server, and apps play the result
-natively. **Android only** ([ADR 0022](docs/decisions/0022-android-only.md)): **Remote Compose**
-documents played by the RC player. Mission, tech stack, roadmap: [specs/](specs/mission.md).
+Self-hosted server-driven UI for **Android developers**: screens are defined on the server (Kotlin
+DSL, JSON, admin panel as the team's CMS), data comes from HTTP APIs bound on the server, and apps play
+the result natively through `sdk-android`. Also a **showcase of Remote Compose**
+([ADR 0040](docs/decisions/0040-developers-first-and-remote-compose-showcase.md)). **Android only**
+([ADR 0022](docs/decisions/0022-android-only.md)): **Remote Compose** documents played by the RC player. Mission, tech stack, roadmap: [specs/](specs/mission.md).
 
 This file is the index. Keep it short (< 150 lines); details live where the table below says.
 
@@ -134,8 +135,7 @@ maestro test app-template/maestro/smoke.yaml      # click through the demo app (
 
 ## Current focus
 
-[Roadmap](specs/roadmap.md) → [task queue](docs/tasks/README.md). Done: admin panel, visual editor, data
-wizard, live screens, templates, in-panel phone preview, custom components. Now: **T-057 component
-designer** (ADR 0034), T-061 SDK sample, **T-010 export** + GitHub Actions build → T-027 → T-021 →
-**T-046 TV shows app built only in the admin** (mission: a non-developer ships an app). Waiting for the
-owner: T-045 B3 (fresh VPS). Android only ([ADR 0022](docs/decisions/0022-android-only.md)).
+[Roadmap](specs/roadmap.md) → [task queue](docs/tasks/README.md). Developers first + RC showcase
+(ADR 0040): **T-061 SDK guide** → **T-066 showcase gallery** → T-067 community players spike → quality
+(T-056, T-064, T-063) → RC catalog (T-018, T-017, T-020, T-019, T-021, T-022). Waiting for the owner:
+T-065 (which app integrates first), T-045 B3 (fresh VPS). Android only ([ADR 0022](docs/decisions/0022-android-only.md)).

@@ -1,6 +1,6 @@
 # T-063 — Admin assets: no inline JS/CSS, strict CSP, no CDN at runtime
 
-Status: queued (after T-064) · Roadmap: quality · Depends on: T-056 (it splits `VisualPages.kt`; do not fight over the same files) · Module: server-admin
+Status: queued (after T-064); starts with an ADR amending 0012/0037 · Roadmap: quality · Depends on: T-056 (it splits `VisualPages.kt`; do not fight over the same files) · Module: server-admin
 
 ## Goal
 

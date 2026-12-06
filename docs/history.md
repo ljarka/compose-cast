@@ -676,3 +676,9 @@ README roadmap's "Etap" numbers.
 147. **README badges** (2026-12-06, owner, like Picfort): latest release, downloads, lines of code
      (`.github/workflows/badges.yml` → shields endpoint JSON on the `badges` branch), Remote Compose
      version (checked against `libs.versions.toml` by `check-docs.sh`), platform, license.
+148. **Developers first + Remote Compose showcase** (2026-12-06, owner,
+     [ADR 0040](decisions/0040-developers-first-and-remote-compose-showcase.md)): mission rewritten
+     (primary audience Android developers, admin panel = their team's CMS, new success criteria: a real
+     app uses it, first screen < 30 min, RC showcase); roadmap steps I (T-061, new T-065) and S (new T-066
+     gallery + matrix, new T-067 community-players spike amending ADR 0022, then T-018/017/020/019/021/022);
+     T-010/027/028/034 `later`, T-057 frozen, T-033/035/036/037/038/046 dropped, ADR 0025 deferred.

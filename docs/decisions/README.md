@@ -27,10 +27,10 @@ one (never silently contradict an accepted ADR).
 | [0019](0019-self-hosted-maven-reposilite.md) | Android artifacts on a self-hosted Maven repository (Reposilite on the VPS) | Accepted |
 | [0020](0020-component-tree-and-modifiers.md) | Component tree (column/row/box) and a fixed box-model modifier | Accepted |
 | [0021](0021-version-negotiation.md) | Client–server version negotiation (compatibility policy) | Accepted |
-| [0022](0022-android-only.md) | Android only: iOS is out of scope | Accepted |
+| [0022](0022-android-only.md) | Android only: iOS is out of scope | Accepted (amended by 0040: community-player spike allowed) |
 | [0023](0023-module-structure.md) | Small modules, each with its own AGENTS.md; dependency direction | Accepted |
 | [0024](0024-generic-preview-app.md) | Preview in a generic "compose-cast Preview" app | Accepted (amends 0013) |
-| [0025](0025-owner-app-built-by-github-actions.md) | The owner's app is built by GitHub Actions in its exported repository | Accepted |
+| [0025](0025-owner-app-built-by-github-actions.md) | The owner's app is built by GitHub Actions in its exported repository | Accepted; deferred by 0040 |
 | [0026](0026-preview-connect-page.md) | The Preview app connects through the server's `/connect` page | Accepted |
 | [0027](0027-draft-preview-ids.md) | Draft previews: one unguessable screen id per preview | Accepted (amends 0013) |
 | [0028](0028-visual-editor-htmx-server-state.md) | Visual editor: HTMX, editor state on the server, forms from the model's descriptors | Accepted |
@@ -45,6 +45,7 @@ one (never silently contradict an accepted ADR).
 | [0037](0037-json-code-editor-codemirror.md) | JSON code editor: CodeMirror 5 from the CDN over the existing textarea | Accepted |
 | [0038](0038-weather-app-not-a-milestone.md) | The weather app is no longer a milestone (amends 0017) | Accepted |
 | [0039](0039-no-screen-kts-scripting.md) | No `.screen.kts` scripting: the `server-scripting` module is removed | Accepted |
+| [0040](0040-developers-first-and-remote-compose-showcase.md) | Developers first, and a showcase of Remote Compose (mission change) | Accepted |
 
 ## Template
 

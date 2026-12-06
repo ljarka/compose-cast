@@ -1,6 +1,6 @@
 # T-035 — App user accounts via Supabase (login, "my" data)
 
-Status: queued (after T-034) · Roadmap: Etap 10 · Depends on: T-034 (forms), T-007 · Module: server-auth, sdk-android, app-shell
+Status: dropped (ADR 0040) · Roadmap: Etap 10 · Depends on: T-034 (forms), T-007 · Module: server-auth, sdk-android, app-shell
 
 ## Goal
 End users of an app can sign in (email one-time code, later OAuth), and screens can show

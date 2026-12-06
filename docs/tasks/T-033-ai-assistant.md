@@ -1,6 +1,6 @@
 # T-033 — AI assistant in the panel (optional, the user's own API key)
 
-Status: queued (after T-037) · Roadmap: Etap 8 · Depends on: T-029, T-031 · Module: server-ai, server-admin
+Status: dropped (ADR 0040; AI screen layout shipped in T-062) · Roadmap: Etap 8 · Depends on: T-029, T-031 · Module: server-ai, server-admin
 
 ## Goal
 Remaining scope: let the configured AI assistant restyle the app brand and suggest a `BrandConfig`

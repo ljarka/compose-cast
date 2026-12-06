@@ -1,6 +1,6 @@
 # T-036 — Push notifications from the panel (FCM)
 
-Status: queued (after T-035) · Roadmap: Etap 12 · Depends on: T-007, T-024 (plugin) · Module: server-push, android-push, gradle-plugins
+Status: dropped (ADR 0040) · Roadmap: Etap 12 · Depends on: T-007, T-024 (plugin) · Module: server-push, android-push, gradle-plugins
 
 ## Goal
 The admin sends a push notification (title, text, optionally an image) to all users or to a

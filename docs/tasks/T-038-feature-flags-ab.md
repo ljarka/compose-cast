@@ -1,6 +1,6 @@
 # T-038 — Feature flags and A/B tests on screen elements
 
-Status: queued (after T-032) · Roadmap: Etap 12 · Depends on: T-007, T-029; results need T-037 · Module: server-flags, protocol, sdk-server
+Status: dropped (ADR 0040) · Roadmap: Etap 12 · Depends on: T-007, T-029; results need T-037 · Module: server-flags, protocol, sdk-server
 
 ## Goal
 In the panel, the admin can:

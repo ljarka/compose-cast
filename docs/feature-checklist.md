@@ -130,7 +130,7 @@ Android only ([ADR 0022](decisions/0022-android-only.md), owner 2026-11-16).
 - [ ] **App Settings page:** app name, `applicationId`, server URL, `BrandConfig` (primary colour,
   background colour, logo upload)
 
-### Etap 9 — White-label app export + TV shows milestone
+### Etap 9 — White-label app export + TV shows milestone (deferred / dropped by [ADR 0040](decisions/0040-developers-first-and-remote-compose-showcase.md))
 
 > **App export:** user fills in App Settings, clicks “Export Android project”. The server
 > generates a configured ZIP of `app-template` (server URL, app name, applicationId, frame colors,
@@ -161,7 +161,7 @@ Android only ([ADR 0022](decisions/0022-android-only.md), owner 2026-11-16).
   (server image and Android SDK are pulled forward into Milestone 1: T-023, T-024; `v0.1.0` published
   2026-11-23 without a CHANGELOG)
 
-### Etap 12 — Feature flags, A/B tests, analytics, push
+### Etap 12 — Feature flags, A/B tests, analytics, push (dropped by [ADR 0040](decisions/0040-developers-first-and-remote-compose-showcase.md): use your own backend)
 - [ ] Feature flags on elements and screens, A/B tests with traffic split — T-038
 - [ ] Analytics in the panel (screen views, taps, events; self-hosted) — T-037
 - [ ] Push notifications from the panel (FCM) — T-036
