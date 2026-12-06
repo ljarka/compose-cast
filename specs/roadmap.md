@@ -118,6 +118,8 @@ CSP, no CDN — needed for servers without internet).
 - **Later** — comes back when a real integration needs it: app export + GitHub Actions build +
   Play guide (T-010, ADR 0025; former steps E1–E3), SDK-loaded images (T-027), offline cache (T-028),
   forms (T-034).
+- **Not now** (owner, 2026-12-06): publishing `sdk-server` as a JVM library for developers' own
+  backends; the compose-cast server stays the only way to serve screens.
 - **Frozen:** component designer (T-057) in its current state.
 - **Dropped:** TV shows app built only in the admin (T-046, former F3), rest of the AI assistant
   (T-033), Supabase accounts (T-035), push (T-036), analytics (T-037), feature flags / A/B (T-038).
