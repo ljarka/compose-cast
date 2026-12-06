@@ -689,11 +689,13 @@ README roadmap's "Etap" numbers.
      screen bridge (host variables via RC `setUserLocal*`, app events with arguments, guide + sample),
      verified player API in alpha25 sources; host variables moved there from T-017.
 150. **T-067 community RC players spike** (2026-12-06, [task](tasks/T-067-community-players-spike.md)):
-     tested all 13 demo `.rc` documents (RC `1.0.0-alpha25`) in `camaelon/remotecompose-experiments`
-     C++/Skia (`84b4100`, `rc2image --theme light`) and `deanalvero/remotecomposeplayer-cmp`
-     (`da75737`, JVM). C++/Skia parses 13/13 and renders 9/13 faithfully (including custom SVG/gradient
-     components, dashboards, adaptive layouts, and local `StateLayout` tap toggle); the other 4 miss
-     only `LAYOUT_IMAGE` (op 234) painting. `deanalvero` CMP parses 0/13 (fails on `COLOR_THEME` 196;
-     also lacks `CoreText`, `HostNamedAction`, `DATA_BITMAP`/`LAYOUT_IMAGE`). Compatibility table added
-     to `docs/remote-compose.md`; recommendation: keep ADR 0022 (Android-only) for now, and if iOS
-     returns later, base it on `camaelon` C++/Skia rather than `deanalvero` CMP.
+     tested all 13 demo `.rc` documents (RC `1.0.0-alpha25`) across five community players.
+     `yschimke/rc-players` (`v4.6.0`, `92a7cb8`, CMP — same code as its SwiftPM XCFramework and Wasm
+     bundle) loads and renders **13/13 pixel-faithfully** (including images, icons, custom SVG/gradient
+     components, dashboards, adaptive layouts, `StateLayout`, and sliders).
+     `camaelon/remotecompose-experiments` C++/Skia (`84b4100`) parses 13/13 and renders 9/13 faithfully
+     (4/13 miss only `LAYOUT_IMAGE` op 234 painting). `jamesgoodwin/remotecompose-ios` (`016a7d7`)
+     parses 1/13 and renders 0/13; `deanalvero/remotecomposeplayer-cmp` (`da75737`) parses 0/13;
+     `deanalvero/RemoteComposeUI` (`231fa0d`) is an early 20-opcode SwiftUI prototype. Compatibility
+     table added to `docs/remote-compose.md`; recommendation: keep ADR 0022 while finishing Android
+     integration (T-061/T-068/T-065), and when iOS (or Web) returns, build on `yschimke/rc-players`.

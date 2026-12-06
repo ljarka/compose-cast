@@ -50,37 +50,39 @@ An iOS SDK, app or shell; contributing fixes to the community players (may be su
 Full per-screen table and verified opcode gaps are recorded in
 [`docs/remote-compose.md` → Community players](../remote-compose.md#community-players).
 
-- **`camaelon/remotecompose-experiments` (`84b4100`, C++/Skia `rc2image --theme light`):**
-  **13/13** demo screens parse with zero errors, zero layout overflows, and zero unknown opcodes.
-  **9/13** (`actions`, `adaptive`, `custom`, `dashboard`, `data`, `echo`, `interactive`, `live`,
-  `onboarding`) render faithfully compared to our Android goldens — including `ColorTheme` (light
-  and dark), `CoreText`, `Canvas` gauges/sparklines/SVG paths/gradients, `FitBox`,
-  `CollapsibleRow`, `Flow`, `StateLayout` local tap toggle (`onboarding` verified with `--events`),
-  and `HostNamedAction` callback support (`RemoteContext::hostNamedAction`).
-  The remaining **4/13** (`main`, `layouts`, `components`, `collections`) render faithfully except
-  that `LAYOUT_IMAGE` (op 234) reserves space and paints blank because `paintComponent` in
-  `LayoutOperations.cpp` has no `case 234:` handler (`DATA_BITMAP` op 101 is already decoded in
-  `SkiaPaintContext::loadBitmap`).
-- **`deanalvero/remotecomposeplayer-cmp` (`da75737`, JVM target):**
-  **0/13** demo screens parse. Every screen fails immediately on `COLOR_THEME` (op 196) and
-  desynchronises the stream. Source inspection (`RcParserRegistry`, 65 ops) shows it also lacks
-  `CoreText` (239), `HostNamedAction` (210) and any host-action callback, `DATA_BITMAP` (101) /
-  `LAYOUT_IMAGE` (234), `ACCESSIBILITY_SEMANTICS` (251), `LAYOUT_FLOW`, `FitBox`, `CollapsibleRow`,
-  and `PATH_DATA`/`DRAW_PATH`.
+Five community players were evaluated against all 13 demo `.rc` documents (RC `1.0.0-alpha25`):
+
+1. **`yschimke/rc-players` (`v4.6.0`, `92a7cb8`, KMP/CMP + SwiftPM XCFramework + Wasm):**
+   **13/13** demo screens load and render **pixel-faithfully** on Desktop JVM (`renderRcPng`, same
+   CMP engine as iOS XCFramework and Wasm) — including embedded images/icons (`LAYOUT_IMAGE`),
+   `ColorTheme`, `CoreText`, `Canvas` gauges/sparklines/SVG/gradients, `FitBox`, `CollapsibleRow`,
+   `Flow`, `StateLayout`, and sliders. Public API (`RcComposePlayer`) supports `namedValues` (host
+   variables), `onEvent` (host actions), `theme`, and `customComponents`. Actively released
+   (`v4.6.0` on 2026-12-06) with a versioned SwiftPM `Package.swift` XCFramework and a browser Wasm
+   bundle (`@yschimke/remote-compose-player-cmp`).
+2. **`camaelon/remotecompose-experiments` (`84b4100`, C++/Skia `rc2image --theme light`):**
+   **13/13** parse with zero errors; **9/13** render faithfully (including local `StateLayout` tap
+   verified via `--events`); **4/13** (`main`, `layouts`, `components`, `collections`) miss only
+   `LAYOUT_IMAGE` (op 234) painting (`LayoutOperations.cpp` has no `case 234:` in `paintComponent`).
+3. **`jamesgoodwin/remotecompose-ios` (`016a7d7`, KMP + SwiftPM XCFramework):**
+   Last updated 2026-09-09; **1/13** parses, **0/13** render (12/13 fail at byte 87 on opcode 97;
+   `interactive` throws `IllegalStateException` on render).
+4. **`deanalvero/remotecomposeplayer-cmp` (`da75737`, JVM target):**
+   **0/13** parse — fails immediately on `COLOR_THEME` (op 196) and lacks `CoreText`,
+   `HostNamedAction`, `DATA_BITMAP`/`LAYOUT_IMAGE`, `Flow`, `FitBox`, `CollapsibleRow`, and paths.
+5. **`deanalvero/RemoteComposeUI` (`231fa0d`, SwiftUI):**
+   Early prototype with 20 opcodes in `OperationRegistry.swift`.
 
 ## Recommendation
 
-**Keep ADR 0022 (Android-only) for now — do not open an iOS ADR yet**, for three reasons:
-1. Neither community player is a published, versioned iOS SDK (`camaelon` is an experimental
-   sandbox with a 150 MB pre-built Skia static library and no SwiftPM package, and `LAYOUT_IMAGE`
-   still needs a paint handler in C++).
-2. No Xcode on the owner's Mac, so an iOS target cannot be built or verified locally.
-3. Our current priority (ADR 0040) is first real Android integration (T-061 → T-068 → T-065) and
-   the RC showcase.
-
-**When iOS does become a requirement:** build on **`camaelon/remotecompose-experiments` C++/Skia
-(`rcX`)**, not `deanalvero/remotecomposeplayer-cmp`. `rcX` already plays 9/13 of our real
-`1.0.0-alpha25` screens faithfully (including custom SVG/gradient components, dashboards, adaptive
-layouts, and local state), already has an iOS Metal + SwiftUI viewer (`players/cpp/ios/`), and is
-only **one small upstream PR** (`case 234:` `LayoutImage` painting in `LayoutOperations.cpp`) away
-from 13/13 visual parity on our demo suite.
+- **Short term:** keep [ADR 0022](../decisions/0022-android-only.md) (Android-only) until the
+  Android SDK guide (T-061), mixed-apps bridge (T-068), and first real Android integration (T-065)
+  land — don't split focus yet.
+- **When iOS (or Web/Desktop) is wanted — YES, it is viable and worth a new ADR superseding 0022**,
+  built on **`yschimke/rc-players` (`v4.6.0+`)**:
+  - 13/13 pixel-faithful parity on our real `1.0.0-alpha25` demo suite today.
+  - Ships a versioned **SwiftPM XCFramework** (iOS + macOS, no Kotlin toolchain needed in Swift apps)
+    and a **KMP/CMP** library, plus a **Wasm** bundle (which could also replace or complement the
+    Docker `preview-renderer` in `/admin` later).
+  - Once Xcode is installed locally, a small follow-up spike can verify `yschimke/rc-players`'s
+    XCFramework on the iOS Simulator (including `onEvent` navigation and live WebSocket updates).
