@@ -120,6 +120,7 @@ acceptance tests (`BuildFromEmptyTest`, TVMaze wizard) are in [docs/admin-editor
 ./gradlew :server-admin:test
 ./gradlew :server-admin:playwrightInstall   # once per machine (downloads Chromium, no Node/npm)
 ./gradlew :server-admin:playwrightTest      # real-browser E2E smoke tests (-PplaywrightHeaded=true to watch)
+./scripts/admin-screenshots.sh             # README screenshots → docs/images/admin/ (real server + preview-renderer; look at them)
 ```
 
 Browser E2E tests (`playwright/AdminPlaywrightHarness.kt`, `playwright/AdminPanelPlaywrightTest.kt`)

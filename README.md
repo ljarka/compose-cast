@@ -53,32 +53,41 @@ built: [specs/tech-stack.md](specs/tech-stack.md) · what comes next: [specs/roa
 
 ## Screenshots
 
-Demo screens from [`demo/`](server-app/src/main/kotlin/io/composecast/server/demo/) and bundled
-app templates from [`app-templates/`](app-templates/), rendered to Remote Compose documents by the
-server SDK and played by the Android SDK's `RemoteComposePlayer`:
+### Admin panel — your team's CMS
+
+Screens, data bindings, custom components and templates are edited in `/admin`; the phone frame is
+the real Remote Compose player rendering the draft (optional `preview-renderer` service).
+
+<table>
+  <tr>
+    <td align="center" width="50%"><img src="docs/images/admin/visual-editor.png" alt="Visual editor: component tree, generated property form and the real player's phone preview"><br>Visual editor with a live phone preview</td>
+    <td align="center" width="50%"><img src="docs/images/admin/data-binding.png" alt="A screen bound to a live HTTP API (Open-Meteo) with a repeat over the daily forecast"><br>Screens bound to any HTTP API</td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/images/admin/component-designer.png" alt="Component designer: layers, artboard, tools and the component on the phone"><br>Component designer → Remote Compose JSON</td>
+    <td align="center"><img src="docs/images/admin/screens.png" alt="Screen list with phone thumbnails, drafts and publish state"><br>Screens with drafts, publish and history</td>
+  </tr>
+</table>
+
+Regenerate them with `./scripts/admin-screenshots.sh` (server in admin mode with `examples/demo` +
+the preview renderer in Docker; look at the PNGs before committing).
+
+### On the device
+
+Demo screens from [`demo/`](server-app/src/main/kotlin/io/composecast/server/demo/), rendered to Remote
+Compose documents by the server SDK and played by the Android SDK's `RemoteComposePlayer`:
 
 <table>
   <tr>
     <td align="center"><img src="compat-tests/src/test/screenshots/main.png" width="200" alt="Home screen"><br><code>main</code></td>
-    <td align="center"><img src="compat-tests/src/test/screenshots/dashboard.png" width="200" alt="Dashboard with gauges, key figures and a sparkline"><br><code>dashboard</code></td>
+    <td align="center"><img src="compat-tests/src/test/screenshots/dashboard.png" width="200" alt="Dashboard with gauges, key figures and a sparkline"><br><code>dashboard</code> (RC canvas)</td>
     <td align="center"><img src="compat-tests/src/test/screenshots/collections.png" width="200" alt="Gallery, flow chips and grids"><br><code>collections</code></td>
     <td align="center"><img src="compat-tests/src/test/screenshots/custom.png" width="200" alt="Custom component written in raw Remote Compose JSON"><br><code>custom</code> (RC JSON)</td>
   </tr>
-  <tr>
-    <td align="center"><img src="compat-tests/src/test/screenshots/data.png" width="200" alt="Weather from a data source"><br><code>data</code> (live API)</td>
-    <td align="center"><img src="compat-tests/src/test/screenshots/layouts.png" width="200" alt="Rows, columns, boxes and modifiers"><br><code>layouts</code></td>
-    <td align="center"><img src="compat-tests/src/test/screenshots/components.png" width="200" alt="Built-in UI components"><br><code>components</code></td>
-    <td align="center"><img src="compat-tests/src/test/screenshots/onboarding.png" width="200" alt="Onboarding screen"><br><code>onboarding</code></td>
-  </tr>
-  <tr>
-    <td align="center"><img src="compat-tests/src/test/screenshots/template-news.png" width="200" alt="News app template"><br>News template</td>
-    <td align="center"><img src="compat-tests/src/test/screenshots/template-shop.png" width="200" alt="Shop app template"><br>Shop template</td>
-    <td align="center"><img src="compat-tests/src/test/screenshots/template-events.png" width="200" alt="Events app template"><br>Events template</td>
-    <td align="center"><img src="compat-tests/src/test/screenshots/template-weather.png" width="200" alt="Weather app template"><br>Weather template</td>
-  </tr>
 </table>
 
-These images are the golden files of the screenshot tests in `compat-tests`
+The device images are the golden files of the screenshot tests in `compat-tests` (all of them:
+[`compat-tests/src/test/screenshots/`](compat-tests/src/test/screenshots/))
 (Robolectric + [Roborazzi](https://github.com/takahirom/roborazzi), no emulator or network;
 remote images are replaced by a generated gradient). CI fails when rendering changes.
 

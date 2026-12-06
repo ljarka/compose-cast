@@ -6,7 +6,7 @@ Status: queued (after T-018) · Roadmap: Etap 10 · Depends on: T-008 (local sta
 
 Interactive components that change on the device without a server round trip: `expandable`,
 `tabs`, `switch`, `checkbox`, `radioGroup`, `segmented`, conditional visibility, animated
-transitions — and host-settable named variables (app → document).
+transitions. Host-settable named variables (app → document) moved to **T-068** (mixed apps, 2026-12-06).
 
 ## Why
 

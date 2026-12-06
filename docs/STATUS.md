@@ -12,9 +12,10 @@ history — do not edit by hand (`check-docs.sh` fails when it is stale). Detail
 | Task | Roadmap | Status |
 |---|---|---|
 | [T-061 Android SDK consumer sample, CI verification & developer guide](tasks/T-061-sdk-consumer-sample-and-docs.md) | Roadmap I1 | ready |
-| [T-066 Remote Compose showcase: gallery + capability matrix](tasks/T-066-remote-compose-showcase.md) | Roadmap S1 | queued (after T-061) |
+| [T-068 Mixed apps: a two-way bridge between native code and server-driven screens](tasks/T-068-mixed-apps-native-bridge.md) | Roadmap I2 | queued (after T-061); spike + ADR first |
+| [T-066 Remote Compose showcase: gallery + capability matrix](tasks/T-066-remote-compose-showcase.md) | Roadmap S1 | queued (after T-068) |
 | [T-067 Spike: compose-cast documents in community RC players (beyond Android)](tasks/T-067-community-players-spike.md) | Roadmap S2 | queued (after T-066) |
-| [T-065 First real integration: an existing Android app embeds `sdk-android`](tasks/T-065-first-real-integration.md) | Roadmap I2 | needs design detail (owner: which app and which screen) |
+| [T-065 First real integration: an existing Android app embeds `sdk-android`](tasks/T-065-first-real-integration.md) | Roadmap I3 | needs design detail (owner: which app and which screen) |
 | [T-056 Live screen fan-out and refactoring of largest files](tasks/T-056-live-fanout-and-refactoring.md) | quality | queued (after T-067) |
 | [T-064 Gradle 10 readiness: detekt 2.x and no deprecated Kotlin DSL](tasks/T-064-gradle-10-readiness.md) | quality | queued (after T-056) |
 | [T-063 Admin assets: no inline JS/CSS, strict CSP, no CDN at runtime](tasks/T-063-admin-assets-csp-no-cdn.md) | quality | queued (after T-064); starts with an ADR amending 0012/0037 |
@@ -105,9 +106,9 @@ history — do not edit by hand (`check-docs.sh` fails when it is stale). Detail
 
 ## Recent work (docs/history.md)
 
+- README shows the admin panel; T-068 mixed apps
 - Developers first + Remote Compose showcase
 - README badges
 - Tech-debt review → two tasks
 - `server-scripting` removed
 - Weather app is no longer a milestone
-- New screen / New component forms on top; designer Code card like the screen editor's

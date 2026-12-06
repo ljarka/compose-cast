@@ -1,6 +1,6 @@
 # T-066 — Remote Compose showcase: gallery + capability matrix
 
-Status: queued (after T-061) · Roadmap: S1 (success criterion 3) · Depends on: — · Module: server-app (demo), examples/demo, compat-tests, docs
+Status: queued (after T-068) · Roadmap: S1 (success criterion 3) · Depends on: — · Module: server-app (demo), examples/demo, compat-tests, docs
 
 ## Goal
 

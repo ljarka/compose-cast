@@ -48,3 +48,18 @@ tasks.register<Test>("playwrightTest") {
     }
     outputs.upToDateWhen { false }
 }
+
+// README screenshots of the admin panel (AdminReadmeScreenshots) into docs/images/admin/.
+// Needs a running server in admin mode: use ./scripts/admin-screenshots.sh, which starts one.
+tasks.register<Test>("adminScreenshots") {
+    group = "documentation"
+    description = "Write the README screenshots of /admin to docs/images/admin/ (run scripts/admin-screenshots.sh)."
+    testClassesDirs = sourceSets.test.get().output.classesDirs
+    classpath = sourceSets.test.get().runtimeClasspath
+    filter { includeTestsMatching("*AdminReadmeScreenshots") }
+    systemProperty("composecast.adminScreenshots", rootProject.projectDir.resolve("docs/images/admin").path)
+    listOf("adminBaseUrl", "adminEmail", "adminPassword").forEach { key ->
+        providers.gradleProperty(key).orNull?.let { systemProperty("composecast.$key", it) }
+    }
+    outputs.upToDateWhen { false }
+}

@@ -1,6 +1,6 @@
 # T-065 — First real integration: an existing Android app embeds `sdk-android`
 
-Status: needs design detail (owner: which app and which screen) · Roadmap: I2 (success criterion 1) · Depends on: T-061 (SDK guide + sample) · Module: external repository (+ generic fixes in sdk-android, sdk-server, protocol)
+Status: needs design detail (owner: which app and which screen) · Roadmap: I3 (success criterion 1) · Depends on: T-061 (SDK guide + sample), T-068 (mixed apps) · Module: external repository (+ generic fixes in sdk-android, sdk-server, protocol)
 
 ## Goal
 

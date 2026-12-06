@@ -7,9 +7,10 @@ is exactly `ready` (there is at most one), read its file and do exactly that.** 
 | Task | Roadmap | Status |
 |---|---|---|
 | [T-061 Android SDK consumer sample, CI verification & developer guide](T-061-sdk-consumer-sample-and-docs.md) | Roadmap I1 | ready |
-| [T-066 Remote Compose showcase: gallery + capability matrix](T-066-remote-compose-showcase.md) | Roadmap S1 | queued (after T-061) |
+| [T-068 Mixed apps: a two-way bridge between native code and server-driven screens](T-068-mixed-apps-native-bridge.md) | Roadmap I2 | queued (after T-061); spike + ADR first |
+| [T-066 Remote Compose showcase: gallery + capability matrix](T-066-remote-compose-showcase.md) | Roadmap S1 | queued (after T-068) |
 | [T-067 Spike: compose-cast documents in community RC players (beyond Android)](T-067-community-players-spike.md) | Roadmap S2 | queued (after T-066) |
-| [T-065 First real integration: an existing Android app embeds `sdk-android`](T-065-first-real-integration.md) | Roadmap I2 | needs design detail (owner: which app and which screen) |
+| [T-065 First real integration: an existing Android app embeds `sdk-android`](T-065-first-real-integration.md) | Roadmap I3 | needs design detail (owner: which app and which screen) |
 | [T-056 Live screen fan-out and refactoring of largest files](T-056-live-fanout-and-refactoring.md) | quality | queued (after T-067) |
 | [T-064 Gradle 10 readiness: detekt 2.x and no deprecated Kotlin DSL](T-064-gradle-10-readiness.md) | quality | queued (after T-056) |
 | [T-063 Admin assets: no inline JS/CSS, strict CSP, no CDN at runtime](T-063-admin-assets-csp-no-cdn.md) | quality | queued (after T-064); starts with an ADR amending 0012/0037 |
@@ -28,7 +29,7 @@ is exactly `ready` (there is at most one), read its file and do exactly that.** 
 
 Rows are in priority order, mirroring [specs/roadmap.md](../../specs/roadmap.md) (owner 2026-12-06,
 [ADR 0040](../decisions/0040-developers-first-and-remote-compose-showcase.md): developers first + Remote
-Compose showcase): SDK guide (T-061) → showcase gallery (T-066) → community players spike (T-067) →
+Compose showcase): SDK guide (T-061) → mixed apps, native ↔ screen bridge (T-068) → showcase gallery (T-066) → community players spike (T-067) →
 quality (T-056, T-064, T-063) → RC catalog track (T-018 → T-017 → T-020 → T-019 → T-021 → T-022).
 T-065 (first real integration) starts as soon as the owner picks the app; it then goes first.
 `later` rows come back only when a real integration needs them.
