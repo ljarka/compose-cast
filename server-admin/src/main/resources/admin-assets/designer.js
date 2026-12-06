@@ -1603,10 +1603,17 @@
   const rcEl = $('#code-rc');
   let compiled = null;
 
-  /** The definition as JSON; left alone while the owner is typing in it. */
+  /** Whether the owner is typing in the code (the shared CodeMirror editor wraps #code-json). */
+  function editingCode() {
+    const pane = $('#code-json-pane');
+    return !!(pane && document.activeElement && pane.contains(document.activeElement));
+  }
+
+  /** The definition as JSON; left alone while the owner is typing in it. Setting it never takes focus. */
   function renderCode() {
-    if (!codeEl || document.activeElement === codeEl) return;
-    codeEl.value = JSON.stringify(clean(), null, 2);
+    if (!codeEl || editingCode()) return;
+    const text = JSON.stringify(clean(), null, 2);
+    if (codeEl.value !== text) codeEl.value = text;
   }
 
   let codeTimer = null;
@@ -1615,7 +1622,8 @@
       clearTimeout(codeTimer);
       codeTimer = setTimeout(applyCode, 500);
     });
-    codeEl.addEventListener('blur', renderCode);
+    // Leaving the editor shows the normalized JSON again (after focus has really moved on).
+    $('#code-json-pane').addEventListener('focusout', () => setTimeout(renderCode, 0));
   }
 
   /** Typed JSON → the design (redrawn and saved); the server checks it like any save. */

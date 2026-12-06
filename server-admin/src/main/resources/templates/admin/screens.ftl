@@ -22,6 +22,18 @@
     </#if>
   </div>
   </#if>
+  <#-- Creating comes first, above the list (owner 2026-12-06). -->
+  <#if canEdit>
+  <h2>New screen<@layout.uid "admin:screens.new"/></h2>
+  <form class="card" method="post" action="/admin/screens">
+    <#if error??><p class="error" role="alert">${error}</p></#if>
+    <div class="row">
+      <div><label for="id">Id</label><input id="id" name="id" required pattern="[a-z0-9][a-z0-9_\-]{0,63}" value="${newId!""}" placeholder="e.g. settings"></div>
+      <div><label for="title">Title</label><input id="title" name="title" value="${newTitle!""}" placeholder="shown in the app bar"></div>
+      <div style="flex: 0 0 auto"><button type="submit">Create draft</button></div>
+    </div>
+  </form>
+  </#if>
   <#if homeError??><p class="error" role="alert">${homeError}</p></#if>
   <#if canEdit && (screens?size gt 1)><p class="muted help" id="screen-order-hint">Drag a screen to change the order of this list (the apps are not affected). <span id="screen-order-status" role="status"></span></p></#if>
   <div class="screen-grid"<#if canEdit> data-sortable="true"</#if>>
@@ -58,17 +70,6 @@
     <p class="muted">No screens yet.</p>
     </#list>
   </div>
-  <#if canEdit>
-  <h2>New screen<@layout.uid "admin:screens.new"/></h2>
-  <form class="card" method="post" action="/admin/screens">
-    <#if error??><p class="error" role="alert">${error}</p></#if>
-    <div class="row">
-      <div><label for="id">Id</label><input id="id" name="id" required pattern="[a-z0-9][a-z0-9_\-]{0,63}" value="${newId!""}" placeholder="e.g. settings"></div>
-      <div><label for="title">Title</label><input id="title" name="title" value="${newTitle!""}" placeholder="shown in the app bar"></div>
-      <div style="flex: 0 0 auto"><button type="submit">Create draft</button></div>
-    </div>
-  </form>
-  </#if>
 </main>
 <#if canEdit>
 <script><#noparse>

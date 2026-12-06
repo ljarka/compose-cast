@@ -112,7 +112,7 @@ class ComponentPagesTest {
 
         val body = client.page(cookie, "/admin/components").bodyAsText()
         val used = body.substringAfter("id=\"components-used\"").substringBefore("id=\"components-unused\"")
-        val unused = body.substringAfter("id=\"components-unused\"").substringBefore("New component")
+        val unused = body.substringAfter("id=\"components-unused\"").substringBefore("</main>")
         assertContains(used, "data-component=\"promo\"")
         assertContains(used, "href=\"/admin/screens/main\"")
         assertContains(used, "href=\"/admin/screens/news\"")

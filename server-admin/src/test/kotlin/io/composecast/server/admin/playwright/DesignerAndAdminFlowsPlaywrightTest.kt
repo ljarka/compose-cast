@@ -72,6 +72,13 @@ class DesignerAndAdminFlowsPlaywrightTest {
                 )
                 assertEquals(initial + 2, elementCount(), "Imported SVG path should add one element")
                 assertTrue(page.locator("#code-json").inputValue().contains("status-card"))
+                // Code: collapsed like the screen editor's, the same CodeMirror editor once opened, never takes focus.
+                assertEquals(false, page.evaluate("() => document.getElementById('code-card').open"))
+                assertEquals(false, page.evaluate("() => !!document.activeElement.closest('#code-card')"))
+                page.click("#code-card > summary")
+                assertThat(page.locator("#code-card .cm-json .CodeMirror")).isVisible()
+                assertThat(page.locator("#code-card .CodeMirror-code")).containsText("status-card")
+                assertEquals(false, page.evaluate("() => !!document.activeElement.closest('.cm-json')"))
 
                 // Wait for debounced auto-save (600 ms) to persist the draft, then reload and verify.
                 page.waitForFunction("() => document.querySelector('#status').textContent.includes('Draft saved')")

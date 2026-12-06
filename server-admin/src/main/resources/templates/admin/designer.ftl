@@ -156,8 +156,10 @@
     <p class="muted" style="font-size: 13px">The checkerboard is the canvas: the space the component takes on the screen. Its height is the height on the phone; its width follows the place the screen gives it (the screen width, a grid cell), and each element keeps its <em>anchor</em>. The component has no background of its own: squares show through, so draw a rectangle for one. Sizes are dp. Texts and colors can use <code>{{params.name}}</code> or <code>{{brand.primaryColor}}</code>. Every change is saved as the draft; screens use the component after <strong>Publish</strong>.</p>
     <#if canEdit><form method="post" action="/admin/components/${id?url}/publish" id="publish-form"><input type="hidden" name="from" value="design"><input type="hidden" name="json" id="publish-json"><button type="submit">Publish</button></form></#if>
 <div data-pane="design"><#assign aiMode = "design"><#assign aiUid = "admin:designer.ai"><#include "_ai_chat.ftl"></div>
-<div class="designer-code">
-  <h2 id="code">Code<@layout.uid "admin:designer.code"/></h2>
+<#-- Collapsed like the screen editor's Code card, so the editor does not take the page (owner 2026-12-06). -->
+<details id="code-card" class="designer-code code-card">
+  <summary><h2 id="code">Code<@layout.uid "admin:designer.code"/></h2>
+    <span class="muted">the component as JSON and its compiled Remote Compose</span></summary>
   <div class="card">
     <div class="toolbar" role="tablist" aria-label="Code view">
       <button type="button" id="tab-json" class="chip" role="tab" aria-selected="true">JSON</button>
@@ -165,7 +167,7 @@
     </div>
     <div id="code-json-pane">
       <label for="code-json">Component JSON <span class="muted">(<a href="https://github.com/ljarka/compose-cast/blob/main/docs/screen-json-format.md#custom-components-t-049-adr-0033">format</a>; follows the artboard, and edits here redraw it)</span></label>
-      <textarea id="code-json" spellcheck="false"<#if !canEdit> readonly</#if>></textarea>
+      <textarea id="code-json" spellcheck="false" data-code="json"<#if !canEdit> readonly</#if>></textarea>
       <p id="code-status" class="muted" aria-live="polite"></p>
     </div>
     <div id="code-rc-pane" hidden>
@@ -173,7 +175,7 @@
       <pre><code id="code-rc"></code></pre>
     </div>
   </div>
-</div>
+</details>
 <div class="designer-code">
   <h2 id="history">History<@layout.uid "admin:designer.history"/></h2>
   <div class="card">
@@ -236,6 +238,23 @@
 
 <script type="application/json" id="definition">${json?no_esc}</script>
 <script type="application/json" id="brand">${brand?no_esc}</script>
+<@layout.jsonEditor/>
+<script>
+  // Code card: collapsed unless opened before (remembered) or asked for (#code), like the screen editor.
+  (function () {
+    const card = document.getElementById("code-card");
+    const key = "composecast.componentCodeOpen";
+    let remembered = null;
+    try { remembered = localStorage.getItem(key); } catch (e) {}
+    if (remembered === "1" || location.hash === "#code") card.open = true;
+    function remember(open) { try { localStorage.setItem(key, open ? "1" : "0"); } catch (e) {} }
+    card.querySelector("summary").addEventListener("click", function () { remember(!card.open); });
+    card.addEventListener("toggle", function () { remember(card.open); });
+    document.querySelectorAll('a[href="#code"]').forEach(function (a) {
+      a.addEventListener("click", function () { card.open = true; });
+    });
+  })();
+</script>
 <script src="/admin/components/designer.js"></script>
 <#if canEdit && (hasAi!false)><script src="/admin/components/component-ai.js"></script></#if>
 </@layout.page>

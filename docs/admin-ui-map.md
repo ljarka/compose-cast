@@ -77,7 +77,7 @@ headings in `server-admin`.
 | `admin:designer.size` | `designer.ftl` | `ComponentPages.kt` (`SIZE_PRESETS`), `designer.js` (`renderSize`) | Design tab: Size presets + Design width, Height, Width: Fill / Wrap |
 | `admin:designer.component` | `designer.ftl` | `designer.js` (`renderComponent`) | Params tab: component Title and Description |
 | `admin:designer.params` | `designer.ftl` | `designer.js` (`renderComponent`) | Params heading with the usage pattern `{{params.name}}` and the params list: one card per param (name chip, Type, Default, Description, ✕), Add |
-| `admin:designer.code` | `designer.ftl` | `designer.js` | Designer Code panel (JSON & compiled Remote Compose tabs) |
+| `admin:designer.code` | `designer.ftl` | `designer.js` | Designer Code card (`details#code-card`, collapsed like the screen editor's, open state in `localStorage` `composecast.componentCodeOpen`, `#code` opens it): JSON in the shared CodeMirror editor (`_json_editor.ftl`) & compiled Remote Compose tabs |
 | `admin:designer.ai` | `designer.ftl` | `ComponentPages.kt`, `component-ai.js` | AI Assistant chat card in the component Designer (with inspiration image upload) |
 | `admin:designer.history` | `designer.ftl` | `ComponentPages.kt` | Component history table in the designer (pending Draft + Revert, published revisions, Roll back, Remove) |
 | `admin:designer.properties` | `designer.ftl` | `designer.js` | Selected layer properties panel |

@@ -660,3 +660,6 @@ README roadmap's "Etap" numbers.
 142. **Admin accent = the logo's teal** (2026-12-06, owner): `--accent` `#127a76` (light, white text
      5.2:1) / `#45c4bc` (dark, with `--on-accent` `#0b1f24`, 8:1) instead of indigo; links, buttons,
      chips, the JSON editor's selection and the designer's selection frames and handles follow it.
+143. **New screen / New component forms on top; designer Code card like the screen editor's**
+     (2026-12-06, owner): the create forms sit above the lists; the designer's Code is a collapsed
+     `details` card (remembered) with the shared CodeMirror JSON editor, so it never takes focus.

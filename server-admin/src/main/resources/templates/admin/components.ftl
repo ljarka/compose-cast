@@ -4,6 +4,16 @@
   <h1>Components<@layout.uid "admin:components.header"/></h1>
   <p class="muted">Design reusable components visually or with AI, then drop them onto any screen from the editor.</p>
   <#if error?has_content><p class="error" role="alert">${error}</p></#if>
+  <#-- Creating comes first, above the list (owner 2026-12-06). -->
+  <#if canEdit>
+  <h2>New component<@layout.uid "admin:components.new"/></h2>
+  <form class="card" method="post" action="/admin/components">
+    <div class="row">
+      <div><label for="id">Id</label><input id="id" name="id" required pattern="[a-z0-9][a-z0-9_\-]{0,63}" value="${newId}" placeholder="e.g. promo-tile"></div>
+      <div style="flex: 0 0 auto"><button type="submit">Create draft</button></div>
+    </div>
+  </form>
+  </#if>
   <#if components?has_content>
   <#-- Two sections (owner 2026-12-06): components a screen uses (draft or live JSON) and the ones none uses. -->
   <section id="components-used" class="components-section">
@@ -16,15 +26,6 @@
   </section>
   <#else>
   <div class="card"><p class="muted">No components yet.</p></div>
-  </#if>
-  <#if canEdit>
-  <h2>New component<@layout.uid "admin:components.new"/></h2>
-  <form class="card" method="post" action="/admin/components">
-    <div class="row">
-      <div><label for="id">Id</label><input id="id" name="id" required pattern="[a-z0-9][a-z0-9_\-]{0,63}" value="${newId}" placeholder="e.g. promo-tile"></div>
-      <div style="flex: 0 0 auto"><button type="submit">Create draft</button></div>
-    </div>
-  </form>
   </#if>
 </main>
 </@layout.page>
