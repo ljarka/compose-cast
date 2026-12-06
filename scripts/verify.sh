@@ -58,7 +58,7 @@ if ! gradle detekt; then
 fi
 
 step "JVM modules: build + tests"
-gradle :protocol:build :sdk-server:build :server-scripting:build :server-store:build :app-templates:build :server-admin:build :server-app:build
+gradle :protocol:build :sdk-server:build :server-store:build :app-templates:build :server-admin:build :server-app:build
 
 if $QUICK; then
   echo; echo "verify --quick: OK (Android and screenshots skipped)"

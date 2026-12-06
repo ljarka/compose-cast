@@ -44,6 +44,7 @@ one (never silently contradict an accepted ADR).
 | [0036](0036-ai-screen-authoring.md) | AI screen authoring preserves server-owned configuration | Accepted |
 | [0037](0037-json-code-editor-codemirror.md) | JSON code editor: CodeMirror 5 from the CDN over the existing textarea | Accepted |
 | [0038](0038-weather-app-not-a-milestone.md) | The weather app is no longer a milestone (amends 0017) | Accepted |
+| [0039](0039-no-screen-kts-scripting.md) | No `.screen.kts` scripting: the `server-scripting` module is removed | Accepted |
 
 ## Template
 

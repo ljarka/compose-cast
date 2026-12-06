@@ -45,7 +45,6 @@ Do not load the whole project: root `AGENTS.md` → task → the modules in its 
 |---|---|---|
 | `protocol` | Screen model `ScreenDefinition` + `ScreenJson`, `Action` + codec, `Headers`, `BrandConfig` | done |
 | `sdk-server` | DSL/JSON → `ScreenDefinition` → RC documents (`RemoteComposeRenderer`), `ScreenRegistry` | done |
-| `server-scripting` | `.screen.kts` hot reload | empty |
 | `server-app` | Ktor server; demo screens in `demo/` (`demoScreens()` in `Screens.kt`) | done |
 | `sdk-android` | Fetch RC documents, play with `remote-player-view` (`ComposeCastScreen`) | done |
 | `app-shell` | The Android app itself (activity, back stack, states, action routing), configured via resources | done |

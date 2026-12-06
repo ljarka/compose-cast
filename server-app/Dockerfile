@@ -18,7 +18,6 @@ COPY settings.gradle.kts build.gradle.kts gradle.properties ./
 COPY gradle gradle
 COPY protocol protocol
 COPY sdk-server sdk-server
-COPY server-scripting server-scripting
 COPY server-store server-store
 COPY app-templates app-templates
 COPY server-admin server-admin

@@ -180,7 +180,6 @@ experimentation platform — no release needed to change what a user sees.
 - [ ] Experiment results dashboard (conversion per variant, action counts)
 
 ### Later / chores
-- [ ] `.screen.kts` hot reload (`server-scripting`) + dev-loop push refresh
 - [ ] GIF for README; Gradle configuration cache
 
 ---

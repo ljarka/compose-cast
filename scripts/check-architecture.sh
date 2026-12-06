@@ -87,10 +87,7 @@ for f in gradle:
             fail("R7", "AGENTS.md → Environment (versions in gradle/libs.versions.toml)", f"{rel(f)}:{n}",
                  "hard-coded dependency coordinates", "add it to gradle/libs.versions.toml and use libs.*")
 
-# R8 — server-scripting stays free of Ktor (server-app depends on it).
-if "ktor" in (root / "server-scripting/build.gradle.kts").read_text():
-    fail("R8", "server-scripting/AGENTS.md", "server-scripting/build.gradle.kts",
-         "server-scripting depends on Ktor", "keep HTTP concerns in server-app")
+# R8 — retired 2026-12-06 with the server-scripting module (ADR 0039).
 
 # R9 — every Gradle module has an AGENTS.md of at most 150 lines (agents load one module at a time).
 ADR23 = "docs/decisions/0023-module-structure.md"

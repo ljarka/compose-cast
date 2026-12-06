@@ -667,3 +667,6 @@ README roadmap's "Etap" numbers.
      [ADR 0038](decisions/0038-weather-app-not-a-milestone.md)): README "Example app" section and its
      screenshots removed, T-025 `dropped`, roadmap step 0 removed (VPS/HTTPS check → B3), feature
      checklist Etap 6 renamed; the Weather template and the demo `data` screen stay.
+145. **`server-scripting` removed** (2026-12-06, owner, [ADR 0039](decisions/0039-no-screen-kts-scripting.md)):
+     the empty `.screen.kts` placeholder module, its Dockerfile `COPY`, `verify.sh` step and
+     architecture rule R8 are gone; JSON reload and the admin panel cover the use case.

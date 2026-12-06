@@ -11,6 +11,28 @@ history — do not edit by hand (`check-docs.sh` fails when it is stale). Detail
 
 | Task | Roadmap | Status |
 |---|---|---|
+| [T-045 Generic Preview app + draft preview](tasks/T-045-preview-app.md) | Roadmap B | waiting for the owner — B1 Preview app + `/connect`, B2 draft preview done; B3 needs a fresh VPS + signing secrets (T-029 goes on meanwhile) |
+| [T-057 Component designer (draw on an artboard)](tasks/T-057-component-designer.md) | Roadmap G6 | in progress — model + compiler, admin routes, designer with SVG import done (ADR 0034); next: owner tries it, then multi-select, Bézier pen, images |
+| [T-061 Android SDK consumer sample, CI verification & developer guide](tasks/T-061-sdk-consumer-sample-and-docs.md) | Roadmap H4 | ready |
+| [T-056 Live screen fan-out and refactoring of largest files](tasks/T-056-live-fanout-and-refactoring.md) | quality | queued (after T-061) |
+| [T-010 Settings export (properties + icon)](tasks/T-010-app-export.md) | Etap 9 | in progress — Design rewritten; next: AppExportService + route |
+| [T-027 Images loaded by the SDK (lists)](tasks/T-027-sdk-loaded-images.md) | Etap 5 | queued (after T-010); roadmap F1 |
+| [T-021 Native components via RC `Custom` (text input)](tasks/T-021-native-components.md) | Etap 10 | queued (after T-027); roadmap F2; spike first |
+| [T-046 Milestone 2: TV shows app built only in the admin](tasks/T-046-tv-shows-milestone.md) | Roadmap F | queued (after T-021); roadmap F3 — success criterion 1 |
+| [T-038 Feature flags and A/B tests](tasks/T-038-feature-flags-ab.md) | Etap 12 | queued (after T-046) |
+| [T-037 Analytics in the panel](tasks/T-037-analytics.md) | Etap 12 | queued (after T-038) |
+| [T-033 AI assistant in the panel](tasks/T-033-ai-assistant.md) | Etap 8 | queued (after T-037; remaining: AI brand palette suggestions; screen layout split to T-062) |
+| [T-028 Offline: disk cache of the last screen](tasks/T-028-offline-disk-cache.md) | Etap 7 | queued (after T-033) |
+| [T-018 Canvas: progress, charts, gradients](tasks/T-018-canvas-charts.md) | Etap 5 | queued (after T-028) |
+| [T-034 Forms and submit](tasks/T-034-forms-submit.md) | Etap 10 | queued (after T-018) |
+| [T-035 App user accounts (Supabase)](tasks/T-035-app-user-auth-supabase.md) | Etap 10 | queued (after T-034) |
+| [T-036 Push notifications (FCM)](tasks/T-036-push-notifications.md) | Etap 12 | queued (after T-035) |
+| [T-017 Stateful components (tabs, toggles, visibility)](tasks/T-017-stateful-components.md) | Etap 10 | queued (after T-036) |
+| [T-019 Gestures and visual effects](tasks/T-019-gestures-effects.md) | Etap 5 | later (only when a real app needs it) |
+| [T-020 Dynamic values (clock, light/dark, conditions)](tasks/T-020-dynamic-values.md) | Etap 7/10 | later (light/dark may be pulled forward by a real app) |
+| [T-022 Advanced RC features (templates, drag, sensors)](tasks/T-022-advanced-rc-features.md) | Etap 10 | later (pick by real use case) |
+| Task | Roadmap | Status |
+| --- | --- | --- |
 | [T-001 Typed actions](tasks/T-001-typed-actions.md) | Etap 2 | done (`8c8dabb`) |
 | [T-002 Serializable screen model + JSON screens](tasks/T-002-screen-model-json.md) | Etap 2 | done (`8e3e935`) |
 | [T-003 Per-request rendering, route params, ETag](tasks/T-003-per-request-rendering.md) | Etap 2 | done (`d2c4de6`) |
@@ -34,7 +56,6 @@ history — do not edit by hand (`check-docs.sh` fails when it is stale). Detail
 | [T-042 Reload the data directory without a restart](tasks/T-042-reload-data-dir.md) | Etap 6 | done (`383c443`) |
 | [T-044 Release signing configured by the app repository](tasks/T-044-release-signing.md) | Etap 6 | done (`72bb93c`) |
 | [T-007 Admin panel MVP](tasks/T-007-admin-panel.md) | Etap 8 | done (`6ba75e7`) — A1–A5: `server-store`, admin mode, login + roles, editor + drafts, publish + history + rollback, settings, admin mode in Docker |
-| [T-045 Generic Preview app + draft preview](tasks/T-045-preview-app.md) | Roadmap B | waiting for the owner — B1 Preview app + `/connect`, B2 draft preview done; B3 needs a fresh VPS + signing secrets (T-029 goes on meanwhile) |
 | [T-029 Visual screen editor (no JSON)](tasks/T-029-visual-screen-editor.md) | Etap 8 | done (`69010e0`) — C1 ADR 0028, C2 tree + generated forms, C3 palette; acceptance test rebuilds the weather `main` |
 | [T-031 Data source wizard (URL → screens)](tasks/T-031-data-source-wizard.md) | Etap 8 | done (`001e06c`) — W1 probe + heuristics, W2 wizard (TVMaze list + detail on the emulator), W3 field picker + data source form |
 | [T-047 Live screens + dashboard components](tasks/T-047-live-dashboards.md) | Roadmap G1–G2 | done (`99a932a`) — gauge/sparkline/kpi, live screens over a WebSocket, app keeps them current |
@@ -42,35 +63,16 @@ history — do not edit by hand (`check-docs.sh` fails when it is stale). Detail
 | [T-030 App templates](tasks/T-030-app-templates.md) | Etap 8 | done (`4ab4a14`) — News, Shop, Events, Weather (live), Blank; Templates page applies drafts + Publish all (ADR 0031) |
 | [T-048 Phone preview inside the admin panel](tasks/T-048-in-panel-phone-preview.md) | Roadmap G4 | done (`c06d5ea`) — optional `preview-renderer` service (real player under Robolectric, linux/amd64), phone frame in the visual editor, edit → image 0.14 s (ADR 0032) |
 | [T-049 Custom components written in RC JSON](tasks/T-049-custom-components-rc-json.md) | Roadmap G5 | done (`12697bc`) — custom components in raw RC JSON, admin Components page, palette, ADR 0033 |
-| [T-057 Component designer (draw on an artboard)](tasks/T-057-component-designer.md) | Roadmap G6 | in progress — model + compiler, admin routes, designer with SVG import done (ADR 0034); next: owner tries it, then multi-select, Bézier pen, images |
 | [T-058 Android SDK core hardening (`explicitApi()`, errors, headers, R8)](tasks/T-058-sdk-android-core-hardening.md) | Roadmap H1 | done (`615bfdb`) |
 | [T-059 High-level Android SDK Composables (`ComposeCastView`, `ComposeCastFlow`)](tasks/T-059-sdk-android-high-level-composables.md) | Roadmap H2 | done (`53459c9`) |
 | [T-060 Dogfood `sdk-android` in `app-shell`](tasks/T-060-dogfood-sdk-in-app-shell.md) | Roadmap H3 | done (`95dba97`) |
-| [T-061 Android SDK consumer sample, CI verification & developer guide](tasks/T-061-sdk-consumer-sample-and-docs.md) | Roadmap H4 | ready |
 | [T-062 AI-generated screen layout in the visual editor](tasks/T-062-ai-screen-layout.md) | Etap 8 (T-033) | done (`10a6bcf`) |
-| [T-010 Settings export (properties + icon)](tasks/T-010-app-export.md) | Etap 9 | in progress — Design rewritten; next: AppExportService + route |
-| [T-027 Images loaded by the SDK (lists)](tasks/T-027-sdk-loaded-images.md) | Etap 5 | queued (after T-010); roadmap F1 |
-| [T-021 Native components via RC `Custom` (text input)](tasks/T-021-native-components.md) | Etap 10 | queued (after T-027); roadmap F2; spike first |
-| [T-046 Milestone 2: TV shows app built only in the admin](tasks/T-046-tv-shows-milestone.md) | Roadmap F | queued (after T-021); roadmap F3 — success criterion 1 |
-| [T-038 Feature flags and A/B tests](tasks/T-038-feature-flags-ab.md) | Etap 12 | queued (after T-046) |
-| [T-037 Analytics in the panel](tasks/T-037-analytics.md) | Etap 12 | queued (after T-038) |
-| [T-033 AI assistant in the panel](tasks/T-033-ai-assistant.md) | Etap 8 | queued (after T-037; remaining: AI brand palette suggestions; screen layout split to T-062) |
-| [T-028 Offline: disk cache of the last screen](tasks/T-028-offline-disk-cache.md) | Etap 7 | queued (after T-033) |
-| [T-018 Canvas: progress, charts, gradients](tasks/T-018-canvas-charts.md) | Etap 5 | queued (after T-028) |
-| [T-034 Forms and submit](tasks/T-034-forms-submit.md) | Etap 10 | queued (after T-018) |
-| [T-035 App user accounts (Supabase)](tasks/T-035-app-user-auth-supabase.md) | Etap 10 | queued (after T-034) |
-| [T-036 Push notifications (FCM)](tasks/T-036-push-notifications.md) | Etap 12 | queued (after T-035) |
-| [T-017 Stateful components (tabs, toggles, visibility)](tasks/T-017-stateful-components.md) | Etap 10 | queued (after T-036) |
-| [T-019 Gestures and visual effects](tasks/T-019-gestures-effects.md) | Etap 5 | later (only when a real app needs it) |
-| [T-020 Dynamic values (clock, light/dark, conditions)](tasks/T-020-dynamic-values.md) | Etap 7/10 | later (light/dark may be pulled forward by a real app) |
-| [T-022 Advanced RC features (templates, drag, sensors)](tasks/T-022-advanced-rc-features.md) | Etap 10 | later (pick by real use case) |
 | [T-050 Close CI verification gaps (`app-templates` and `sdk-android` tests)](tasks/T-050-ci-gaps-and-sdk-android-tests.md) | quality | done (`9ec5ede`) |
 | [T-051 Server security hardening (SSRF, login rate limit, 500, CSP)](tasks/T-051-server-security-hardening.md) | quality | done (`3fa809d`) |
 | [T-052 Android client cleanup (single OkHttp engine, timeouts, release logging)](tasks/T-052-sdk-android-cleanup.md) | quality | done (`8cb0af1`) |
 | [T-053 SQLite schema migrations, foreign keys, and expired session cleanup](tasks/T-053-sqlite-migrations-and-sessions.md) | quality | done (`1a73521`) |
-| [T-054 Server I/O offloading, database-aware `/health`, and graceful shutdown](tasks/T-054-server-io-health-shutdown.md) | quality | done |
-| [T-055 Static analysis (`detekt`) and `explicitApi()` for published libraries](tasks/T-055-explicit-api-and-detekt.md) | quality | done(`97b83d6`) |
-| [T-056 Live screen fan-out and refactoring of largest files](tasks/T-056-live-fanout-and-refactoring.md) | quality | queued (after T-058) |
+| [T-054 Server I/O offloading, database-aware `/health`, and graceful shutdown](tasks/T-054-server-io-health-shutdown.md) | quality | done (`feb2023`) |
+| [T-055 Static analysis (`detekt`) and `explicitApi()` for published libraries](tasks/T-055-explicit-api-and-detekt.md) | quality | done (`97b83d6`) |
 | [T-005 iOS spike](tasks/T-005-ios-spike.md) | Etap 3 | dropped (Android only, ADR 0022) |
 | [T-025 Milestone 1: weather app in its own repo + measurements](tasks/T-025-weather-app-milestone.md) | Etap 6 | dropped (owner 2026-12-06, ADR 0038) — repository, screenshots and measurements were done; VPS/HTTPS check moved to roadmap B3 |
 
@@ -97,9 +99,9 @@ history — do not edit by hand (`check-docs.sh` fails when it is stale). Detail
 
 ## Recent work (docs/history.md)
 
+- `server-scripting` removed
 - Weather app is no longer a milestone
 - New screen / New component forms on top; designer Code card like the screen editor's
 - Admin accent = the logo's teal
 - Designer color picker offers brand colors
 - Admin logo and brand icons
-- Visual editor: custom components + error list card

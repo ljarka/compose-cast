@@ -10,7 +10,6 @@ application {
 dependencies {
     implementation(project(":protocol"))
     implementation(project(":sdk-server"))
-    implementation(project(":server-scripting"))
     implementation(project(":server-store"))
     implementation(project(":server-admin"))
     implementation(libs.ktor.server.core)

@@ -23,7 +23,6 @@ rootProject.name = "compose-cast"
 
 include(":protocol")
 include(":sdk-server")
-include(":server-scripting")
 include(":server-store")
 include(":app-templates")
 include(":server-admin")
