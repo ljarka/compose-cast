@@ -190,6 +190,7 @@ class AdminPanelPlaywrightTest {
                                 java.nio.file.Paths.get(System.getenv("PLAYWRIGHT_SCREENSHOTS"), "screens-header.png"),
                             ),
                     )
+                    screenshotThemes(page)
                 }
             }
         }
@@ -249,6 +250,28 @@ class AdminPanelPlaywrightTest {
                 page.waitForLoadState()
 
                 assertEquals("Playwright Demo App", env.host.settings["app.name"])
+            }
+        }
+    }
+
+    /** PLAYWRIGHT_SCREENSHOTS only: the accent (the logo's teal) in both themes on Screens, the editor, the designer. */
+    private fun screenshotThemes(page: com.microsoft.playwright.Page) {
+        val pages = listOf(
+            "screens" to "/admin/screens",
+            "visual" to "/admin/screens/main/visual?node=components.1",
+            "designer" to "/admin/components/promo/design",
+        )
+        for (theme in listOf("light", "dark")) {
+            page.evaluate("t => localStorage.setItem('composecast.adminTheme', t)", theme)
+            for ((name, path) in pages) {
+                page.navigate(path)
+                if (name == "designer") page.click("button[data-tool='rect']")
+                page.screenshot(
+                    com.microsoft.playwright.Page.ScreenshotOptions()
+                        .setPath(
+                            java.nio.file.Paths.get(System.getenv("PLAYWRIGHT_SCREENSHOTS"), "theme-$theme-$name.png"),
+                        ),
+                )
             }
         }
     }

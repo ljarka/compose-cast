@@ -19,13 +19,13 @@
 <script src="${cm}addon/search/jump-to-line.js" integrity="sha384-qU9pfFaYcEkul+GsCYBPyiV4+N4xbAzYE/AjabTWGi44x+I3pC7J9SvmTMElGRMD" crossorigin="anonymous"></script>
 <script src="${cm}addon/selection/active-line.js" integrity="sha384-QhD10EHRrst6CIOzeEBXQhUT95YVJN1EV8uX2Jb5S3+qw/ozbvUE5Zn5uILnZg96" crossorigin="anonymous"></script>
 <style>
-  :root { --cm-key: #1c5fb8; --cm-str: #2b8a3e; --cm-num: #c2255c; --cm-atom: #862e9c; --cm-match: rgba(59,91,219,.22);
-          --cm-active: rgba(59,91,219,.06); --cm-sel: rgba(59,91,219,.20); }
+  :root { --cm-key: #1c5fb8; --cm-str: #2b8a3e; --cm-num: #c2255c; --cm-atom: #862e9c; --cm-match: rgba(18,122,118,.22);
+          --cm-active: rgba(18,122,118,.06); --cm-sel: rgba(18,122,118,.20); }
   :root[data-theme="dark"] { --cm-key: #8fb8ff; --cm-str: #8ce99a; --cm-num: #ffa8c5; --cm-atom: #e599f7;
-          --cm-match: rgba(116,143,252,.35); --cm-active: rgba(255,255,255,.05); --cm-sel: rgba(116,143,252,.35); }
+          --cm-match: rgba(69,196,188,.35); --cm-active: rgba(255,255,255,.05); --cm-sel: rgba(69,196,188,.35); }
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) { --cm-key: #8fb8ff; --cm-str: #8ce99a; --cm-num: #ffa8c5; --cm-atom: #e599f7;
-          --cm-match: rgba(116,143,252,.35); --cm-active: rgba(255,255,255,.05); --cm-sel: rgba(116,143,252,.35); }
+          --cm-match: rgba(69,196,188,.35); --cm-active: rgba(255,255,255,.05); --cm-sel: rgba(69,196,188,.35); }
   }
   .code-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 4px 0 6px; }
   .code-tools button { margin: 0; padding: 3px 10px; font-size: 13px; color: var(--fg); background: var(--bg);

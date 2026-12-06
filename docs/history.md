@@ -657,3 +657,6 @@ README roadmap's "Etap" numbers.
      template* and *Create custom components* use icons in the same style (`brandIcon`) instead of emoji.
 141. **Designer color picker offers brand colors** (2026-12-06, owner): a *Brand* section under *Params*
      lists Primary … Outline as `{{brand.x}}` (shared picker: `tokenGroups`).
+142. **Admin accent = the logo's teal** (2026-12-06, owner): `--accent` `#127a76` (light, white text
+     5.2:1) / `#45c4bc` (dark, with `--on-accent` `#0b1f24`, 8:1) instead of indigo; links, buttons,
+     chips, the JSON editor's selection and the designer's selection frames and handles follow it.

@@ -97,9 +97,9 @@ history — do not edit by hand (`check-docs.sh` fails when it is stale). Detail
 
 ## Recent work (docs/history.md)
 
+- Admin accent = the logo's teal
 - Designer color picker offers brand colors
 - Admin logo and brand icons
 - Visual editor: custom components + error list card
 - Components list: used / not used
 - Designer tabs look like tabs
-- Designer Params list readable

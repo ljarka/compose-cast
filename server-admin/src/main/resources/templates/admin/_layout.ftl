@@ -19,24 +19,27 @@
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='12 12 84 84'%3E%3Crect x='12' y='12' width='84' height='84' rx='20' fill='%23243447'/%3E%3Ccircle cx='54' cy='54' r='33' fill='%23fff'/%3E%3Ccircle cx='54' cy='54' r='30' fill='%23243447'/%3E%3Ccircle cx='54' cy='54' r='25' fill='none' stroke='%2338B2AC' stroke-width='2.6'/%3E%3Ccircle cx='54' cy='54' r='18' fill='none' stroke='%2329A8DF' stroke-width='3.2'/%3E%3Ccircle cx='54' cy='54' r='11' fill='none' stroke='%237AE5E0' stroke-width='3.6'/%3E%3Ccircle cx='54' cy='54' r='4.8' fill='%23fff'/%3E%3C/svg%3E">
   <script>(function(){try{var t=localStorage.getItem("composecast.adminTheme");if(t!=="dark"&&t!=="light")t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.dataset.theme=t;}catch(e){}})();</script>
   <style>
+    /* Accent = the logo's teal (owner 2026-12-06): deep teal on light (white text 5.2:1), bright teal on
+       dark with dark text on it (8:1); --on-accent is the text color on an accent background. */
     :root { color-scheme: light; --fg: #1d1d1f; --bg: #f6f6f7; --card: #fff; --muted: #6b6b70;
-            --accent: #3b5bdb; --error: #c92a2a; --line: #dcdce0; }
+            --accent: #127a76; --on-accent: #fff; --error: #c92a2a; --line: #dcdce0; }
     :root[data-theme="dark"] { color-scheme: dark; --fg: #ececf0; --bg: #161618; --card: #232326; --muted: #9a9aa2;
-                               --accent: #748ffc; --error: #ff8787; --line: #3a3a3f; }
+                               --accent: #45c4bc; --on-accent: #0b1f24; --error: #ff8787; --line: #3a3a3f; }
     @media (prefers-color-scheme: dark) {
       :root:not([data-theme="light"]) { color-scheme: dark; --fg: #ececf0; --bg: #161618; --card: #232326; --muted: #9a9aa2;
-                                        --accent: #748ffc; --error: #ff8787; --line: #3a3a3f; }
+                                        --accent: #45c4bc; --on-accent: #0b1f24; --error: #ff8787; --line: #3a3a3f; }
     }
     * { box-sizing: border-box; }
     body { margin: 0; font: 16px/1.5 system-ui, sans-serif; color: var(--fg); background: var(--bg); }
     header { display: flex; justify-content: space-between; align-items: center; gap: 16px;
              padding: 12px 16px; border-bottom: 1px solid var(--line); background: var(--card); }
+    a { color: var(--accent); }
     main { max-width: 720px; margin: 32px auto; padding: 0 16px; }
     .card { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 24px; }
     label { display: block; margin: 12px 0 4px; font-weight: 600; }
     input { width: 100%; padding: 8px 10px; font: inherit; color: inherit; background: var(--bg);
             border: 1px solid var(--line); border-radius: 6px; }
-    button { margin-top: 16px; padding: 8px 16px; font: inherit; color: #fff; background: var(--accent);
+    button { margin-top: 16px; padding: 8px 16px; font: inherit; color: var(--on-accent); background: var(--accent);
              border: 0; border-radius: 6px; cursor: pointer; }
     header button { margin: 0; background: transparent; color: var(--accent); border: 1px solid var(--line); }
     .error { color: var(--error); font-weight: 600; }
@@ -160,7 +163,7 @@
     .chips { display: flex; flex-wrap: wrap; gap: 6px; }
     button.chip { margin: 0; padding: 4px 8px; background: var(--bg); color: var(--fg); border: 1px solid var(--line);
                   max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; }
-    button.chip[aria-selected="true"] { background: var(--accent); color: #fff; border-color: var(--accent); }
+    button.chip[aria-selected="true"] { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
     .fields-title { font-size: 15px; margin: 12px 0 6px; }
     fieldset.plain { border: 0; margin: 0; padding: 0; }
     details.menu { position: relative; display: inline-block; }
@@ -184,7 +187,7 @@
     .card-head h2 { margin: 0; }
     .card-title { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; min-width: 0; }
     .component-link { font-size: 14px; white-space: nowrap; }
-    .btn-link { display: inline-block; padding: 6px 14px; font-size: 14px; font-weight: 600; color: #fff;
+    .btn-link { display: inline-block; padding: 6px 14px; font-size: 14px; font-weight: 600; color: var(--on-accent);
                 background: var(--accent); border-radius: 6px; text-decoration: none; white-space: nowrap; }
     .btn-link:hover { opacity: .9; }
     .item-list { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
@@ -232,7 +235,7 @@
     button.theme-toggle:hover { border-color: var(--accent); }
     .preview-theme { display: inline-flex; gap: 4px; margin-bottom: 8px; }
     .preview-theme button.chip { font-size: 13px; padding: 3px 9px; }
-    .preview-theme button.chip[aria-pressed="true"] { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .preview-theme button.chip[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
     .ai-messages { max-height: 360px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px;
                    padding: 12px; margin-bottom: 12px; border: 0; border-radius: 8px; background: var(--card); }
     .ai-msg { padding: 10px 12px; border-radius: 8px; max-width: 92%; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 14px; }

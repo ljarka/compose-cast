@@ -11,7 +11,7 @@
   .tools button:not(.ui-id-btn) { display: inline-flex; align-items: center; justify-content: center; gap: 4px; margin: 0; padding: 5px 9px; font-size: 13px; background: var(--card); color: var(--fg); border: 1px solid var(--line); }
   .tools select { padding: 4px 8px; font-size: 13px; }
   .tools button:not(.ui-id-btn) svg { width: 15px; height: 15px; display: block; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-  .tools button.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .tools button.active { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
   .tools .sep { width: 1px; height: 22px; background: var(--line); margin: 0 3px; }
   /* Outside the canvas: plain. The canvas (the svg) draws its own checkerboard. */
   .stage { background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 32px; overflow: auto; }
@@ -58,7 +58,7 @@
   .size-fields .size-hint { grid-column: 1 / -1; }
   .width-mode { display: flex; gap: 4px; }
   .width-mode button.chip { flex: 1; margin: 0; padding: 4px 8px; font-size: 13px; }
-  .width-mode button.chip[aria-pressed="true"] { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .width-mode button.chip[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
   /* Each param is its own card (owner 2026-12-06: the list ran together): tinted, separated, a header bar with the name. */
   .params-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-top: 16px; }
   .params-head h2 { margin: 0; }

@@ -9,6 +9,10 @@
   const canEdit = root.dataset.canEdit === 'true';
   const SVG = 'http://www.w3.org/2000/svg';
   const brand = JSON.parse(document.getElementById('brand').textContent);
+  /** The admin's accent (the logo's teal, per Light/Dark theme): selection frames, handles, guides. */
+  function accent() {
+    return getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#127a76';
+  }
   /** The `{{brand.x}}` colors the color picker offers (Settings → Brand), in its order. */
   const BRAND_COLORS = [
     ['primaryColor', 'Primary'], ['secondaryColor', 'Secondary'], ['backgroundColor', 'Background'],
@@ -279,8 +283,8 @@
       }
       case 'tap':
         node('rect', {
-          x: e.x, y: e.y, width: Math.max(e.w, 0), height: Math.max(e.h, 0), fill: 'rgba(59,91,219,.12)',
-          stroke: '#3b5bdb', 'stroke-width': 1 / zoom, 'stroke-dasharray': `${3 / zoom} ${3 / zoom}`, 'data-id': e.id,
+          x: e.x, y: e.y, width: Math.max(e.w, 0), height: Math.max(e.h, 0), fill: accent(), 'fill-opacity': 0.12,
+          stroke: accent(), 'stroke-width': 1 / zoom, 'stroke-dasharray': `${3 / zoom} ${3 / zoom}`, 'data-id': e.id,
         }, parent);
         break;
       default:
@@ -310,7 +314,7 @@
       if (e.hidden || !usedParams(e).length) return;
       const b = bounds(e);
       node('rect', {
-        x: b.x, y: b.y, width: b.w, height: b.h, fill: 'none', stroke: '#3b5bdb', 'stroke-width': 1.5 / zoom,
+        x: b.x, y: b.y, width: b.w, height: b.h, fill: 'none', stroke: accent(), 'stroke-width': 1.5 / zoom,
         'pointer-events': 'none', 'data-param-frame': e.id,
       }, svg);
     });
@@ -321,7 +325,7 @@
     if (!e || e.hidden) return;
     const b = bounds(e);
     node('rect', {
-      x: b.x, y: b.y, width: b.w, height: b.h, fill: 'none', stroke: '#3b5bdb', 'stroke-width': 1.5 / zoom, 'pointer-events': 'none',
+      x: b.x, y: b.y, width: b.w, height: b.h, fill: 'none', stroke: accent(), 'stroke-width': 1.5 / zoom, 'pointer-events': 'none',
     }, svg);
     if (!canEdit) return;
     const s = 8 / zoom;
@@ -330,7 +334,7 @@
       : [['nw', b.x, b.y], ['ne', b.x + b.w, b.y], ['sw', b.x, b.y + b.h], ['se', b.x + b.w, b.y + b.h]];
     corners.forEach(([h, x, y]) => {
       node('rect', {
-        x: x - s / 2, y: y - s / 2, width: s, height: s, fill: '#fff', stroke: '#3b5bdb', 'stroke-width': 1.5 / zoom,
+        x: x - s / 2, y: y - s / 2, width: s, height: s, fill: '#fff', stroke: accent(), 'stroke-width': 1.5 / zoom,
         'data-handle': h, style: 'cursor: nwse-resize',
       }, svg);
     });
@@ -340,7 +344,7 @@
   function drawPen() {
     const pts = pen.points;
     if (!pts.length) return;
-    const blue = '#3b5bdb';
+    const blue = accent();
     const thin = 1.5 / zoom;
     let d = `M${pts[0].x} ${pts[0].y}`;
     for (let i = 1; i < pts.length; i++) d += ' ' + segment(pts[i - 1], pts[i]);
@@ -591,7 +595,7 @@
   }
 
   function drawEditOverlay() {
-    const blue = '#3b5bdb';
+    const blue = accent();
     edit.subs.forEach((sub, s) => {
       const pts = sub.pts;
       const count = sub.closed ? pts.length : pts.length - 1;

@@ -40,7 +40,7 @@
                       <button type="button" class="chip" data-gen-pw="pw-${u.id?c}" title="Generate temporary password">Generate</button>
                       <button type="button" class="chip" data-copy-pw="pw-${u.id?c}" title="Copy password">Copy</button>
                     </div>
-                    <button type="submit" style="margin: 0; width: 100%; background: var(--accent); color: #fff; text-align: center">Set password</button>
+                    <button type="submit" style="margin: 0; width: 100%; background: var(--accent); color: var(--on-accent); text-align: center">Set password</button>
                   </form>
                 </div>
               </details>
