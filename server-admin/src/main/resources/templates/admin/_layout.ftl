@@ -4,6 +4,10 @@
 <#macro previewTheme target><div class="preview-theme" role="group" aria-label="Preview theme" data-preview-target="${target}"><button type="button" class="chip" data-preview-mode="light" aria-pressed="false">☀ Light</button><button type="button" class="chip" data-preview-mode="dark" aria-pressed="false">🌙 Dark</button></div></#macro>
 <#-- jsonEditor: CodeMirror for every <textarea data-code="json"> on the page (ADR 0037); put it after the textareas. -->
 <#macro jsonEditor><#include "_json_editor.ftl"></#macro>
+<#-- logo: the compose-cast app icon (app-shell ic_launcher_foreground on the Preview app's #243447 frame):
+     a ripple medallion on a slate tile. brandIcon: action icons drawn in the same style and palette. -->
+<#macro logo size=30><svg class="cc-logo" width="${size}" height="${size}" viewBox="12 12 84 84" role="img" aria-label="compose-cast"><rect x="12" y="12" width="84" height="84" rx="20" fill="#243447"/><circle cx="54" cy="54" r="33" fill="#FFFFFF"/><circle cx="54" cy="54" r="30" fill="#243447"/><circle cx="54" cy="54" r="25" fill="none" stroke="#38B2AC" stroke-width="2.6"/><circle cx="54" cy="54" r="18" fill="none" stroke="#29A8DF" stroke-width="3.2"/><circle cx="54" cy="54" r="11" fill="none" stroke="#7AE5E0" stroke-width="3.6"/><circle cx="54" cy="54" r="4.8" fill="#FFFFFF"/></svg></#macro>
+<#macro brandIcon name><svg class="cc-icon" width="38" height="38" viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="11" fill="#243447"/><#if name == "templates"><rect x="9" y="13" width="15" height="25" rx="3" fill="none" stroke="#38B2AC" stroke-width="2"/><rect x="17" y="9" width="15" height="25" rx="3" fill="#243447" stroke="#29A8DF" stroke-width="2"/><rect x="25" y="13" width="15" height="25" rx="3" fill="#243447" stroke="#FFFFFF" stroke-width="2.2"/><rect x="28" y="17" width="9" height="3" rx="1.5" fill="#7AE5E0"/><rect x="28" y="23" width="9" height="6" rx="1.5" fill="#29A8DF"/><rect x="28" y="31" width="6" height="2.4" rx="1.2" fill="#38B2AC"/><#elseif name == "components"><circle cx="17" cy="18" r="7" fill="none" stroke="#7AE5E0" stroke-width="2.6"/><rect x="26" y="11" width="13" height="13" rx="3" fill="none" stroke="#29A8DF" stroke-width="2.6"/><path d="M17 27 L24.5 39 L9.5 39 Z" fill="none" stroke="#38B2AC" stroke-width="2.6" stroke-linejoin="round"/><circle cx="32.5" cy="33" r="4.5" fill="#FFFFFF"/></#if></svg></#macro>
 <#-- page: the HTML page. With `user` (logged-in pages) a header with navigation and logout; with htmx=true HTMX 2.0.11 (ADR 0012: CDN + integrity hash). -->
 <#macro page title user="" role="" htmx=false>
 <!doctype html>
@@ -12,6 +16,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>${title} · compose-cast admin</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='12 12 84 84'%3E%3Crect x='12' y='12' width='84' height='84' rx='20' fill='%23243447'/%3E%3Ccircle cx='54' cy='54' r='33' fill='%23fff'/%3E%3Ccircle cx='54' cy='54' r='30' fill='%23243447'/%3E%3Ccircle cx='54' cy='54' r='25' fill='none' stroke='%2338B2AC' stroke-width='2.6'/%3E%3Ccircle cx='54' cy='54' r='18' fill='none' stroke='%2329A8DF' stroke-width='3.2'/%3E%3Ccircle cx='54' cy='54' r='11' fill='none' stroke='%237AE5E0' stroke-width='3.6'/%3E%3Ccircle cx='54' cy='54' r='4.8' fill='%23fff'/%3E%3C/svg%3E">
   <script>(function(){try{var t=localStorage.getItem("composecast.adminTheme");if(t!=="dark"&&t!=="light")t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.dataset.theme=t;}catch(e){}})();</script>
   <style>
     :root { color-scheme: light; --fg: #1d1d1f; --bg: #f6f6f7; --card: #fff; --muted: #6b6b70;
@@ -198,8 +203,10 @@
                    border: 1px solid var(--line); border-radius: 10px; text-decoration: none; color: inherit;
                    transition: border-color .15s ease, transform .15s ease, box-shadow .15s ease; }
     .action-card:hover { border-color: var(--accent); transform: translateY(-1px); box-shadow: 0 4px 14px rgba(0,0,0,.06); }
-    .action-icon { flex: 0 0 38px; height: 38px; border-radius: 8px; background: var(--bg); border: 1px solid var(--line);
-                   display: flex; align-items: center; justify-content: center; font-size: 18px; }
+    .action-icon { flex: 0 0 38px; height: 38px; border-radius: 11px; display: flex; align-items: center; justify-content: center; }
+    .action-icon svg { display: block; }
+    header .brand { display: inline-flex; align-items: center; gap: 10px; }
+    header .brand .cc-logo { display: block; flex: 0 0 auto; }
     .action-body { flex: 1; min-width: 0; }
     .action-title { font-weight: 600; color: var(--fg); display: flex; align-items: center; justify-content: space-between; gap: 8px; }
     .action-desc { font-size: 13px; color: var(--muted); margin-top: 3px; line-height: 1.4; }
@@ -293,7 +300,7 @@
 <body>
 <#if user?has_content>
 <header>
-  <strong>compose-cast admin<#if debugMode!false><span class="debug-badge">debug</span></#if></strong>
+  <strong class="brand"><@logo/>compose-cast admin<#if debugMode!false><span class="debug-badge">debug</span></#if></strong>
   <div class="header-actions">
     <button type="button" id="theme-toggle" class="theme-toggle" aria-label="Toggle dark/light mode" title="Switch admin theme">🌙</button>
     <form method="post" action="/admin/logout" style="margin: 0">

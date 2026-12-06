@@ -178,6 +178,19 @@ class AdminPanelPlaywrightTest {
                 }
                 extras.locator(".custom-uses li > a").first().click()
                 page.waitForURL("**node=components.1")
+
+                // The header shows the compose-cast logo; the Screens action cards use icons in its style.
+                page.navigate("/admin/screens")
+                assertThat(page.locator("header .brand svg.cc-logo")).isVisible()
+                assertThat(page.locator(".action-card .action-icon svg.cc-icon")).hasCount(2)
+                if (System.getenv("PLAYWRIGHT_SCREENSHOTS") != null) {
+                    page.screenshot(
+                        com.microsoft.playwright.Page.ScreenshotOptions()
+                            .setPath(
+                                java.nio.file.Paths.get(System.getenv("PLAYWRIGHT_SCREENSHOTS"), "screens-header.png"),
+                            ),
+                    )
+                }
             }
         }
     }

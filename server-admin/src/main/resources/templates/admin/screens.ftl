@@ -5,7 +5,7 @@
   <#if canEdit>
   <div class="action-cards">
     <a class="action-card" href="/admin/templates">
-      <span class="action-icon" aria-hidden="true">🧩</span>
+      <span class="action-icon" aria-hidden="true"><@layout.brandIcon "templates"/></span>
       <span class="action-body">
         <span class="action-title">Start from a template <span class="action-arrow" aria-hidden="true">→</span></span>
         <span class="action-desc">A whole app (news, shop, events, weather) in one click.</span>
@@ -13,7 +13,7 @@
     </a>
     <#if hasComponents!false>
     <a class="action-card" href="/admin/components">
-      <span class="action-icon" aria-hidden="true">🎨</span>
+      <span class="action-icon" aria-hidden="true"><@layout.brandIcon "components"/></span>
       <span class="action-body">
         <span class="action-title">Create custom components <span class="action-arrow" aria-hidden="true">→</span></span>
         <span class="action-desc">Design reusable cards, tiles and widgets visually or with AI.</span>

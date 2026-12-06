@@ -97,9 +97,9 @@ history — do not edit by hand (`check-docs.sh` fails when it is stale). Detail
 
 ## Recent work (docs/history.md)
 
+- Admin logo and brand icons
 - Visual editor: custom components + error list card
 - Components list: used / not used
 - Designer tabs look like tabs
 - Designer Params list readable
 - Show params reworked
-- Designer: `{ }` params button next to Text and On tap
