@@ -285,7 +285,7 @@ private val SecurityHeaders = createRouteScopedPlugin("AdminSecurityHeaders") {
                 "Content-Security-Policy",
                 "default-src 'self'; script-src 'self' 'unsafe-inline' https://unpkg.com; " +
                     "style-src 'self' 'unsafe-inline' https://unpkg.com; img-src 'self' data:; " +
-                    "frame-ancestors 'none'; base-uri 'self'; form-action 'self'",
+                    "frame-src https://unpkg.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'",
             )
         }
     }
