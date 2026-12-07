@@ -150,6 +150,13 @@ How the screen-building parts of the admin panel (`server-admin`) work and why. 
   (flushing unsaved form edits first), and clicking the same spot again cycles up to its enclosing
   container. Older renderers without `format=json` return an empty node list and fall back to the
   static image.
+- **Undo / Redo & delete safety (T-070):** `DraftUndoHistory` keeps a bounded per-screen undo/redo
+  stack (last 20 `(json, node)` snapshots, in memory) recorded on every visual edit, autosave, JSON
+  draft save, and AI screen apply, and cleared on publish or draft revert. `POST …/visual/undo` and
+  `POST …/visual/redo` restore both the draft (discarding it when it matches `liveJson`) and the
+  previous node selection; autosave updates the toolbar buttons via `X-Composecast-Can-Undo`/`Redo`
+  headers. Global `Ctrl+Z`/`Cmd+Z` and `Ctrl+Shift+Z`/`Cmd+Shift+Z`/`Ctrl+Y` work outside form
+  inputs and CodeMirror; Delete buttons in the `⋯` menu prompt for confirmation (`data-confirm`).
 - **JSON code editor ([ADR 0037](decisions/0037-json-code-editor-codemirror.md)):** every
   `<textarea data-code="json">` + `<@layout.jsonEditor/>` becomes CodeMirror 5 (CDN, SRI). The
   textarea stays the form field: its `value` property is redirected to the editor and edits fire

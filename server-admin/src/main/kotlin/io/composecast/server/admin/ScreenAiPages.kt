@@ -190,6 +190,7 @@ private suspend fun ApplicationCall.applyScreenProposal(
     }
 
     val saved = ScreenJson.encode(finalScreen)
+    draftUndoHistory.record(stored.id, DraftUndoHistory.Snapshot(canonicalInitial, ""), saved)
     screens.saveDraft(stored.id, saved)
     publishing.updatePreview(saved, adminUser.previewOwner)
     respondText(

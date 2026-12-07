@@ -716,3 +716,9 @@ README roadmap's "Etap" numbers.
      and `visual.ftl` adds a hover highlight + tooltip + click-to-select overlay (clicking the same
      spot again cycles up to enclosing containers). Verified with Robolectric, Ktor, and Playwright
      Chromium E2E tests.
+153. **T-070 Undo / Redo for visual edits & delete safety** (2026-12-07,
+     [task](tasks/T-070-visual-editor-undo-redo.md)): added `DraftUndoHistory` (bounded per-screen
+     20-snapshot undo/redo stack), `POST /admin/screens/{id}/visual/undo` and `/redo`, toolbar Undo/Redo
+     buttons synced on autosave (`X-Composecast-Can-Undo`/`Redo`), `Ctrl+Z` / `Ctrl+Shift+Z` / `Ctrl+Y`
+     shortcuts outside text inputs, and `data-confirm` confirmation on Delete actions in `visual.ftl`.
+     Verified with unit tests and Playwright Chromium E2E tests.

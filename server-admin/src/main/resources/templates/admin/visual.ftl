@@ -21,6 +21,12 @@
   <div class="toolbar" style="margin-bottom: 16px">
     <button type="submit" form="screen-json-form" formaction="/admin/screens/${id?url}/publish">Publish</button>
     <button type="submit" form="screen-json-form" formaction="/admin/screens/${id?url}/preview">Preview on phone</button>
+    <form class="undo-form" method="post" action="/admin/screens/${id?url}/visual/undo?node=${node?url}" style="display:inline;margin:0">
+      <button type="submit" id="visual-undo" class="chip" title="Undo (Ctrl+Z / Cmd+Z)" style="margin:0"<#if !(canUndo!false)> disabled</#if>>↶ Undo</button>
+    </form>
+    <form class="undo-form" method="post" action="/admin/screens/${id?url}/visual/redo?node=${node?url}" style="display:inline;margin:0">
+      <button type="submit" id="visual-redo" class="chip" title="Redo (Ctrl+Shift+Z / Cmd+Shift+Z)" style="margin:0"<#if !(canRedo!false)> disabled</#if>>↷ Redo</button>
+    </form>
     <span class="muted">Publish makes the current draft live for apps.</span>
   </div>
   </#if>
@@ -122,11 +128,11 @@
               <form class="tools" method="post" action="/admin/screens/${id?url}/visual/edit?node=${node?url}" style="margin: 0">
                 <#if mode == "component">
                   <button name="op" value="duplicate">Duplicate</button>
-                  <button name="op" value="delete" class="danger">Delete</button>
+                  <button name="op" value="delete" class="danger" data-confirm="Delete ${nodeLabel}? You can undo this with Ctrl+Z.">Delete</button>
                 <#elseif mode == "source">
-                  <button name="op" value="delete-source" class="danger">Delete this data source</button>
+                  <button name="op" value="delete-source" class="danger" data-confirm="Delete data source ${nodeLabel}? You can undo this with Ctrl+Z.">Delete this data source</button>
                 <#else>
-                  <button name="op" value="delete-value" class="danger">Delete this value</button>
+                  <button name="op" value="delete-value" class="danger" data-confirm="Delete value ${nodeLabel}? You can undo this with Ctrl+Z.">Delete this value</button>
                 </#if>
               </form>
             </div>
@@ -595,6 +601,12 @@
             }
             const savedJson = await res.text();
             if (jsonTextarea) jsonTextarea.value = savedJson;
+            const canUndoHeader = res.headers.get("X-Composecast-Can-Undo");
+            const canRedoHeader = res.headers.get("X-Composecast-Can-Redo");
+            const undoBtn = document.getElementById("visual-undo");
+            const redoBtn = document.getElementById("visual-redo");
+            if (undoBtn && canUndoHeader !== null) undoBtn.disabled = canUndoHeader !== "true";
+            if (redoBtn && canRedoHeader !== null) redoBtn.disabled = canRedoHeader !== "true";
             setStatus("Saved", false);
             if (phoneImg) {
               const base = (phoneImg.dataset.baseSrc || phoneImg.src).split("?")[0];
@@ -645,17 +657,46 @@
         }
       });
       document.addEventListener("submit", async function (e) {
-        if (e.target === panelForm) { dirty = false; return; }
-        if ((dirty || savingPromise) && e.target.closest(".tools")) {
+        const submitter = e.submitter;
+        if (submitter && submitter.dataset && submitter.dataset.confirm && !window.confirm(submitter.dataset.confirm)) {
           e.preventDefault();
-          const submitter = e.submitter;
+          return;
+        }
+        if (e.target === panelForm) { dirty = false; return; }
+        if ((dirty || savingPromise) && (e.target.closest(".tools") || e.target.classList.contains("undo-form"))) {
+          e.preventDefault();
           if (await flushDirty()) {
             if (submitter && e.target.requestSubmit) e.target.requestSubmit(submitter);
             else e.target.submit();
           }
         }
       });
+    } else {
+      document.addEventListener("submit", function (e) {
+        const submitter = e.submitter;
+        if (submitter && submitter.dataset && submitter.dataset.confirm && !window.confirm(submitter.dataset.confirm)) {
+          e.preventDefault();
+        }
+      });
     }
+    // T-070: Ctrl+Z / Cmd+Z (undo) and Ctrl+Shift+Z / Cmd+Shift+Z / Ctrl+Y (redo) outside text inputs.
+    document.addEventListener("keydown", function (e) {
+      if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+      const target = e.target;
+      if (target && (target.matches("input, textarea, select") || target.isContentEditable || target.closest(".CodeMirror"))) {
+        return;
+      }
+      const key = e.key.toLowerCase();
+      const isRedo = (key === "z" && e.shiftKey) || (key === "y" && !e.shiftKey);
+      const isUndo = key === "z" && !e.shiftKey;
+      if (!isUndo && !isRedo) return;
+      const btn = document.getElementById(isRedo ? "visual-redo" : "visual-undo");
+      if (!btn || btn.disabled) return;
+      e.preventDefault();
+      saveScroll();
+      if (btn.form && btn.form.requestSubmit) btn.form.requestSubmit(btn);
+      else if (btn.form) btn.form.submit();
+    });
   })();
 </script>
 <#if phone>

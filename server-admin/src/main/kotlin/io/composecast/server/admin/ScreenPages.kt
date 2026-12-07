@@ -82,7 +82,9 @@ internal fun Route.screenPages(screens: ScreenStore, settings: SettingsStore, pu
                     call.response.status(HttpStatusCode.UnprocessableEntity)
                     return@post call.editor(screens, stored, json, checked)
                 }
+                val before = stored.draftJson ?: stored.liveJson.orEmpty()
                 val saved = ScreenJson.encode(checked.screen!!)
+                call.draftUndoHistory.record(stored.id, DraftUndoHistory.Snapshot(before, ""), saved)
                 screens.saveDraft(stored.id, saved)
                 publishing.updatePreview(saved, call.adminUser.previewOwner) // T-032: open phones follow
                 call.seeOther("/admin/screens/${stored.id.urlEncoded()}?saved")
@@ -123,6 +125,7 @@ internal fun Route.screenPages(screens: ScreenStore, settings: SettingsStore, pu
                     call.response.status(HttpStatusCode.UnprocessableEntity)
                     return@post call.editor(screens, stored, json, shown)
                 }
+                call.draftUndoHistory.clear(stored.id)
                 call.seeOther("/admin/screens/${stored.id.urlEncoded()}?published")
             }
             // T-045 B2: the textarea as a temporary screen for the Preview app; nothing is saved.
@@ -236,6 +239,7 @@ internal fun Route.screenPages(screens: ScreenStore, settings: SettingsStore, pu
                     )
                 }
                 screens.discardDraft(stored.id)
+                call.draftUndoHistory.clear(stored.id)
                 publishing.updatePreview(liveJson, call.adminUser.previewOwner) // T-032: open phone follows
                 call.seeOther("/admin/screens/${stored.id.urlEncoded()}?draftReverted")
             }

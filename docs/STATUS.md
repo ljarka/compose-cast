@@ -74,6 +74,7 @@ history — do not edit by hand (`check-docs.sh` fails when it is stale). Detail
 | [T-055 Static analysis (`detekt`) and `explicitApi()` for published libraries](tasks/T-055-explicit-api-and-detekt.md) | quality | done (`97b83d6`) |
 | [T-067 Spike: compose-cast documents in community RC players (beyond Android)](tasks/T-067-community-players-spike.md) | Roadmap S2 | done (2026-12-06) |
 | [T-069 Click-to-select on the phone preview](tasks/T-069-phone-preview-click-to-select.md) | Roadmap G4 follow-up | done (2026-12-07) |
+| [T-070 Undo / Redo for visual edits & delete safety](tasks/T-070-visual-editor-undo-redo.md) | Roadmap C3 follow-up | done (2026-12-07) |
 | [T-005 iOS spike](tasks/T-005-ios-spike.md) | Etap 3 | dropped (Android only, ADR 0022) |
 | [T-025 Milestone 1: weather app in its own repo + measurements](tasks/T-025-weather-app-milestone.md) | Etap 6 | dropped (owner 2026-12-06, ADR 0038) — repository, screenshots and measurements were done; VPS/HTTPS check moved to roadmap B3 |
 | [T-046 Milestone 2: TV shows app built only in the admin](tasks/T-046-tv-shows-milestone.md) | Roadmap F | dropped (ADR 0040) |
@@ -107,9 +108,9 @@ history — do not edit by hand (`check-docs.sh` fails when it is stale). Detail
 
 ## Recent work (docs/history.md)
 
+- T-070 Undo / Redo for visual edits & delete safety
 - T-069 Click-to-select on the phone preview
 - Experimental iOS preview sample (`examples/ios-preview/`)
 - T-067 community RC players spike
 - README shows the admin panel; T-068 mixed apps
 - Developers first + Remote Compose showcase
-- README badges

@@ -45,9 +45,16 @@ internal fun Route.visualPages(
             val node = call.request.queryParameters["node"].orEmpty()
             if (!editing.exists(node)) return@get call.respondText("No node '$node'", status = HttpStatusCode.NotFound)
             val saved = "saved" in call.request.queryParameters
-            val notice = if (saved) "Saved as a draft. Apps still get the live version." else ""
+            val notice = when {
+                "undone" in call.request.queryParameters -> "Undid last change."
+                "redone" in call.request.queryParameters -> "Redid change."
+                saved -> "Saved as a draft. Apps still get the live version."
+                else -> ""
+            }
             call.visualPage(screens, editing, node, editing.values(node)::get, emptyList(), notice)
         }
+        post("/undo") { call.applyUndoRedo(screens, publishing, isUndo = true) }
+        post("/redo") { call.applyUndoRedo(screens, publishing, isUndo = false) }
         screenAiPages(screens, settings, publishing, aiClient)
         post {
             val editing = call.editing(screens) ?: return@post
@@ -220,12 +227,49 @@ private suspend fun ApplicationCall.saveOrShow(
         return visualPage(screens, editing, node, value, all, "")
     }
     val saved = ScreenJson.encode(valid)
+    draftUndoHistory.record(editing.stored.id, DraftUndoHistory.Snapshot(editing.json, node), saved)
     screens.saveDraft(editing.stored.id, saved)
     publishing.updatePreview(saved, adminUser.previewOwner) // T-032: an open phone shows the edit
     if (request.headers[HttpHeaders.Accept]?.contains(ContentType.Application.Json.toString()) == true) {
+        response.headers.append("X-Composecast-Can-Undo", draftUndoHistory.canUndo(editing.stored.id).toString())
+        response.headers.append("X-Composecast-Can-Redo", draftUndoHistory.canRedo(editing.stored.id).toString())
         return respondText(saved, ContentType.Application.Json)
     }
     seeOther("/admin/screens/${editing.stored.id.urlEncoded()}/visual?node=${select.urlEncoded()}&saved")
+}
+
+/** T-070: steps backward or forward in the per-screen draft undo/redo stack. */
+private suspend fun ApplicationCall.applyUndoRedo(
+    screens: ScreenStore,
+    publishing: ScreenPublishing,
+    isUndo: Boolean,
+) {
+    val editing = editing(screens) ?: return
+    val node = request.queryParameters["node"].orEmpty()
+    val current = DraftUndoHistory.Snapshot(editing.json, node)
+    val target = if (isUndo) {
+        draftUndoHistory.undo(editing.stored.id, current)
+    } else {
+        draftUndoHistory.redo(editing.stored.id, current)
+    }
+    if (target == null) {
+        return seeOther("/admin/screens/${editing.stored.id.urlEncoded()}/visual?node=${node.urlEncoded()}")
+    }
+    val valid = ScreenJson.check(target.json).screen
+    if (valid == null) {
+        return seeOther("/admin/screens/${editing.stored.id.urlEncoded()}/visual?node=${node.urlEncoded()}")
+    }
+    val restored = ScreenJson.encode(valid)
+    if (editing.stored.liveJson != null && restored == editing.stored.liveJson) {
+        screens.discardDraft(editing.stored.id)
+    } else {
+        screens.saveDraft(editing.stored.id, restored)
+    }
+    publishing.updatePreview(restored, adminUser.previewOwner)
+    val refreshed = Editing(editing.stored.copy(draftJson = restored), restored, customComponents())
+    val select = if (refreshed.exists(target.node)) target.node else ""
+    val flag = if (isUndo) "undone" else "redone"
+    seeOther("/admin/screens/${editing.stored.id.urlEncoded()}/visual?node=${select.urlEncoded()}&$flag")
 }
 
 /** The screen being edited: the draft if there is one, else the live version. */
@@ -462,6 +506,9 @@ private suspend fun ApplicationCall.visualPage(
         custom = customComponents(),
         hasAi = hasAi,
         hasImageAi = hasImageAi,
+    ) + mapOf(
+        "canUndo" to draftUndoHistory.canUndo(editing.stored.id),
+        "canRedo" to draftUndoHistory.canRedo(editing.stored.id),
     ),
 )
 

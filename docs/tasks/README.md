@@ -97,6 +97,7 @@ Finished tasks stay here for the commit hash and their file (the design record);
 | [T-055 Static analysis (`detekt`) and `explicitApi()` for published libraries](T-055-explicit-api-and-detekt.md) | quality | done (`97b83d6`) |
 | [T-067 Spike: compose-cast documents in community RC players (beyond Android)](T-067-community-players-spike.md) | Roadmap S2 | done (2026-12-06) |
 | [T-069 Click-to-select on the phone preview](T-069-phone-preview-click-to-select.md) | Roadmap G4 follow-up | done (2026-12-07) |
+| [T-070 Undo / Redo for visual edits & delete safety](T-070-visual-editor-undo-redo.md) | Roadmap C3 follow-up | done (2026-12-07) |
 | [T-005 iOS spike](T-005-ios-spike.md) | Etap 3 | dropped (Android only, ADR 0022) |
 | [T-025 Milestone 1: weather app in its own repo + measurements](T-025-weather-app-milestone.md) | Etap 6 | dropped (owner 2026-12-06, ADR 0038) — repository, screenshots and measurements were done; VPS/HTTPS check moved to roadmap B3 |
 | [T-046 Milestone 2: TV shows app built only in the admin](T-046-tv-shows-milestone.md) | Roadmap F | dropped (ADR 0040) |

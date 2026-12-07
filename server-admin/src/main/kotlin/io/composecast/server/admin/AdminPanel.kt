@@ -120,6 +120,7 @@ internal fun Route.adminRoutes(
     ai.media?.let { application.attributes.put(MediaStoreKey, it) }
     application.attributes.put(ImageAiClientKey, ai.image)
     application.attributes.put(SettingsStoreKey, settings)
+    application.attributes.put(DraftUndoHistoryKey, DraftUndoHistory())
     route("/admin") {
         install(SecurityHeaders)
         install(Sessions) {
