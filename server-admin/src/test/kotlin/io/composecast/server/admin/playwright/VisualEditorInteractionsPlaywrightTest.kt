@@ -12,6 +12,7 @@ import io.composecast.server.admin.PreviewLayoutTags
 import io.composecast.server.admin.RenderedLayoutNode
 import kotlin.test.Test
 import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
 
 /**
  * Browser E2E tests for interactive visual editor UX: click-to-select on the phone preview (T-069),
@@ -68,11 +69,14 @@ class VisualEditorInteractionsPlaywrightTest {
                 assertThat(page.locator("#phone-hover")).isVisible()
                 assertThat(page.locator("#phone-tip")).hasText("text")
 
-                // First click selects the innermost text component.
+                // First click selects the innermost text component and draws the pink overlay without ?node= PNG reload.
                 page.mouse().click(targetX, targetY)
                 page.waitForURL("**/visual?node=components.0.children.0")
                 assertThat(page.locator(".tree a.selected")).containsText("text")
                 assertThat(page.locator(".panel h2").first()).containsText("text")
+                assertThat(page.locator("#phone-selected")).isVisible()
+                val imgSrc = page.locator("#screen-phone-img").getAttribute("src").orEmpty()
+                assertTrue(imgSrc.startsWith("/admin/screens/click-demo/phone.png") && "node=" !in imgSrc, imgSrc)
 
                 // Clicking the same spot again cycles up to its enclosing column container.
                 assertThat(overlay).isVisible()

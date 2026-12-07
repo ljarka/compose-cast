@@ -276,14 +276,14 @@
     <aside class="phone" aria-label="Phone preview">
       <@layout.previewTheme "#screen-phone-img"/><@layout.uid "admin:visual.phone"/>
       <div class="phone-stage">
-        <img id="screen-phone-img" src="/admin/screens/${id?url}/phone.png<#if componentType?has_content>?node=${node?url}</#if>" width="411" height="914"
-          <#if componentType?has_content>data-preview-query="node=${node?url}"</#if>
+        <img id="screen-phone-img" src="/admin/screens/${id?url}/phone.png" width="411" height="914"
           alt="The saved screen as the app draws it on a phone">
         <div id="phone-overlay" class="phone-overlay"
           data-layout-url="/admin/screens/${id?url}/phone-layout.json"
           data-visual-base="/admin/screens/${id?url}/visual?node="
           data-selected="${node}"
           hidden>
+          <div id="phone-selected" class="phone-selected" hidden></div>
           <div id="phone-hover" class="phone-hover" hidden></div>
           <div id="phone-tip" class="phone-tip" hidden></div>
         </div>
@@ -709,13 +709,34 @@
     const phoneOverlay = document.getElementById("phone-overlay");
     const phoneImg = document.getElementById("screen-phone-img");
     if (!phoneOverlay || !phoneImg) return;
+    const selectedBox = document.getElementById("phone-selected");
     const hoverBox = document.getElementById("phone-hover");
     const tip = document.getElementById("phone-tip");
     const layoutUrl = phoneOverlay.dataset.layoutUrl;
     const visualBase = phoneOverlay.dataset.visualBase;
-    const selectedPath = phoneOverlay.dataset.selected || "";
+    let selectedPath = phoneOverlay.dataset.selected || "";
     let layout = null;
     let fetchSeq = 0;
+
+    function placeBox(box, hit) {
+      const leftPct = (hit.l / layout.width) * 100;
+      const topPct = (hit.t / layout.height) * 100;
+      const widthPct = ((hit.r - hit.l) / layout.width) * 100;
+      const heightPct = ((hit.b - hit.t) / layout.height) * 100;
+      box.style.left = leftPct + "%";
+      box.style.top = topPct + "%";
+      box.style.width = widthPct + "%";
+      box.style.height = heightPct + "%";
+      box.hidden = false;
+      return { leftPct, topPct, heightPct };
+    }
+
+    function renderSelected() {
+      if (!selectedBox) return;
+      const node = layout && selectedPath ? layout.nodes.find((n) => n.path === selectedPath) : null;
+      if (!node) { selectedBox.hidden = true; return; }
+      placeBox(selectedBox, node);
+    }
 
     async function loadLayout() {
       const seq = ++fetchSeq;
@@ -727,6 +748,7 @@
         if (seq !== fetchSeq) return;
         layout = data && data.width > 0 && data.height > 0 && Array.isArray(data.nodes) && data.nodes.length ? data : null;
         phoneOverlay.hidden = !layout;
+        renderSelected();
       } catch (_) {
         // Layout is optional: keep the static phone image working.
       }
@@ -758,15 +780,7 @@
     phoneOverlay.addEventListener("pointermove", function (e) {
       const hit = hitsAt(e.clientX, e.clientY)[0];
       if (!hit) { hideHover(); return; }
-      const leftPct = (hit.l / layout.width) * 100;
-      const topPct = (hit.t / layout.height) * 100;
-      const widthPct = ((hit.r - hit.l) / layout.width) * 100;
-      const heightPct = ((hit.b - hit.t) / layout.height) * 100;
-      hoverBox.style.left = leftPct + "%";
-      hoverBox.style.top = topPct + "%";
-      hoverBox.style.width = widthPct + "%";
-      hoverBox.style.height = heightPct + "%";
-      hoverBox.hidden = false;
+      const { leftPct, topPct, heightPct } = placeBox(hoverBox, hit);
       tip.textContent = hit.type;
       tip.style.left = Math.min(leftPct, 65) + "%";
       if (topPct > 5) {
@@ -784,6 +798,8 @@
       if (!hits.length) return;
       const currentIdx = selectedPath ? hits.findIndex((h) => h.path === selectedPath) : -1;
       const target = currentIdx >= 0 && hits.length > 1 ? hits[(currentIdx + 1) % hits.length] : hits[0];
+      selectedPath = target.path;
+      renderSelected();
       if (window.composeCastVisualFlush && !(await window.composeCastVisualFlush())) return;
       sessionStorage.setItem("composecast.scrollY", String(window.scrollY));
       sessionStorage.setItem("composecast.scrollPath", location.pathname);

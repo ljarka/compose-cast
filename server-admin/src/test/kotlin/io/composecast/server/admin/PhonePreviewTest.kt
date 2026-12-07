@@ -76,8 +76,11 @@ class PhonePreviewTest {
         val cookie = with(host) { client.loginAs(Role.EDITOR) }
 
         val page = client.page(cookie, "/admin/screens/main/visual?node=components.0").bodyAsText()
-        assertContains(page, "src=\"/admin/screens/main/phone.png?node=components.0\"")
-        assertContains(page, "data-preview-query=\"node=components.0\"")
+        // Selection frame is drawn client-side in #phone-overlay (#phone-selected) without re-rendering phone.png.
+        assertContains(page, "src=\"/admin/screens/main/phone.png\"")
+        assertFalse("phone.png?node" in page)
+        assertContains(page, "data-selected=\"components.0\"")
+        assertContains(page, "id=\"phone-selected\"")
         val framed = client.page(cookie, "/admin/screens/main/phone.png?node=components.0").bodyAsText()
         assertContains(
             framed,
