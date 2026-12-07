@@ -12,6 +12,7 @@ history — do not edit by hand (`check-docs.sh` fails when it is stale). Detail
 | Task | Roadmap | Status |
 |---|---|---|
 | [T-061 Android SDK consumer sample, CI verification & developer guide](tasks/T-061-sdk-consumer-sample-and-docs.md) | Roadmap I1 | done (`a247155`) |
+| [T-072 Player version header carries the built-with RC version](tasks/T-072-player-version-header.md) | quality (T-021 prerequisite) | done |
 | [T-068 Mixed apps: a two-way bridge between native code and server-driven screens](tasks/T-068-mixed-apps-native-bridge.md) | Roadmap I2 | ready; spike + ADR first |
 | [T-066 Remote Compose showcase: gallery + capability matrix](tasks/T-066-remote-compose-showcase.md) | Roadmap S1 | queued (after T-068) |
 | [T-065 First real integration: an existing Android app embeds `sdk-android`](tasks/T-065-first-real-integration.md) | Roadmap I3 | needs design detail (owner: which app and which screen) |
@@ -96,7 +97,7 @@ history — do not edit by hand (`check-docs.sh` fails when it is stale). Detail
 | Etap 4 — Data sources (APIs) — ADR 0008 | 4/4 |
 | Etap 5 — Components for real apps | 19/25 |
 | Etap 6 — Distribution: server on a VPS, apps in their own repositories | 6/7 |
-| Etap 7 — App shells & SDKs | 7/11 |
+| Etap 7 — App shells & SDKs | 8/12 |
 | Etap 8 — Admin panel MVP | 14/18 |
 | Etap 9 — White-label app export + TV shows milestone (deferred / dropped by ADR 0040) | 1/6 |
 | Etap 10 — Interactivity (DivKit core) | 1/8 |
@@ -109,9 +110,9 @@ history — do not edit by hand (`check-docs.sh` fails when it is stale). Detail
 
 ## Recent work (docs/history.md)
 
+- T-072 Player version header carries the built-with RC version
 - T-061 Android SDK consumer sample, CI verification & developer guide
 - T-021/T-022 plans updated for the alpha24/25 gap audit
 - RC alpha24/alpha25 gap audit
 - T-071 Brand color tokens in screen components & visual editor color picker
 - T-070 Undo / Redo for visual edits & delete safety
-- T-069 Click-to-select on the phone preview

@@ -39,7 +39,10 @@ public object PreviewIds {
 
 /** HTTP request/response header names used by the Compose Cast protocol. */
 public object Headers {
-    /** SDK version sent by the player on every `/screens/{id}` request; used for compatibility checks. */
+    /**
+     * RC player version the SDK was built with (T-072), sent on every `/screens/{id}` request;
+     * compatibility checks.
+     */
     public const val PLAYER_VERSION: String = "X-Composecast-Player-Version"
 
     /** Player's `CoreDocument.DOCUMENT_API_LEVEL` (T-004). */

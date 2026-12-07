@@ -80,8 +80,9 @@ screens, create one `ComposeCastClient(config)` yourself (it is `Closeable`) and
 hold a connection pool and an ETag cache.
 
 Config knobs (defaults): `connectTimeoutMs` 10 s, `requestTimeoutMs` 15 s, `socketTimeoutMs` 15 s,
-`cacheSize` 32 (ETag revalidation cache; `0` disables), `playerVersion` `"1.0"` (sent as
-`X-Composecast-Player-Version`).
+`cacheSize` 32 (ETag revalidation cache; `0` disables), `playerVersion` = the Remote Compose
+release the SDK was built with (sent as `X-Composecast-Player-Version`; override only to
+impersonate another player in tests).
 
 ## Level 1 — one screen: `ComposeCastView`
 
@@ -281,6 +282,10 @@ answers **426 Upgrade Required** when the screen needs a newer player
 ([ADR 0021](../decisions/0021-version-negotiation.md)) — surfaced as
 `ComposeCastError.UpgradeRequired`. Ship app updates through your usual store flow; screens that
 only use older operations keep working on installed apps.
+
+Requests also carry `X-Composecast-Player-Version` — the RC release the SDK was built with
+(T-072). Gating individual newer document operations per client version (the API level alone
+cannot tell alpha23 from alpha25) arrives with T-021.
 
 ## Run the sample
 

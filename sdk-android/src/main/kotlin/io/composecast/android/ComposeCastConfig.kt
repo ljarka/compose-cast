@@ -10,8 +10,13 @@ package io.composecast.android
 public data class ComposeCastConfig(
     /** Base URL of the server, e.g. `https://cast.example.com` (no trailing `/screens`). */
     val serverUrl: String,
-    /** Sent as `X-Composecast-Player-Version` on every request; the server may use it for compatibility. */
-    val playerVersion: String = "1.0",
+    /**
+     * Sent as `X-Composecast-Player-Version` on every request: the Remote Compose player version
+     * this SDK was built with (e.g. `1.0.0-alpha25`, T-072). The server negotiates on the RC API
+     * level today (426 when the player is too old); per-version gating of newer document
+     * operations arrives with T-021. Override only to impersonate another player in tests.
+     */
+    val playerVersion: String = RcPlayerVersion.VALUE,
     /** Logs HTTP requests to logcat, tag `ComposeCast`. Leave off in release builds. */
     val logEnabled: Boolean = false,
     /** Time to establish a connection, in ms. */

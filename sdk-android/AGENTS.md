@@ -7,7 +7,7 @@ AndroidX Remote Compose player (`remote-player-view`).
 
 | Class | Purpose |
 |---|---|
-| `ComposeCastConfig` | Server URL, player version, logging flag, timeouts, `headers` (suspend provider, e.g. `Authorization`; called per request, reserved protocol names ignored), `cacheSize` (ETag LRU, `>= 0`) (T-058) |
+| `ComposeCastConfig` | Server URL, player version (default = the built-with RC version, T-072), logging flag, timeouts, `headers` (suspend provider, e.g. `Authorization`; called per request, reserved protocol names ignored), `cacheSize` (ETag LRU, `>= 0`) (T-058) |
 | `ComposeCastClient` | `Closeable` Ktor client: `getScreen(id, params)` (→ `ScreenDocument`, ETag revalidation), `listScreens`, `getBrand` (all throw `ComposeCastHttpException` / `ComposeCastUpgradeRequiredException` for non-2xx, T-058); `liveScreen(id, params)`: `Flow<ScreenDocument>` of a live screen's pushes over a WebSocket (T-047) |
 | `rememberComposeCastClient(config)` | Composable: a client per composition, closed on dispose / config change (T-058). Several screens or DI: one client per server instead |
 | `ComposeCastError` + `Throwable.toComposeCastError()` | `UpgradeRequired(minApiLevel)`, `Http(statusCode)`, `Network(cause)` — classify failures without exception types (T-058) |
@@ -80,6 +80,11 @@ installs an `android.util.Log` logger.
   request (per WebSocket connection for `liveScreen`), so a refreshed token applies to the next
   request/reconnect. `X-Composecast-Player-Version`, `-Rc-Api-Level`, `-Rc-Profiles` and
   `If-None-Match` are set by the SDK; entries with those names (any case) are dropped, never sent twice.
+- **Player version header (T-072):** `playerVersion` defaults to `RcPlayerVersion.VALUE` =
+  `BuildConfig.RC_VERSION`, generated from the catalog (same source as sdk-server's
+  `rc-version.properties`; a compile-time constant, so it survives R8 inlining in consumer apps).
+  The server ignores it today; per-version gating of post-alpha23 operations is T-021's ADR
+  (API level 8 alone cannot tell alpha23 from alpha25 players).
 - **R8 (T-058):** `consumer-rules.pro` (packaged as the AAR's `proguard.txt`) keeps the `protocol`
   serializers that Ktor's `body<T>()` looks up by reflection. RC alpha23 needs no rules (no
   reflection, see `docs/remote-compose.md`). Verified: `app-template` built with `isMinifyEnabled`

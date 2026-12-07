@@ -761,3 +761,10 @@ README roadmap's "Etap" numbers.
      (back stack, interception, params; server log shows 304 ETag revalidation). Dogfooding find:
      a native screen must **overlay** the flow, not replace it (composition loss resets the back
      stack) — fixed in sample + guide.
+158. **T-072 Player version header carries the built-with RC version** (2026-12-07,
+     [task](tasks/T-072-player-version-header.md)): `ComposeCastConfig.playerVersion` defaults to
+     `BuildConfig.RC_VERSION` (generated from the version catalog, internal `RcPlayerVersion`
+     alias) instead of the placeholder `"1.0"`; sent as `X-Composecast-Player-Version` on REST and
+     WebSocket requests. Behavior-neutral — the server still negotiates on the RC API level; the
+     per-version gate for post-alpha23 operations stays in T-021's ADR amending 0021. Guide,
+     `protocol` KDoc and `sdk-android/AGENTS.md` updated; unit test asserts the default header.

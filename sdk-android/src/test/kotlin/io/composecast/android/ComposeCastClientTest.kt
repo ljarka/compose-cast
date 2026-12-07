@@ -58,6 +58,22 @@ class ComposeCastClientTest {
     private val json = headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString())
 
     @Test
+    fun `default playerVersion is the built-with RC version`() = runBlocking {
+        val engine = MockEngine { request ->
+            assertEquals(RcPlayerVersion.VALUE, request.headers[Headers.PLAYER_VERSION])
+            respond(content = byteArrayOf(1), status = HttpStatusCode.OK, headers = json)
+        }
+        val client = ComposeCastClient(
+            config = ComposeCastConfig(serverUrl = "https://example.test"),
+            engine = engine,
+            decode = ::fakeDecode,
+        )
+        client.getScreen("main")
+        client.close()
+        assertTrue(Regex("""1\.0\.0-alpha\d+""").matches(RcPlayerVersion.VALUE), RcPlayerVersion.VALUE)
+    }
+
+    @Test
     fun `getScreen decodes headers, params and reuses cached bytes on 304`() = runBlocking {
         var calls = 0
         val payload = byteArrayOf(1, 2, 3, 4)

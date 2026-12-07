@@ -8,6 +8,11 @@ plugins {
 // Published libraries (T-055): explicit public API.
 kotlin { explicitApi() }
 
+// The RC release this SDK is built with (T-072): a BuildConfig constant from the version catalog
+// (same source as sdk-server's rc-version.properties), read by RcPlayerVersion and sent as the
+// default X-Composecast-Player-Version. A compile-time constant: survives R8 inlining in apps.
+val rcVersion = libs.versions.remote.compose.get()
+
 android {
     namespace = "io.composecast.android"
     compileSdk = 37
@@ -15,6 +20,7 @@ android {
         minSdk = 26 // required by remote-player-*
         // R8 rules for apps that minify (T-058): packaged into the AAR as proguard.txt.
         consumerProguardFiles("consumer-rules.pro")
+        buildConfigField("String", "RC_VERSION", "\"$rcVersion\"")
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11
@@ -22,6 +28,7 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true // RC_VERSION constant (T-072)
     }
     lint {
         // Remote Compose alpha20 has no public player API: everything is

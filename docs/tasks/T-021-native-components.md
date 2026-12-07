@@ -31,10 +31,9 @@ point for what RC cannot draw — demo-only until a real integration needs one (
   *building* the map, not parsing. An **alpha23 player fails on op 60** — and on every other new op
   (rcDoc 121, 3D 110–120, property bundle 95/96, clip-path 109, …). Verified alpha25 sources.
 - Version negotiation (ADR 0021) **cannot detect this**: `DOCUMENT_API_LEVEL = 8` in alpha23 and
-  alpha25 alike. `X-Composecast-Player-Version` exists but the client sends a placeholder `"1.0"`
-  (`ComposeCastConfig.playerVersion`) and the server ignores it. The spike must turn it into a real
-  capability signal (RC player version or capability token → server gates new-op components /
-  answers 426), amending ADR 0021.
+  alpha25 alike. `X-Composecast-Player-Version` carries the built-with RC version by default since
+  **T-072** (the signal exists); the **policy** — server parses it, gates new-op components per
+  client version or answers 426 — is this spike's ADR amending 0021.
 - The published **preview-renderer image (v0.9.1) plays with the alpha23 player** — re-publish it
   with alpha25 before text-input screens can render in the admin phone preview.
 
