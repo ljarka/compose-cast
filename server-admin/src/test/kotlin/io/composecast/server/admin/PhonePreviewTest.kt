@@ -286,8 +286,8 @@ class PhonePreviewTest {
             val cookie = with(host) { client.loginAs(Role.EDITOR) }
             val editor = client.page(cookie, "/admin/screens/main").bodyAsText()
             assertContains(editor, """id="theme-toggle"""")
+            assertContains(editor, """data-preview-toggle="true"""")
             assertContains(editor, """data-preview-mode="dark"""")
-            assertContains(editor, """data-preview-mode="light"""")
             assertEquals("light:rc:$live", client.page(cookie, "/admin/screens/main/phone.png").bodyAsText())
             assertEquals(
                 "dark:rc:$live",
@@ -403,4 +403,13 @@ class PhonePreviewTest {
 
             assertEquals(HttpStatusCode.NotFound, client.page(cookie, "/admin/screens/unknown/preview.rc").status)
         }
+
+    @Test
+    fun `injectDragToScroll inserts drag-to-wheel script before closing body tag`() {
+        val html = "<html><body><canvas></canvas></body></html>"
+        val patched = injectDragToScroll(html.toByteArray()).decodeToString()
+        assertContains(patched, "new WheelEvent(\"wheel\"")
+        assertContains(patched, "cursor: grab;")
+        assertTrue(patched.indexOf("WheelEvent") < patched.lastIndexOf("</body>"))
+    }
 }

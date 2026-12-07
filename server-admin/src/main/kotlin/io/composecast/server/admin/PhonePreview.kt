@@ -276,8 +276,90 @@ private suspend fun ApplicationCall.respondRcPlayerAsset() {
         )
         data
     } ?: return respond404()
-    respondBytes(bytes, rcPlayerContentType(rel))
+    val payload = if (rel == "index.html") injectDragToScroll(bytes) else bytes
+    respondBytes(payload, rcPlayerContentType(rel))
 }
+
+/**
+ * Injects a tiny drag-to-wheel bridge into `/admin/rc-player/index.html` so dragging with a mouse
+ * scrolls the Compose Multiplatform Wasm canvas just like the static phone preview, without
+ * interfering with normal clicks/taps.
+ */
+internal fun injectDragToScroll(htmlBytes: ByteArray): ByteArray {
+    val html = htmlBytes.decodeToString()
+    val marker = "</body>"
+    val idx = html.lastIndexOf(marker, ignoreCase = true)
+    val patched = if (idx >= 0) {
+        html.substring(0, idx) + RC_PLAYER_DRAG_SCROLL_SCRIPT + html.substring(idx)
+    } else {
+        html + RC_PLAYER_DRAG_SCROLL_SCRIPT
+    }
+    return patched.toByteArray()
+}
+
+private val RC_PLAYER_DRAG_SCROLL_SCRIPT = """
+<style>
+  canvas { cursor: grab; }
+  canvas.cc-dragging { cursor: grabbing; }
+</style>
+<script>
+(function () {
+  var down = false, dragging = false, startX = 0, startY = 0, lastX = 0, lastY = 0, suppressClick = false;
+  function targetCanvas(el) {
+    return (el && el.tagName === "CANVAS") ? el : document.querySelector("canvas");
+  }
+  window.addEventListener("mousedown", function (e) {
+    if (e.button !== 0) return;
+    if (!targetCanvas(e.target)) return;
+    down = true;
+    dragging = false;
+    startX = lastX = e.clientX;
+    startY = lastY = e.clientY;
+  }, true);
+  window.addEventListener("mousemove", function (e) {
+    if (!down) return;
+    var dx = e.clientX - lastX;
+    var dy = e.clientY - lastY;
+    if (!dragging && Math.hypot(e.clientX - startX, e.clientY - startY) > 6) {
+      dragging = true;
+      var c = targetCanvas(e.target);
+      if (c) c.classList.add("cc-dragging");
+    }
+    if (!dragging) return;
+    lastX = e.clientX;
+    lastY = e.clientY;
+    var canvas = targetCanvas(e.target);
+    if (canvas) {
+      canvas.dispatchEvent(new WheelEvent("wheel", {
+        deltaX: -dx,
+        deltaY: -dy,
+        deltaMode: 0,
+        clientX: e.clientX,
+        clientY: e.clientY,
+        bubbles: true,
+        cancelable: true
+      }));
+    }
+  }, true);
+  function endDrag() {
+    if (!down) return;
+    if (dragging) suppressClick = true;
+    down = false;
+    dragging = false;
+    var c = document.querySelector("canvas.cc-dragging");
+    if (c) c.classList.remove("cc-dragging");
+  }
+  window.addEventListener("mouseup", endDrag, true);
+  window.addEventListener("blur", endDrag, true);
+  window.addEventListener("click", function (e) {
+    if (!suppressClick) return;
+    suppressClick = false;
+    e.stopImmediatePropagation();
+    e.preventDefault();
+  }, true);
+})();
+</script>
+""".trimIndent()
 
 private fun rcPlayerContentType(path: String): ContentType = when (path.substringAfterLast('.', "").lowercase()) {
     "html" -> ContentType.Text.Html

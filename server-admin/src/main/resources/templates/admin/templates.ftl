@@ -123,9 +123,8 @@
     </div>
     <div class="tpl-dialog-bar">
       <span class="muted" style="font-size: 12px">Rendered with bundled sample data</span>
-      <div class="preview-theme" role="group" aria-label="Preview theme" data-preview-target="tpl-preview-img">
-        <button type="button" data-preview-mode="light">Light</button>
-        <button type="button" data-preview-mode="dark">Dark</button>
+      <div class="preview-theme" role="group" aria-label="Preview theme" data-preview-target="#tpl-preview-img">
+        <button type="button" class="chip preview-theme-toggle" data-preview-toggle="true" data-preview-mode="dark" aria-pressed="false" aria-label="Switch preview to dark mode" title="Switch preview to dark mode">🌙</button>
       </div>
     </div>
     <img id="tpl-preview-img" src="" alt="Template screen preview">
@@ -140,13 +139,23 @@
       document.querySelectorAll("button[data-tpl-preview]").forEach(function (btn) {
         btn.addEventListener("click", function () {
           const theme = document.documentElement.dataset.theme === "dark" ? "dark" : "light";
+          const dark = theme === "dark";
           titleEl.textContent = btn.dataset.tplTitle || "Template preview";
           imgEl.dataset.baseSrc = btn.dataset.tplPreview;
           imgEl.dataset.previewTheme = theme;
           imgEl.src = btn.dataset.tplPreview + "?theme=" + theme;
-          dialog.querySelectorAll(".preview-theme button[data-preview-mode]").forEach(function (b) {
-            b.setAttribute("aria-pressed", String(b.dataset.previewMode === theme));
-          });
+          const group = dialog.querySelector(".preview-theme");
+          if (group) {
+            group.dataset.theme = theme;
+            const toggleBtn = group.querySelector("button[data-preview-toggle]");
+            if (toggleBtn) {
+              toggleBtn.textContent = dark ? "☀" : "🌙";
+              toggleBtn.dataset.previewMode = dark ? "light" : "dark";
+              toggleBtn.title = dark ? "Switch preview to light mode" : "Switch preview to dark mode";
+              toggleBtn.setAttribute("aria-label", toggleBtn.title);
+              toggleBtn.setAttribute("aria-pressed", String(dark));
+            }
+          }
           dialog.showModal();
         });
       });

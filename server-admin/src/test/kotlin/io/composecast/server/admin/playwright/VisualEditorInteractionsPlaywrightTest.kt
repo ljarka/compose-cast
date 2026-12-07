@@ -245,21 +245,34 @@ class VisualEditorInteractionsPlaywrightTest {
 
                 val btn = page.locator("#preview-interactive-btn")
                 assertThat(btn).isVisible()
+                assertThat(btn).hasAttribute("aria-pressed", "false")
                 assertThat(page.locator("#phone-interactive-stage")).isHidden()
 
                 btn.click()
+                assertThat(btn).hasAttribute("aria-pressed", "true")
                 assertThat(page.locator("#phone-interactive-stage")).isVisible()
                 assertThat(page.locator("#phone-static-stage")).isHidden()
                 assertThat(page.locator("#stub-rc-player")).isVisible()
                 assertThat(page.locator("#phone-interactive-status")).containsText("Interactive")
 
-                // Switching Light/Dark propagates to the interactive player.
-                page.locator(".preview-theme button[data-preview-mode='dark']").click()
-                val themes = page.evaluate("() => window.__rcStub.themes") as List<*>
-                assertTrue(themes.contains("dark"), "Expected dark theme in $themes")
+                // Toggling Light/Dark propagates to the interactive player and flips back on a second click.
+                val themeToggle = page.locator(".preview-theme button[data-preview-toggle]")
+                themeToggle.click()
+                assertThat(themeToggle).hasAttribute("aria-pressed", "true")
+                val themesAfterDark = page.evaluate("() => window.__rcStub.themes") as List<*>
+                assertTrue(themesAfterDark.contains("dark"), "Expected dark theme in $themesAfterDark")
+
+                themeToggle.click()
+                assertThat(themeToggle).hasAttribute("aria-pressed", "false")
+                val themesAfterLight = page.evaluate("() => window.__rcStub.themes") as List<*>
+                assertTrue(
+                    themesAfterLight.lastOrNull() == "light",
+                    "Expected light theme after second toggle: $themesAfterLight",
+                )
 
                 // Clicking Interactive again returns to the static PNG preview.
                 btn.click()
+                assertThat(btn).hasAttribute("aria-pressed", "false")
                 assertThat(page.locator("#phone-interactive-stage")).isHidden()
                 assertThat(page.locator("#phone-static-stage")).isVisible()
             }

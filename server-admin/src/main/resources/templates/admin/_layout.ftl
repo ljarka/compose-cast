@@ -1,7 +1,7 @@
 <#-- uid: copyable AI reference ID icon button next to headings when debug mode is enabled in Settings. -->
 <#macro uid id><#if debugMode!false><button type="button" class="ui-id-btn" data-ui-id="${id}" title="Copy AI reference ID: ${id}" aria-label="Copy ID ${id}"><svg class="icon-link" viewBox="0 0 16 16" aria-hidden="true"><path d="M6.5 9.5l3-3M5 7.5L3.6 8.9a2.5 2.5 0 0 0 3.5 3.5L8.5 11M11 8.5l1.4-1.4a2.5 2.5 0 0 0-3.5-3.5L7.5 5"/></svg><svg class="icon-ok" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7"/></svg></button></#if></#macro>
-<#-- previewTheme: Light/Dark segmented switcher bound to a preview <img> element by CSS selector. -->
-<#macro previewTheme target><div class="preview-theme" role="group" aria-label="Preview theme" data-preview-target="${target}"><button type="button" class="chip" data-preview-mode="light" aria-pressed="false">☀ Light</button><button type="button" class="chip" data-preview-mode="dark" aria-pressed="false">🌙 Dark</button></div></#macro>
+<#-- previewTheme: single Light/Dark toggle button bound to a preview <img> element by CSS selector. -->
+<#macro previewTheme target><div class="preview-theme" role="group" aria-label="Preview theme" data-preview-target="${target}"><button type="button" class="chip preview-theme-toggle" data-preview-toggle="true" data-preview-mode="dark" aria-pressed="false" aria-label="Switch preview to dark mode" title="Switch preview to dark mode">🌙</button></div></#macro>
 <#-- jsonEditor: CodeMirror for every <textarea data-code="json"> on the page (ADR 0037); put it after the textareas. -->
 <#macro jsonEditor><#include "_json_editor.ftl"></#macro>
 <#-- logo: the compose-cast app icon (app-shell ic_launcher_foreground on the Preview app's #243447 frame):
@@ -285,8 +285,10 @@
                           border: 1px solid var(--line); border-radius: 6px; font-size: 14px; line-height: 1.2; }
     button.theme-toggle:hover { border-color: var(--accent); }
     .preview-theme { display: inline-flex; gap: 4px; margin-bottom: 8px; }
-    .preview-theme button.chip { font-size: 13px; padding: 3px 9px; }
-    .preview-theme button.chip[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+    .preview-theme button.chip, .preview-controls button.chip { font-size: 13px; padding: 3px 9px; margin: 0; }
+    .preview-theme button.chip.preview-theme-toggle { font-size: 15px; padding: 3px 10px; line-height: 1.2; }
+    .preview-theme button.chip[aria-pressed="true"]:not(.preview-theme-toggle),
+    .preview-controls button.chip[aria-pressed="true"]:not(.preview-theme-toggle) { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
     .ai-messages { max-height: 360px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px;
                    padding: 12px; margin-bottom: 12px; border: 0; border-radius: 8px; background: var(--card); }
     .ai-msg { padding: 10px 12px; border-radius: 8px; max-width: 92%; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 14px; }
@@ -435,12 +437,26 @@
       });
     }
     function applyGroupTheme(group, theme, bust) {
-      group.dataset.theme = theme;
-      group.querySelectorAll("button[data-preview-mode]").forEach(function (b) {
-        b.setAttribute("aria-pressed", String(b.dataset.previewMode === theme));
-      });
+      const dark = theme === "dark";
+      group.dataset.theme = dark ? "dark" : "light";
+      const toggleBtn = group.querySelector("button[data-preview-toggle]");
+      if (toggleBtn) {
+        toggleBtn.textContent = dark ? "☀" : "🌙";
+        toggleBtn.dataset.previewMode = dark ? "light" : "dark";
+        toggleBtn.title = dark ? "Switch preview to light mode" : "Switch preview to dark mode";
+        toggleBtn.setAttribute("aria-label", toggleBtn.title);
+        toggleBtn.setAttribute("aria-pressed", String(dark));
+      } else {
+        group.querySelectorAll("button[data-preview-mode]").forEach(function (b) {
+          b.setAttribute("aria-pressed", String(b.dataset.previewMode === theme));
+        });
+      }
       const img = document.querySelector(group.dataset.previewTarget);
-      if (img) setPreviewImage(img, theme, bust);
+      if (img) setPreviewImage(img, group.dataset.theme, bust);
+      group.dispatchEvent(new CustomEvent("composecast:preview-theme", {
+        bubbles: true,
+        detail: { theme: group.dataset.theme }
+      }));
     }
     const toggle = document.getElementById("theme-toggle");
     function updateToggleButton() {
@@ -465,8 +481,11 @@
       const btn = e.target.closest(".preview-theme button[data-preview-mode]");
       if (!btn) return;
       const group = btn.closest(".preview-theme");
+      const next = btn.hasAttribute("data-preview-toggle")
+        ? (group.dataset.theme === "dark" ? "light" : "dark")
+        : btn.dataset.previewMode;
       group.dataset.manual = "true";
-      applyGroupTheme(group, btn.dataset.previewMode, true);
+      applyGroupTheme(group, next, true);
     });
 
     // Unified color picker (custom HSV + Material Design palette in one popover) across Settings, Visual editor & Designer.

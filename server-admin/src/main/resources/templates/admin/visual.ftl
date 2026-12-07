@@ -1030,11 +1030,9 @@
       interactiveBtn.addEventListener("click", function () {
         if (interactiveActive) stopInteractive(); else startInteractive();
       });
-      document.addEventListener("click", function (e) {
-        const themeBtn = e.target.closest(".preview-theme button[data-preview-mode]");
-        if (themeBtn && interactiveActive && interactivePlayer) {
-          const mode = themeBtn.dataset.previewMode;
-          interactivePlayer.setTheme(mode).catch(function () {});
+      document.addEventListener("composecast:preview-theme", function (e) {
+        if (interactiveActive && interactivePlayer && e.detail && e.detail.theme) {
+          interactivePlayer.setTheme(e.detail.theme).catch(function () {});
         }
       });
       window.composeCastReloadInteractive = function () {
