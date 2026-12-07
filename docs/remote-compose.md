@@ -488,6 +488,17 @@ all goldens.
     — not fixed upstream. No screen-level workaround keeps two scrollable carousels inside a
     vertical scroll: the force walk reaches every scrollable descendant; options are redesigning
     one carousel (grid/Flow, or paging via actions + visibility) or an upstream fix.
+    **Upstream fix in progress (verified 2026-12-07):** the Pointer Input Refactor (bug 567170463,
+    `go/rc-pointerinput`; issue tracker needs sign-in, evidence = commits) replaces the force walk
+    with a hit-path router (`input/PointerInputRouter`, `HitPathTracker`); `ScrollModifierOperation2`
+    takes a move only after touch slop along its own axis and yields when a descendant already took
+    it (commit `a1965f5def2`, "a slider or a list inside a list wins"). Shipped in **alpha25** behind
+    the header feature `FEATURE_UNIFIED_POINTER_INPUT` (default 0): with the flag on, the **same
+    opcodes** (`MODIFIER_SCROLL = 226`, plus CLICK / TOUCH_EXPRESSION / MULTI_CLICK / RIPPLE) rebind
+    to the `*2` readers (`Operations.createMapWithNewPointerInputOperations`), so existing documents
+    opt in with `HTag(Header.FEATURE_UNIFIED_POINTER_INPUT, 1)` (RC JSON header name
+    `unifiedPointerInput`). Opting in swaps **all** pointer ops, not just scroll — re-verify clicks,
+    sliders (behaviors 22–23) and goldens before enabling it in the renderer.
 24. **`remoteInteger(v)` deduplicates via `mState.cacheInteger(v)`** (verified alpha23, 2026-11-25):
     `RemoteComposeWriter.addInteger(value)` returns the same id for equal initial values, so two
     mutable state integers (e.g. two visibility groups starting `VISIBLE = 1`) would alias each
