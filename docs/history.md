@@ -740,3 +740,13 @@ README roadmap's "Etap" numbers.
      release commit is exact only for `remote-creation-core`, ~50 `remote-core` files differ).
      alpha26-dev switches the default measure engine to `COMPOSITIONAL_MEASURE` (Lean 4 spec) —
      upgrade watch added; T-021 task file noted.
+156. **T-021/T-022 plans updated for the alpha24/25 gap audit** (2026-12-07, owner): T-021 rewritten
+     — RC-native text input first (`TextInputLayout`/`EditableText`; the player auto-installs the
+     `EditText` overlay), `CustomComponent` for map/video deferred until a use case. New
+     **compatibility gate**: players throw on unknown opcodes and API-level negotiation cannot tell
+     alpha23 from alpha25, so `X-Composecast-Player-Version` (today a placeholder `"1.0"`, ignored
+     by the server) must become a real capability signal (amends ADR 0021), and the preview-renderer
+     image must move to the alpha25 player before new ops ship. T-022 gains nested documents
+     (`rcDoc`/`setRcResolver`/inline `BinaryData`), DEFLATE `compress()`, `onEvent`, vectorized
+     particles, sound renames and 3D scenes; T-066's matrix must cover the audit groups; roadmap
+     S7/S8, queue labels and feature-checklist wording updated.

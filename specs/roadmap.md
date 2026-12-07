@@ -105,8 +105,8 @@ step adds demo screens + goldens + verified notes.
 | S4 | Stateful components: tabs, toggles, visibility, host variables (T-017) | Tabs switch on the device without a request |
 | S5 | Dynamic values: clock, formatted numbers, light/dark, conditions (T-020) | A live clock and a light/dark screen run on the device |
 | S6 | Gestures and effects: long-press, double-tap, ripple, haptics, graphics layer (T-019) | Demo screen with each gesture/effect |
-| S7 | Native views through RC `Custom` (text input) (T-021) | A search field drives a data-source parameter |
-| S8 | Advanced RC: macros, drag, sensors, particles, sound (T-022) | Each feature demonstrated or marked not applicable with the reason |
+| S7 | RC text input (`TextInputLayout`, alpha25) + native views via `CustomComponent` (T-021) | A search field drives a data-source parameter |
+| S8 | Advanced RC: macros/nested docs, compress, drag, sensors, particles, sound, 3D (T-022) | Each feature demonstrated or marked not applicable with the reason |
 
 ### Quality (between steps)
 

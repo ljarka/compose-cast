@@ -22,8 +22,8 @@ history — do not edit by hand (`check-docs.sh` fails when it is stale). Detail
 | [T-017 Stateful components (tabs, toggles, visibility)](tasks/T-017-stateful-components.md) | Roadmap S4 | queued (after T-018) |
 | [T-020 Dynamic values (clock, light/dark, conditions)](tasks/T-020-dynamic-values.md) | Roadmap S5 | queued (after T-017) |
 | [T-019 Gestures and visual effects](tasks/T-019-gestures-effects.md) | Roadmap S6 | queued (after T-020) |
-| [T-021 Native components via RC `Custom` (text input)](tasks/T-021-native-components.md) | Roadmap S7 | queued (after T-019); spike first |
-| [T-022 Advanced RC features (templates, drag, sensors)](tasks/T-022-advanced-rc-features.md) | Roadmap S8 | queued (after T-021) |
+| [T-021 Text input (RC-native, alpha25) + native components via `CustomComponent`](tasks/T-021-native-components.md) | Roadmap S7 | queued (after T-019); spike first |
+| [T-022 Advanced RC features (templates/nested docs, drag, sensors, 3D)](tasks/T-022-advanced-rc-features.md) | Roadmap S8 | queued (after T-021) |
 | [T-045 Generic Preview app + draft preview](tasks/T-045-preview-app.md) | Roadmap B | waiting for the owner — B1 Preview app + `/connect`, B2 draft preview done; B3 needs a fresh VPS + signing secrets (T-029 goes on meanwhile) |
 | [T-057 Component designer (draw on an artboard)](tasks/T-057-component-designer.md) | Roadmap G6 | later (frozen by ADR 0040: the current designer stays; multi-select, Bézier pen, images only on demand) |
 | [T-010 Settings export (properties + icon)](tasks/T-010-app-export.md) | Etap 9 | later (ADR 0040: no-code export deferred; design kept) |
@@ -109,9 +109,9 @@ history — do not edit by hand (`check-docs.sh` fails when it is stale). Detail
 
 ## Recent work (docs/history.md)
 
+- T-021/T-022 plans updated for the alpha24/25 gap audit
 - RC alpha24/alpha25 gap audit
 - T-071 Brand color tokens in screen components & visual editor color picker
 - T-070 Undo / Redo for visual edits & delete safety
 - T-069 Click-to-select on the phone preview
 - Experimental iOS preview sample (`examples/ios-preview/`)
-- T-067 community RC players spike

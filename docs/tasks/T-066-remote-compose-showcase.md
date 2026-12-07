@@ -20,8 +20,11 @@ is a mix of features rather than a tour.
 - **Capability matrix:** add a column "Demonstrated" to `docs/remote-compose.md` → Procedural catalog
   (one row per RC group: Containers, Flow, Adaptive, State, Text, Image, Size/layout modifiers,
   Decoration, Scroll, Input, Actions in a click, Effects, Accessibility, Theming, Canvas, Dynamic
-  values, Native views, Exotic). Each cell: demo screen id + golden PNG, or the task that will add it
-  (T-017…T-022, T-018), or "not applicable: <reason>". `scripts/check-docs.sh` fails on an empty cell.
+  values, Native views, Exotic). **Include the alpha24/25 gap-audit groups** (text input, nested
+  documents, property bundles, data maps/functions, events, clip-path, 3D, paths, particles/sound,
+  CustomComponent, header tags — 2026-12-07 audit). Each cell: demo screen id + golden PNG, or the
+  task that will add it (T-017…T-022, T-018), or "not applicable: <reason>".
+  `scripts/check-docs.sh` fails on an empty cell.
 - **README:** a short "Remote Compose coverage" table generated from (or copied from) the matrix,
   with ✅ / ⏳ (task) per group, under Screenshots.
 - **Gallery on the device:** the demo `main` screen gets a "Remote Compose showcase" section that

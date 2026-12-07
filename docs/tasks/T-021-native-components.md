@@ -1,57 +1,92 @@
-# T-021 — Native components through RC `Custom`: text input, search, maps, video
+# T-021 — Text input & native components: RC `TextInputLayout` first, `CustomComponent` for map/video
 
-Status: queued (after T-019); spike first · Roadmap: Etap 10 · Depends on: T-012, T-017 · Module: protocol, sdk-server, sdk-android
+Status: queued (after T-019); spike first · Roadmap: Etap 10 / S7 · Depends on: T-012, T-017 · Module: protocol, sdk-server, sdk-android, server-admin, preview-renderer
 
 ## Goal
 
-Components RC cannot draw — **text input/search**, map, video, web view — hosted as native Android
-views inside an RC document, configured from the server.
+A server-defined **search/text field** that drives a data-source parameter, using RC's own text
+input (alpha25). Native views (map, video, web view) through `CustomComponent` remain the extension
+point for what RC cannot draw — demo-only until a real integration needs one (ADR 0040).
 
-## Why
+## Why (rewritten 2026-12-07 after the alpha24/25 gap audit)
 
-RC alpha23 has **no text-input operation** (verified: nothing in `Rc.java`/`RcTypes.kt` besides
-keyboard haptics). It does have `RcScope.Custom(config, modifier, properties, content)` (layout
-manager `Custom.java`: "host and configure platform-specific native custom components") and the
-View player accepts `RemoteComposePlayer.setCustomSupport(AndroidCustomContext)`
-(`remote-player-view` alpha23). Rule 1 forbids a custom renderer, but hosting a native view at a
-position RC laid out is RC's own extension point.
+- **RC alpha25 has native text input** — the old premise ("no text-input operation; needs a native
+  view through `Custom`", verified alpha23) is **superseded**. `TextInputLayout(text: RcText,
+  keyboardType, imeAction, singleLine, commitOnEveryKeystroke, maxLength, filter, hint,
+  autoCorrect, capitalization, contentType, content)` + `EditableText(…)`; `LAYOUT_TEXT_INPUT = 60`,
+  registered from API level 7 in `PROFILE_ANDROIDX_EXPERIMENTAL` — our profile 513 / level 8
+  permits it. The View player **auto-installs `AndroidTextInputSupport`**: an `EditText` overlay
+  styled from the bound text component, edits written back into the document string (every binding
+  updates), dismissed on IME action / focus loss / outside touch. All verified in the published
+  alpha25 sources — [gap audit](../remote-compose.md#alpha24alpha25-gap-audit--beyond-the-alpha23-catalog-verified-2026-12-07).
+- `Custom(config, properties)` is now **`CustomComponent(config, modifier, properties:
+  List<RcCustomProperty>, content)`** (`@ExperimentalRemoteCreationApi`);
+  `player.setCustomSupport(AndroidCustomContext)` unchanged. Rule 1 holds: both paths are RC's own.
+- RC JSON also parses `textinput` / `editabletext` (custom components, T-049 whitelist review).
 
-**Update (2026-12-07, published alpha25 sources):** the text-input premise is superseded — RC
-alpha25 adds `TextInputLayout`/`EditableText` (`LAYOUT_TEXT_INPUT = 60`) and the View player
-auto-installs `AndroidTextInputSupport` (an `EditText` overlay writing back into the document
-string). The spike must **first evaluate RC's own text input** for text/search (no native view
-needed); `Custom` (now `CustomComponent(config, modifier, properties, content)`) remains the path
-for map/video/webview. See `docs/remote-compose.md` → "alpha24/alpha25 gap audit".
+## Compatibility gate (design item — applies to every task emitting post-alpha23 ops)
 
-## Spike questions (answer from sources, record in `docs/remote-compose.md`)
+- The player **throws** `RuntimeException("Unknown operation encountered …")` on opcodes outside
+  its map (`RemoteComposeBuffer` parse loop); the "unknown ops are skipped" comments refer to
+  *building* the map, not parsing. An **alpha23 player fails on op 60** — and on every other new op
+  (rcDoc 121, 3D 110–120, property bundle 95/96, clip-path 109, …). Verified alpha25 sources.
+- Version negotiation (ADR 0021) **cannot detect this**: `DOCUMENT_API_LEVEL = 8` in alpha23 and
+  alpha25 alike. `X-Composecast-Player-Version` exists but the client sends a placeholder `"1.0"`
+  (`ComposeCastConfig.playerVersion`) and the server ignores it. The spike must turn it into a real
+  capability signal (RC player version or capability token → server gates new-op components /
+  answers 426), amending ADR 0021.
+- The published **preview-renderer image (v0.9.1) plays with the alpha23 player** — re-publish it
+  with alpha25 before text-input screens can render in the admin phone preview.
 
-1. `AndroidCustomContext` (in `remote-player-core`): how is a native `View` created, measured,
-   positioned, and destroyed? How do `CustomProperty` values and touch reach it?
-2. Can the native view write back into a document variable (string/int) so a later `hostAction`
-   carries the typed text (`HostNamedActionOperation.valueId`)?
-3. Does it work in Robolectric screenshot tests (placeholder?) and with `-gpu host` emulator?
-4. Same idea on iOS (ADR 0007 outcome) — note only.
+## Spike questions (answer from sources + PoC, record in `docs/remote-compose.md`)
+
+**A. RC text input (first):**
+1. **Submit path** — how does the typed text reach our action routing? Candidates: declare the
+   editable string as a named string in `Global {}` (behavior 18) and read
+   `player.getNamedString(name)` when a submit `hostAction` fires; `HostNamedActionOperation.valueId`
+   (behavior 5); `TextInputSession.getText()`. Does anything notify the host on IME action (no
+   dispatch found in `AndroidTextInputSupport` sources)?
+2. **Robolectric** — does the `EditText` overlay inflate/paint under Robolectric (goldens!)? Hint
+   styling? Capture the closed state (field + hint); the editing state if possible.
+3. **Emulator** — IME types, capitalization/filters, `commitOnEveryKeystroke` vs `COMMIT_ON_DONE`,
+   focus loss, outside touch, single vs multiline; **live data updates while editing** (`applyUpdate`
+   replaces `TextData` by id — can it clobber the typed text? behaviors 20–21, ADR 0029).
+4. **Old-player degradation** — confirm the throw on an alpha23 player; pick the capability gate
+   (above) and verify an old client gets the agreed behavior, not a crash.
+
+**B. `CustomComponent` (only when a use case appears):**
+5. `AndroidCustomContext` lifecycle: create/measure/position/destroy; properties + touch; write-back
+   into a document variable; Robolectric placeholder; emulator. (Original spike questions 1–3.)
 
 ## Design (after the spike)
 
-- `textField { name, placeholder, keyboard: text|number|email, submitAction }`,
-  `search { … }`, later `map`, `video`, `webView` — each one Android factory in `sdk-android`
-  behind a registry (`ComposeCastNativeComponents`), unknown type → RC fallback child (`content`
-  of `Custom`).
-- Submitted values travel as action params (`navigate:search?q=…`).
-- New ADR: native components via RC `Custom` (relation to ADR 0001).
+- Model: `textField { name, placeholder, keyboard: text|number|email|…, imeAction: search|go|done,
+  singleLine, maxLength, submitAction }` → `TextInputLayout` with a named editable string;
+  `search { … }` = textField + submit (button, or IME action if a host notification exists).
+- Submitted values travel as action params (`navigate:search?q=…`): the SDK reads the named string
+  and appends it (exact mechanism per spike A1); the server binds `{{params.q}}` to the data source.
+- Renderer: new `render/TextInput.kt` (rule R1); admin palette entry + property form; component
+  image cut from the phone preview (T-057 flow).
+- Capability gate implemented **before** emission; preview-renderer image re-published.
+- Map/video/webView: `CustomComponent` factories in `sdk-android` behind a registry
+  (`ComposeCastNativeComponents`), unknown type → fallback child (`content`).
+- New ADR: text input via RC + native components via `CustomComponent` (relation to ADR 0001/0021).
 
 ## Acceptance criteria
 
-- Spike: answers 1–4 in `docs/remote-compose.md`; go/no-go ADR.
-- If go: a search screen where typing + submit navigates to a dynamic results screen
-  (`/screens/search?q=…`), verified on the emulator; screenshot with fallback.
+- Spike answers recorded in `docs/remote-compose.md`; go/no-go ADR (text input expected go; native
+  views deferred until a use case).
+- A search screen: typing + submit navigates to `/screens/search?q=…` results (data-source param),
+  verified on the emulator; goldens (closed field + hint) recorded and looked at.
+- An alpha23-player client gets the agreed graceful behavior (gate / 426), not a crash.
+- Admin phone preview renders the search screen (new preview-renderer image).
 
 ## Docs to update
 
-ADR, `docs/remote-compose.md`, `sdk-android/AGENTS.md`, `protocol/AGENTS.md`, README Etap 10 box,
-`docs/history.md`.
+ADR, `docs/remote-compose.md`, `sdk-android/AGENTS.md`, `protocol/AGENTS.md`,
+`docs/feature-checklist.md` (Etap 10), `docs/history.md`, specs if a choice changed.
 
 ## Out of scope
 
-Arbitrary app-provided native widgets (later: plugin API).
+Arbitrary app-provided native widgets (later: plugin API); form validation/submit (T-034 builds on
+this); iOS (ADR 0022).

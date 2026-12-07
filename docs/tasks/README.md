@@ -17,8 +17,8 @@ is exactly `ready` (there is at most one), read its file and do exactly that.** 
 | [T-017 Stateful components (tabs, toggles, visibility)](T-017-stateful-components.md) | Roadmap S4 | queued (after T-018) |
 | [T-020 Dynamic values (clock, light/dark, conditions)](T-020-dynamic-values.md) | Roadmap S5 | queued (after T-017) |
 | [T-019 Gestures and visual effects](T-019-gestures-effects.md) | Roadmap S6 | queued (after T-020) |
-| [T-021 Native components via RC `Custom` (text input)](T-021-native-components.md) | Roadmap S7 | queued (after T-019); spike first |
-| [T-022 Advanced RC features (templates, drag, sensors)](T-022-advanced-rc-features.md) | Roadmap S8 | queued (after T-021) |
+| [T-021 Text input (RC-native, alpha25) + native components via `CustomComponent`](T-021-native-components.md) | Roadmap S7 | queued (after T-019); spike first |
+| [T-022 Advanced RC features (templates/nested docs, drag, sensors, 3D)](T-022-advanced-rc-features.md) | Roadmap S8 | queued (after T-021) |
 | [T-045 Generic Preview app + draft preview](T-045-preview-app.md) | Roadmap B | waiting for the owner — B1 Preview app + `/connect`, B2 draft preview done; B3 needs a fresh VPS + signing secrets (T-029 goes on meanwhile) |
 | [T-057 Component designer (draw on an artboard)](T-057-component-designer.md) | Roadmap G6 | later (frozen by ADR 0040: the current designer stays; multi-select, Bézier pen, images only on demand) |
 | [T-010 Settings export (properties + icon)](T-010-app-export.md) | Etap 9 | later (ADR 0040: no-code export deferred; design kept) |

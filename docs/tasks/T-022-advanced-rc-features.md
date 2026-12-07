@@ -1,38 +1,63 @@
-# T-022 — Advanced RC features: templates, sensors, drag, particles, sound
+# T-022 — Advanced RC features: templates/nested docs, drag, sensors, particles, sound, 3D
 
-Status: queued (after T-021) · Roadmap: Etap 10 · Depends on: T-012, T-017 · Module: protocol, sdk-server, sdk-android
+Status: queued (after T-021) · Roadmap: Etap 10 / S8 · Depends on: T-012, T-017 · Module: protocol, sdk-server, sdk-android
 
 ## Goal
 
-Cover the remaining RC alpha23 capabilities so nothing the format can do is out of reach:
-reusable templates (macros), drag/swipe with continuous values, device sensors, particle effects,
-sound, meshes, bitmap fonts, scheduled refresh.
+Cover the remaining RC capabilities so nothing the format can do is out of reach — baseline now
+**alpha25** (gap audit 2026-12-07), not alpha23: reusable templates (macros, **nested documents**),
+document shrinking (**DEFLATE `compress()`**), drag/swipe with continuous values, device sensors,
+particle effects (now vectorized), sound, meshes, **3D scenes**, bitmap fonts, scheduled refresh.
 
 ## Why
 
-Owner request (2026-11-07): support everything RC can do. The APIs exist in `RcScope.kt`
+Owner request (2026-11-07): support everything RC can do. The alpha23 APIs exist in `RcScope.kt`
 (`defineMacro`/`inflate`, `addTouch`, `accelerometerX…`, `gyroscope…`, `magnetometer…`,
-`ambientLightLevel()`, `createParticles`/`particlesLoop`, `addSound`/`playSound`,
-`remoteMesh2D…`, `createBitmapFont`, `wakeIn(seconds)`) — see `docs/remote-compose.md` →
-Procedural catalog, row "Exotic". Most are niche; each needs a real screen to justify its model
-shape (ADR 0015: the model is the product, no speculative fields).
+`ambientLightLevel()`, `createParticles`/`particlesLoop`, `remoteMesh2D…`, `createBitmapFont`,
+`wakeIn(seconds)`) — [Procedural catalog](../remote-compose.md), row "Exotic". The
+[gap audit](../remote-compose.md#alpha24alpha25-gap-audit--beyond-the-alpha23-catalog-verified-2026-12-07)
+(2026-12-07, published alpha24/25 sources) adds: **nested documents** (`LAYOUT_RC_DOC = 121`,
+`writer.rcDoc(url, RecordingModifier)` — writer-level, no `RcScope` DSL; `player.setRcResolver`
+or inline `BinaryData TYPE_RC_DOC`; `MAP_FORWARD/REVERSE/BIDIRECTIONAL/HOST_ACTION` variable
+mappings), **`compress()`** DEFLATE header tag (players load it since alpha21), **3D** (`scene3D { }`,
+ops 110–120 + `VECTOR_EXPRESSION = 116`, ~25 primitives, lights/cameras/textures, software-rendered
+in core, works inside `particlesLoop` → 3D particles), vectorized particles (`particlesLoopVec`,
+`particlesComparisonVec`, `particleIndex`, `particleValueArrays`), sound renames (`addSound` →
+`remoteSound`, `soundExpression` → `remoteSoundExpression`), `Modifier.onEvent` (dispatched events,
+payload → floats, RPN condition), `remoteDataMap`/`remoteFunction`. Most are niche; each needs a
+real screen to justify its model shape (ADR 0015: the model is the product, no speculative fields).
+
+**Compatibility gate:** every new op (121, 110–120, 95/96, 109, …) **throws on alpha23 players**
+(`RemoteComposeBuffer` parse loop); API-level negotiation cannot tell alpha23 from alpha25. Reuse
+the capability signal designed in T-021 (amended ADR 0021) before emitting any of them; the
+preview-renderer image must be on the alpha25 player. **alpha26 watch:** main switched the default
+measure engine to `COMPOSITIONAL_MEASURE` and reverted dynamic PropertyBundle values — re-verify
+behaviors 9/14/15/21 + goldens on upgrade (gap audit).
 
 ## Sub-items (split into separate tasks when one is picked)
 
-1. **Templates / macros** (Etap 10 "Templates") — reusable server-side components first (model
-   level, no RC); `defineMacro` only to shrink documents, measure size gain.
-2. **Drag / swipe** — `addTouch` with a float variable: slider, swipe-to-dismiss card, carousel
-   snap (check what `addTouch` supports: ranges, stops, velocity).
+1. **Templates / composition** (Etap 10 "Templates") — reusable server-side components first (model
+   level, no RC); `defineMacro` to shrink documents; **nested documents** as the RC-native
+   alternative (`rcDoc` + `setRcResolver` resolved through the SDK's fetch/cache, or inline
+   `BinaryData`); **`compress()`** — measure size/latency gain (live frames ≈ 8.4 KB/frame today,
+   ADR 0029). Needs a writer-level bridge like `RcInternals` (no DSL for `rcDoc`).
+2. **Drag / swipe** — `addTouch` with a float variable: slider (PoC done, behaviors 22–23),
+   swipe-to-dismiss card, carousel snap (check ranges, stops, velocity); **`Modifier.onEvent` /
+   `EventManager`** as the generic dispatched-event mechanism (spike: who dispatches what).
 3. **Sensors** — tilt/parallax effects (`accelerometer*`), compass (`magnetometer*`); check
    permissions/availability on the View player.
 4. **`wakeIn`** — periodic re-evaluation (countdowns) vs host-driven reload.
-5. **Particles, sound, meshes, bitmap fonts** — demo-only until a use case appears.
+5. **Particles, sound, meshes, 3D, bitmap fonts** — demo-only until a use case appears. Vectorized
+   particle loops; `remoteSound`/`remoteSoundExpression`; `scene3D` primitives/lights/cameras
+   (software rendering — measure frame cost on the emulator before showcasing).
 
 ## Acceptance criteria (per sub-task)
 
 Verified behavior in `docs/remote-compose.md`, model + renderer + screenshot + emulator check like
-every component ([add-component.md](../playbooks/add-component.md)).
+every component ([add-component.md](../playbooks/add-component.md)); capability gate respected for
+post-alpha23 ops; T-066 matrix cell filled (demonstrated or not-applicable with reason).
 
 ## Out of scope
 
-Anything requiring a custom renderer (rule 1).
+Anything requiring a custom renderer (rule 1); text input and map/video/webview native views
+(T-021); PropertyBundle-based theming (wait for the alpha26 revert to settle).
