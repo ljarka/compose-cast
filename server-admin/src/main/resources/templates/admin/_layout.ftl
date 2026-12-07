@@ -22,12 +22,12 @@
     /* Accent = the logo's teal (owner 2026-12-06): deep teal on light (white text 5.2:1), bright teal on
        dark with dark text on it (8:1); --on-accent is the text color on an accent background. */
     :root { color-scheme: light; --fg: #1d1d1f; --bg: #f6f6f7; --card: #fff; --muted: #6b6b70;
-            --accent: #127a76; --on-accent: #fff; --error: #c92a2a; --line: #dcdce0; }
+            --accent: #127a76; --on-accent: #fff; --error: #c92a2a; --line: #dcdce0; --phone-bg: #fff; }
     :root[data-theme="dark"] { color-scheme: dark; --fg: #ececf0; --bg: #161618; --card: #232326; --muted: #9a9aa2;
-                               --accent: #45c4bc; --on-accent: #0b1f24; --error: #ff8787; --line: #3a3a3f; }
+                               --accent: #45c4bc; --on-accent: #0b1f24; --error: #ff8787; --line: #3a3a3f; --phone-bg: #141218; }
     @media (prefers-color-scheme: dark) {
       :root:not([data-theme="light"]) { color-scheme: dark; --fg: #ececf0; --bg: #161618; --card: #232326; --muted: #9a9aa2;
-                                        --accent: #45c4bc; --on-accent: #0b1f24; --error: #ff8787; --line: #3a3a3f; }
+                                        --accent: #45c4bc; --on-accent: #0b1f24; --error: #ff8787; --line: #3a3a3f; --phone-bg: #141218; }
     }
     * { box-sizing: border-box; }
     body { margin: 0; font: 16px/1.5 system-ui, sans-serif; color: var(--fg); background: var(--bg); }
@@ -97,7 +97,7 @@
     /* Screens list thumbnails (the phone preview scaled down by the server). */
     td.thumb { width: 90px; padding: 8px 12px 8px 8px; }
     td.thumb img { display: block; width: 90px; height: auto; aspect-ratio: 1078 / 2399; border: 4px solid #1d1d1f;
-      border-radius: 14px; background: #fff; object-fit: cover; }
+      border-radius: 14px; background: var(--phone-bg); object-fit: cover; }
     td.thumb + td, td.thumb ~ td { vertical-align: middle; }
     /* Screens grid (owner 2026-11-26): rectangular cards, thumbnail left, texts stacked right. */
     .screen-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; margin-top: 16px; }
@@ -108,7 +108,7 @@
     .screen-grid[data-sortable] .screen-card { cursor: grab; }
     .screen-grid[data-sortable] .screen-card.dragging { opacity: .45; cursor: grabbing; }
     .screen-thumb img { display: block; width: 90px; height: auto; aspect-ratio: 1078 / 2399; border: 4px solid #1d1d1f;
-      border-radius: 14px; background: #fff; object-fit: cover; }
+      border-radius: 14px; background: var(--phone-bg); object-fit: cover; }
     .screen-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; padding-right: 28px; }
     .screen-title { font-size: 17px; font-weight: 700; color: var(--fg); text-decoration: none; overflow-wrap: anywhere; }
     .screen-title::after { content: ""; position: absolute; inset: 0; border-radius: 14px; } /* the whole card is the link */
@@ -120,9 +120,12 @@
     td.thumb-wide { width: 180px; }
     td.thumb-wide img { width: 180px; aspect-ratio: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); }
     .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-    .phone img { display: block; width: 100%; height: auto; box-sizing: border-box; border: 10px solid #1d1d1f; border-radius: 32px; background: #fff; }
-    .phone-stage { position: relative; border: 10px solid #1d1d1f; border-radius: 32px; overflow: hidden; background: #fff; }
+    .phone img { display: block; width: 100%; height: auto; box-sizing: border-box; border: 10px solid #1d1d1f; border-radius: 32px; background: var(--phone-bg); }
+    .phone-stage { position: relative; border: 10px solid #1d1d1f; border-radius: 32px; overflow: hidden; background: var(--phone-bg); }
     .phone .phone-stage img { border: 0; border-radius: 0; }
+    .phone img[data-preview-theme="dark"], .phone-stage:has(img[data-preview-theme="dark"]) { --phone-bg: #141218; }
+    .phone img[data-preview-theme="light"], .phone-stage:has(img[data-preview-theme="light"]) { --phone-bg: #fff; }
+    .phone img.preview-switching { opacity: 0; }
     .phone-overlay { position: absolute; inset: 0; cursor: pointer; }
     .phone-hover { position: absolute; pointer-events: none; border: 2px solid var(--accent); background: rgba(56, 178, 172, 0.14); border-radius: 4px; box-sizing: border-box; }
     .phone-tip { position: absolute; pointer-events: none; padding: 2px 7px; border-radius: 4px; background: #1d1d1f; color: #fff; font: 11px/1.35 ui-monospace, SFMono-Regular, Menlo, monospace; white-space: nowrap; max-width: 92%; overflow: hidden; text-overflow: ellipsis; z-index: 2; box-shadow: 0 2px 6px rgba(0, 0, 0, .28); }
@@ -366,11 +369,20 @@
       if (!img) return;
       const base = (img.dataset.baseSrc || img.getAttribute("src") || "").split("?")[0];
       if (!base) return;
+      const prevTheme = img.dataset.previewTheme;
       img.dataset.baseSrc = base;
       img.dataset.previewTheme = theme;
       // data-preview-query: extra parameters kept on every reload (the editor's `node=` selection frame).
       const extra = img.dataset.previewQuery ? "&" + img.dataset.previewQuery : "";
-      img.src = base + "?theme=" + theme + extra + (bust ? "&t=" + Date.now() : "");
+      const nextSrc = base + "?theme=" + theme + extra + (bust ? "&t=" + Date.now() : "");
+      if (prevTheme !== theme && img.getAttribute("src") !== nextSrc) {
+        img.classList.add("preview-switching");
+        const reveal = function () { img.classList.remove("preview-switching"); };
+        img.addEventListener("load", reveal, { once: true });
+        img.addEventListener("error", reveal, { once: true });
+      }
+      img.src = nextSrc;
+      if (img.complete && img.naturalWidth > 0) img.classList.remove("preview-switching");
     }
     window.composeCastPreviewTheme = function (img) {
       return (img && img.dataset.previewTheme) || currentAdminTheme();
