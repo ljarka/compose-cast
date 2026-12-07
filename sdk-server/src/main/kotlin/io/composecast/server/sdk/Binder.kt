@@ -166,6 +166,7 @@ internal class BoundScreen(val definition: ScreenDefinition, private val fetcher
                 padding = definition.padding,
                 live = definition.live,
                 values = boundValues,
+                host = definition.host,
                 components = bindComponents(definition.components, roots),
             )
         } else if (definition.error.isNotEmpty()) {
@@ -174,6 +175,7 @@ internal class BoundScreen(val definition: ScreenDefinition, private val fetcher
                 title,
                 padding = definition.padding,
                 live = definition.live,
+                host = definition.host,
                 components = bindComponents(definition.error, mapOf(PARAMS to paramsJson)),
             )
         } else {
@@ -315,16 +317,19 @@ internal class BoundScreen(val definition: ScreenDefinition, private val fetcher
         is Action.Toggle -> Action.Toggle(render(action.target, roots))
         is Action.Show -> Action.Show(render(action.target, roots))
         is Action.Hide -> Action.Hide(render(action.target, roots))
+        // `value` stays unbound: it is an on-device {{host.x}}/{{values.x}} reference (ADR 0042).
+        is Action.Event ->
+            Action.Event(render(action.name, roots), action.args.mapValues { render(it.value, roots) }, action.value)
     }
 
-    /** [text] with every `{{ }}` replaced; `{{values.*}}` stays for the renderer;
+    /** [text] with every `{{ }}` replaced; `{{values.*}}` and `{{host.*}}` stay for the renderer;
      * [escape] applies to substituted values. */
     private fun render(text: String, roots: Map<String, JsonElement>, escape: (String) -> String = { it }): String {
         if (!Template.hasBindings(text)) return text
         return template(text).parts.joinToString("") { part ->
             when (part) {
                 is Template.Literal -> part.text
-                is Template.Expression -> if (part.root == Roots.VALUES) {
+                is Template.Expression -> if (part.root == Roots.VALUES || part.root == Roots.HOST) {
                     "{{${part.text}}}"
                 } else {
                     escape(text(evaluate(part, roots)))

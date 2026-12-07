@@ -47,6 +47,7 @@ one (never silently contradict an accepted ADR).
 | [0039](0039-no-screen-kts-scripting.md) | No `.screen.kts` scripting: the `server-scripting` module is removed | Accepted |
 | [0040](0040-developers-first-and-remote-compose-showcase.md) | Developers first, and a showcase of Remote Compose (mission change) | Accepted |
 | [0041](0041-experimental-ios-preview-via-rc-players.md) | Experimental iOS preview app via `yschimke/rc-players` (amends 0022) | Accepted |
+| [0042](0042-mixed-apps-host-variables-and-events.md) | Mixed apps: host variables and typed app events | Accepted |
 
 ## Template
 

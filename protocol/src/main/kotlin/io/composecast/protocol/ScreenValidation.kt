@@ -32,6 +32,20 @@ internal fun ScreenDefinition.screenContentProblems(): List<String> = buildList 
             }
         }
     }
+    host.forEach { (key, spec) ->
+        val at = "host.$key"
+        if (!BINDING_NAME.matches(key)) add("$at: invalid host name '$key' (letters, digits, _ and -)")
+        if (key in Roots.RESERVED) add("$at: '$key' is reserved")
+        if (!Template.hasBindings(spec.default)) {
+            when (spec.type) {
+                HostType.Float ->
+                    if (spec.default.toFloatOrNull() == null) {
+                        add("$at.default: expected a number or a {{binding}}, was '${spec.default}'")
+                    }
+                HostType.Text -> Unit
+            }
+        }
+    }
     val slidersByValue = mutableSetOf<String>()
     val visibilityIds = collectVisibilityIds(components)
     addAll(
@@ -441,8 +455,10 @@ private fun actionProblem(action: Action): String? {
         encoded.length > ActionCodec.MAX_ENCODED_LENGTH ->
             "encoded action is ${encoded.length} characters, Remote Compose allows ${ActionCodec.MAX_ENCODED_LENGTH}"
         // Catches empty screen/event names, empty param keys, empty URLs: anything the app
-        // could not decode back to the same action.
-        ActionCodec.decode(encoded) != action -> "$action cannot be carried to the app (empty name, key or URL?)"
+        // could not decode back to the same action. An Event's `value` binding is runtime-only
+        // (ADR 0042), so it is excluded from the round trip.
+        ActionCodec.decode(encoded) != (if (action is Action.Event) action.copy(value = null) else action) ->
+            "$action cannot be carried to the app (empty name, key or URL?)"
         else -> null
     }
 }
@@ -456,6 +472,7 @@ internal fun ScreenDefinition.bindingProblems(): List<String> = buildList {
     params.keys.forEach { name("param", "params.$it", it) }
     lookups.keys.forEach { name("lookup", "lookups.$it", it) }
     values.keys.forEach { name("value", "values.$it", it) }
+    host.keys.forEach { name("host variable", "host.$it", it) }
     data.forEach { (source, spec) ->
         val at = "data.$source"
         name("data source", at, source)
@@ -472,8 +489,12 @@ internal fun ScreenDefinition.bindingProblems(): List<String> = buildList {
     values.forEach { (key, spec) ->
         addAll(templateProblems(spec.default, "values.$key.default", roots))
     }
+    host.forEach { (key, spec) ->
+        addAll(templateProblems(spec.default, "host.$key.default", roots))
+    }
     addAll(templateProblems(title, "title", roots))
-    val componentRoots = if (values.isNotEmpty()) roots + Roots.VALUES else roots
+    var componentRoots = if (values.isNotEmpty()) roots + Roots.VALUES else roots
+    if (host.isNotEmpty()) componentRoots = componentRoots + Roots.HOST
     addAll(componentBindingProblems(components, "components", componentRoots))
     addAll(componentBindingProblems(error, "error", setOf(Roots.PARAMS)))
 }
@@ -545,6 +566,8 @@ private fun ScreenDefinition.templateProblems(text: String, at: String, roots: S
                     add("$where: filter '${f.name}' takes ${arity.first}..${arity.last} arguments")
                 e.root == Roots.VALUES && f.name != "round" ->
                     add("$where: on-device values only support the 'round' filter, not '${f.name}'")
+                e.root == Roots.HOST && f.name != "round" ->
+                    add("$where: host values only support the 'round' filter, not '${f.name}'")
                 f.name == "lookup" && f.args.single() !in lookups ->
                     add("$where: unknown lookup '${f.args.single()}' (declare it in \"lookups\")")
                 f.name == "round" && f.args.isNotEmpty() && f.args.single().toIntOrNull() !in 0..10 ->
@@ -575,6 +598,14 @@ private fun ScreenDefinition.pathProblems(e: Template.Expression, where: String,
                     add("$where: use {{values.<name>}}")
                 } else if (valueName !in values) {
                     add("$where: unknown value '$valueName' (declare it in \"values\")")
+                }
+            }
+            e.root == Roots.HOST -> {
+                val hostName = (e.path.singleOrNull() as? PathStep.Key)?.name
+                if (hostName == null) {
+                    add("$where: use {{host.<name>}}")
+                } else if (hostName !in host) {
+                    add("$where: unknown host variable '$hostName' (declare it in \"host\")")
                 }
             }
             e.root == Roots.SECRET && (e.path.singleOrNull() !is PathStep.Key) ->

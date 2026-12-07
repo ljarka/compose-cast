@@ -9,6 +9,7 @@ import androidx.compose.remote.creation.dsl.RcScope
 import androidx.compose.remote.creation.dsl.RcSemanticsMode
 import androidx.compose.remote.creation.dsl.RcShape
 import androidx.compose.remote.creation.dsl.RcSp
+import androidx.compose.remote.creation.dsl.RcText
 import androidx.compose.remote.creation.dsl.animationSpec
 import androidx.compose.remote.creation.dsl.background
 import androidx.compose.remote.creation.dsl.border
@@ -158,6 +159,14 @@ internal fun Modifier.applyAction(env: RenderEnv, action: Action): Modifier = wh
     is Action.Show -> env.visibility[action.target]?.let { v ->
         onClick { setValue(v.state, RcComponent.Visibility.VISIBLE) }
     } ?: this
+    is Action.Event -> {
+        val encoded = ActionCodec.encode(action)
+        when (val value = action.value?.let { resolveEventValue(env, it) }) {
+            is RcFloat -> onClick { hostAction(encoded, value) }
+            is RcText -> onClick { hostAction(encoded, value) }
+            else -> onClick { hostAction(encoded) }
+        }
+    }
     is Action.Hide -> env.visibility[action.target]?.let { v ->
         onClick { setValue(v.state, RcComponent.Visibility.GONE) }
     } ?: this

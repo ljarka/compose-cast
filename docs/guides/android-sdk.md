@@ -13,7 +13,8 @@ Three levels, one dependency:
 | 2 — a flow | `ComposeCastFlow` + `ComposeCastNavigator` | Several server screens with a back stack, mixed with native screens |
 | 3 — full control | `ComposeCastClient` + `ComposeCastScreen` | You fetch, cache and route everything yourself |
 
-A runnable sample of levels 1–2 (with a native screen pushed from a server action) is in
+A runnable sample of levels 1–2 (with a native screen pushed from a server action and a mixed-app
+host bridge tab) is in
 [`distribution/android-sdk-sample/`](../../distribution/android-sdk-sample/app/src/main/kotlin/io/composecast/sdksample/MainActivity.kt).
 It builds in CI with R8 enabled (`./scripts/verify-sdk-consumer.sh`).
 
@@ -226,6 +227,78 @@ Client API: `getScreen(id, params)` (ETag revalidation built in), `listScreens()
 (measured semantic bounds, for tooling). `ScreenDocument.fromBytes(id, title, bytes)` plays
 documents you obtained yourself.
 
+## Mixed apps (native ↔ screen bridge)
+
+When a server-driven screen lives inside a native app that owns its own state (cart count, signed-in
+user, toggles), both directions work **without refetching the document** ([ADR 0042](../decisions/0042-mixed-apps-host-variables-and-events.md)):
+
+```
+Native app                                      Server-driven screen
+──────────                                      ────────────────────
+ComposeCastView / Flow / Screen                 "host": { "cartCount": { "type": "float", "default": "0" } }
+  hostState["cartCount"] = 3   ── in place ──▶  {{host.cartCount | round}}  (no HTTP request)
+  onActionValue = { a, v -> }  ◀── on tap ────  Action.Event("openCart", args, value = "{{host.cartCount}}")
+```
+
+1. **Declare host variables on the server** (screen JSON or Kotlin DSL):
+
+```json
+{
+  "id": "host",
+  "title": "Mixed app bridge",
+  "host": {
+    "cartCount": { "type": "float", "default": "0" },
+    "userName": { "default": "Guest" }
+  },
+  "components": [
+    { "type": "text", "text": "Hello, {{host.userName}}", "style": "h2" },
+    { "type": "text", "text": "Cart: {{host.cartCount | round}} items" },
+    {
+      "type": "button",
+      "label": "Open native cart",
+      "action": {
+        "type": "event",
+        "name": "openCart",
+        "args": { "from": "host" },
+        "value": "{{host.cartCount}}"
+      }
+    }
+  ]
+}
+```
+
+2. **Pass `ComposeCastHostState` and `onActionValue` in Android**:
+
+```kotlin
+val hostState = rememberComposeCastHostState() // survives rotation
+hostState["cartCount"] = cartCount             // Int or Float for float-typed host vars
+hostState["userName"] = userName               // String for text-typed host vars
+
+ComposeCastView(
+    client = client,
+    screenId = "host",
+    modifier = Modifier.fillMaxSize(),
+    hostState = hostState,
+    onActionValue = { action, value ->
+        if (action is Action.Event && action.name == "openCart") {
+            openNativeCart(from = action.args["from"], count = value as? Float)
+        }
+    },
+)
+```
+
+- **Native → document**: changing a key in `hostState` updates the shown document in place — no
+  network call, scroll position and animations stay. Values set before the document finishes loading
+  apply automatically once it is shown; unknown variable names are ignored.
+- **Document → native**: `Action.Event(name, args, value)` is delivered to `onAction` (for backward
+  compatibility) and to `onActionValue(action, value)` with the evaluated on-device value
+  (`Int`/`Long`/`Float`/`String`/`FloatArray`, or `null` when `value` is omitted).
+- **Native view inside a document** (e.g. a map or video player embedded inside a server layout) is
+  separate and tracked in [T-021](../tasks/T-021-native-components.md).
+
+See the **Mixed** tab of [`distribution/android-sdk-sample/`](../../distribution/android-sdk-sample/app/src/main/kotlin/io/composecast/sdksample/MainActivity.kt)
+and the demo `host` screen (`examples/demo/screens/host.json`) for a complete runnable example.
+
 ## Live screens
 
 A screen the server marks `live` pushes updates over a WebSocket. **Levels 1–2 connect
@@ -302,7 +375,5 @@ Or open `distribution/android-sdk-sample/` in Android Studio. The sample talks t
 
 - [Screen JSON format](../screen-json-format.md) — what the server can render.
 - [Admin panel](../admin-editor.md) — author screens without code.
-- Mixed apps (native ↔ screen state bridge) are coming with T-068; today the bridge is
-  `onAction` (document → native) and `params`/`reloadKey` (native → document, via the server).
 - Zero-code alternatives: the [Preview app](../../README.md) and branded apps from
   [`distribution/android-app/`](../../distribution/android-app/compose-cast.properties) (no Kotlin at all).

@@ -32,6 +32,12 @@ public data class ScreenDefinition(
     val lookups: Map<String, Map<String, String>> = emptyMap(),
     /** Reactive on-device numeric values: written by controls (e.g. `slider`), read as `{{values.<name>}}`. */
     val values: Map<String, ScreenValue> = emptyMap(),
+    /**
+     * Values the **host app** owns and sets on the shown document without a refetch (T-068,
+     * ADR 0042); read as `{{host.<name>}}`. The renderer declares one named RC variable each;
+     * the SDK's `ComposeCastHostState` writes them.
+     */
+    val host: Map<String, HostVariable> = emptyMap(),
     val components: List<Component> = emptyList(),
     /** Shown instead of [components] when a non-optional data source fails. */
     val error: List<Component> = emptyList(),
@@ -93,6 +99,24 @@ public data class ScreenValue(
     val max: Float = 100f,
     val animate: ValueAnimation? = null,
 )
+
+/**
+ * A value the host app owns (T-068, ADR 0042): declared in the screen's `host` block, read as
+ * `{{host.<name>}}`, written on the device by the SDK's `ComposeCastHostState` (no refetch).
+ * [default] is the value shown until the app sets one; a number type accepts a `{{binding}}`.
+ */
+@Serializable
+public data class HostVariable(val type: HostType = HostType.Text, val default: String = "")
+
+/** Type of a [HostVariable]; decides the RC named variable and the SDK setter used. */
+@Serializable
+public enum class HostType {
+    @SerialName("float")
+    Float,
+
+    @SerialName("text")
+    Text,
+}
 
 /** Automatic on-device animation of a [ScreenValue] from `min` to `max` using RC `animationTime()`. */
 @Serializable

@@ -120,9 +120,9 @@ internal fun resolveValueRef(env: RenderEnv, raw: String): RcFloat? {
     if (!Template.hasBindings(raw)) return null
     val parts = Template.parse(raw).parts
     val expr = parts.singleOrNull() as? Template.Expression ?: return null
-    if (expr.root != Roots.VALUES) return null
+    if (expr.root != Roots.VALUES && expr.root != Roots.HOST) return null
     val name = (expr.path.singleOrNull() as? PathStep.Key)?.name ?: return null
-    return env.values[name]?.rcFloat
+    return env.values[name]?.rcFloat ?: env.host[name]?.rcFloat
 }
 
 /**
@@ -133,7 +133,7 @@ internal fun resolveValueRef(env: RenderEnv, raw: String): RcFloat? {
 internal fun RcScope.resolveDynamicText(env: RenderEnv, text: String): RcText? {
     if (!Template.hasBindings(text)) return null
     val parts = Template.parse(text).parts
-    if (parts.none { it is Template.Expression && it.root == Roots.VALUES }) return null
+    if (parts.none { it is Template.Expression && (it.root == Roots.VALUES || it.root == Roots.HOST) }) return null
     var acc: RcText? = null
     for (part in parts) {
         val piece: RcText = when (part) {
@@ -141,11 +141,16 @@ internal fun RcScope.resolveDynamicText(env: RenderEnv, text: String): RcText? {
             is Template.Expression -> {
                 val name = (part.path.singleOrNull() as? PathStep.Key)?.name
                 val bound = name?.let { env.values[it] }
-                if (part.root == Roots.VALUES && bound != null) {
-                    val digits = roundDigits(part)
-                    createTextFromFloat(bound.rcFloat, FLOAT_WHOLE_DIGITS, digits, NUMBER_TEXT_SPEC)
-                } else {
-                    remoteText("{{${part.text}}}")
+                val host = name?.let { env.host[it] }
+                when {
+                    part.root == Roots.VALUES && bound != null -> {
+                        val digits = roundDigits(part)
+                        createTextFromFloat(bound.rcFloat, FLOAT_WHOLE_DIGITS, digits, NUMBER_TEXT_SPEC)
+                    }
+                    part.root == Roots.HOST && host?.rcText != null -> host.rcText
+                    part.root == Roots.HOST && host?.rcFloat != null ->
+                        createTextFromFloat(host.rcFloat, FLOAT_WHOLE_DIGITS, roundDigits(part), NUMBER_TEXT_SPEC)
+                    else -> remoteText("{{${part.text}}}")
                 }
             }
         }

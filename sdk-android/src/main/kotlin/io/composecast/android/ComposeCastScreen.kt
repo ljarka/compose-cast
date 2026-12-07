@@ -11,6 +11,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
@@ -36,6 +37,9 @@ import kotlinx.coroutines.flow.Flow
  * @param live updates of a live screen, or null
  * @param darkTheme which colors of themed documents to use (Light/Dark); follows the system by default
  * @param onAction called on the main thread for every host action, e.g. [Action.Navigate] or [Action.OpenUrl]
+ * @param hostState host-app-owned values applied to the shown document in place (T-068, ADR 0042)
+ * @param onActionValue like [onAction] plus the RC action value (Int/Long/Float/String/FloatArray,
+ *   or null) an [Action.Event] can carry from the document's state (T-068)
  */
 @Composable
 public fun ComposeCastScreen(
@@ -44,8 +48,12 @@ public fun ComposeCastScreen(
     live: Flow<ScreenDocument>? = null,
     darkTheme: Boolean = isSystemInDarkTheme(),
     onAction: (Action) -> Unit = {},
+    hostState: ComposeCastHostState? = null,
+    onActionValue: ((Action, Any?) -> Unit)? = null,
 ) {
     val currentOnAction by rememberUpdatedState(onAction)
+    val currentOnActionValue by rememberUpdatedState(onActionValue)
+    val unknownHostNames = remember { mutableSetOf<String>() }
     val rcTheme = if (darkTheme) RemoteComposePlayer.THEME_DARK else RemoteComposePlayer.THEME_LIGHT
     var player by remember { mutableStateOf<RemoteComposePlayer?>(null) }
     AndroidView(
@@ -61,16 +69,23 @@ public fun ComposeCastScreen(
             // update runs on every recomposition; only (re)load when the document changes.
             if (player.tag !== screen.document) {
                 player.tag = screen.document
-                player.show(screen.document) { currentOnAction(it) }
+                player.show(screen.document, { currentOnAction(it) }, currentOnActionValue)
+                player.applyHostValues(hostState, unknownHostNames)
                 player.setTheme(rcTheme)
             }
         },
     )
+    val keyedPlayer = player
+    if (hostState != null) {
+        LaunchedEffect(keyedPlayer, screen, hostState) {
+            val target = keyedPlayer ?: return@LaunchedEffect
+            snapshotFlow { hostState.snapshot() }.collect { target.applyHostValues(hostState, unknownHostNames) }
+        }
+    }
     if (live != null) {
         val lifecycle = LocalLifecycleOwner.current.lifecycle
         // The key's value, not the state: the effect starts after AndroidView's factory has set
         // `player`, so reading the state would connect once more before the key change restarts it.
-        val keyedPlayer = player
         LaunchedEffect(live, keyedPlayer, screen) {
             val target = keyedPlayer ?: return@LaunchedEffect
             var shown = screen.contentHash
@@ -81,7 +96,8 @@ public fun ComposeCastScreen(
                         // The first frame after connecting usually equals what GET returned.
                         frame.contentHash == shown -> Unit
                         else -> {
-                            target.show(frame.document) { currentOnAction(it) }
+                            target.show(frame.document, { currentOnAction(it) }, currentOnActionValue)
+                            target.applyHostValues(hostState, unknownHostNames)
                             shown = frame.contentHash
                         }
                     }
@@ -91,12 +107,21 @@ public fun ComposeCastScreen(
     }
 }
 
-/** Plays [document] and routes its host actions to [onAction]. */
-private fun RemoteComposePlayer.show(document: RemoteDocument, onAction: (Action) -> Unit) {
+/** Plays [document] and routes its host actions to [onAction] (and the RC value to [onActionValue]). */
+private fun RemoteComposePlayer.show(
+    document: RemoteDocument,
+    onAction: (Action) -> Unit,
+    onActionValue: ((Action, Any?) -> Unit)? = null,
+) {
     setDocument(document)
     this.document.document.clearActionCallbacks()
-    this.document.document.addActionCallback { name, _ ->
+    this.document.document.addActionCallback { name, value ->
         val action = ActionCodec.decode(name)
-        if (action != null) onAction(action) else Log.w("ComposeCast", "Ignoring unknown action '$name'")
+        if (action != null) {
+            onAction(action)
+            onActionValue?.invoke(action, value)
+        } else {
+            Log.w("ComposeCast", "Ignoring unknown action '$name'")
+        }
     }
 }

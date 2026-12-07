@@ -778,3 +778,15 @@ README roadmap's "Etap" numbers.
      mechanism, PoC outcome). `allegro2` cross-scroll stays a documented RC limitation; retry the
      flag on alpha26+ or upstream maturity. Emulator PoC skipped: the AVD crashed and never
      reached adb; Robolectric evidence used instead.
+160. **T-068 Mixed apps: host variables & typed app events** (2026-12-07,
+     [task](tasks/T-068-mixed-apps-native-bridge.md), [ADR 0042](decisions/0042-mixed-apps-host-variables-and-events.md)):
+     two-way native ↔ server-driven screen bridge without refetching. `protocol` adds `ScreenDefinition.host`
+     (`HostVariable`, `HostType.Float`/`Text`), `{{host.*}}` binding + validation, and `Action.Event(name, args, value)`
+     (wire `event:<name>?args`, backward-compatible); `sdk-server` allocates named `USER:` variables in `global { }`
+     (`HostStates`), preserves `{{host.*}}` and `host` through `Binder`, and emits `hostAction(name, value)`;
+     `sdk-android` adds `ComposeCastHostState` + `rememberComposeCastHostState()` (with `Saver` for rotation) and
+     additive `hostState`/`onActionValue` on `ComposeCastScreen`/`View`/`Flow` (hiding alpha25 traps: `USER:` prefix
+     asymmetry, `setLocal*` missing `View.invalidate()`, and float-map vs int-map — behavior 26). Added demo `host`
+     screen (DSL + JSON byte-identical, golden `host.png`), `HostBridgeTest`, `ComposeCastHostStateTest`, the
+     "Mixed apps" chapter in `docs/guides/android-sdk.md`, `docs/screen-json-format.md`, and the Mixed tab in
+     `distribution/android-sdk-sample/`.

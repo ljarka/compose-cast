@@ -5,7 +5,7 @@ history — do not edit by hand (`check-docs.sh` fails when it is stale). Detail
 
 ## Next
 
-- No `ready` task: specify one.
+- **[T-066 Remote Compose showcase: gallery + capability matrix](tasks/T-066-remote-compose-showcase.md)** (Roadmap S1) — the `ready` task.
 
 ## Task queue (priority order)
 
@@ -14,8 +14,8 @@ history — do not edit by hand (`check-docs.sh` fails when it is stale). Detail
 | [T-061 Android SDK consumer sample, CI verification & developer guide](tasks/T-061-sdk-consumer-sample-and-docs.md) | Roadmap I1 | done (`a247155`) |
 | [T-072 Player version header carries the built-with RC version](tasks/T-072-player-version-header.md) | quality (T-021 prerequisite) | done (`3ff0d35`) |
 | [T-073 Unified pointer input PoC + global flag (reverted)](tasks/T-073-unified-pointer-input.md) | quality | done (`606dc98`) |
-| [T-068 Mixed apps: a two-way bridge between native code and server-driven screens](tasks/T-068-mixed-apps-native-bridge.md) | Roadmap I2 | ready; spike + ADR first |
-| [T-066 Remote Compose showcase: gallery + capability matrix](tasks/T-066-remote-compose-showcase.md) | Roadmap S1 | queued (after T-068) |
+| [T-068 Mixed apps: a two-way bridge between native code and server-driven screens](tasks/T-068-mixed-apps-native-bridge.md) | Roadmap I2 | done |
+| [T-066 Remote Compose showcase: gallery + capability matrix](tasks/T-066-remote-compose-showcase.md) | Roadmap S1 | ready |
 | [T-065 First real integration: an existing Android app embeds `sdk-android`](tasks/T-065-first-real-integration.md) | Roadmap I3 | needs design detail (owner: which app and which screen) |
 | [T-056 Live screen fan-out and refactoring of largest files](tasks/T-056-live-fanout-and-refactoring.md) | quality | queued (after T-066) |
 | [T-064 Gradle 10 readiness: detekt 2.x and no deprecated Kotlin DSL](tasks/T-064-gradle-10-readiness.md) | quality | queued (after T-056) |
@@ -111,9 +111,9 @@ history — do not edit by hand (`check-docs.sh` fails when it is stale). Detail
 
 ## Recent work (docs/history.md)
 
+- T-068 Mixed apps: host variables & typed app events
 - T-073 Unified pointer input PoC — global flag reverted
 - T-072 Player version header carries the built-with RC version
 - T-061 Android SDK consumer sample, CI verification & developer guide
 - T-021/T-022 plans updated for the alpha24/25 gap audit
 - RC alpha24/alpha25 gap audit
-- T-071 Brand color tokens in screen components & visual editor color picker

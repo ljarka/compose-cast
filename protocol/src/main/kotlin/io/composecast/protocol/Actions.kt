@@ -17,6 +17,9 @@ public object Actions {
     /** Host-defined behavior; payload is passed through unchanged. */
     public const val CUSTOM: String = "custom"
 
+    /** Typed app event for mixed apps (T-068, ADR 0042); the app decides what it means. */
+    public const val EVENT: String = "event"
+
     /** On-device: toggle animated visibility of a target group. */
     public const val TOGGLE: String = "toggle"
 

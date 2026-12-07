@@ -35,9 +35,12 @@ import io.composecast.protocol.Action
  * @param onOpenUrl opens an [Action.OpenUrl]; by default an `ACTION_VIEW` intent (ignored, and
  *   logged, when no app can open it)
  * @param onStateChanged state of the current screen, e.g. its title for an app bar
+ * @param hostState host-app-owned values applied to the shown document in place (T-068, ADR 0042)
+ * @param onActionValue like [onAction] plus the RC action value an [Action.Event] can carry
  * @param loading shown while fetching; default [ComposeCastDefaults.Loading]
  * @param error shown when fetching failed, with a retry callback; default [ComposeCastDefaults.Error]
  */
+@Suppress("LongParameterList") // Compose public slot API with defaulted additive params (ADR 0042)
 @Composable
 public fun ComposeCastFlow(
     client: ComposeCastClient,
@@ -48,6 +51,8 @@ public fun ComposeCastFlow(
     onAction: (Action) -> Boolean = { false },
     onOpenUrl: (String) -> Unit = defaultOpenUrl(LocalContext.current),
     onStateChanged: ((ComposeCastUiState) -> Unit)? = null,
+    hostState: ComposeCastHostState? = null,
+    onActionValue: ((Action, Any?) -> Unit)? = null,
     loading: @Composable () -> Unit = { ComposeCastDefaults.Loading(darkTheme = darkTheme) },
     error: @Composable (error: ComposeCastError, retry: () -> Unit) -> Unit = { failure, retry ->
         ComposeCastDefaults.Error(failure, retry, darkTheme = darkTheme)
@@ -79,6 +84,8 @@ public fun ComposeCastFlow(
                 }
             },
             onStateChanged = onStateChanged,
+            hostState = hostState,
+            onActionValue = onActionValue,
             loading = loading,
             error = error,
         )

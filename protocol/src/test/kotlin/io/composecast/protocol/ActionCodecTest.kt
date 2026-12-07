@@ -26,6 +26,9 @@ class ActionCodecTest {
         Action.Custom("hello"),
         Action.Custom("a:b?c=d&e"),
         Action.Custom(""),
+        Action.Event("openCart"),
+        Action.Event("refresh", tricky),
+        Action.Event("pick", mapOf("k" to "v")),
     )
 
     @Test
@@ -65,6 +68,17 @@ class ActionCodecTest {
             "future_type:x", "navigate", "", ":", "navigate:", "navigate:a?%zz", "navigate:a?novalue",
             "navigate:a?=v", "track:", "open_url:", "reload:now", "%zz:x",
         ).forEach { assertNull(ActionCodec.decode(it), "'$it' should not decode") }
+    }
+
+    @Test
+    fun `event actions round-trip with args and keep value out of the wire`() {
+        val a = Action.Event("openCart", linkedMapOf("from" to "home"), "{{host.cart}}")
+        assertEquals("event:openCart?from=home", ActionCodec.encode(a))
+        val decoded = ActionCodec.decode(ActionCodec.encode(a)) as Action.Event
+        assertEquals(a.name, decoded.name)
+        assertEquals(a.args, decoded.args)
+        assertNull(decoded.value) // the value binding is runtime-only, never on the wire
+        assertNull(ActionCodec.decode("event:"))
     }
 
     @Test

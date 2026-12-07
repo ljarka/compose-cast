@@ -32,9 +32,12 @@ import kotlinx.coroutines.CancellationException
  * @param darkTheme which colors of themed documents and default slots to use
  * @param onAction host actions of the screen, e.g. [Action.Navigate]; nothing is handled here
  * @param onStateChanged called with every new state (e.g. to show [ComposeCastUiState.Ready]'s title)
+ * @param hostState host-app-owned values applied to the shown document in place (T-068, ADR 0042)
+ * @param onActionValue like [onAction] plus the RC action value an [Action.Event] can carry
  * @param loading shown while fetching; default [ComposeCastDefaults.Loading]
  * @param error shown when fetching failed, with a retry callback; default [ComposeCastDefaults.Error]
  */
+@Suppress("LongParameterList") // Compose public slot API with defaulted additive params (ADR 0042)
 @Composable
 public fun ComposeCastView(
     client: ComposeCastClient,
@@ -45,6 +48,8 @@ public fun ComposeCastView(
     darkTheme: Boolean = isSystemInDarkTheme(),
     onAction: (Action) -> Unit = {},
     onStateChanged: ((ComposeCastUiState) -> Unit)? = null,
+    hostState: ComposeCastHostState? = null,
+    onActionValue: ((Action, Any?) -> Unit)? = null,
     loading: @Composable () -> Unit = { ComposeCastDefaults.Loading(darkTheme = darkTheme) },
     error: @Composable (error: ComposeCastError, retry: () -> Unit) -> Unit = { failure, retry ->
         ComposeCastDefaults.Error(failure, retry, darkTheme = darkTheme)
@@ -94,6 +99,8 @@ public fun ComposeCastView(
                     live = live,
                     darkTheme = darkTheme,
                     onAction = onAction,
+                    hostState = hostState,
+                    onActionValue = onActionValue,
                 )
             }
         }

@@ -173,6 +173,7 @@ internal class RemoteComposeRenderer(
                 RcCanvas(writer) {
                     val theme = ThemeColors.allocate(writer, env.palette)
                     val values = ScreenValues.allocate(this, writer, screen)
+                    val host = HostStates.allocate(this, screen)
                     val visibility = VisibilityStates.allocate(this, screen)
                     val custom = CustomContext(components, brandColors, darkBrandColors, targetLevel, ::scratchWriter)
                     val pad = screen.padding ?: Padding(0)
@@ -183,6 +184,7 @@ internal class RemoteComposeRenderer(
                         visibility,
                         custom,
                         screenPaddingX = (pad.start + pad.end).toFloat(),
+                        host = host,
                     )
                     Column(
                         Modifier.fillMaxSize().background(theme.background).verticalScroll().let { root ->
@@ -419,6 +421,9 @@ internal class RenderEnv(
     val theme: ThemeColors
         get() = checkNotNull(activeTheme) { "RenderEnv has no active ThemeColors" }
 
+    /** Host-owned variables for the current render pass (T-068); set by [withRenderState]. */
+    var host: HostStates = HostStates.EMPTY
+
     /** The active RC writer for the current render pass (used by `ScreenValues` / `Slider`). */
     val writer: RemoteComposeWriter
         get() = checkNotNull(activeWriter) { "RenderEnv has no active RemoteComposeWriter" }
@@ -431,20 +436,25 @@ internal class RenderEnv(
         visibility: VisibilityStates = VisibilityStates.EMPTY,
         custom: CustomContext = CustomContext.EMPTY,
         screenPaddingX: Float = 0f,
-    ): RenderEnv = RenderEnv(
-        primary,
-        surface,
-        text,
-        outline,
-        palette,
-        theme,
-        writer,
-        values,
-        visibility,
-        custom,
-        screenPaddingX,
-        loadImage,
-    )
+        host: HostStates = HostStates.EMPTY,
+    ): RenderEnv {
+        val renderEnv = RenderEnv(
+            primary,
+            surface,
+            text,
+            outline,
+            palette,
+            theme,
+            writer,
+            values,
+            visibility,
+            custom,
+            screenPaddingX,
+            loadImage,
+        )
+        renderEnv.host = host
+        return renderEnv
+    }
 
     /** The fetched image, or null (failed or rejected: callers render the alt text). */
     fun image(url: String): EncodedImage? = loadImage(url)

@@ -245,6 +245,7 @@ public object Roots {
     public const val PARAMS: String = "params"
     public const val SECRET: String = "secret"
     public const val VALUES: String = "values"
+    public const val HOST: String = "host"
     public const val INDEX: String = "\$index"
-    internal val RESERVED: Set<String> = setOf(PARAMS, SECRET, VALUES, INDEX)
+    internal val RESERVED: Set<String> = setOf(PARAMS, SECRET, VALUES, HOST, INDEX)
 }

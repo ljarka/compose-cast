@@ -98,6 +98,10 @@ class DemoScreensScreenshotTest {
     @Test
     fun custom() = capture("custom")
 
+    /** Mixed-app bridge (T-068, ADR 0042): host-owned variables with defaults + typed app event. */
+    @Test
+    fun host() = capture("host")
+
     /** A dynamic screen, rendered from query parameters (T-003). */
     @Test
     fun echo() = capture("echo", mapOf("word" to "zażółć gęślą jaźń"))

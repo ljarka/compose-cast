@@ -11,6 +11,7 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -41,6 +42,7 @@ import io.composecast.android.ComposeCastNavigator
 import io.composecast.android.ComposeCastUiState
 import io.composecast.android.ComposeCastView
 import io.composecast.android.rememberComposeCastClient
+import io.composecast.android.rememberComposeCastHostState
 import io.composecast.android.rememberComposeCastNavigator
 import io.composecast.protocol.Action
 
@@ -95,14 +97,20 @@ private fun SampleApp() {
                         icon = {},
                         label = { Text("One screen") },
                     )
+                    NavigationBarItem(
+                        selected = tab == 2,
+                        onClick = { tab = 2 },
+                        icon = {},
+                        label = { Text("Mixed") },
+                    )
                 }
             },
         ) { padding ->
             Box(Modifier.fillMaxSize().padding(padding)) {
-                if (tab == 0) {
-                    FlowTab(client, navigator, onTitle = { title = it }, onNative = { nativePayload = it })
-                } else {
-                    SingleScreenTab(client, onTitle = { title = it })
+                when (tab) {
+                    0 -> FlowTab(client, navigator, onTitle = { title = it }, onNative = { nativePayload = it })
+                    1 -> SingleScreenTab(client, onTitle = { title = it })
+                    else -> MixedTab(client, onTitle = { title = it }, onOpenCart = { nativePayload = it })
                 }
                 // The native screen is an overlay: the flow stays composed underneath, so its
                 // back stack, scroll and player state survive the visit.
@@ -172,6 +180,43 @@ private fun SingleScreenTab(client: ComposeCastClient, onTitle: (String) -> Unit
             modifier = Modifier.fillMaxWidth().weight(1f),
             params = mapOf("word" to submitted),
             reloadKey = reloads,
+            onStateChanged = { state ->
+                if (state is ComposeCastUiState.Ready) onTitle(state.screen.title)
+            },
+        )
+    }
+}
+
+/** Mixed app bridge (T-068): native state updates the shown server screen in place, no refetch. */
+@Composable
+private fun MixedTab(client: ComposeCastClient, onTitle: (String) -> Unit, onOpenCart: (String) -> Unit) {
+    val hostState = rememberComposeCastHostState()
+    var cartCount by rememberSaveable { mutableIntStateOf(0) }
+    var userName by rememberSaveable { mutableStateOf("Ada") }
+    hostState["cartCount"] = cartCount
+    hostState["userName"] = userName
+
+    Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        OutlinedTextField(
+            value = userName,
+            onValueChange = { userName = it },
+            label = { Text("Native user name (updates in place)") },
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(onClick = { cartCount = (cartCount - 1).coerceAtLeast(0) }) { Text("-1 cart") }
+            Button(onClick = { cartCount++ }) { Text("+1 cart ($cartCount)") }
+        }
+        ComposeCastView(
+            client = client,
+            screenId = "host",
+            modifier = Modifier.fillMaxWidth().weight(1f),
+            hostState = hostState,
+            onActionValue = { action, value ->
+                if (action is Action.Event && action.name == "openCart") {
+                    onOpenCart("event:${action.name} from=${action.args["from"]} count=$value")
+                }
+            },
             onStateChanged = { state ->
                 if (state is ComposeCastUiState.Ready) onTitle(state.screen.title)
             },

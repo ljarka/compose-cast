@@ -38,7 +38,10 @@ class JsonScreensTest {
         // Dynamic DSL screens (echo) have no JSON form; compare static and bound ones.
         assertEquals(fromDsl.definitions().keys.sorted(), fromJson.ids().sorted())
         fromDsl.definitions().forEach { (id, definition) -> assertEquals(definition, fromJson.definitions()[id]) }
-        assertEquals(fromDsl.definitions().keys.filter(fromDsl::isBound), fromJson.ids().filter(fromJson::isBound))
+        assertEquals(
+            fromDsl.definitions().keys.filter(fromDsl::isBound).sorted(),
+            fromJson.ids().filter(fromJson::isBound).sorted(),
+        )
     }
 
     @Test

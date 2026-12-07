@@ -19,7 +19,8 @@ class FormSchemaTest {
 
     /** Fields a form shows as a JSON value on purpose (maps and the repeat source). */
     // `args` of a custom component: the params differ per component (T-049), edited as a JSON object.
-    private val jsonFields = setOf("action.params", "modifier.action.params", "items", "args")
+    private val jsonFields =
+        setOf("action.params", "modifier.action.params", "action.args", "modifier.action.args", "items", "args")
 
     private fun FormSchema.Field.all(): List<FormSchema.Field> = listOf(this) + when (val kind = kind) {
         is FormSchema.Kind.Group -> kind.fields.flatMap { it.all() }
@@ -44,7 +45,7 @@ class FormSchemaTest {
             assertTrue(jsonFields.containsAll(raw), "$type: unexpected JSON-value fields ${raw - jsonFields}")
         }
         assertEquals(
-            listOf("title", "padding", "params", "live", "lookups"),
+            listOf("title", "padding", "params", "live", "lookups", "host"),
             FormSchema.screenFields.map {
                 it.key
             },

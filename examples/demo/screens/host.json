@@ -1,0 +1,71 @@
+{
+  "id": "host",
+  "title": "Mixed app bridge",
+  "padding": 16,
+  "host": {
+    "cartCount": {
+      "type": "float",
+      "default": "0"
+    },
+    "userName": {
+      "default": "Guest"
+    }
+  },
+  "components": [
+    {
+      "type": "text",
+      "text": "Hello, {{host.userName}}",
+      "style": "h2"
+    },
+    {
+      "type": "spacer"
+    },
+    {
+      "type": "card",
+      "children": [
+        {
+          "type": "text",
+          "text": "Cart: {{host.cartCount | round}} items",
+          "style": "h3"
+        },
+        {
+          "type": "spacer",
+          "height": 4
+        },
+        {
+          "type": "text",
+          "text": "Updated in place from native code via ComposeCastHostState — no network refetch.",
+          "style": "caption"
+        }
+      ]
+    },
+    {
+      "type": "spacer",
+      "height": 16
+    },
+    {
+      "type": "button",
+      "label": "Open native cart",
+      "action": {
+        "type": "event",
+        "name": "openCart",
+        "args": {
+          "from": "host"
+        },
+        "value": "{{host.cartCount}}"
+      }
+    },
+    {
+      "type": "spacer"
+    },
+    {
+      "type": "button",
+      "label": "Back to home",
+      "action": {
+        "type": "navigate",
+        "screen": "main"
+      },
+      "variant": "outlined"
+    }
+  ]
+}

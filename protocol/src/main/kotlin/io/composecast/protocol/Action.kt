@@ -41,6 +41,20 @@ public sealed interface Action {
     @SerialName("custom")
     public data class Custom(val payload: String) : Action
 
+    /**
+     * Typed app event (T-068, ADR 0042): the server asks the app to do something native
+     * (open the cart, refresh a badge); [args] are author-time string parameters. A runtime
+     * value from the document can ride along via the RC action value (`onActionValue`).
+     */
+    @Serializable
+    @SerialName("event")
+    public data class Event(
+        val name: String,
+        val args: Map<String, String> = emptyMap(),
+        /** Optional runtime value binding (`{{host.x}}` / `{{values.x}}`) delivered via `onActionValue`. */
+        val value: String? = null,
+    ) : Action
+
     /** On-device: toggle animated visibility of components with `modifier.visibility.id == target`. */
     @Serializable
     @SerialName("toggle")
@@ -80,6 +94,7 @@ public object ActionCodec {
         Action.Reload -> "${Actions.RELOAD}:"
         is Action.Track -> "${Actions.TRACK}:${enc(action.event)}${query(action.params)}"
         is Action.Custom -> "${Actions.CUSTOM}:${action.payload}"
+        is Action.Event -> "${Actions.EVENT}:${enc(action.name)}${query(action.args)}"
         is Action.Toggle -> "${Actions.TOGGLE}:${enc(action.target)}"
         is Action.Show -> "${Actions.SHOW}:${enc(action.target)}"
         is Action.Hide -> "${Actions.HIDE}:${enc(action.target)}"
@@ -98,6 +113,7 @@ public object ActionCodec {
                 Actions.RELOAD -> if (payload.isEmpty()) Action.Reload else null
                 Actions.TRACK -> nameAndParams(payload)?.let { (event, params) -> Action.Track(event, params) }
                 Actions.CUSTOM -> Action.Custom(payload)
+                Actions.EVENT -> nameAndParams(payload)?.let { (n, args) -> Action.Event(n, args) }
                 Actions.TOGGLE -> payload.takeIf { it.isNotEmpty() }?.let { Action.Toggle(dec(it)) }
                 Actions.SHOW -> payload.takeIf { it.isNotEmpty() }?.let { Action.Show(dec(it)) }
                 Actions.HIDE -> payload.takeIf { it.isNotEmpty() }?.let { Action.Hide(dec(it)) }

@@ -1,6 +1,6 @@
 # T-068 — Mixed apps: a two-way bridge between native code and server-driven screens
 
-Status: queued (after T-061) · Roadmap: I2 · Depends on: T-059 (`ComposeCastView`/`ComposeCastFlow`), T-061 (SDK guide + sample) · Module: protocol, sdk-server, sdk-android, docs
+Status: done (2026-12-07) · Roadmap: I2 · Depends on: T-059 (`ComposeCastView`/`ComposeCastFlow`), T-061 (SDK guide + sample) · Module: protocol, sdk-server, sdk-android, docs
 
 ## Goal
 
@@ -66,6 +66,17 @@ level. Verify every claim below in the sources before building on it (rule 3) an
 
 1. Spike: a hand-written document with a named int at root + `setUserLocalInt` on the emulator;
    record the result (works / traps) in `docs/remote-compose.md`.
+   **Spike notes (2026-12-07, alpha25 published sources):** `HostNamedActionOperation.runAction`
+   (98–112) resolves `valueId` by `mType`: INT → `getInteger`, STRING → `getFromId`, FLOAT →
+   `getFloat`, FLOAT_ARRAY → `getFloats`, then `context.runNamedAction(textId, value)`. So a
+   document→native event can carry a typed RC value (incl. a named/edited string) — the
+   `Action.Event` design can reference a value id, not only string args.
+   **Spike PASSED (2026-12-07, Robolectric, scratch project outside the repo):** named `USER:`
+   variables declared in `global { }` + `setUserLocalString/Int` update the played document **in
+   place** (bound text repaints, no second `setDocument`; pixel-diff proof); getters take the full
+   `USER:`-prefixed name while setters prepend it themselves; missing names throw
+   `NoSuchElementException` (behavior 26). Emulator recovered (crash-consent dialog was the blocker;
+   crashpad db cleaned) for the later device PoC.
 2. ADR (next free number): host variables + app events (protocol shape, compatibility).
 3. `protocol` (`ScreenDefinition`, validation, `Action` + `ActionCodec`), `sdk-server` render, goldens.
 4. `sdk-android`: host state, value pass-through, `explicitApi()` docs, unit tests, R8 rules if needed.

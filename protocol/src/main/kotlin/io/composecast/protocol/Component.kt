@@ -315,6 +315,8 @@ public fun Action.strings(): List<Pair<String, String>> = when (this) {
     is Action.Reload -> emptyList()
     is Action.Track -> listOf("event" to event) + params.map { (k, v) -> "params.$k" to v }
     is Action.Custom -> listOf("payload" to payload)
+    is Action.Event -> listOf("name" to name) + args.map { (k, v) -> "args.$k" to v } +
+        (value?.let { listOf("value" to it) } ?: emptyList())
     is Action.Toggle -> listOf("target" to target)
     is Action.Show -> listOf("target" to target)
     is Action.Hide -> listOf("target" to target)

@@ -521,6 +521,21 @@ all goldens.
     something also listens to `ID_CONTINUOUS_SEC` (`animationTime() + continuousSeconds() * 0f` in
     `ScreenValues.animatedFloat`) or uses `FloatAnimation` (`.anim(s)` / RC JSON `{"value": …, "anim": s}`).
 
+26. **Host variable setters/getters are asymmetric, missing names throw on read, and setters don't invalidate the View**
+    (verified alpha25 sources + T-068 Robolectric spike & `HostBridgeTest`, 2026-12-07):
+    `player.setUserLocalString/Int/Float/Color(name, v)` prepend `"USER:"` themselves, but
+    `getNamedString/Float(name)` take the **full declared name** (`getNamedString("USER:name")`) —
+    `AndroidRemoteContext.getVariableId` throws `NoSuchElementException: Variable name not found`
+    for unknown names (the getter's `id == -1 → null` path is dead code), whereas `setNamed*Override`
+    silently ignores unknown names. `RemoteComposeView.setLocal*` calls `mDocument.invalidate()`
+    but **not** `View.invalidate()`, so the caller must call `player.invalidate()` to trigger a
+    repaint. `setUserLocalInt` writes to the integer map while `remoteNamedFloat` lives in the float
+    map, so whole numbers for float-typed host variables must use `setUserLocalFloat(name, v.toFloat())`.
+    With `player.invalidate()`, a host set updates the **played document in place**: bound text
+    repaints without a second `setDocument` and `HostNamedActionOperation` carries the updated value
+    back to `addActionCallback` (`HostBridgeTest`). Named variables must be declared at document
+    level (`global { }`, behavior 18). The T-068 SDK bridge (`ComposeCastHostState`) hides all of this.
+
 ## RC JSON (`RemoteComposeJsonParser`) — spike for custom components (verified alpha23, 2026-11-26)
 
 Spike code: branch `spike/rc-json-fragment` (`compat-tests/.../RcJsonFragmentSpikeTest.kt`), run on

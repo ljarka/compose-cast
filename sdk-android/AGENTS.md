@@ -17,7 +17,8 @@ AndroidX Remote Compose player (`remote-player-view`).
 | `ComposeCastNavigator` + `rememberComposeCastNavigator` | Back stack of `Action.Navigate` entries (Compose state): `navigate`, `replaceRoot`, `pop`, `reload`; saved via `ActionCodec` strings (rotation, process death) (T-059) |
 | `ComposeCastFlow` | Composable: the navigator's current screen in a `ComposeCastView`; `onAction` sees every action first (`true` = handled), default `Navigate` → push, `Reload` → reload, `OpenUrl` → `onOpenUrl` (default `ACTION_VIEW`); system Back pops (T-059) |
 | `ComposeCastDefaults` | Default `Loading` (spinning arc) and `Error` (message + Retry) slots and `errorMessage()`, foundation only (T-059) |
-| `ComposeCastScreen` | Composable: `AndroidView` hosting `RemoteComposePlayer`; `live: Flow<ScreenDocument>?` (applies data updates in place, full documents replace the screen; collected only while the app is started); `onAction(Action)` |
+| `ComposeCastScreen` | Composable: `AndroidView` hosting `RemoteComposePlayer`; `live: Flow<ScreenDocument>?` (applies data updates in place, full documents replace the screen; collected only while the app is started); `onAction(Action)`, `hostState`, `onActionValue` (T-068) |
+| `ComposeCastHostState` + `rememberComposeCastHostState` | Host-app-owned values (`Int`/`Float`/`String`) applied to the shown document in place without refetching; `Saver` survives rotation (T-068, ADR 0042) |
 
 ## Usage (T-059, the recommended level)
 
@@ -128,7 +129,7 @@ public API is used by published apps: a breaking change needs a new compose-cast
 `listScreens`, `getBrand`, custom headers vs. reserved ones, `Closeable` and the `ComposeCastError`
 mapping. `liveScreen` headers are tested against a real Ktor Netty server on a random port with the
 real OkHttp engine (`MockEngine` has no WebSocket support).
-`ComposeCastNavigatorTest` covers push/pop/replaceRoot/reload and the saver round trip. The
+`ComposeCastNavigatorTest` covers push/pop/replaceRoot/reload and the saver round trip; `ComposeCastHostStateTest` covers host values and saver round trip. The
 composables are tested end to end in `compat-tests` (`ComposeCastFlowTest`: real server, RC player).
 Run via `./gradlew :sdk-android:testDebugUnitTest` (included in `./scripts/verify.sh`).
 

@@ -122,6 +122,31 @@ Reactive numeric values that live on the phone (no server round-trip): declared 
 - `slider`: `{ "type": "slider", "controls": "<name>", "step": 5, "color": "#...", "trackColor": "#..." }`.
   At most one slider per value (and not on an animated value); optional `step` snaps to evenly spaced notches with haptic ticks.
 
+### Host variables & app events (T-068, [ADR 0042](decisions/0042-mixed-apps-host-variables-and-events.md))
+
+Values owned by the **native host app** and updated in place on the shown document without a
+network refetch (`ComposeCastHostState` in `sdk-android`):
+
+```json
+{ "id": "host",
+  "host": {
+    "cartCount": { "type": "float", "default": "0" },
+    "userName": { "default": "Guest" }
+  },
+  "components": [
+    { "type": "text", "text": "Hello, {{host.userName}} ({{host.cartCount | round}})" },
+    { "type": "button", "label": "Open cart",
+      "action": { "type": "event", "name": "openCart", "args": { "from": "host" }, "value": "{{host.cartCount}}" } }
+  ] }
+```
+- `host.<name>`: `{ "type": "text" | "float", "default": "" }` (`type` defaults to `"text"`). Read via
+  `{{host.<name>}}` (optional `| round[:0..4]` for `"float"`) in `text.text`, `gauge.value`/`label`,
+  and `kpi` fields; unknown `host.<name>` is rejected at validation time with the JSON path.
+- `event` action: `{ "type": "event", "name": "<name>", "args": { "k": "v" }, "value": "{{host.x}}" }`.
+  Wire form `event:<name>?k=v` (ignored by older apps). Optional `value` binds a single `{{host.x}}`
+  or `{{values.x}}` expression and delivers its current on-device value to `onActionValue`.
+  Full example: `examples/demo/screens/host.json`.
+
 ### Data sources and bindings (T-006)
 
 A screen may declare `params` (`{"lat": {"default": "52.52"}}`; no default = required → 400),

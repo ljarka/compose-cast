@@ -9,6 +9,8 @@ import io.composecast.protocol.Component
 import io.composecast.protocol.ContentScale
 import io.composecast.protocol.DataSource
 import io.composecast.protocol.FontWeight
+import io.composecast.protocol.HostType
+import io.composecast.protocol.HostVariable
 import io.composecast.protocol.Live
 import io.composecast.protocol.Modifier
 import io.composecast.protocol.Padding
@@ -337,6 +339,7 @@ public class ScreenBuilder internal constructor(public val id: String) : Compone
     private val data = linkedMapOf<String, DataSource>()
     private val lookups = linkedMapOf<String, Map<String, String>>()
     private val values = linkedMapOf<String, ScreenValue>()
+    private val host = linkedMapOf<String, HostVariable>()
     private var error = emptyList<Component>()
     private var live: Live? = null
 
@@ -362,6 +365,15 @@ public class ScreenBuilder internal constructor(public val id: String) : Compone
         animate: ValueAnimation? = null,
     ) {
         values[name] = ScreenValue(default = default, min = min, max = max, animate = animate)
+    }
+
+    /**
+     * Declares a value the **host app** owns and sets on the shown document without a refetch
+     * (T-068, ADR 0042); read as `{{host.<name>}}`. [default] is a literal shown until the app
+     * sets one (`ComposeCastHostState`).
+     */
+    public fun host(name: String, type: HostType = HostType.Text, default: String = "") {
+        host[name] = HostVariable(type = type, default = default)
     }
 
     /** Makes this a live screen (T-047, ADR 0029): apps receive its changes every [everyMs] ms. */
@@ -405,6 +417,7 @@ public class ScreenBuilder internal constructor(public val id: String) : Compone
         live = live,
         lookups = lookups.toMap(),
         values = values.toMap(),
+        host = host.toMap(),
         components = components.toList(),
         error = error,
     )
