@@ -33,7 +33,7 @@
     <#if r.input == "toggle">
       <label class="toggle"><input type="checkbox" name="${r.path}"<#if r.value == "on"> checked</#if>> ${r.label}</label>
     <#else>
-      <label for="f-${r.path}">${r.label}<#if !r.optional> <span class="required" title="required">*</span></#if></label>
+      <label for="f-${r.path}" title="${r.label}">${r.label}<#if !r.optional> <span class="required" title="required">*</span></#if></label>
       <#if r.input == "choice">
         <select id="f-${r.path}" name="${r.path}">
           <option value=""><#if r.optional>default<#else>—</#if></option>

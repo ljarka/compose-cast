@@ -205,6 +205,8 @@
     }
     details.group .fields.grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     details.group .fields > .field, .field-row > .field { min-width: 0; }
+    details.group .fields > .field > label:not(.toggle),
+    .field-row > .field > label:not(.toggle) { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     details.group .fields .field select, details.group .fields .field input:not([type="checkbox"]),
     .field-row .field select, .field-row .field input:not([type="checkbox"]) { width: 100%; box-sizing: border-box; }
     details.group .fields > details, details.group .fields > .field:has(textarea), details.group .fields > .variant-type { grid-column: 1 / -1; }
