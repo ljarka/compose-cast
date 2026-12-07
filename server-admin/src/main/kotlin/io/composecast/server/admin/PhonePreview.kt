@@ -299,57 +299,78 @@ internal fun injectDragToScroll(htmlBytes: ByteArray): ByteArray {
 
 private val RC_PLAYER_DRAG_SCROLL_SCRIPT = """
 <style>
-  canvas { cursor: grab; }
-  canvas.cc-dragging { cursor: grabbing; }
+  #rcPlayer { cursor: grab; }
+  #rcPlayer.cc-dragging { cursor: grabbing; }
 </style>
 <script>
 (function () {
   var down = false, dragging = false, startX = 0, startY = 0, lastX = 0, lastY = 0, suppressClick = false;
-  function targetCanvas(el) {
-    return (el && el.tagName === "CANVAS") ? el : document.querySelector("canvas");
+  var activeCanvas = null;
+  function findCanvas(e) {
+    if (e && typeof e.composedPath === "function") {
+      var path = e.composedPath();
+      for (var i = 0; i < path.length; i++) {
+        if (path[i] && path[i].tagName === "CANVAS") return path[i];
+      }
+    }
+    var root = document.getElementById("rcPlayer");
+    if (root) {
+      var direct = root.querySelector("canvas") || (root.shadowRoot && root.shadowRoot.querySelector("canvas"));
+      if (direct) return direct;
+      var nodes = root.querySelectorAll("*");
+      for (var j = 0; j < nodes.length; j++) {
+        if (nodes[j].shadowRoot) {
+          var nested = nodes[j].shadowRoot.querySelector("canvas");
+          if (nested) return nested;
+        }
+      }
+    }
+    return document.querySelector("canvas");
   }
-  window.addEventListener("mousedown", function (e) {
-    if (e.button !== 0) return;
-    if (!targetCanvas(e.target)) return;
+  window.addEventListener("pointerdown", function (e) {
+    if (e.pointerType !== "mouse" || e.button !== 0) return;
+    var c = findCanvas(e);
+    if (!c) return;
+    activeCanvas = c;
     down = true;
     dragging = false;
     startX = lastX = e.clientX;
     startY = lastY = e.clientY;
   }, true);
-  window.addEventListener("mousemove", function (e) {
-    if (!down) return;
+  window.addEventListener("pointermove", function (e) {
+    if (!down || !activeCanvas) return;
     var dx = e.clientX - lastX;
     var dy = e.clientY - lastY;
     if (!dragging && Math.hypot(e.clientX - startX, e.clientY - startY) > 6) {
       dragging = true;
-      var c = targetCanvas(e.target);
-      if (c) c.classList.add("cc-dragging");
+      var host = document.getElementById("rcPlayer");
+      if (host) host.classList.add("cc-dragging");
     }
     if (!dragging) return;
     lastX = e.clientX;
     lastY = e.clientY;
-    var canvas = targetCanvas(e.target);
-    if (canvas) {
-      canvas.dispatchEvent(new WheelEvent("wheel", {
-        deltaX: -dx,
-        deltaY: -dy,
-        deltaMode: 0,
-        clientX: e.clientX,
-        clientY: e.clientY,
-        bubbles: true,
-        cancelable: true
-      }));
-    }
+    activeCanvas.dispatchEvent(new WheelEvent("wheel", {
+      deltaX: -dx,
+      deltaY: -dy,
+      deltaMode: 0,
+      clientX: e.clientX,
+      clientY: e.clientY,
+      bubbles: true,
+      cancelable: true,
+      composed: true
+    }));
   }, true);
   function endDrag() {
     if (!down) return;
     if (dragging) suppressClick = true;
     down = false;
     dragging = false;
-    var c = document.querySelector("canvas.cc-dragging");
-    if (c) c.classList.remove("cc-dragging");
+    activeCanvas = null;
+    var host = document.getElementById("rcPlayer");
+    if (host) host.classList.remove("cc-dragging");
   }
-  window.addEventListener("mouseup", endDrag, true);
+  window.addEventListener("pointerup", endDrag, true);
+  window.addEventListener("pointercancel", endDrag, true);
   window.addEventListener("blur", endDrag, true);
   window.addEventListener("click", function (e) {
     if (!suppressClick) return;

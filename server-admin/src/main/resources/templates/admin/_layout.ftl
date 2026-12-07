@@ -146,7 +146,7 @@
     td.thumb-wide img { width: 180px; aspect-ratio: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); }
     .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
     .phone img { display: block; width: 100%; height: auto; box-sizing: border-box; border: 10px solid #1d1d1f; border-radius: 32px; background: var(--phone-bg); }
-    .preview-controls { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
+    .preview-controls { display: flex; align-items: center; justify-content: flex-start; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
     .preview-controls .preview-theme { margin-bottom: 0; }
     .phone-stage { position: relative; border: 10px solid #1d1d1f; border-radius: 32px; max-height: min(624px, calc(100vh - 150px)); overflow-y: auto; overflow-x: hidden; background: var(--phone-bg); scrollbar-width: none; -ms-overflow-style: none; }
     .phone-stage::-webkit-scrollbar { display: none; }
