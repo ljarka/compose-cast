@@ -184,6 +184,9 @@ internal fun Route.phonePreview(screens: ScreenStore, publishing: ScreenPublishi
     get("/screens/{id}/preview.rc") {
         call.respondScreenRc(screens, publishing)
     }
+    get("/rc-player/{path...}") {
+        call.respondRcPlayerAsset()
+    }
     get("/screens/{id}/thumb.png") {
         val png = call.screenPng(screens, publishing, renderer) ?: return@get
         val thumb = try {
@@ -224,6 +227,68 @@ private suspend fun ApplicationCall.respondScreenRc(screens: ScreenStore, publis
         return respondText(e.message ?: "Cannot build this screen", status = HttpStatusCode.UnprocessableEntity)
     }
     respondBytes(bytes, ContentType.Application.OctetStream)
+}
+
+private const val RC_PLAYER_VERSION = "4.7.0"
+private const val RC_PLAYER_UPSTREAM = "https://unpkg.com/@yschimke/remote-compose-player-cmp@$RC_PLAYER_VERSION/dist/"
+private val RC_PLAYER_PATH = Regex("[a-zA-Z0-9._/-]+")
+private val rcPlayerCacheDir = java.nio.file.Path.of(
+    System.getProperty("java.io.tmpdir"),
+    "composecast-rc-player-$RC_PLAYER_VERSION",
+)
+private val rcPlayerHttp = HttpClient.newBuilder()
+    .connectTimeout(Duration.ofSeconds(15))
+    .followRedirects(HttpClient.Redirect.NORMAL)
+    .build()
+
+/**
+ * Same-origin caching proxy for `@yschimke/remote-compose-player-cmp`'s `dist/` assets so the
+ * interactive Wasm preview iframe runs on the same origin as `/admin` without third-party framing
+ * issues or bundling 23 MB of Wasm in the server image.
+ */
+private suspend fun ApplicationCall.respondRcPlayerAsset() {
+    val parts = parameters.getAll("path").orEmpty()
+    val rel = parts.joinToString("/")
+    if (rel.isEmpty() || !RC_PLAYER_PATH.matches(rel) || ".." in parts || rel.startsWith("/")) {
+        return respond404()
+    }
+    val bytes = withContext(Dispatchers.IO) {
+        val cached = rcPlayerCacheDir.resolve(rel).normalize()
+        if (!cached.startsWith(rcPlayerCacheDir)) return@withContext null
+        if (java.nio.file.Files.isRegularFile(cached)) {
+            return@withContext java.nio.file.Files.readAllBytes(cached)
+        }
+        val req = HttpRequest.newBuilder(URI.create(RC_PLAYER_UPSTREAM + rel))
+            .timeout(Duration.ofSeconds(60))
+            .GET()
+            .build()
+        val res = rcPlayerHttp.send(req, HttpResponse.BodyHandlers.ofByteArray())
+        if (res.statusCode() != 200) return@withContext null
+        val data = res.body()
+        java.nio.file.Files.createDirectories(cached.parent)
+        val tmp = cached.resolveSibling("${cached.fileName}.${System.nanoTime()}.tmp")
+        java.nio.file.Files.write(tmp, data)
+        java.nio.file.Files.move(
+            tmp,
+            cached,
+            java.nio.file.StandardCopyOption.REPLACE_EXISTING,
+            java.nio.file.StandardCopyOption.ATOMIC_MOVE,
+        )
+        data
+    } ?: return respond404()
+    respondBytes(bytes, rcPlayerContentType(rel))
+}
+
+private fun rcPlayerContentType(path: String): ContentType = when (path.substringAfterLast('.', "").lowercase()) {
+    "html" -> ContentType.Text.Html
+    "js", "mjs" -> ContentType("text", "javascript")
+    "wasm" -> ContentType("application", "wasm")
+    "json" -> ContentType.Application.Json
+    "css" -> ContentType.Text.CSS
+    "ttf" -> ContentType("font", "ttf")
+    "otf" -> ContentType("font", "otf")
+    "woff2" -> ContentType("font", "woff2")
+    else -> ContentType.Application.OctetStream
 }
 
 /** Renders a bundled template screen offline with its fixtures and brand into a phone PNG. */

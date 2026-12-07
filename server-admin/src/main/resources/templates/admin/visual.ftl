@@ -907,7 +907,7 @@
     const interactiveStage = document.getElementById("phone-interactive-stage");
     const interactiveHost = document.getElementById("phone-interactive-host");
     const interactiveStatus = document.getElementById("phone-interactive-status");
-    const RC_CMP_SCRIPT = "https://unpkg.com/@yschimke/remote-compose-player-cmp@4.7.0/dist/rc-cmp-player.js";
+    const RC_CMP_SCRIPT = "/admin/rc-player/rc-cmp-player.js";
     let interactiveActive = false;
     let interactivePlayer = null;
     let scriptPromise = null;

@@ -273,19 +273,28 @@ private val RequireUser = createRouteScopedPlugin("AdminRequireUser", ::RequireU
 /** Admin pages are private and never framed (clickjacking) or cached. */
 private val SecurityHeaders = createRouteScopedPlugin("AdminSecurityHeaders") {
     onCall { call ->
-        call.response.header(HttpHeaders.CacheControl, "no-store")
-        call.response.header("X-Frame-Options", "DENY")
+        val isRcPlayer = call.request.path().startsWith("/admin/rc-player/")
+        call.response.header(
+            HttpHeaders.CacheControl,
+            if (isRcPlayer) "public, max-age=86400" else "no-store",
+        )
+        call.response.header("X-Frame-Options", if (isRcPlayer) "SAMEORIGIN" else "DENY")
         call.response.header("X-Content-Type-Options", "nosniff")
         call.response.header("Referrer-Policy", "same-origin")
     }
     onCallRespond { call, _ ->
         // Keep stricter route-specific CSP (e.g. SVG placeholder's default-src 'none').
         if (call.response.headers["Content-Security-Policy"] == null) {
+            val isRcPlayer = call.request.path().startsWith("/admin/rc-player/")
             call.response.header(
                 "Content-Security-Policy",
-                "default-src 'self'; script-src 'self' 'unsafe-inline' https://unpkg.com; " +
-                    "style-src 'self' 'unsafe-inline' https://unpkg.com; img-src 'self' data:; " +
-                    "frame-src https://unpkg.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'",
+                if (isRcPlayer) {
+                    "default-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob: data:; frame-ancestors 'self'"
+                } else {
+                    "default-src 'self'; script-src 'self' 'unsafe-inline' https://unpkg.com; " +
+                        "style-src 'self' 'unsafe-inline' https://unpkg.com; img-src 'self' data:; " +
+                        "frame-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+                },
             )
         }
     }
