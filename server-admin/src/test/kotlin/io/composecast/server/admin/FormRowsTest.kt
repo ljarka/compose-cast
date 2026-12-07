@@ -58,4 +58,18 @@ class FormRowsTest {
         val priorityIndex = rows.indexOfFirst { it["path"] == "modifier.collapsePriority" }
         assertTrue(priorityIndex > advStart, "collapsePriority belongs in Advanced sizing on non-collapsible nodes")
     }
+
+    @Test
+    fun `text keeps text full-width and groups typography fields in a compact row`() {
+        val rows = formRows(FormSchema.componentFields("text")!!, { null })
+        assertEquals("text", rows[0]["path"])
+        assertEquals("row-start", rows[1]["input"])
+        val rowEnd = rows.indexOfFirst { it["input"] == "row-end" }
+        val compactPaths = rows.subList(2, rowEnd).map { it["path"] as String }
+        assertEquals(
+            listOf("style", "color", "fontWeight", "fontSize", "textAlign", "maxLines", "overflow"),
+            compactPaths,
+        )
+        assertEquals("marquee", rows[rowEnd + 1]["path"])
+    }
 }

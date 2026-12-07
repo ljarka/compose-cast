@@ -24,25 +24,50 @@ internal fun formRows(
     val modFields = (modifier.kind as FormSchema.Kind.Group).fields
     val hasCollapsible = fields.any { it.key == "collapsible" }
     val collapsePriority = modFields.firstOrNull { it.key == "collapsePriority" }
-    val layoutFields = fields.filter { it.key in COMPACT_LAYOUT_KEYS }
-    val groupLayoutRow = layoutFields.size >= 2
+    val topLevel = buildList {
+        for (field in fields) {
+            if (field === modifier) continue
+            if (field.key == "collapsible" && collapsePriority != null) {
+                add(collapsePriority)
+            }
+            add(field)
+        }
+    }
 
     return buildList {
-        if (groupLayoutRow) {
-            add(mapOf("input" to "row-start"))
-            layoutFields.forEach { emitField(it, ctx) }
-            if (hasCollapsible && collapsePriority != null) emitField(collapsePriority, ctx)
-            add(mapOf("input" to "row-end"))
-        }
-        for (field in fields) {
-            if (field === modifier || (groupLayoutRow && field.key in COMPACT_LAYOUT_KEYS)) continue
-            emitField(field, ctx)
-            if (!groupLayoutRow && field.key == "collapsible" && collapsePriority != null) {
-                emitField(collapsePriority, ctx)
-            }
-        }
+        emitTopLevelFields(topLevel, ctx)
         emitModifierSections(modFields, hasCollapsible, ctx)
     }
+}
+
+private fun MutableList<Map<String, Any>>.emitTopLevelFields(fields: List<FormSchema.Field>, ctx: RowContext) {
+    var i = 0
+    while (i < fields.size) {
+        if (!isCompactField(fields[i])) {
+            emitField(fields[i], ctx)
+            i++
+            continue
+        }
+        val start = i
+        while (i < fields.size && isCompactField(fields[i])) i++
+        if (i - start >= 2) {
+            add(mapOf("input" to "row-start"))
+            for (j in start until i) emitField(fields[j], ctx)
+            add(mapOf("input" to "row-end"))
+        } else {
+            emitField(fields[start], ctx)
+        }
+    }
+}
+
+private fun isCompactField(field: FormSchema.Field): Boolean = when (field.kind) {
+    is FormSchema.Kind.Choice,
+    is FormSchema.Kind.Number,
+    FormSchema.Kind.Dimension,
+    -> true
+    FormSchema.Kind.Text ->
+        field.input == "color" || field.key.contains("color", ignoreCase = true) || field.key == "background"
+    else -> false
 }
 
 private class RowContext(
@@ -51,9 +76,6 @@ private class RowContext(
     val visibilityIds: List<String>,
     val placeholders: Map<String, String>,
 )
-
-private val COMPACT_LAYOUT_KEYS =
-    setOf("horizontalAlignment", "verticalAlignment", "horizontalArrangement", "verticalArrangement", "spacing")
 
 private val PRIMARY_SIZE_KEYS = listOf("width", "height", "weight")
 private val ADVANCED_SIZE_KEYS = listOf("minWidth", "maxWidth", "minHeight", "maxHeight", "fillFraction")
