@@ -1,0 +1,44 @@
+appId: io.composecast.demo
+---
+# T-066: the main screen's "Remote Compose showcase" section reaches every covered group's
+# screen, and each starts with the sentence naming its RC primitives.
+- launchApp
+- assertVisible: "Welcome to ComposeCast"
+- swipe:
+    direction: UP
+    duration: 300
+- assertVisible: "Remote Compose showcase"
+- tapOn: "Components"
+- assertVisible: ".*RC primitives: text styles.*"
+- pressKey: back
+- tapOn: "Collections"
+- assertVisible: ".*RC primitives: horizontalScroll gallery.*"
+- pressKey: back
+- tapOn: "Adaptive"
+- assertVisible: ".*RC primitives: FitBox.*"
+- pressKey: back
+- tapOn: "Interactive"
+- assertVisible: ".*RC primitives: TouchExpression sliders.*"
+- pressKey: back
+- tapOn: "Actions"
+- assertVisible: ".*RC primitives: one hostAction per action type.*"
+- pressKey: back
+- swipe:
+    direction: UP
+    duration: 300
+- tapOn: "Custom"
+- assertVisible: ".*RC primitives: custom components compiled from raw RC JSON.*"
+- pressKey: back
+- swipe:
+    direction: UP
+    duration: 300
+- tapOn: "Host bridge"
+- assertVisible: ".*RC primitives: named USER: variables.*"
+- pressKey: back
+- swipe:
+    direction: UP
+    duration: 300
+- tapOn: "Live"
+- assertVisible: ".*RC primitives: data-update documents.*"
+- pressKey: back
+- assertVisible: "Remote Compose showcase"

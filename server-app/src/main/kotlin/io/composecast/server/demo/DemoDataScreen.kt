@@ -13,6 +13,11 @@ internal fun RegistryBuilder.dataScreen() {
     screen("data") {
         padding = Padding(16)
         title = "{{params.city}}"
+        text(
+            "Server-bound HTTP JSON rendered into RC text and images, with loading, error and empty states.",
+            style = "caption",
+        )
+        spacer(8)
         param("lat", default = "52.52")
         param("lon", default = "13.41")
         param("city", default = "Berlin")

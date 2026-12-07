@@ -790,3 +790,14 @@ README roadmap's "Etap" numbers.
      screen (DSL + JSON byte-identical, golden `host.png`), `HostBridgeTest`, `ComposeCastHostStateTest`, the
      "Mixed apps" chapter in `docs/guides/android-sdk.md`, `docs/screen-json-format.md`, and the Mixed tab in
      `distribution/android-sdk-sample/`.
+160. **T-066 Remote Compose showcase: gallery + capability matrix** (2026-12-07,
+     [task](tasks/T-066-remote-compose-showcase.md)): the Procedural catalog in
+     [remote-compose.md](remote-compose.md) gains a **Demonstrated** column (demo screen + golden,
+     task, or reason; includes the alpha24/25 gap-audit groups), enforced by `check-docs.sh`;
+     README coverage table; every demo screen starts with a one-sentence caption of the RC
+     primitives it demonstrates and `main` links one screen per capability group ("Remote Compose
+     showcase"); `parcel-tile`/`promo-card` carry semantics descriptions so
+     `CustomComponentTapTest`/`HostBridgeTest` locate tap targets via `ScreenDocument.layoutNodes()`
+     instead of fixed coordinates; goldens re-recorded and looked at; new
+     `app-template/maestro/showcase.yaml` verified on the emulator (all 8 showcase screens, captions,
+     back navigation).

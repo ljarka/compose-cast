@@ -19,6 +19,11 @@ internal fun RegistryBuilder.interactiveScreen() {
     screen("interactive") {
         padding = Padding(16)
         title = "Interactive"
+        text(
+            "RC primitives: TouchExpression sliders writing reserved floats that gauges and text read on-device.",
+            style = "caption",
+        )
+        spacer(8)
         value("volume", default = 40f, min = 0f, max = 100f)
         value("temp", default = 21f, min = 15f, max = 30f)
 

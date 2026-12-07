@@ -20,6 +20,12 @@ internal fun RegistryBuilder.componentsScreen() {
         padding = Padding(16)
         title = "Components"
         text(
+            "RC primitives: text styles/weight/align/ellipsis/marquee, Icon, Divider, Card, button " +
+                "variants, cropped and rounded images.",
+            style = "caption",
+        )
+        spacer(8)
+        text(
             "Styled & centered headline",
             style = "h2",
             color = "#6200EE",

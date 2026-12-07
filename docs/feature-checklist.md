@@ -16,6 +16,7 @@ Tick a box when its task is done (Definition of Done in `AGENTS.md`); open items
 - [x] GitHub Actions CI: build, lint, screenshot verification, docs check
 - [x] Screenshot tests server → player (`compat-tests`), images in this README
 - [x] Agent documentation: index `AGENTS.md`, ADRs, Remote Compose knowledge base, history
+- [x] Showcase gallery on the demo `main` + RC capability matrix (Demonstrated column, check-docs enforced) — T-066
 - [x] ktlint (Spotless, rules in `.editorconfig`, checked by `verify.sh`) + CI badge
 
 ### Etap 2 — Foundations ✅

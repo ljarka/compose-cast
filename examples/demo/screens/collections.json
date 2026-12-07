@@ -5,6 +5,14 @@
   "components": [
     {
       "type": "text",
+      "text": "RC primitives: horizontalScroll gallery, Flow chips, grids, image contentScale crop.",
+      "style": "caption"
+    },
+    {
+      "type": "spacer"
+    },
+    {
+      "type": "text",
       "text": "Gallery",
       "style": "h3"
     },

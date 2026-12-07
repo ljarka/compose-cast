@@ -39,10 +39,15 @@ class CustomComponentTapTest {
         compose.waitForIdle()
         // The RC player lays components out while drawing: draw a frame before tapping.
         compose.onRoot().captureToImage()
-        val density = compose.density.density
-        // custom.png without the app bar: the grid starts ~145 dp down, tiles are 150 dp high, 12 dp apart.
-        compose.onRoot().performTouchInput { click(Offset(width * 0.25f, 220f * density)) }
-        compose.onRoot().performTouchInput { click(Offset(width * 0.75f, 380f * density)) }
+        // Locate tiles by their merged accessibility text (layoutNodes, T-069): caption shifts
+        // must not break the taps.
+        val nodes = document.layoutNodes()
+        fun center(desc: String): Offset {
+            val n = nodes.first { desc in it.contentDescription }
+            return Offset((n.left + n.right) / 2f, (n.top + n.bottom) / 2f)
+        }
+        compose.onRoot().performTouchInput { click(center("Paczka w drodze")) }
+        compose.onRoot().performTouchInput { click(center("Zamówienia")) }
         compose.waitForIdle()
         assertEquals(listOf<Action>(Action.Navigate("data"), Action.Navigate("dashboard")), actions)
     }
@@ -55,13 +60,16 @@ class CustomComponentTapTest {
         compose.setContent { ComposeCastScreen(document, Modifier.fillMaxSize(), onAction = { actions += it }) }
         compose.waitForIdle()
         compose.onRoot().captureToImage()
+        // The card wrapper carries a semantics description; the pill's tap area sits at the
+        // design's fixed offsets (promo-card.json: rect 20,108 120x36 dp inside the 360x160 card).
+        val card = document.layoutNodes().first { "Free delivery" in it.contentDescription }
         val density = compose.density.density
-        // T-057: the card starts ~475 dp down (no app bar). Its decoration (right) and title have no
-        // action; the "Send now" pill (36..156 dp across, 583..619 dp down) has the design's tap area.
-        compose.onRoot().performTouchInput { click(Offset(width * 0.85f, 520f * density)) }
-        compose.onRoot().performTouchInput { click(Offset(60f * density, 500f * density)) }
-        compose.onRoot().performTouchInput { click(Offset(170f * density, 600f * density)) } // right of the pill
-        compose.onRoot().performTouchInput { click(Offset(95f * density, 600f * density)) }
+        fun at(x: Float, y: Float) = Offset(card.left + x * density, card.top + y * density)
+        // T-057: only the design's tap area (the "Send now" pill) has the action; the title and
+        // the card right of the pill do not.
+        compose.onRoot().performTouchInput { click(at(30f, 30f)) } // title
+        compose.onRoot().performTouchInput { click(at(160f, 126f)) } // right of the pill
+        compose.onRoot().performTouchInput { click(at(80f, 126f)) } // the pill
         compose.waitForIdle()
         assertEquals(listOf<Action>(Action.Navigate("data")), actions)
     }

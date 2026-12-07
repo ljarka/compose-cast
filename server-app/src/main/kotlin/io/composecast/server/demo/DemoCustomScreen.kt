@@ -1,7 +1,9 @@
 package io.composecast.server.demo
 
 import io.composecast.protocol.ComponentJson
+import io.composecast.protocol.Modifier
 import io.composecast.protocol.Padding
+import io.composecast.protocol.Semantics
 import io.composecast.server.sdk.RegistryBuilder
 
 /** Ids of the demo's custom components (`examples/demo/components/<id>.json`, same files as resources). */
@@ -22,6 +24,11 @@ internal fun RegistryBuilder.customScreen() {
     screen("custom") {
         padding = Padding(16)
         title = "Custom components"
+        text(
+            "RC primitives: custom components compiled from raw RC JSON — canvas shapes, gradients, SVG paths.",
+            style = "caption",
+        )
+        spacer(8)
         text("Custom components", style = "h2")
         text(
             "Each tile is one custom component written in raw Remote Compose JSON: a canvas with a " +
@@ -46,6 +53,7 @@ internal fun RegistryBuilder.customScreen() {
                 "cta" to "Send now",
                 "action" to "navigate:data",
             ),
+            Modifier(semantics = Semantics(description = "Free delivery")),
         )
     }
 }

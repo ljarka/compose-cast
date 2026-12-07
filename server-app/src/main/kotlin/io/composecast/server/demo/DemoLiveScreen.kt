@@ -28,6 +28,11 @@ internal fun RegistryBuilder.liveScreen(clock: () -> Long = System::currentTimeM
             (LAT_MID + LAT_SWING * sin(s / 2) + LAT_JITTER * sin(s * 2.3)).roundToInt()
         }
         title = "Live metrics"
+        text(
+            "RC primitives: data-update documents over a WebSocket replace values in place; state and scroll stay.",
+            style = "caption",
+        )
+        spacer(8)
         live(everyMs = 1000)
         text("Service health, live", style = "h2")
         spacer(12)

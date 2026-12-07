@@ -15,6 +15,14 @@
   "components": [
     {
       "type": "text",
+      "text": "RC primitives: TouchExpression sliders writing reserved floats that gauges and text read on-device.",
+      "style": "caption"
+    },
+    {
+      "type": "spacer"
+    },
+    {
+      "type": "text",
       "text": "On-device controls",
       "style": "h2"
     },

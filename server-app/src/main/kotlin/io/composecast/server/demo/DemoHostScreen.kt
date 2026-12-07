@@ -14,6 +14,11 @@ internal fun RegistryBuilder.hostScreen() {
     screen("host") {
         padding = Padding(16)
         title = "Mixed app bridge"
+        text(
+            "RC primitives: named USER: variables the app sets in place; Action.Event carries a document value.",
+            style = "caption",
+        )
+        spacer(8)
         host("cartCount", HostType.Float, "0")
         host("userName", HostType.Text, "Guest")
 

@@ -13,6 +13,7 @@ resources — the app itself is [`app-shell`](../app-shell/AGENTS.md), configure
 | `build.gradle.kts` | `plugins { id("io.composecast.app") }` (from the included build `gradle-plugins`) |
 | `compose-cast.properties` | Demo config: name, `io.composecast.demo`, `http://10.0.2.2:8080`, frame colors (keys: gradle-plugins/AGENTS.md) |
 | `maestro/smoke.yaml` | Maestro UI flow: launch, tap "Get started", back (`-e APP_ID=<id>` for other configs) |
+| `maestro/showcase.yaml` | T-066: the main screen's showcase section reaches every covered group's screen; each asserts its RC-primitives caption |
 
 Do NOT add code here to prove SDK behavior — use `compat-tests`; app behavior belongs in `app-shell`.
 

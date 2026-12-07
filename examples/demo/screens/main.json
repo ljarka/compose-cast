@@ -65,6 +65,108 @@
         "type": "navigate",
         "screen": "dashboard"
       }
+    },
+    {
+      "type": "spacer",
+      "height": 16
+    },
+    {
+      "type": "text",
+      "text": "Remote Compose showcase",
+      "style": "h2"
+    },
+    {
+      "type": "text",
+      "text": "One screen per capability group; each starts with the primitives it uses.",
+      "style": "caption"
+    },
+    {
+      "type": "spacer"
+    },
+    {
+      "type": "button",
+      "label": "Components",
+      "action": {
+        "type": "navigate",
+        "screen": "components"
+      }
+    },
+    {
+      "type": "spacer"
+    },
+    {
+      "type": "button",
+      "label": "Collections",
+      "action": {
+        "type": "navigate",
+        "screen": "collections"
+      }
+    },
+    {
+      "type": "spacer"
+    },
+    {
+      "type": "button",
+      "label": "Adaptive",
+      "action": {
+        "type": "navigate",
+        "screen": "adaptive"
+      }
+    },
+    {
+      "type": "spacer"
+    },
+    {
+      "type": "button",
+      "label": "Interactive",
+      "action": {
+        "type": "navigate",
+        "screen": "interactive"
+      }
+    },
+    {
+      "type": "spacer"
+    },
+    {
+      "type": "button",
+      "label": "Actions",
+      "action": {
+        "type": "navigate",
+        "screen": "actions"
+      }
+    },
+    {
+      "type": "spacer"
+    },
+    {
+      "type": "button",
+      "label": "Custom",
+      "action": {
+        "type": "navigate",
+        "screen": "custom"
+      }
+    },
+    {
+      "type": "spacer"
+    },
+    {
+      "type": "button",
+      "label": "Host bridge",
+      "action": {
+        "type": "navigate",
+        "screen": "host"
+      }
+    },
+    {
+      "type": "spacer"
+    },
+    {
+      "type": "button",
+      "label": "Live",
+      "action": {
+        "type": "navigate",
+        "screen": "live"
+      }
     }
   ]
 }

@@ -5,6 +5,14 @@
   "components": [
     {
       "type": "text",
+      "text": "RC primitives: StateLayout expand/collapse with animated visibility, entirely on the device.",
+      "style": "caption"
+    },
+    {
+      "type": "spacer"
+    },
+    {
+      "type": "text",
       "text": "How it works",
       "style": "h2"
     },

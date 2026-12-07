@@ -35,6 +35,14 @@
   "components": [
     {
       "type": "text",
+      "text": "Server-bound HTTP JSON rendered into RC text and images, with loading, error and empty states.",
+      "style": "caption"
+    },
+    {
+      "type": "spacer"
+    },
+    {
+      "type": "text",
       "text": "Now",
       "style": "caption"
     },

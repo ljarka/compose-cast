@@ -5,6 +5,14 @@
   "components": [
     {
       "type": "text",
+      "text": "RC primitives: Row/Column/Box, weight, fill and fraction sizes, min/max, padding, border, rounded clip.",
+      "style": "caption"
+    },
+    {
+      "type": "spacer"
+    },
+    {
+      "type": "text",
       "text": "Rows, columns and boxes",
       "style": "h2"
     },

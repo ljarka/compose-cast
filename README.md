@@ -114,6 +114,26 @@ retake them: [`examples/ios-preview/`](examples/ios-preview/README.md#screenshot
 ./gradlew :compat-tests:recordRoborazziDebug   # accept intentional changes, then commit the PNGs
 ```
 
+### Remote Compose coverage
+
+What the demo screens demonstrate, per RC capability group (full matrix with goldens and tasks:
+[docs/remote-compose.md → Procedural catalog](docs/remote-compose.md#procedural-catalog--everything-rcscope-offers-verified-in-alpha23-sources-2026-11-07)):
+
+| Group | Coverage |
+|---|---|
+| Containers / Flow / Adaptive | ✅ `layouts`, `collections`, `adaptive` |
+| State (expand, visibility, slider) | ✅ `onboarding`, `interactive` |
+| Text / Image / Decoration | ✅ `components`, `collections` |
+| Size & layout modifiers / Scroll | ✅ `layouts`, `adaptive`, `collections` (offset/zIndex ⏳ T-019) |
+| Input & actions | ✅ `actions`, `interactive`, `host` (gestures/ripple/haptics ⏳ T-019) |
+| Effects (graphicsLayer) | ⏳ T-019 |
+| Accessibility | ✅ image alt/roles + admin semantics fields (T-016) |
+| Theming light/dark | ✅ brand colors + `darkTheme` |
+| Canvas (gauges, charts, designer) | ✅ `dashboard`, `custom` |
+| Dynamic & host values | ✅ `dashboard`, `interactive`, `host` (clock/conditions ⏳ T-020) |
+| Native views / text input | ⏳ T-021 |
+| Exotic (3D, particles, sound, macros) | ⏳ T-022 |
+
 ### Performance
 
 A server with 4 JSON screens backed by live [Open-Meteo](https://open-meteo.com) data sources (Docker on an

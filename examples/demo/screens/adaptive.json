@@ -5,6 +5,14 @@
   "components": [
     {
       "type": "text",
+      "text": "RC primitives: FitBox and CollapsibleRow/Column with collapse priorities at phone and tablet widths.",
+      "style": "caption"
+    },
+    {
+      "type": "spacer"
+    },
+    {
+      "type": "text",
       "text": "FitBox",
       "style": "h3"
     },

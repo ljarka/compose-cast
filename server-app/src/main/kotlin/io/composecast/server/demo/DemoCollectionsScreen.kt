@@ -14,6 +14,8 @@ internal fun RegistryBuilder.collectionsScreen() {
     screen("collections") {
         padding = Padding(16)
         title = "Collections"
+        text("RC primitives: horizontalScroll gallery, Flow chips, grids, image contentScale crop.", style = "caption")
+        spacer(8)
         text("Gallery", style = "h3")
         spacer(8)
         gallery(spacing = 8) {

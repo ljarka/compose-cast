@@ -17,6 +17,7 @@ import io.composecast.android.ComposeCastScreen
 import io.composecast.android.ScreenDocument
 import io.composecast.protocol.Action
 import io.composecast.protocol.HostType
+import io.composecast.protocol.Semantics
 import io.composecast.server.sdk.RenderContext
 import io.composecast.server.sdk.composeCast
 import org.junit.Assert.assertEquals
@@ -26,6 +27,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import io.composecast.protocol.Modifier as CcModifier
 
 /**
  * T-068 / ADR 0042 end to end under Robolectric: host values set from native code update the
@@ -47,16 +49,21 @@ class HostBridgeTest {
                 host("user", HostType.Text, "guest")
                 text("Cart: {{host.cart | round}} items", style = "h2")
                 text("Hello {{host.user}}")
-                button("Open cart", Action.Event("openCart", mapOf("from" to "home"), "{{host.cart}}"))
+                button(
+                    "Open cart",
+                    Action.Event("openCart", mapOf("from" to "home"), "{{host.cart}}"),
+                    modifier = CcModifier(semantics = Semantics(description = "Open cart")),
+                )
             }
         }
         val doc = registry.render("test", RenderContext())!!
+        val document = ScreenDocument.fromBytes(doc.id, doc.title, doc.document)
         val hostState = ComposeCastHostState()
         var event: Action.Event? = null
         var eventValue: Any? = null
         compose.setContent {
             ComposeCastScreen(
-                ScreenDocument.fromBytes(doc.id, doc.title, doc.document),
+                document,
                 Modifier.fillMaxSize(),
                 hostState = hostState,
                 onActionValue = { action, value ->
@@ -76,7 +83,13 @@ class HostBridgeTest {
         val after = compose.onRoot().captureToImage().asAndroidBitmap()
         assertTrue("host sets must repaint the shown document in place", diff(before, after) > 0)
 
-        compose.onRoot().performTouchInput { click(Offset(width / 2f, 75f * density)) }
+        // The RC player lays out while drawing: draw a frame, then tap the button by its
+        // merged accessibility text (layoutNodes, T-069) — caption shifts must not break it.
+        compose.onRoot().captureToImage()
+        val pill = document.layoutNodes().first { "Open cart" in it.contentDescription }
+        compose.onRoot().performTouchInput {
+            click(Offset((pill.left + pill.right) / 2f, (pill.top + pill.bottom) / 2f))
+        }
         compose.waitForIdle()
         assertEquals("openCart", event?.name)
         assertEquals(mapOf("from" to "home"), event?.args)

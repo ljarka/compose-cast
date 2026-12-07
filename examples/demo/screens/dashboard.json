@@ -5,6 +5,14 @@
   "components": [
     {
       "type": "text",
+      "text": "RC primitives: Canvas gauges, sparklines and KPIs driven by animated on-device values.",
+      "style": "caption"
+    },
+    {
+      "type": "spacer"
+    },
+    {
+      "type": "text",
       "text": "Service health",
       "style": "h2"
     },

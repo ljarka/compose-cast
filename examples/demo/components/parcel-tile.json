@@ -48,6 +48,11 @@
           "type": "hostAction",
           "name": "{{params.action}}"
         }
+      },
+      {
+        "semantics": {
+          "contentDescription": "{{params.title}}"
+        }
       }
     ],
     "children": [

@@ -117,26 +117,37 @@ compose-cast tasks that expose each group: T-012…T-021 ([queue](tasks/README.m
 **Baseline = alpha23**; alpha24/25 added operations and DSL functions not in this table — see the
 [gap audit](#alpha24alpha25-gap-audit--beyond-the-alpha23-catalog-verified-2026-12-07).
 
-| Group | API | Task |
-|---|---|---|
-| Containers | `Box(h, v)`, `Column(h, vArrangement)`, `Row(hArrangement, v)`, `Spacer` | T-012 |
-| Flow | `Flow(h, v, maxItemsInEachRow, maxLines)` (wrapping row; `weight` in scope) | T-014 |
-| Adaptive | `FitBox`, `CollapsibleRow/Column` + `horizontal/verticalCollapsiblePriority` | T-015 |
-| State | `StateLayout(stateIndex)`, `remoteInteger/Bool/Float/NamedX`, `Modifier.visibility(RcInteger)`, `animationSpec`, `defineVisibilityAnimation` | done (`expandable`, T-008) / T-017 |
-| Text | `Text(text \| RcText, color, fontSize, fontWeight, textAlign, overflow: Clip/Visible/Ellipsis/StartEllipsis/MiddleEllipsis, maxLines)`, `remoteTextStyle`, `Modifier.marquee`, `alignByBaseline` | T-013 |
-| Image | `Image(image, contentDescription, contentScale: Fit/Crop/FillBounds/FillWidth/FillHeight/Inside/None, alpha)`, `Icon` (= Image, Fit) | T-013 |
-| Size / layout modifiers | `padding`, `size`, `width/height` (Float, RcFloat, dp), `fillMaxWidth/Height/Size(fraction)`, `fillParentMax*`, `wrapContent*`, `widthIn/heightIn`, `requiredWidthIn/HeightIn`, `weight` (Row/Column/Flow scopes), `offset`, `zIndex` | T-012, T-015, T-019 |
-| Decoration | `background(color \| RcColor)`, `clip(Shape)` (`RectShape`, `RoundedRectShape`, `CircleShape`), `border(width, corner, color, RcBorderShape: Rectangle/Circle/RoundedRectangle)`, `dynamicBorder` | T-012, T-013 |
-| Scroll | `verticalScroll(position)`, `horizontalScroll()` | T-014 |
-| Input | `onClick`, `onLongClick`, `onDoubleClick`, `onTouchDown/Up/Cancel`, `ripple()`, `performHaptic(RcHaptic)`, `addTouch` | T-019 |
-| Actions in a click | `hostAction(name)`, `setValue(var, value \| expression)`, `runAction` | done / T-017 |
-| Effects | `graphicsLayer { scaleX/Y, alpha, rotationZ, translationX/Y }`, `drawWithContent` | T-019 |
-| Accessibility | `semantics { contentDescription, role, text, stateDescription, enabled, clickable }` | T-016 |
-| Theming (light/dark) | `writer.addThemedColor(group, 0, 0, lightArgb, darkArgb)` emits a `ColorTheme` op (`ComponentData` + `VariableProvider`) wrapped in `RcColor`; `RemoteComposePlayer.setTheme(THEME_LIGHT / THEME_DARK)` switches locally (must be set explicitly: `ColorTheme` checks `theme == -3` (`LIGHT`) and defaults `0` (`SYSTEM`) to dark). Note: `RcScope.remoteThemedColor(String, Int, String, Int)` uses the older `Theme` + `LoopOperation` path which does not emit `ColorTheme` and does not switch inside `writer.root { }`. Verified in alpha23 bytecode & Robolectric 2026-11-27. | done |
-| Canvas | `Canvas { drawRect/Circle/Line/Arc/Sector/Oval/RoundRect/Path/TweenPath/TextAnchored/TextOnPath/TextOnCircle/Bitmap/ScaledBitmap }`, paint, shaders (gradients), paths (`remotePath`, `remoteXYPath`, `remotePolarPath`), `save/restore/scale/skew` | T-018 |
-| Dynamic values | time (`hour()`, `minutes()`, `dayOfMonth()`, `timeAttribute`), `createTextFromFloat`/`format`, `textMerge`, `textLookup`, `windowWidth/Height`, `apiLevel`, `ifTrue`/`conditionalOperations`, `remoteThemedColor(light, dark)`, named colors/floats/texts (host-settable) | T-020 |
-| Native views | `Custom(config, properties)` layout; Android player hosts it via `RemoteComposePlayer.setCustomSupport(AndroidCustomContext)` (`remote-player-view`) | T-021 |
-| Exotic | sensors (accelerometer, gyroscope, magnetometer, light), particles, sound (`addSound`, `playSound`), meshes, bitmap fonts, `defineMacro` (templates), `wakeIn` | T-022 |
+| Group | API | Task | Demonstrated |
+|---|---|---|---|
+| Containers | `Box(h, v)`, `Column(h, vArrangement)`, `Row(hArrangement, v)`, `Spacer` | T-012 | `layouts` (layouts.png) |
+| Flow | `Flow(h, v, maxItemsInEachRow, maxLines)` (wrapping row; `weight` in scope) | T-014 | `collections` (collections.png) |
+| Adaptive | `FitBox`, `CollapsibleRow/Column` + `horizontal/verticalCollapsiblePriority` | T-015 | `adaptive` (adaptive-phone.png, adaptive-tablet.png) |
+| State | `StateLayout(stateIndex)`, `remoteInteger/Bool/Float/NamedX`, `Modifier.visibility(RcInteger)`, `animationSpec`, `defineVisibilityAnimation` | done (`expandable`, T-008) / T-017 | `onboarding` (onboarding.png), `interactive` (interactive.png) |
+| Text | `Text(text \| RcText, color, fontSize, fontWeight, textAlign, overflow: Clip/Visible/Ellipsis/StartEllipsis/MiddleEllipsis, maxLines)`, `remoteTextStyle`, `Modifier.marquee`, `alignByBaseline` | T-013 | `components` (components.png) |
+| Image | `Image(image, contentDescription, contentScale: Fit/Crop/FillBounds/FillWidth/FillHeight/Inside/None, alpha)`, `Icon` (= Image, Fit) | T-013 | `collections`, `components` (collections.png, components.png) |
+| Size / layout modifiers | `padding`, `size`, `width/height` (Float, RcFloat, dp), `fillMaxWidth/Height/Size(fraction)`, `fillParentMax*`, `wrapContent*`, `widthIn/heightIn`, `requiredWidthIn/HeightIn`, `weight` (Row/Column/Flow scopes), `offset`, `zIndex` | T-012, T-015, T-019 | `layouts`, `adaptive` (layouts.png, adaptive-phone.png); `offset`/`zIndex`: T-019 |
+| Decoration | `background(color \| RcColor)`, `clip(Shape)` (`RectShape`, `RoundedRectShape`, `CircleShape`), `border(width, corner, color, RcBorderShape: Rectangle/Circle/RoundedRectangle)`, `dynamicBorder` | T-012, T-013 | `components`, `layouts` (components.png, layouts.png) |
+| Scroll | `verticalScroll(position)`, `horizontalScroll()` | T-014 | `collections` (collections.png) |
+| Input | `onClick`, `onLongClick`, `onDoubleClick`, `onTouchDown/Up/Cancel`, `ripple()`, `performHaptic(RcHaptic)`, `addTouch` | T-019 | `actions` (onClick), `interactive` (`addTouch` slider); long-press/double-tap/ripple/haptics: T-019 |
+| Actions in a click | `hostAction(name)`, `setValue(var, value \| expression)`, `runAction` | done / T-017 | `actions` (actions.png), `interactive`, `host` (host.png: `Action.Event` + value) |
+| Effects | `graphicsLayer { scaleX/Y, alpha, rotationZ, translationX/Y }`, `drawWithContent` | T-019 | T-019 |
+| Accessibility | `semantics { contentDescription, role, text, stateDescription, enabled, clickable }` | T-016 | `main`/`collections` (image alt → contentDescription, button roles); explicit semantics fields: admin editor (T-016) |
+| Theming (light/dark) | `writer.addThemedColor(group, 0, 0, lightArgb, darkArgb)` emits a `ColorTheme` op (`ComponentData` + `VariableProvider`) wrapped in `RcColor`; `RemoteComposePlayer.setTheme(THEME_LIGHT / THEME_DARK)` switches locally (must be set explicitly: `ColorTheme` checks `theme == -3` (`LIGHT`) and defaults `0` (`SYSTEM`) to dark). Note: `RcScope.remoteThemedColor(String, Int, String, Int)` uses the older `Theme` + `LoopOperation` path which does not emit `ColorTheme` and does not switch inside `writer.root { }`. Verified in alpha23 bytecode & Robolectric 2026-11-27. | done | compat `brand-colors.png` + `CustomComponentThemeTest` (light/dark); SDK `darkTheme` |
+| Canvas | `Canvas { drawRect/Circle/Line/Arc/Sector/Oval/RoundRect/Path/TweenPath/TextAnchored/TextOnPath/TextOnCircle/Bitmap/ScaledBitmap }`, paint, shaders (gradients), paths (`remotePath`, `remoteXYPath`, `remotePolarPath`), `save/restore/scale/skew` | T-018 | `dashboard` (dashboard.png), `custom` (custom.png) |
+| Dynamic values | time (`hour()`, `minutes()`, `dayOfMonth()`, `timeAttribute`), `createTextFromFloat`/`format`, `textMerge`, `textLookup`, `windowWidth/Height`, `apiLevel`, `ifTrue`/`conditionalOperations`, `remoteThemedColor(light, dark)`, named colors/floats/texts (host-settable) | T-020 | `dashboard` (animated values), `interactive` (slider), `host` (host-set); clock/conditions: T-020 |
+| Native views | `Custom(config, properties)` layout; Android player hosts it via `RemoteComposePlayer.setCustomSupport(AndroidCustomContext)` (`remote-player-view`) | T-021 | T-021 |
+| Exotic | sensors (accelerometer, gyroscope, magnetometer, light), particles, sound (`addSound`, `playSound`), meshes, bitmap fonts, `defineMacro` (templates), `wakeIn` | T-022 | T-022 |
+| Text input (alpha25) | `TextInputLayout`/`EditableText` (op 60) + auto `AndroidTextInputSupport` | T-021 | T-021 |
+| Nested documents (alpha24) | `LAYOUT_RC_DOC`, `MAP_RC_DOC_VARIABLES`, `BinaryData`, `player.setRcResolver` | T-022 | T-022 |
+| Property bundles (alpha25) | `MODIFIER_PROPERTY_BUNDLE`, `PROPERTY_BUNDLE_LOOKUP` | — | not applicable: dynamic values reverted upstream (alpha26-dev), no use case yet |
+| Data maps & functions | `remoteDataMap`, `lookupText/Float/Int/Boolean`, `remoteFunction` | T-020 | T-020 |
+| Dispatched events | `Modifier.onEvent`, `MODIFIER_EVENT_HANDLER`, `EventManager` | T-019 | T-019 |
+| Clip path (alpha25) | `MODIFIER_CLIP_PATH`, `RcScope.clipPath(RcPath)`, `PathShape` | T-018 | T-018 |
+| 3D scenes (alpha24) | `scene3D { }`, ops 110–120, `VECTOR_EXPRESSION`, `RcVec` | T-022 | T-022 |
+| Paths: relative/conic/AVD | `rMoveTo/rLineTo/rCubicTo/rQuadTo/rConicTo`, `conicTo`, `pathDash`, `parseAvdPathData` | T-018 | `custom` (SVG paths `M L H C S Q A a Z`); relative/conic/AVD: T-018 |
+| Particles / sound | `particlesLoopVec/particlesComparisonVec/particleIndex`, `remoteSound/remoteSoundExpression` | T-022 | T-022 |
+| CustomComponent | `CustomComponent(config, modifier, properties, content)` | T-021 | T-021 |
+| Header tags | `docWidth/docHeight`, `densityBehavior`, `compress` | done (density, ADR 0004) | density: every document; compress/docWidth: not applicable yet (bandwidth/sizing opt-in, revisit with T-056) |
 
 **There is no text-input operation** in alpha23 (no text field in `Rc.java`/`RcTypes.kt`; only
 keyboard haptics) — text input/search needs a native view through `Custom` (T-021) or a

@@ -9,6 +9,11 @@ internal fun RegistryBuilder.onboardingScreen() {
     screen("onboarding") {
         padding = Padding(16)
         title = "Get Started"
+        text(
+            "RC primitives: StateLayout expand/collapse with animated visibility, entirely on the device.",
+            style = "caption",
+        )
+        spacer(8)
         text("How it works", style = "h2")
         text("The server defines your UI. The app renders it.", style = "body")
         spacer(16)

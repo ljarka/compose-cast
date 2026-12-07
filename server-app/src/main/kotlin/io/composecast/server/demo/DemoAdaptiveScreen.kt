@@ -12,6 +12,11 @@ internal fun RegistryBuilder.adaptiveScreen() {
     screen("adaptive") {
         padding = Padding(16)
         title = "Adaptive"
+        text(
+            "RC primitives: FitBox and CollapsibleRow/Column with collapse priorities at phone and tablet widths.",
+            style = "caption",
+        )
+        spacer(8)
         text("FitBox", style = "h3")
         spacer(8)
         fitBox {

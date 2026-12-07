@@ -58,6 +58,14 @@ rc = re.search(r'^remote-compose = "([^"]+)"', (root / "gradle/libs.versions.tom
 if f"Remote%20Compose-{rc.replace('-', '--')}-" not in (root / "README.md").read_text():
     errors.append(f"README.md: the Remote Compose badge does not show {rc} (gradle/libs.versions.toml)")
 
+# T-066: every capability-matrix row names a demo screen + golden, a task, or a reason.
+rc_doc = (root / "docs" / "remote-compose.md").read_text()
+matrix = rc_doc.split("### Procedural catalog", 1)[1].split("\n### ", 1)[0]
+for line in [l for l in matrix.splitlines() if l.startswith("|")][2:]:
+    cells = [c.strip() for c in line.strip().strip("|").split("|")]
+    if not cells[-1]:
+        errors.append(f"remote-compose.md capability matrix: empty Demonstrated cell: {line[:60]}")
+
 lines = len((root / "AGENTS.md").read_text().splitlines())
 if lines >= 150:
     errors.append(f"AGENTS.md has {lines} lines; keep it an index (< 150), move details out")

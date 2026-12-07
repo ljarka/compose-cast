@@ -11,6 +11,11 @@ internal fun RegistryBuilder.actionsScreen() {
     screen("actions") {
         padding = Padding(16)
         title = "Actions"
+        text(
+            "RC primitives: one hostAction per action type — navigate, open_url, reload, track, custom.",
+            style = "caption",
+        )
+        spacer(8)
         text("Every action type", style = "h2")
         button("Open URL", Action.OpenUrl("https://example.com"))
         spacer(8)

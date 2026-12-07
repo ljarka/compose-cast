@@ -16,6 +16,11 @@ internal fun RegistryBuilder.dashboardScreen() {
     screen("dashboard") {
         padding = Padding(16)
         title = "Dashboard"
+        text(
+            "RC primitives: Canvas gauges, sparklines and KPIs driven by animated on-device values.",
+            style = "caption",
+        )
+        spacer(8)
         text("Service health", style = "h2")
         spacer(12)
         row(spacing = 12) {

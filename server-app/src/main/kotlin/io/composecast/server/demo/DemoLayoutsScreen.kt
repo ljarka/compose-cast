@@ -18,6 +18,11 @@ internal fun RegistryBuilder.layoutsScreen() {
     screen("layouts") {
         padding = Padding(16)
         title = "Layouts"
+        text(
+            "RC primitives: Row/Column/Box, weight, fill and fraction sizes, min/max, padding, border, rounded clip.",
+            style = "caption",
+        )
+        spacer(8)
         text("Rows, columns and boxes", style = "h2")
         spacer(12)
         row(spacing = 12) {

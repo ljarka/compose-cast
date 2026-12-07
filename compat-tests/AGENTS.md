@@ -20,6 +20,7 @@ This module only. Touches both `sdk-server` and `sdk-android` at test time — t
 | `src/test/screenshots/brand-colors.png` | Golden for a DSL screen with brand surface/text/outline colors (T-040) |
 | `ComposeCastFlowTest.kt` | T-059: the SDK's `ComposeCastFlow` against a **real** server (`server-app` `module()` on Netty, random port) and the real `ComposeCastClient`: tap → navigate with params, `onAction` interception, system Back, live screen socket open/close/reopen, error slot + Retry. Pumps the paused main looper while waiting (network answers resume there) |
 | `HostBridgeTest.kt` | T-068: `ComposeCastHostState` updates `{{host.*}}` in place without refetching, and `Action.Event` delivers the updated value to `onActionValue` |
+| `CustomComponentTapTest.kt` | T-049/T-057 taps located via `ScreenDocument.layoutNodes()` (semantics descriptions on the tile/tap-area wrappers), never fixed coordinates — layout shifts (e.g. T-066 captions) must not break them |
 | `src/test/screenshots/host.png` | Golden for the demo `host` screen (T-068) |
 | `src/test/screenshots/sdk-error-slot.png` | Golden for the SDK's default error slot (`ComposeCastDefaults.Error`, T-059) |
 | `src/test/screenshots/echo.png` | Golden for the dynamic `echo` screen rendered with `word=zażółć gęślą jaźń` (README image) |

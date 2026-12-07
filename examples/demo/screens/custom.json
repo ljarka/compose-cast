@@ -5,6 +5,14 @@
   "components": [
     {
       "type": "text",
+      "text": "RC primitives: custom components compiled from raw RC JSON — canvas shapes, gradients, SVG paths.",
+      "style": "caption"
+    },
+    {
+      "type": "spacer"
+    },
+    {
+      "type": "text",
       "text": "Custom components",
       "style": "h2"
     },
@@ -81,6 +89,11 @@
         "subtitle": "On every parcel sent this week from a parcel locker.",
         "cta": "Send now",
         "action": "navigate:data"
+      },
+      "modifier": {
+        "semantics": {
+          "description": "Free delivery"
+        }
       }
     }
   ]
