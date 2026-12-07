@@ -471,16 +471,23 @@ all goldens.
     data updates do not reset an active or finished drag. Verified alpha23 (Robolectric + emulator,
     2026-11-25).
 
-23. **Dragging a `TouchExpression` inside a scrollable `Column` triggers parent scroll & sibling
-    scrollables** (`Component.java` lines 1050–1070 & 1258–1275, `CoreDocument.java` line 2069 —
-    verified in **both alpha23 and alpha24** sources, 2026-11-25): `Component.onTouchDown` only
-    skips sibling `Component`s when `componentHandled == true`, not its own `TouchHandler`
-    (`ScrollModifierOperation`), so both the child `Canvas` (`TouchExpression`) and the root
-    scrollable `Column` get added to `CoreDocument.mAppliedTouchOperations`. On `touchDrag`,
-    `CoreDocument` invokes `rootColumn.onTouchDrag(..., force = true)`, which pulls the root
-    vertical overscroll `EdgeEffect` and, because `force = true` bypasses `contains(x, y)`, also
-    propagates drag into sibling scrollable children (e.g. a horizontal carousel `Row`). Re-check
-    on every RC upgrade (`alpha25+`).
+23. **Dragging inside a scrollable container scrolls sibling scrollables too** (`Component.java`
+    lines 1050–1070 & 1258–1275, `CoreDocument.java` line 2069 — verified in **alpha23, alpha24 and
+    alpha25** sources; alpha25 line numbers from the published jar, 2026-12-07):
+    `ScrollModifierOperation.onTouchDown` (296) registers its component unconditionally
+    (`document.appliedTouchOperation`, 317), and `Component.onTouchDown` (1060) gates sibling
+    `Component`s on `componentHandled` but **not its own `TouchHandler` ops** — so a touch on a
+    child carousel registers both the child `Row` and the root scrollable `Column` in
+    `CoreDocument.mAppliedTouchOperations`. On `touchDrag` (2079) every registered component gets
+    `onTouchDrag(..., force = true)` (2084); `Component.onTouchDrag` (1266) skips `contains(x, y)`
+    when forced and walks **all** children with force, and `ScrollModifierOperation.onTouchDrag`
+    (357) has no hit test — it applies the delta on its own axis. Hence a horizontal drag on one
+    carousel also scrolls every other horizontal scrollable in the vertical scroll (owner's
+    `allegro2`: top stories row drag moves the bottom product row), and pulls the root vertical
+    overscroll `EdgeEffect`. **Still present on `androidx-main` (alpha26-dev, `CoreDocument` 2088)**
+    — not fixed upstream. No screen-level workaround keeps two scrollable carousels inside a
+    vertical scroll: the force walk reaches every scrollable descendant; options are redesigning
+    one carousel (grid/Flow, or paging via actions + visibility) or an upstream fix.
 24. **`remoteInteger(v)` deduplicates via `mState.cacheInteger(v)`** (verified alpha23, 2026-11-25):
     `RemoteComposeWriter.addInteger(value)` returns the same id for equal initial values, so two
     mutable state integers (e.g. two visibility groups starting `VISIBLE = 1`) would alias each
