@@ -834,8 +834,16 @@
       const node = layout && selectedPath ? layout.nodes.find((n) => n.path === selectedPath) : null;
       if (!node) { selectedBox.hidden = true; return; }
       placeBox(selectedBox, node);
-      if (scrollTo && selectedBox.scrollIntoView) {
-        selectedBox.scrollIntoView({ block: "nearest", behavior: "smooth" });
+      if (scrollTo && phoneStage) {
+        const boxTop = selectedBox.offsetTop;
+        const boxBottom = boxTop + selectedBox.offsetHeight;
+        const viewTop = phoneStage.scrollTop;
+        const viewBottom = viewTop + phoneStage.clientHeight;
+        if (boxTop < viewTop) {
+          phoneStage.scrollTo({ top: Math.max(0, boxTop - 16), behavior: "smooth" });
+        } else if (boxBottom > viewBottom) {
+          phoneStage.scrollTo({ top: Math.max(0, boxBottom - phoneStage.clientHeight + 16), behavior: "smooth" });
+        }
       }
     }
 
