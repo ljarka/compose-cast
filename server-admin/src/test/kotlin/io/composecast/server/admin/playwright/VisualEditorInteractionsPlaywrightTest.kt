@@ -190,6 +190,82 @@ class VisualEditorInteractionsPlaywrightTest {
         }
     }
 
+    @Test
+    fun `interactive preview button lazy-loads rc-players Wasm player, loads preview rc, and toggles back`() {
+        val host = AdminTestHost()
+        val screen = ScreenJson.encode(
+            ScreenDefinition(
+                id = "wasm-demo",
+                title = "Wasm Demo",
+                components = listOf(Component.Text("Hello")),
+            ),
+        )
+        host.screens.publish("wasm-demo", screen, by = "import")
+        val renderer = PhoneRenderer { PNG_1X1 }
+        AdminPlaywrightHarness(host, phoneRenderer = renderer).use { env ->
+            env.newContext().use { context ->
+                val page = context.newPage()
+                // Stub the external unpkg rc-cmp-player.js script so the test runs offline and deterministically.
+                page.route("**/rc-cmp-player.js") { route ->
+                    route.fulfill(
+                        com.microsoft.playwright.Route.FulfillOptions()
+                            .setStatus(200)
+                            .setContentType("application/javascript")
+                            .setBody(
+                                """
+                                window.__rcStub = { loads: [], themes: [] };
+                                window.RcCmp = {
+                                  createPlayer: function (container, opts) {
+                                    window.__rcStub.themes.push(opts.theme);
+                                    const box = document.createElement('div');
+                                    box.id = 'stub-rc-player';
+                                    box.textContent = 'Wasm player ready';
+                                    container.appendChild(box);
+                                    return {
+                                      loadFromUrl: function (url) {
+                                        window.__rcStub.loads.push(url);
+                                        return fetch(url).then(function (r) {
+                                          if (!r.ok) throw new Error('HTTP ' + r.status);
+                                          return r.arrayBuffer();
+                                        });
+                                      },
+                                      setTheme: function (t) {
+                                        window.__rcStub.themes.push(t);
+                                        return Promise.resolve();
+                                      },
+                                    };
+                                  }
+                                };
+                                """.trimIndent(),
+                            ),
+                    )
+                }
+                env.loginAsAdmin(page)
+                page.navigate("/admin/screens/wasm-demo/visual")
+
+                val btn = page.locator("#preview-interactive-btn")
+                assertThat(btn).isVisible()
+                assertThat(page.locator("#phone-interactive-stage")).isHidden()
+
+                btn.click()
+                assertThat(page.locator("#phone-interactive-stage")).isVisible()
+                assertThat(page.locator("#phone-static-stage")).isHidden()
+                assertThat(page.locator("#stub-rc-player")).isVisible()
+                assertThat(page.locator("#phone-interactive-status")).containsText("Interactive")
+
+                // Switching Light/Dark propagates to the interactive player.
+                page.locator(".preview-theme button[data-preview-mode='dark']").click()
+                val themes = page.evaluate("() => window.__rcStub.themes") as List<*>
+                assertTrue(themes.contains("dark"), "Expected dark theme in $themes")
+
+                // Clicking Interactive again returns to the static PNG preview.
+                btn.click()
+                assertThat(page.locator("#phone-interactive-stage")).isHidden()
+                assertThat(page.locator("#phone-static-stage")).isVisible()
+            }
+        }
+    }
+
     private companion object {
         val PNG_1X1: ByteArray = java.util.Base64.getDecoder().decode(
             "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=",

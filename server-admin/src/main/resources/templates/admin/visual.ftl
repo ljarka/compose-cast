@@ -274,8 +274,12 @@
     </div>
     <#if phone>
     <aside class="phone" aria-label="Phone preview">
-      <@layout.previewTheme "#screen-phone-img"/><@layout.uid "admin:visual.phone"/>
-      <div class="phone-stage">
+      <div class="preview-controls">
+        <@layout.previewTheme "#screen-phone-img"/>
+        <button type="button" class="chip" id="preview-interactive-btn" aria-pressed="false" title="Interactive Wasm preview (yschimke/rc-players)">▶ Interactive</button>
+        <@layout.uid "admin:visual.phone"/>
+      </div>
+      <div id="phone-static-stage" class="phone-stage">
         <div class="phone-canvas">
           <img id="screen-phone-img" src="/admin/screens/${id?url}/phone.png"
             alt="The saved screen as the app draws it on a phone">
@@ -290,7 +294,12 @@
           </div>
         </div>
       </div>
-      <p class="muted help">Drawn by the app's own player from the saved draft. Updates on every save. Click a component on the phone to select it (click again to select its container).
+      <div id="phone-interactive-stage" class="phone-stage phone-interactive-stage"
+        data-rc-url="/admin/screens/${id?url}/preview.rc" hidden>
+        <div id="phone-interactive-host" class="phone-interactive-host"></div>
+      </div>
+      <div id="phone-interactive-status" class="phone-interactive-status muted" hidden></div>
+      <p id="phone-static-help" class="muted help">Drawn by the app's own player from the saved draft. Updates on every save. Click a component on the phone to select it (click again to select its container).
         <#if componentType?has_content>The selected component has a pink frame (preview only, not saved).</#if></p>
     </aside>
     </#if>
@@ -635,6 +644,7 @@
             const extra = phoneImg.dataset.previewQuery ? "&" + phoneImg.dataset.previewQuery : "";
             phoneImg.src = base + "?theme=" + theme + extra + "&t=" + Date.now();
           }
+          if (window.composeCastReloadInteractive) window.composeCastReloadInteractive();
           return true;
         })();
         savingPromise = run;
@@ -889,6 +899,115 @@
 
     phoneImg.addEventListener("load", loadLayout);
     loadLayout();
+
+    // Interactive Wasm preview (yschimke/rc-players): lazy-loaded on demand when "Interactive" is toggled.
+    const interactiveBtn = document.getElementById("preview-interactive-btn");
+    const staticStage = document.getElementById("phone-static-stage");
+    const staticHelp = document.getElementById("phone-static-help");
+    const interactiveStage = document.getElementById("phone-interactive-stage");
+    const interactiveHost = document.getElementById("phone-interactive-host");
+    const interactiveStatus = document.getElementById("phone-interactive-status");
+    const RC_CMP_SCRIPT = "https://unpkg.com/@yschimke/remote-compose-player-cmp@4.7.0/dist/rc-cmp-player.js";
+    let interactiveActive = false;
+    let interactivePlayer = null;
+    let scriptPromise = null;
+
+    function setInteractiveStatus(text, isError) {
+      if (!interactiveStatus) return;
+      interactiveStatus.textContent = text;
+      interactiveStatus.className = "phone-interactive-status " + (isError ? "error" : "muted");
+      interactiveStatus.hidden = !interactiveActive;
+    }
+
+    function ensureRcCmpScript() {
+      if (window.RcCmp) return Promise.resolve();
+      if (scriptPromise) return scriptPromise;
+      scriptPromise = new Promise(function (resolve, reject) {
+        const s = document.createElement("script");
+        s.src = RC_CMP_SCRIPT;
+        s.async = true;
+        s.onload = function () { window.RcCmp ? resolve() : reject(new Error("RcCmp unavailable")); };
+        s.onerror = function () { scriptPromise = null; reject(new Error("Failed to load rc-players Wasm bundle")); };
+        document.head.appendChild(s);
+      });
+      return scriptPromise;
+    }
+
+    function currentTheme() {
+      return window.composeCastPreviewTheme ? window.composeCastPreviewTheme(phoneImg) : "light";
+    }
+
+    function loadInteractiveDoc() {
+      if (!interactivePlayer || !interactiveStage) return;
+      const url = interactiveStage.dataset.rcUrl + "?t=" + Date.now();
+      setInteractiveStatus("Updating interactive preview…", false);
+      interactivePlayer.loadFromUrl(url).then(function () {
+        if (interactiveActive) setInteractiveStatus("Interactive (rc-players Wasm) · scroll & tap", false);
+      }).catch(function (err) {
+        if (err && err.name === "AbortError") return;
+        setInteractiveStatus("Interactive error: " + (err && err.message ? err.message : err), true);
+      });
+    }
+
+    async function startInteractive() {
+      interactiveActive = true;
+      interactiveBtn.setAttribute("aria-pressed", "true");
+      staticStage.hidden = true;
+      if (staticHelp) staticHelp.hidden = true;
+      interactiveStage.hidden = false;
+      setInteractiveStatus("Loading interactive Wasm player…", false);
+      try {
+        await ensureRcCmpScript();
+        if (!interactiveActive) return;
+        const w = Math.max(240, Math.round(interactiveHost.clientWidth || 280));
+        const h = Math.round((w * 914) / 411);
+        const density = Number((w / 411).toFixed(4));
+        if (!interactivePlayer) {
+          interactivePlayer = window.RcCmp.createPlayer(interactiveHost, {
+            width: w,
+            height: h,
+            density: density,
+            theme: currentTheme(),
+            lenient: true,
+            onEvent: function (msg) {
+              if (!interactiveActive || !msg) return;
+              const name = msg.name || msg.action || msg.type || "";
+              if (name) setInteractiveStatus("Action: " + name, false);
+            },
+          });
+        } else {
+          interactivePlayer.setTheme(currentTheme()).catch(function () {});
+        }
+        loadInteractiveDoc();
+      } catch (err) {
+        setInteractiveStatus("Interactive error: " + (err && err.message ? err.message : err), true);
+      }
+    }
+
+    function stopInteractive() {
+      interactiveActive = false;
+      interactiveBtn.setAttribute("aria-pressed", "false");
+      interactiveStage.hidden = true;
+      if (interactiveStatus) interactiveStatus.hidden = true;
+      staticStage.hidden = false;
+      if (staticHelp) staticHelp.hidden = false;
+    }
+
+    if (interactiveBtn && interactiveStage && interactiveHost) {
+      interactiveBtn.addEventListener("click", function () {
+        if (interactiveActive) stopInteractive(); else startInteractive();
+      });
+      document.addEventListener("click", function (e) {
+        const themeBtn = e.target.closest(".preview-theme button[data-preview-mode]");
+        if (themeBtn && interactiveActive && interactivePlayer) {
+          const mode = themeBtn.dataset.previewMode;
+          interactivePlayer.setTheme(mode).catch(function () {});
+        }
+      });
+      window.composeCastReloadInteractive = function () {
+        if (interactiveActive && interactivePlayer) loadInteractiveDoc();
+      };
+    }
   })();
 </script>
 </#if>

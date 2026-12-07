@@ -181,6 +181,9 @@ internal fun Route.phonePreview(screens: ScreenStore, publishing: ScreenPublishi
     get("/screens/{id}/phone-layout.json") {
         call.respondScreenLayout(screens, publishing, renderer)
     }
+    get("/screens/{id}/preview.rc") {
+        call.respondScreenRc(screens, publishing)
+    }
     get("/screens/{id}/thumb.png") {
         val png = call.screenPng(screens, publishing, renderer) ?: return@get
         val thumb = try {
@@ -207,6 +210,21 @@ internal fun Route.phonePreview(screens: ScreenStore, publishing: ScreenPublishi
 
 /** Width of the Templates page phone thumbnails in pixels (shown at 110 CSS px: sharp on 2x displays). */
 internal const val TEMPLATE_THUMB_WIDTH = 220
+
+/**
+ * Returns the compiled Remote Compose binary of the screen's saved draft (else live) for the
+ * interactive Wasm player.
+ */
+private suspend fun ApplicationCall.respondScreenRc(screens: ScreenStore, publishing: ScreenPublishing) {
+    val stored = screens.get(screenId) ?: return respond404()
+    val saved = stored.draftJson ?: stored.liveJson ?: return respond404()
+    val bytes = try {
+        withContext(Dispatchers.IO) { publishing.document(saved) }
+    } catch (e: Exception) {
+        return respondText(e.message ?: "Cannot build this screen", status = HttpStatusCode.UnprocessableEntity)
+    }
+    respondBytes(bytes, ContentType.Application.OctetStream)
+}
 
 /** Renders a bundled template screen offline with its fixtures and brand into a phone PNG. */
 private suspend fun ApplicationCall.templateScreenPng(renderer: PhoneRenderer): ByteArray? {

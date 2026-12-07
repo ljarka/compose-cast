@@ -388,4 +388,19 @@ class PhonePreviewTest {
             server.stop(0)
         }
     }
+
+    @Test
+    fun `preview rc endpoint returns compiled bytes of the draft for the interactive Wasm player`() =
+        host.run(phoneRenderer = fake) { client ->
+            host.screens.publish("main", live, by = "import")
+            host.screens.saveDraft("main", draft)
+            val cookie = with(host) { client.loginAs(Role.EDITOR) }
+
+            val rc = client.page(cookie, "/admin/screens/main/preview.rc")
+            assertEquals(HttpStatusCode.OK, rc.status)
+            assertEquals(ContentType.Application.OctetStream, rc.contentType()?.withoutParameters())
+            assertEquals("rc:$draft", rc.bodyAsText())
+
+            assertEquals(HttpStatusCode.NotFound, client.page(cookie, "/admin/screens/unknown/preview.rc").status)
+        }
 }
