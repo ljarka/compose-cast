@@ -4,13 +4,21 @@
 <div id="form-fields">
 <#list rows as r>
   <#if r.input == "group">
-  <details class="group"<#if r.open> open</#if>><summary>${r.label}<@layout.uid "admin:visual.group.${r.path}"/><#if r.help?has_content> <span class="muted help">${r.help}</span></#if></summary><div class="fields">
+  <details class="group<#if r.sub!false> sub-group</#if>" data-group="${r.path}"<#if r.open> open</#if>><summary>${r.label}<@layout.uid "admin:visual.group.${r.path}"/><#if r.help?has_content> <span class="muted help">${r.help}</span></#if></summary><div class="fields<#if (r.grid!"")?has_content> ${r.grid}</#if>">
   <#elseif r.input == "end">
   </div></details>
   <#elseif r.input == "variant">
-  <details class="group"<#if r.open> open</#if>><summary>${r.label}<@layout.uid "admin:visual.group.${r.path}"/></summary><div class="fields">
+  <details class="group" data-group="${r.path}"<#if r.open> open</#if>><summary>${r.label}<@layout.uid "admin:visual.group.${r.path}"/></summary><div class="fields">
     <div class="field variant-type">
       <label for="f-${r.path}.type">Type<#if !r.optional> <span class="required" title="required">*</span></#if></label>
+      <select id="f-${r.path}.type" name="${r.path}.type"<#if canEdit> hx-post="${panelUrl}" hx-trigger="change" hx-target="#form-fields" hx-swap="outerHTML" hx-include="closest form"</#if>>
+        <#if r.optional><option value="">none</option></#if>
+        <#list r.options as o><option value="${o}"<#if o == r.value> selected</#if>>${o}</option></#list>
+      </select>
+    </div>
+  <#elseif r.input == "inline-variant">
+    <div class="field variant-type">
+      <label for="f-${r.path}.type">${r.label}<#if !r.optional> <span class="required" title="required">*</span></#if></label>
       <select id="f-${r.path}.type" name="${r.path}.type"<#if canEdit> hx-post="${panelUrl}" hx-trigger="change" hx-target="#form-fields" hx-swap="outerHTML" hx-include="closest form"</#if>>
         <#if r.optional><option value="">none</option></#if>
         <#list r.options as o><option value="${o}"<#if o == r.value> selected</#if>>${o}</option></#list>

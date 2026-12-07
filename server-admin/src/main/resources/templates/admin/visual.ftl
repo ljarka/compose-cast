@@ -767,7 +767,7 @@
       hoverBox.style.width = widthPct + "%";
       hoverBox.style.height = heightPct + "%";
       hoverBox.hidden = false;
-      tip.textContent = hit.type + " · " + hit.path;
+      tip.textContent = hit.type;
       tip.style.left = Math.min(leftPct, 65) + "%";
       if (topPct > 5) {
         tip.style.top = Math.max(0, topPct - 3.2) + "%";

@@ -631,88 +631,6 @@ internal fun visualModel(
     )
 }
 
-/**
- * The form as a flat list for the template: inputs plus `group`/`end` rows around nested objects;
- * a variant shows the fields of the type currently picked.
- */
-internal fun formRows(
-    fields: List<FormSchema.Field>,
-    value: (String) -> String?,
-    screenValues: List<String> = emptyList(),
-    visibilityIds: List<String> = emptyList(),
-    placeholders: Map<String, String> = emptyMap(),
-): List<Map<String, Any>> = buildList {
-    for (field in fields) {
-        val base = mapOf(
-            "path" to field.path,
-            "label" to field.label,
-            "help" to (field.help ?: HELP[field.key] ?: ""),
-            "optional" to field.optional,
-        )
-        when (val kind = field.kind) {
-            is FormSchema.Kind.Group -> {
-                // Closed unless something in it is set: the modifier alone has 16 fields.
-                add(base + mapOf("input" to "group", "open" to FormSchema.filledIn(kind.fields, value)))
-                addAll(formRows(kind.fields, value, screenValues, visibilityIds, placeholders))
-                add(mapOf("input" to "end"))
-            }
-            is FormSchema.Kind.Variant -> {
-                val type = value("${field.path}.type").orEmpty()
-                add(
-                    base + mapOf(
-                        "input" to "variant",
-                        "value" to type,
-                        "options" to kind.variants.keys.toList(),
-                        "open" to (type.isNotEmpty() || !field.optional),
-                    ),
-                )
-                kind.variants[type]?.let { addAll(formRows(it, value, screenValues, visibilityIds, placeholders)) }
-                add(mapOf("input" to "end"))
-            }
-            else -> {
-                val current = value(field.path).orEmpty()
-                val dynamicChoices = when {
-                    field.path == "controls" && screenValues.isNotEmpty() -> screenValues
-                    field.key == "target" && visibilityIds.isNotEmpty() -> visibilityIds
-                    else -> null
-                }?.let { choices ->
-                    if (current.isNotEmpty() && current !in choices) listOf(current) + choices else choices
-                }
-                add(
-                    base + mapOf(
-                        "input" to when {
-                            dynamicChoices != null -> "choice"
-                            // A repeat's Items: a path picked from the data's lists (a zip object stays JSON).
-                            field.path == "items" && kind == FormSchema.Kind.JsonValue &&
-                                !current.trimStart().startsWith("{") -> "path-list"
-                            field.input != null -> field.input
-                            kind == FormSchema.Kind.Text -> if (field.key.contains("color", ignoreCase = true) ||
-                                field.key == "background"
-                            ) {
-                                "color"
-                            } else {
-                                "text"
-                            }
-                            kind is FormSchema.Kind.Number -> "number"
-                            kind == FormSchema.Kind.Toggle -> "toggle"
-                            kind is FormSchema.Kind.Choice -> "choice"
-                            kind == FormSchema.Kind.Dimension -> "dimension"
-                            else -> "json"
-                        },
-                        "value" to current,
-                        "placeholder" to (placeholders[field.path] ?: ""),
-                        "lines" to current.lines().size.coerceIn(2, 12),
-                        "options" to (
-                            dynamicChoices ?: (kind as? FormSchema.Kind.Choice)?.options ?: emptyList<String>()
-                            ),
-                        "step" to if ((kind as? FormSchema.Kind.Number)?.integer == false) "any" else "1",
-                    ),
-                )
-            }
-        }
-    }
-}
-
 /** The screen's error list (`error`) and the components in it. */
 private fun isErrorRow(path: String) = path == "error" || path.startsWith("error.")
 
@@ -747,29 +665,6 @@ private fun collectVisibilityIds(root: JsonObject): List<String> {
     walk(root["components"])
     return ids.toList()
 }
-
-/** Short help by field name; the rest is self-explaining or in docs/screen-json-format.md. */
-private val HELP = mapOf(
-    "padding" to "dp on each side",
-    "width" to "dp, fill or wrap",
-    "height" to "dp, fill or wrap",
-    "weight" to "share of the free space in a row/column",
-    "spacing" to "dp between children",
-    "cornerRadius" to "dp",
-    "url" to "https://… (may use {{bindings}})",
-    "text" to "may use {{bindings}}",
-    "items" to "pick a list of the data, or type a path (e.g. meteo.daily.time) or {\"name\": \"path\", …}",
-    "params" to "JSON object, e.g. {\"id\": \"{{item.id}}\"}",
-    "data" to "JSON: data sources by name (docs/screen-json-format.md)",
-    "lookups" to "JSON: value tables for the lookup filter",
-    "values" to "JSON: on-device values by name, e.g. {\"volume\": {\"default\": \"40\", \"min\": 0, \"max\": 100}}",
-    "controls" to "screen value updated by this slider (declare in Screen → Values)",
-    "visibility" to "show/hide this component on-device when another element triggers toggle/show/hide",
-    "target" to "visibility id of the component(s) to toggle, show, or hide",
-    "transition" to "enter/exit animation (fade, slideTop, slideBottom, slideLeft, slideRight, none)",
-    "durationMs" to "animation duration in milliseconds",
-    "fillFraction" to "0–1 of the parent's width",
-)
 
 /** Where the form re-renders itself (HTMX, variant changes). */
 private fun ApplicationCall.panelUrl(node: String) =

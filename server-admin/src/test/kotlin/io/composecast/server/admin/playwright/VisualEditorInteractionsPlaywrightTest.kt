@@ -66,7 +66,7 @@ class VisualEditorInteractionsPlaywrightTest {
                 // Hovering highlights the innermost text component and shows its tooltip.
                 page.mouse().move(targetX, targetY)
                 assertThat(page.locator("#phone-hover")).isVisible()
-                assertThat(page.locator("#phone-tip")).containsText("text · components.0.children.0")
+                assertThat(page.locator("#phone-tip")).hasText("text")
 
                 // First click selects the innermost text component.
                 page.mouse().click(targetX, targetY)

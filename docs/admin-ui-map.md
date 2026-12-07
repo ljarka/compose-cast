@@ -37,7 +37,7 @@ headings in `server-admin`.
 | `admin:visual.panel.sources` | `visual.ftl` | `VisualPages.kt` | Data sources list overview (`?node=data`) |
 | `admin:visual.panel.values` | `visual.ftl` | `VisualPages.kt` | Screen values list overview (`?node=values`) |
 | `admin:visual.panel.list` | `visual.ftl` | `VisualPages.kt` | Component list node overview (e.g. `components.2.empty`) |
-| `admin:visual.group.<path>` | `_form.ftl` | `FormSchema.kt`, `VisualPages.kt` | Generated `<details class="group">` section for a nested object or variant (e.g. `admin:visual.group.live`, `admin:visual.group.modifier`, `admin:visual.group.action`) |
+| `admin:visual.group.<path>` | `_form.ftl` | `FormSchema.kt`, `FormRows.kt` | Generated `<details class="group">` section for a nested object, functional modifier section, or variant (e.g. `admin:visual.group.live`, `admin:visual.group.modifier.size`, `admin:visual.group.modifier.appearance`, `admin:visual.group.action`) |
 | `admin:visual.values` | `visual.ftl` | `VisualPages.kt` | "Screen values" summary card on the Screen node |
 | `admin:visual.sources` | `visual.ftl` | `VisualPages.kt` | "Data sources" summary card on the Screen node |
 | `admin:visual.code` | `visual.ftl` | `ScreenPages.kt` | Code card (collapsible, closed by default): JSON code editor (CodeMirror: Format, Collapse/Expand all, Select/Copy block, path breadcrumb), Remote Compose tab, Save draft / Publish / Preview buttons |

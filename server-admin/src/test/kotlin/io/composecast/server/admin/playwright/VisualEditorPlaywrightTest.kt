@@ -701,6 +701,69 @@ class VisualEditorPlaywrightTest {
         }
     }
 
+    @Test
+    fun `row modifier properties are grouped into functional sections with progressive sizing disclosure`() {
+        val host = AdminTestHost()
+        val screenJson = ScreenJson.encode(
+            ScreenDefinition(
+                id = "row-form",
+                title = "Row Form",
+                components = listOf(Component.Row(children = listOf(Component.Text("A")))),
+            ),
+        )
+        host.screens.publish("row-form", screenJson, by = "import")
+        AdminPlaywrightHarness(host).use { env ->
+            env.newContext().use { context ->
+                val page = context.newPage()
+                env.loginAsAdmin(page)
+                page.navigate("/admin/screens/row-form/visual?node=components.0")
+
+                // No outer Modifier accordion; 6 functional top-level sections instead.
+                assertEquals(0, page.locator("details[data-group='modifier']").count())
+                for (group in listOf(
+                    "modifier.size",
+                    "modifier.padding",
+                    "modifier.appearance",
+                    "modifier.interaction",
+                    "modifier.visibility",
+                    "modifier.semantics",
+                )) {
+                    assertThat(page.locator("details[data-group='$group'] > summary")).isVisible()
+                }
+                // Collapse priority is visible at top level next to Collapsible.
+                assertThat(page.locator("input[name='modifier.collapsePriority']")).isVisible()
+
+                // Open Size & Constraints -> Advanced sizing is collapsed by default, opens on click.
+                page.locator("details[data-group='modifier.size'] > summary").click()
+                assertThat(page.locator("input[name='modifier.width']")).isVisible()
+                assertThat(page.locator("input[name='modifier.minWidth']")).not().isVisible()
+                page.locator("details[data-group='modifier.size.advanced'] > summary").click()
+                assertThat(page.locator("input[name='modifier.minWidth']")).isVisible()
+
+                // Edit width, minWidth, padding and inline Action variant -> autosaves cleanly.
+                val status = page.locator("#autosave-status")
+                page.locator("input[name='modifier.width']").fill("fill")
+                assertThat(status).hasText("Saved")
+                page.locator("input[name='modifier.minWidth']").fill("120")
+                assertThat(status).hasText("Saved")
+
+                page.locator("details[data-group='modifier.padding'] > summary").click()
+                page.locator("input[name='modifier.padding.top']").fill("12")
+                assertThat(status).hasText("Saved")
+
+                page.locator("details[data-group='modifier.interaction'] > summary").click()
+                page.locator("select[name='modifier.action.type']").selectOption("reload")
+                assertThat(status).hasText("Saved")
+
+                val draft = assertNotNull(host.screens.get("row-form")?.draftJson)
+                assertTrue(draft.contains("\"width\": \"fill\""), draft)
+                assertTrue(draft.contains("\"minWidth\": 120"), draft)
+                assertTrue(draft.contains("\"top\": 12"), draft)
+                assertTrue(draft.contains("\"type\": \"reload\""), draft)
+            }
+        }
+    }
+
     /** Replaces the code editor's text the way an edit does (the textarea is hidden behind CodeMirror). */
     private fun setCode(page: com.microsoft.playwright.Page, text: String) {
         page.evaluate("t => document.getElementById('json').composeCastEditor.setValue(t)", text)

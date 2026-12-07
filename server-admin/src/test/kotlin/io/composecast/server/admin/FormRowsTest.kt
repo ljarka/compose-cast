@@ -1,0 +1,55 @@
+package io.composecast.server.admin
+
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+
+class FormRowsTest {
+    @Test
+    fun `row flattens modifier into functional sections and pairs collapsePriority with collapsible`() {
+        val rows = formRows(FormSchema.componentFields("row")!!, { null })
+        val groups = rows.filter { it["input"] == "group" }.map { it["path"] as String }
+        assertEquals(
+            listOf(
+                "modifier.size",
+                "modifier.size.advanced",
+                "modifier.padding",
+                "modifier.appearance",
+                "modifier.interaction",
+                "modifier.visibility",
+                "modifier.semantics",
+            ),
+            groups,
+        )
+        assertFalse(rows.any { it["path"] == "modifier" }, "no outer Modifier accordion")
+
+        val collapsibleIndex = rows.indexOfFirst { it["path"] == "collapsible" }
+        val priorityIndex = rows.indexOfFirst { it["path"] == "modifier.collapsePriority" }
+        assertEquals(collapsibleIndex + 1, priorityIndex, "collapsePriority sits right after collapsible")
+
+        val advanced = rows.first { it["path"] == "modifier.size.advanced" }
+        assertEquals(true, advanced["sub"])
+        assertEquals("grid-2", advanced["grid"])
+        assertEquals(false, advanced["open"])
+    }
+
+    @Test
+    fun `setting an advanced sizing field opens both Size & Constraints and Advanced sizing`() {
+        val rows = formRows(
+            FormSchema.componentFields("row")!!,
+            { path -> if (path == "modifier.minWidth") "120" else null },
+        )
+        assertEquals(true, rows.first { it["path"] == "modifier.size" }["open"])
+        assertEquals(true, rows.first { it["path"] == "modifier.size.advanced" }["open"])
+        assertEquals(false, rows.first { it["path"] == "modifier.appearance" }["open"])
+    }
+
+    @Test
+    fun `non-collapsible component keeps collapsePriority inside Advanced sizing`() {
+        val rows = formRows(FormSchema.componentFields("text")!!, { null })
+        val advStart = rows.indexOfFirst { it["path"] == "modifier.size.advanced" }
+        val priorityIndex = rows.indexOfFirst { it["path"] == "modifier.collapsePriority" }
+        assertTrue(priorityIndex > advStart, "collapsePriority belongs in Advanced sizing on non-collapsible nodes")
+    }
+}
