@@ -768,3 +768,13 @@ README roadmap's "Etap" numbers.
      WebSocket requests. Behavior-neutral — the server still negotiates on the RC API level; the
      per-version gate for post-alpha23 operations stays in T-021's ADR amending 0021. Guide,
      `protocol` KDoc and `sdk-android/AGENTS.md` updated; unit test asserts the default header.
+159. **T-073 Unified pointer input PoC — global flag reverted** (2026-12-07,
+     [task](tasks/T-073-unified-pointer-input.md)): per the owner's decision ("flaga globalnie,
+     najwyżej wycofamy") enabled `FEATURE_UNIFIED_POINTER_INPUT` in the renderer and PoC'd it:
+     static goldens unchanged, but alpha25's v2 pointer path repaints touch-bound merged text late
+     (gauge label `100` instead of `100%` after a drag; legacy immediate — pixel-dump proof) and
+     horizontal scroll did not engage under a Robolectric swipe at all. Flag reverted (one line);
+     findings recorded in behavior 23 (upstream Pointer Input Refactor bug 567170463, the opt-in
+     mechanism, PoC outcome). `allegro2` cross-scroll stays a documented RC limitation; retry the
+     flag on alpha26+ or upstream maturity. Emulator PoC skipped: the AVD crashed and never
+     reached adb; Robolectric evidence used instead.

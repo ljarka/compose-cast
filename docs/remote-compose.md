@@ -499,6 +499,15 @@ all goldens.
     opt in with `HTag(Header.FEATURE_UNIFIED_POINTER_INPUT, 1)` (RC JSON header name
     `unifiedPointerInput`). Opting in swaps **all** pointer ops, not just scroll — re-verify clicks,
     sliders (behaviors 22–23) and goldens before enabling it in the renderer.
+    **T-073 PoC (2026-12-07; owner: "flaga globalnie, najwyżej wycofamy"):** the global flag was
+    **reverted** after the PoC. In alpha25 the v2 path (a) repaints touch-bound merged text late:
+    after a slider drag the gauge label showed `100` without the merged `%` until the next
+    invalidation, while legacy repaints `100%` immediately (pixel proof via `InteractiveSliderTest`
+    dumps); and (b) horizontal scroll did not engage at all under a Robolectric swipe (both
+    carousels static; the slider's `TouchExpressionOperation2` drag worked, so dispatch itself
+    functions). The cross-scroll fix itself stayed unconfirmed on device (emulator unavailable).
+    Legacy dispatch stays; retry the flag on alpha26+ or when upstream matures (bug 567170463).
+    Both v2 issues are upstream-report candidates.
 24. **`remoteInteger(v)` deduplicates via `mState.cacheInteger(v)`** (verified alpha23, 2026-11-25):
     `RemoteComposeWriter.addInteger(value)` returns the same id for equal initial values, so two
     mutable state integers (e.g. two visibility groups starting `VISIBLE = 1`) would alias each
