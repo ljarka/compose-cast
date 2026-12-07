@@ -2,15 +2,23 @@
 <@layout.page title=title user=user role=role htmx=canEdit>
 <main class="wide">
   <p><a href="/admin/components">← Components</a></p>
-  <h1><code>${id}</code> <span class="status status-${status}">${status}</span><@layout.uid "admin:component.header"/></h1>
+  <div class="editor-head">
+    <h1><code>${id}</code> <span class="status status-${status}">${status}</span><@layout.uid "admin:component.header"/></h1>
+    <#if notice?has_content><span class="ok header-notice" role="status">${notice}</span></#if>
+  </div>
   <p class="muted">
     <#if publishedAt?has_content>Published <time datetime="${publishedAtIso}" title="${publishedAtExact}">${publishedAt}</time> by ${publishedBy}.<#else>Never published: screens cannot use it yet.</#if>
     <#if status == "draft"> The editor shows the draft; screens still use the published version.</#if>
   </p>
   <p><#if designed><a href="/admin/components/${id?url}/design"><strong>Open in the designer →</strong></a> <span class="muted">This component is drawn in the designer: its body is compiled from <code>design</code>, edit that or use the designer.</span><#else><span class="muted">Hand-written Remote Compose JSON. The <a href="/admin/components/${id?url}/design">designer</a> can replace it with a drawing.</span></#if></p>
-  <#if notice?has_content><p class="ok" role="status">${notice}</p></#if>
+  <#if canEdit>
+  <div class="toolbar" style="margin-bottom: 16px">
+    <button type="submit" form="component-json-form" formaction="/admin/components/${id?url}/publish">Publish</button>
+    <span class="muted">Publishing checks every live screen that uses it.</span>
+  </div>
+  </#if>
   <div class="row" style="align-items: flex-start">
-    <form class="card" method="post" action="/admin/components/${id?url}" style="flex: 2 1 480px">
+    <form id="component-json-form" class="card" method="post" action="/admin/components/${id?url}" style="flex: 2 1 480px">
       <label for="json">Component JSON <span class="muted">(<a href="https://github.com/ljarka/compose-cast/blob/main/docs/screen-json-format.md#custom-components-t-049-adr-0033">format</a>; body = Remote Compose JSON, RC ${rcVersion})</span></label>
       <textarea id="json" name="json" spellcheck="false" data-code="json" style="min-height: 420px"<#if canEdit>
         hx-post="/admin/components/${id?url}/validate" hx-trigger="input changed delay:400ms" hx-target="#problems"<#else> readonly</#if>>${json}</textarea>

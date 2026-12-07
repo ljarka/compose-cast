@@ -81,8 +81,16 @@
 </style>
 <div style="max-width: 1500px; margin: 16px auto 0; padding: 0 16px">
   <p style="margin: 0"><a href="/admin/components">← Components</a> · <a href="#ai">AI</a> · <a href="#code">Code</a> · <a href="#history">History</a> · <a href="/admin/components/${id?url}">JSON editor</a></p>
-  <h1 style="margin: 8px 0"><code>${id}</code> <span class="status status-${status}">${status}</span> <span class="muted" style="font-size: 16px">Designer</span><@layout.uid "admin:designer.header"/></h1>
-  <#if notice?has_content><p class="ok" role="status">${notice}</p></#if>
+  <div class="editor-head" style="margin: 8px 0">
+    <h1><code>${id}</code> <span class="status status-${status}">${status}</span> <span class="muted" style="font-size: 16px">Designer</span><@layout.uid "admin:designer.header"/></h1>
+    <#if notice?has_content><span class="ok header-notice" role="status">${notice}</span></#if>
+  </div>
+  <#if canEdit>
+  <div class="toolbar" style="margin-bottom: 12px">
+    <form method="post" action="/admin/components/${id?url}/publish" id="publish-form" style="display:inline;margin:0"><input type="hidden" name="from" value="design"><input type="hidden" name="json" id="publish-json"><button type="submit">Publish</button></form>
+    <span class="muted">Publish makes the current draft live for screens.</span>
+  </div>
+  </#if>
 </div>
 <div class="designer" id="designer" data-id="${id}" data-can-edit="${canEdit?c}">
   <aside>
@@ -154,7 +162,6 @@
     <div id="status" aria-live="polite"></div>
     <ul id="problems" aria-live="polite"></ul>
     <p class="muted" style="font-size: 13px">The checkerboard is the canvas: the space the component takes on the screen. Its height is the height on the phone; its width follows the place the screen gives it (the screen width, a grid cell), and each element keeps its <em>anchor</em>. The component has no background of its own: squares show through, so draw a rectangle for one. Sizes are dp. Texts and colors can use <code>{{params.name}}</code> or <code>{{brand.primaryColor}}</code>. Every change is saved as the draft; screens use the component after <strong>Publish</strong>.</p>
-    <#if canEdit><form method="post" action="/admin/components/${id?url}/publish" id="publish-form"><input type="hidden" name="from" value="design"><input type="hidden" name="json" id="publish-json"><button type="submit">Publish</button></form></#if>
 <div data-pane="design"><#assign aiMode = "design"><#assign aiUid = "admin:designer.ai"><#include "_ai_chat.ftl"></div>
 <#-- Collapsed like the screen editor's Code card, so the editor does not take the page (owner 2026-12-06). -->
 <details id="code-card" class="designer-code code-card">
