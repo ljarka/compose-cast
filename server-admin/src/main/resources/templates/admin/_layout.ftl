@@ -118,6 +118,11 @@
     td.thumb-wide img { width: 180px; aspect-ratio: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); }
     .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
     .phone img { display: block; width: 100%; height: auto; box-sizing: border-box; border: 10px solid #1d1d1f; border-radius: 32px; background: #fff; }
+    .phone-stage { position: relative; border: 10px solid #1d1d1f; border-radius: 32px; overflow: hidden; background: #fff; }
+    .phone .phone-stage img { border: 0; border-radius: 0; }
+    .phone-overlay { position: absolute; inset: 0; cursor: pointer; }
+    .phone-hover { position: absolute; pointer-events: none; border: 2px solid var(--accent); background: rgba(56, 178, 172, 0.14); border-radius: 4px; box-sizing: border-box; }
+    .phone-tip { position: absolute; pointer-events: none; padding: 2px 7px; border-radius: 4px; background: #1d1d1f; color: #fff; font: 11px/1.35 ui-monospace, SFMono-Regular, Menlo, monospace; white-space: nowrap; max-width: 92%; overflow: hidden; text-overflow: ellipsis; z-index: 2; box-shadow: 0 2px 6px rgba(0, 0, 0, .28); }
     @media (max-width: 1100px) { .split.with-phone { grid-template-columns: minmax(240px, 1fr) minmax(0, 2fr); } .split.with-phone .phone { grid-column: 1 / -1; position: static; max-width: 320px; } }
     @media (max-width: 760px) { .split.with-phone { grid-template-columns: 1fr; } }
     .tree a, .tree-list { display: block; padding: 4px 8px; border-radius: 6px; text-decoration: none; color: inherit;

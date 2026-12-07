@@ -141,6 +141,15 @@ How the screen-building parts of the admin panel (`server-admin`) work and why. 
   invalid: "Cannot build this screen"), so its items are wrapped, in the preview only, in a
   container of the parent's direction with the parent's spacing and alignment (column: `fill`
   width; row; box) that gets the frame; in a grid or flow each template item is framed instead.
+- **Click-to-select on the phone preview (T-069):** `GET /admin/screens/{id}/phone-layout.json`
+  tags a preview-only copy of the screen with `PreviewLayoutTags` (`__cc_node:<path>` in
+  `modifier.semantics.description`, never saved), asks `preview-renderer` (`POST /render?format=json`,
+  cached in `CachingPhoneRenderer` by SHA-256 + theme), and returns the measured pixel rectangles in
+  pre-order. `visual.ftl` overlays `#phone-overlay` on the phone image: hovering outlines the
+  innermost component under the cursor with a `type · path` tooltip; clicking selects that node
+  (flushing unsaved form edits first), and clicking the same spot again cycles up to its enclosing
+  container. Older renderers without `format=json` return an empty node list and fall back to the
+  static image.
 - **JSON code editor ([ADR 0037](decisions/0037-json-code-editor-codemirror.md)):** every
   `<textarea data-code="json">` + `<@layout.jsonEditor/>` becomes CodeMirror 5 (CDN, SRI). The
   textarea stays the form field: its `value` property is redirected to the editor and edits fire

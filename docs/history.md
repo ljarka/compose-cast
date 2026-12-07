@@ -707,3 +707,12 @@ README roadmap's "Etap" numbers.
      Simulator builds exclude `x86_64` (the XCFramework's simulator slice is arm64-only); the README
      "On the device" table now shows Android goldens and iOS Simulator captures (`docs/images/ios/`)
      of `main`, `dashboard`, `collections`, `custom` side by side.
+152. **T-069 Click-to-select on the phone preview** (2026-12-07,
+     [task](tasks/T-069-phone-preview-click-to-select.md)): `sdk-android` exposes
+     `ScreenDocument.layoutNodes()` (`LayoutNodeBounds` via `CoreDocument.rootLayoutComponent` +
+     `Component.getBoundsInSemanticParent` + `CoreSemantics`), `preview-renderer` returns PNG +
+     measured bounds via `POST /render?format=json`, `server-admin` tags preview-only JSON with
+     `PreviewLayoutTags` and serves cached bounds at `GET /admin/screens/{id}/phone-layout.json`,
+     and `visual.ftl` adds a hover highlight + tooltip + click-to-select overlay (clicking the same
+     spot again cycles up to enclosing containers). Verified with Robolectric, Ktor, and Playwright
+     Chromium E2E tests.

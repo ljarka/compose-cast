@@ -13,6 +13,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.net.InetSocketAddress
+import java.util.Base64
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.Executors
 import java.util.concurrent.LinkedBlockingQueue
@@ -39,7 +40,7 @@ class RenderServer {
     private class Job(
         val document: ByteArray,
         val dark: Boolean = false,
-        val result: CompletableFuture<ByteArray> = CompletableFuture(),
+        val result: CompletableFuture<RenderOutput> = CompletableFuture(),
     )
 
     @Test
@@ -63,10 +64,17 @@ class RenderServer {
                 ) {
                     return@createContext exchange.respond(413, "text/plain", "document too large".toByteArray())
                 }
-                val dark = exchange.requestURI.rawQuery?.split('&')?.any { it == "theme=dark" } == true
+                val params = exchange.requestURI.rawQuery?.split('&').orEmpty()
+                val dark = params.any { it == "theme=dark" }
+                val jsonFormat = params.any { it == "format=json" }
                 val job = Job(body, dark).also(jobs::put)
                 try {
-                    exchange.respond(200, "image/png", job.result.get(RENDER_TIMEOUT_S, TimeUnit.SECONDS))
+                    val output = job.result.get(RENDER_TIMEOUT_S, TimeUnit.SECONDS)
+                    if (jsonFormat) {
+                        exchange.respond(200, "application/json", output.toJson().toByteArray())
+                    } else {
+                        exchange.respond(200, "image/png", output.png)
+                    }
                 } catch (e: java.util.concurrent.ExecutionException) {
                     val status = if (e.cause is IllegalArgumentException) 400 else 500
                     exchange.respond(status, "text/plain", (e.cause?.message ?: "render failed").toByteArray())
@@ -83,7 +91,7 @@ class RenderServer {
             val job = jobs.take()
             val started = System.nanoTime()
             try {
-                job.result.complete(renderer.render(job.document, job.dark))
+                job.result.complete(renderer.renderWithLayout(job.document, job.dark))
             } catch (e: Throwable) {
                 job.result.completeExceptionally(e)
             }
@@ -110,5 +118,43 @@ class RenderServer {
         const val DEFAULT_PORT = 8090
         const val MAX_DOCUMENT_BYTES = 16 * 1024 * 1024
         const val RENDER_TIMEOUT_S = 20L
+    }
+}
+
+private fun RenderOutput.toJson(): String = buildString {
+    append("{\"png\":\"")
+    append(Base64.getEncoder().encodeToString(png))
+    append("\",\"width\":")
+    append(width)
+    append(",\"height\":")
+    append(height)
+    append(",\"nodes\":[")
+    nodes.forEachIndexed { index, node ->
+        if (index > 0) append(',')
+        append("{\"d\":\"")
+        append(node.contentDescription.escapeJson())
+        append("\",\"l\":")
+        append(node.left)
+        append(",\"t\":")
+        append(node.top)
+        append(",\"r\":")
+        append(node.right)
+        append(",\"b\":")
+        append(node.bottom)
+        append('}')
+    }
+    append("]}")
+}
+
+private fun String.escapeJson(): String = buildString(length) {
+    for (ch in this@escapeJson) {
+        when (ch) {
+            '\\' -> append("\\\\")
+            '"' -> append("\\\"")
+            '\n' -> append("\\n")
+            '\r' -> append("\\r")
+            '\t' -> append("\\t")
+            else -> if (ch.code < 0x20) append("\\u%04x".format(ch.code)) else append(ch)
+        }
     }
 }

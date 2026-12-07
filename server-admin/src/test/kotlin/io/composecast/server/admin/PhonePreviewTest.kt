@@ -292,4 +292,97 @@ class PhonePreviewTest {
             )
         }
     }
+
+    @Test
+    fun `PreviewLayoutTags stamps components and repeat templates while keeping screen valid`() {
+        val json = """{"id":"s","title":"T","data":{"shop":{"url":"https://example.com"}},"components":[""" +
+            """{"type":"column","children":[""" +
+            """{"type":"text","text":"Hi","modifier":{"semantics":{"hidden":true}}},""" +
+            """{"type":"repeat","items":"shop.items","template":[{"type":"text","text":"{{item.title}}"}]}""" +
+            """]}]}"""
+        val tagged = PreviewLayoutTags.apply(json)
+        assertEquals(emptyList(), ScreenJson.check(tagged).problems, tagged)
+        assertContains(tagged, "${PreviewLayoutTags.PREFIX}components.0")
+        assertContains(tagged, "${PreviewLayoutTags.PREFIX}components.0.children.0")
+        assertContains(tagged, "${PreviewLayoutTags.PREFIX}components.0.children.1.template.0")
+        assertFalse("\"hidden\":true" in tagged)
+    }
+
+    @Test
+    fun `phone-layout json returns enriched bounds and caches layout renders`() {
+        var layoutCalls = 0
+        val layoutRenderer = object : PhoneRenderer {
+            override fun png(document: ByteArray) = phonePng
+            override fun renderWithLayout(document: ByteArray, dark: Boolean): PhoneRenderResult {
+                layoutCalls++
+                return PhoneRenderResult(
+                    png = phonePng,
+                    layout = PhoneLayout(
+                        width = 1078,
+                        height = 2399,
+                        nodes = listOf(
+                            RenderedLayoutNode("${PreviewLayoutTags.PREFIX}components.0", 20, 40, 1058, 200),
+                            RenderedLayoutNode("unrelated-accessibility-label", 0, 0, 100, 100),
+                        ),
+                    ),
+                )
+            }
+        }
+        val cached = CachingPhoneRenderer(layoutRenderer, size = 4)
+        host.run(phoneRenderer = cached) { client ->
+            host.screens.publish("main", live, by = "import")
+            val cookie = with(host) { client.loginAs(Role.EDITOR) }
+
+            val first = client.page(cookie, "/admin/screens/main/phone-layout.json")
+            assertEquals(HttpStatusCode.OK, first.status)
+            assertEquals(ContentType.Application.Json, first.contentType()?.withoutParameters())
+            val body = first.bodyAsText()
+            assertContains(body, "\"width\":1078")
+            assertContains(body, "\"path\":\"components.0\"")
+            assertContains(body, "\"type\":\"text\"")
+            assertFalse("unrelated-accessibility-label" in body)
+
+            // Second fetch hits CachingPhoneRenderer without invoking the renderer again.
+            assertEquals(body, client.page(cookie, "/admin/screens/main/phone-layout.json").bodyAsText())
+            assertEquals(1, layoutCalls)
+        }
+    }
+
+    @Test
+    fun `HttpPhoneRenderer parses format=json layout and falls back on raw png`() {
+        val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0).apply {
+            createContext("/render") { exchange ->
+                val query = exchange.requestURI.rawQuery.orEmpty()
+                if ("format=json" in query && exchange.requestBody.readAllBytes().decodeToString() == "json") {
+                    val encoded = java.util.Base64.getEncoder().encodeToString("png:ok".toByteArray())
+                    val nodeJson = """{"d":"__cc_node:components.0","l":10,"t":20,"r":300,"b":80}"""
+                    val body = """{"png":"$encoded","width":411,"height":914,"nodes":[$nodeJson]}""".toByteArray()
+                    exchange.responseHeaders.add("Content-Type", "application/json")
+                    exchange.sendResponseHeaders(200, body.size.toLong())
+                    exchange.responseBody.use { it.write(body) }
+                } else {
+                    val body = "png:fallback".toByteArray()
+                    exchange.responseHeaders.add("Content-Type", "image/png")
+                    exchange.sendResponseHeaders(200, body.size.toLong())
+                    exchange.responseBody.use { it.write(body) }
+                }
+            }
+            start()
+        }
+        try {
+            val renderer = HttpPhoneRenderer("http://127.0.0.1:${server.address.port}")
+            val withLayout = renderer.renderWithLayout("json".toByteArray())
+            assertContentEquals("png:ok".toByteArray(), withLayout.png)
+            val layout = assertNotNull(withLayout.layout)
+            assertEquals(411, layout.width)
+            assertEquals(1, layout.nodes.size)
+            assertEquals("__cc_node:components.0", layout.nodes.first().description)
+
+            val fallback = renderer.renderWithLayout("legacy".toByteArray())
+            assertContentEquals("png:fallback".toByteArray(), fallback.png)
+            assertEquals(null, fallback.layout)
+        } finally {
+            server.stop(0)
+        }
+    }
 }

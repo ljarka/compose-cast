@@ -266,10 +266,20 @@
     <#if phone>
     <aside class="phone" aria-label="Phone preview">
       <@layout.previewTheme "#screen-phone-img"/><@layout.uid "admin:visual.phone"/>
-      <img id="screen-phone-img" src="/admin/screens/${id?url}/phone.png<#if componentType?has_content>?node=${node?url}</#if>" width="411" height="914"
-        <#if componentType?has_content>data-preview-query="node=${node?url}"</#if>
-        alt="The saved screen as the app draws it on a phone">
-      <p class="muted help">Drawn by the app's own player from the saved draft. Updates on every save.
+      <div class="phone-stage">
+        <img id="screen-phone-img" src="/admin/screens/${id?url}/phone.png<#if componentType?has_content>?node=${node?url}</#if>" width="411" height="914"
+          <#if componentType?has_content>data-preview-query="node=${node?url}"</#if>
+          alt="The saved screen as the app draws it on a phone">
+        <div id="phone-overlay" class="phone-overlay"
+          data-layout-url="/admin/screens/${id?url}/phone-layout.json"
+          data-visual-base="/admin/screens/${id?url}/visual?node="
+          data-selected="${node}"
+          hidden>
+          <div id="phone-hover" class="phone-hover" hidden></div>
+          <div id="phone-tip" class="phone-tip" hidden></div>
+        </div>
+      </div>
+      <p class="muted help">Drawn by the app's own player from the saved draft. Updates on every save. Click a component on the phone to select it (click again to select its container).
         <#if componentType?has_content>The selected component has a pink frame (preview only, not saved).</#if></p>
     </aside>
     </#if>
@@ -648,6 +658,99 @@
     }
   })();
 </script>
+<#if phone>
+<script>
+  // T-069: click-to-select & hover overlay on the phone preview (works for editors and viewers).
+  (function () {
+    const phoneOverlay = document.getElementById("phone-overlay");
+    const phoneImg = document.getElementById("screen-phone-img");
+    if (!phoneOverlay || !phoneImg) return;
+    const hoverBox = document.getElementById("phone-hover");
+    const tip = document.getElementById("phone-tip");
+    const layoutUrl = phoneOverlay.dataset.layoutUrl;
+    const visualBase = phoneOverlay.dataset.visualBase;
+    const selectedPath = phoneOverlay.dataset.selected || "";
+    let layout = null;
+    let fetchSeq = 0;
+
+    async function loadLayout() {
+      const seq = ++fetchSeq;
+      const theme = window.composeCastPreviewTheme ? window.composeCastPreviewTheme(phoneImg) : "light";
+      try {
+        const res = await fetch(layoutUrl + "?theme=" + encodeURIComponent(theme));
+        if (!res.ok || seq !== fetchSeq) return;
+        const data = await res.json();
+        if (seq !== fetchSeq) return;
+        layout = data && data.width > 0 && data.height > 0 && Array.isArray(data.nodes) && data.nodes.length ? data : null;
+        phoneOverlay.hidden = !layout;
+      } catch (_) {
+        // Layout is optional: keep the static phone image working.
+      }
+    }
+
+    function hitsAt(clientX, clientY) {
+      if (!layout) return [];
+      const rect = phoneOverlay.getBoundingClientRect();
+      if (!rect.width || !rect.height) return [];
+      const px = ((clientX - rect.left) / rect.width) * layout.width;
+      const py = ((clientY - rect.top) / rect.height) * layout.height;
+      const hits = [];
+      const seen = new Set();
+      for (let i = layout.nodes.length - 1; i >= 0; i--) {
+        const n = layout.nodes[i];
+        if (px >= n.l && px <= n.r && py >= n.t && py <= n.b && !seen.has(n.path)) {
+          seen.add(n.path);
+          hits.push(n);
+        }
+      }
+      return hits;
+    }
+
+    function hideHover() {
+      hoverBox.hidden = true;
+      tip.hidden = true;
+    }
+
+    phoneOverlay.addEventListener("pointermove", function (e) {
+      const hit = hitsAt(e.clientX, e.clientY)[0];
+      if (!hit) { hideHover(); return; }
+      const leftPct = (hit.l / layout.width) * 100;
+      const topPct = (hit.t / layout.height) * 100;
+      const widthPct = ((hit.r - hit.l) / layout.width) * 100;
+      const heightPct = ((hit.b - hit.t) / layout.height) * 100;
+      hoverBox.style.left = leftPct + "%";
+      hoverBox.style.top = topPct + "%";
+      hoverBox.style.width = widthPct + "%";
+      hoverBox.style.height = heightPct + "%";
+      hoverBox.hidden = false;
+      tip.textContent = hit.type + " · " + hit.path;
+      tip.style.left = Math.min(leftPct, 65) + "%";
+      if (topPct > 5) {
+        tip.style.top = Math.max(0, topPct - 3.2) + "%";
+      } else {
+        tip.style.top = Math.min(95, topPct + heightPct + 0.6) + "%";
+      }
+      tip.hidden = false;
+    });
+
+    phoneOverlay.addEventListener("pointerleave", hideHover);
+
+    phoneOverlay.addEventListener("click", async function (e) {
+      const hits = hitsAt(e.clientX, e.clientY);
+      if (!hits.length) return;
+      const currentIdx = selectedPath ? hits.findIndex((h) => h.path === selectedPath) : -1;
+      const target = currentIdx >= 0 && hits.length > 1 ? hits[(currentIdx + 1) % hits.length] : hits[0];
+      if (window.composeCastVisualFlush && !(await window.composeCastVisualFlush())) return;
+      sessionStorage.setItem("composecast.scrollY", String(window.scrollY));
+      sessionStorage.setItem("composecast.scrollPath", location.pathname);
+      location.href = visualBase + encodeURIComponent(target.path);
+    });
+
+    phoneImg.addEventListener("load", loadLayout);
+    loadLayout();
+  })();
+</script>
+</#if>
 <#if canEdit && mode == "screen" && (hasAi!false)>
 <script src="/admin/screens/${id?url}/visual/ai.js" defer></script>
 </#if>

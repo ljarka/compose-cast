@@ -2,11 +2,16 @@ package io.composecast.renderer
 
 import android.graphics.BitmapFactory
 import androidx.compose.ui.test.junit4.createComposeRule
+import io.composecast.protocol.Action
+import io.composecast.protocol.Modifier
+import io.composecast.protocol.Padding
+import io.composecast.protocol.Semantics
 import io.composecast.server.sdk.composeCast
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -67,5 +72,49 @@ class RendererTest {
     fun rejectsBytesThatAreNotADocument() {
         val renderer = Renderer(compose)
         assertThrows(IllegalArgumentException::class.java) { renderer.render("hello".toByteArray()) }
+    }
+
+    @Test
+    fun extractsMeasuredBoundsForTaggedComponents() {
+        val renderer = Renderer(compose)
+        val doc = composeCast(imageLoader = { error("no images") }) {
+            screen("tagged") {
+                column(
+                    spacing = 12,
+                    modifier = Modifier(
+                        padding = Padding(16),
+                        semantics = Semantics(description = "__cc_node:components.0"),
+                    ),
+                ) {
+                    text(
+                        "Title",
+                        style = "h1",
+                        modifier = Modifier(semantics = Semantics(description = "__cc_node:components.0.children.0")),
+                    )
+                    button(
+                        "Go",
+                        action = Action.Reload,
+                        modifier = Modifier(semantics = Semantics(description = "__cc_node:components.0.children.1")),
+                    )
+                }
+            }
+        }.render("tagged")!!.document
+
+        val output = renderer.renderWithLayout(doc)
+        assertEquals(1078, output.width)
+        assertEquals(2399, output.height)
+
+        val byId = output.nodes.associateBy { it.contentDescription }
+        val col = requireNotNull(byId["__cc_node:components.0"]) { "column bounds missing: ${output.nodes}" }
+        val title = requireNotNull(byId["__cc_node:components.0.children.0"]) { "text bounds missing: ${output.nodes}" }
+        val btn = requireNotNull(byId["__cc_node:components.0.children.1"]) { "button bounds missing: ${output.nodes}" }
+
+        // Pre-order: container appears before its children, and children lie inside the container below each other.
+        val order = output.nodes.map { it.contentDescription }
+        assertTrue(order.indexOf(col.contentDescription) < order.indexOf(title.contentDescription))
+        assertTrue(order.indexOf(title.contentDescription) < order.indexOf(btn.contentDescription))
+        assertTrue("title ($title) should be inside column ($col)", title.left >= col.left && title.top >= col.top)
+        assertTrue("button ($btn) should be below title ($title)", btn.top >= title.bottom)
+        assertTrue("button ($btn) should be inside column ($col)", btn.bottom <= col.bottom)
     }
 }

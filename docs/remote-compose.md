@@ -567,6 +567,13 @@ and running animations stay.
   references `java/lang/reflect`, `Class.forName` or `ServiceLoader` (scanned the jars/AARs). An
   `app-template` build with `isMinifyEnabled = true` played the demo screens and a live screen on
   the emulator. Re-scan on every RC upgrade.
+- **Measured component bounds after layout (verified alpha25, 2026-12-07, T-069):**
+  `RemoteComposePlayer.setDocument(RemoteDocument)` lays out the same `CoreDocument` in place.
+  Walking `coreDocument.rootLayoutComponent` (skipping `!component.isVisible`) gives every
+  `LayoutComponent`'s `CoreSemantics` (`mContentDescriptionId` resolved via
+  `coreDocument.remoteComposeState.getFromId(id)`) and its root-pixel bounds via
+  `component.getBoundsInSemanticParent(intArray, null)` (accounts for padding and scroll without
+  needing a `RemoteContext`). Exposed through `ScreenDocument.layoutNodes()` in `sdk-android`.
 
 ---
 

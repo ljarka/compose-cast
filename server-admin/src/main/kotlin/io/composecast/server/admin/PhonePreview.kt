@@ -14,11 +14,21 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.ApplicationCall
 import io.ktor.server.response.header
 import io.ktor.server.response.respondBytes
+import io.ktor.server.response.respondText
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.get
 import io.ktor.util.AttributeKey
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.buildJsonArray
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.int
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.put
 import org.slf4j.LoggerFactory
 import java.awt.Color
 import java.awt.RenderingHints
@@ -31,7 +41,17 @@ import java.net.http.HttpRequest
 import java.net.http.HttpResponse
 import java.security.MessageDigest
 import java.time.Duration
+import java.util.Base64
 import javax.imageio.ImageIO
+
+/** One laid-out semantic node reported by `preview-renderer` in bitmap pixels (T-069). */
+data class RenderedLayoutNode(val description: String, val left: Int, val top: Int, val right: Int, val bottom: Int)
+
+/** Bitmap dimensions and laid-out semantic nodes for a rendered phone frame (T-069). */
+data class PhoneLayout(val width: Int, val height: Int, val nodes: List<RenderedLayoutNode>)
+
+/** Result of rendering an RC document: the PNG bytes and optional measured layout bounds. */
+data class PhoneRenderResult(val png: ByteArray, val layout: PhoneLayout? = null)
 
 /**
  * T-048: turns a Remote Compose document into a PNG of the phone screen. The real implementation is
@@ -43,20 +63,54 @@ fun interface PhoneRenderer {
 
     /** Renders [document] in dark or light theme; default ignores [dark] for simple test fakes. */
     fun png(document: ByteArray, dark: Boolean): ByteArray = png(document)
+
+    /** Renders [document] and returns measured layout bounds when the renderer supports it (T-069). */
+    fun renderWithLayout(document: ByteArray, dark: Boolean = false): PhoneRenderResult =
+        PhoneRenderResult(png(document, dark), layout = null)
 }
 
-/** Calls the `preview-renderer` service at [baseUrl] (`POST /render[?theme=dark]`, RC document → `image/png`). */
+/** Calls the `preview-renderer` service at [baseUrl] (`POST /render[?theme=dark][&format=json]`). */
 class HttpPhoneRenderer(
     baseUrl: String,
     private val client: HttpClient = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(2)).build(),
 ) : PhoneRenderer {
-    private val renderLight = URI.create(baseUrl.trimEnd('/') + "/render")
-    private val renderDark = URI.create(baseUrl.trimEnd('/') + "/render?theme=dark")
+    private val base = baseUrl.trimEnd('/')
+    private val renderLight = URI.create("$base/render")
+    private val renderDark = URI.create("$base/render?theme=dark")
+    private val renderJsonLight = URI.create("$base/render?format=json")
+    private val renderJsonDark = URI.create("$base/render?theme=dark&format=json")
 
     override fun png(document: ByteArray): ByteArray = png(document, dark = false)
 
-    override fun png(document: ByteArray, dark: Boolean): ByteArray {
-        val request = HttpRequest.newBuilder(if (dark) renderDark else renderLight)
+    override fun png(document: ByteArray, dark: Boolean): ByteArray =
+        post(if (dark) renderDark else renderLight, document).body()
+
+    override fun renderWithLayout(document: ByteArray, dark: Boolean): PhoneRenderResult {
+        val response = post(if (dark) renderJsonDark else renderJsonLight, document)
+        val contentType = response.headers().firstValue("Content-Type").orElse("")
+        // Older preview-renderer instances ignore format=json and return raw image/png: degrade gracefully.
+        if (!contentType.contains("json", ignoreCase = true)) {
+            return PhoneRenderResult(response.body(), layout = null)
+        }
+        val root = Json.parseToJsonElement(response.body().decodeToString()).jsonObject
+        val png = Base64.getDecoder().decode(root.getValue("png").jsonPrimitive.content)
+        val width = root.getValue("width").jsonPrimitive.int
+        val height = root.getValue("height").jsonPrimitive.int
+        val nodes = root["nodes"]?.jsonArray.orEmpty().map { element ->
+            val obj = element.jsonObject
+            RenderedLayoutNode(
+                description = obj.getValue("d").jsonPrimitive.content,
+                left = obj.getValue("l").jsonPrimitive.int,
+                top = obj.getValue("t").jsonPrimitive.int,
+                right = obj.getValue("r").jsonPrimitive.int,
+                bottom = obj.getValue("b").jsonPrimitive.int,
+            )
+        }
+        return PhoneRenderResult(png = png, layout = PhoneLayout(width, height, nodes))
+    }
+
+    private fun post(uri: URI, document: ByteArray): HttpResponse<ByteArray> {
+        val request = HttpRequest.newBuilder(uri)
             .timeout(Duration.ofSeconds(20))
             .header("Content-Type", "application/octet-stream")
             .POST(HttpRequest.BodyPublishers.ofByteArray(document))
@@ -69,27 +123,42 @@ class HttpPhoneRenderer(
         check(response.statusCode() == 200) {
             "the preview renderer answered ${response.statusCode()}: ${response.body().decodeToString().take(200)}"
         }
-        return response.body()
+        return response
     }
 }
 
 /**
- * Remembers the last [size] PNGs by document hash + theme: reloading the editor without a change
- * (or a change that renders the same) does not ask the renderer again.
+ * Remembers the last [size] rendered frames (PNG + optional layout) by document hash + theme:
+ * reloading the editor without a change (or fetching `phone-layout.json` right after `phone.png`)
+ * does not ask the renderer again.
  */
 class CachingPhoneRenderer(private val renderer: PhoneRenderer, private val size: Int = 64) : PhoneRenderer {
-    private val cache = object : LinkedHashMap<String, ByteArray>(size, 0.75f, true) {
-        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, ByteArray>) =
+    private val cache = object : LinkedHashMap<String, PhoneRenderResult>(size, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, PhoneRenderResult>) =
             this.size > this@CachingPhoneRenderer.size
     }
 
     override fun png(document: ByteArray): ByteArray = png(document, dark = false)
 
     override fun png(document: ByteArray, dark: Boolean): ByteArray {
+        val key = cacheKey(document, dark)
+        synchronized(cache) { cache[key] }?.let { return it.png }
+        return renderer.png(document, dark).also { png ->
+            synchronized(cache) { cache[key] = PhoneRenderResult(png, layout = null) }
+        }
+    }
+
+    override fun renderWithLayout(document: ByteArray, dark: Boolean): PhoneRenderResult {
+        val key = cacheKey(document, dark)
+        synchronized(cache) { cache[key] }?.takeIf { it.layout != null }?.let { return it }
+        return renderer.renderWithLayout(document, dark).also { result ->
+            synchronized(cache) { cache[key] = result }
+        }
+    }
+
+    private fun cacheKey(document: ByteArray, dark: Boolean): String {
         val prefix = if (dark) "dark:" else "light:"
-        val key = prefix + MessageDigest.getInstance("SHA-256").digest(document).joinToString("") { "%02x".format(it) }
-        synchronized(cache) { cache[key] }?.let { return it }
-        return renderer.png(document, dark).also { synchronized(cache) { cache[key] = it } }
+        return prefix + MessageDigest.getInstance("SHA-256").digest(document).joinToString("") { "%02x".format(it) }
     }
 }
 
@@ -108,6 +177,9 @@ internal fun Route.phonePreview(screens: ScreenStore, publishing: ScreenPublishi
     get("/screens/{id}/phone.png") {
         val png = call.screenPng(screens, publishing, renderer) ?: return@get
         call.respondBytes(png, ContentType.Image.PNG)
+    }
+    get("/screens/{id}/phone-layout.json") {
+        call.respondScreenLayout(screens, publishing, renderer)
     }
     get("/screens/{id}/thumb.png") {
         val png = call.screenPng(screens, publishing, renderer) ?: return@get
@@ -250,6 +322,53 @@ private suspend fun ApplicationCall.screenPng(
         placeholder("No phone preview", e.message.orEmpty(), dark)
         null
     }
+}
+
+/**
+ * `GET /admin/screens/{id}/phone-layout.json` (T-069): measured bounding boxes for every tagged
+ * component on the phone preview, in bitmap pixel coordinates, pre-order (parents before children).
+ * Returns an empty node list when the renderer does not report layout or fails to render.
+ */
+private suspend fun ApplicationCall.respondScreenLayout(
+    screens: ScreenStore,
+    publishing: ScreenPublishing,
+    renderer: PhoneRenderer,
+) {
+    val stored = screens.get(screenId) ?: return respond404()
+    val saved = stored.draftJson ?: stored.liveJson.orEmpty()
+    val dark = request.queryParameters["theme"] == "dark"
+    val layout = try {
+        val tagged = PreviewLayoutTags.apply(saved)
+        withContext(Dispatchers.IO) { renderer.renderWithLayout(publishing.document(tagged), dark).layout }
+    } catch (e: Exception) {
+        log.debug("Phone layout of '${stored.id}' unavailable: ${e.message}")
+        null
+    }
+    val root = runCatching { Json.parseToJsonElement(saved) as? JsonObject }.getOrNull()
+    val payload = buildJsonObject {
+        put("width", layout?.width ?: 0)
+        put("height", layout?.height ?: 0)
+        put(
+            "nodes",
+            buildJsonArray {
+                for (node in layout?.nodes.orEmpty()) {
+                    val path = PreviewLayoutTags.pathFromDescription(node.description) ?: continue
+                    val obj = root?.let { ScreenTree.get(it, path) as? JsonObject }
+                    add(
+                        buildJsonObject {
+                            put("path", path)
+                            put("type", obj?.let(ScreenTree::displayType) ?: "component")
+                            put("l", node.left)
+                            put("t", node.top)
+                            put("r", node.right)
+                            put("b", node.bottom)
+                        },
+                    )
+                }
+            },
+        )
+    }
+    respondText(payload.toString(), ContentType.Application.Json)
 }
 
 /** Width of the Screens list thumbnails in pixels (shown at 90 CSS px: sharp on 2x displays). */
