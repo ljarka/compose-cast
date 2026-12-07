@@ -6,9 +6,9 @@ options:
 packages:
   rc-players:
     url: https://github.com/yschimke/rc-players
-    # Pin the bare `4.6.0` tag commit (contains the real XCFramework URL & checksum;
-    # the `v4.6.0` tag has a `v0.0.0` placeholder and SwiftPM semver resolution can pick `v4.6.0`).
-    revision: 3b5dd88a24624fbabf800528210b0fde70450926
+    # Pin the bare `4.7.0` tag commit (contains the real XCFramework URL & checksum and PR #1086
+    # nested same-axis scroll fix; the `v4.7.0` tag has a `v0.0.0` placeholder).
+    revision: bdd939f29c6bf3d60a73dc194c49df9890ee650c
 targets:
   ComposeCastIosPreview:
     type: application

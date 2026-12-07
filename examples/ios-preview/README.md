@@ -27,9 +27,15 @@ open ComposeCastIosPreview.xcodeproj
 
 Select an iPhone Simulator and press **Run (⌘R)**.
 
-- Use the **Screens** menu in the top-right toolbar to jump between demo screens, or tap buttons
+- Tap the gear icon in the top-right toolbar (or **Change server** on an error screen) to point
+  the app at any compose-cast server URL; the URL is saved in `UserDefaults`, the start screen is
+  loaded from `GET /brand` (`homeScreen`, falling back to `main`), and the **Screens** menu loads
+  the server's `/screens` list automatically.
+- Use the **Screens** menu in the top-right toolbar to jump between screens, or tap buttons
   inside screens (`navigate:`, `back`, `reload`, `open_url:` are handled via `onEvent`).
-- Optional scheme environment variables:
+- Live screens (such as `live` or admin draft previews advertising `X-Composecast-Live`) connect to
+  `/screens/<id>/live` over WebSocket and update automatically while the app is active.
+- Optional scheme environment variables (override the saved URL/screen):
   - `COMPOSECAST_URL` (default `http://127.0.0.1:8080`)
   - `COMPOSECAST_SCREEN` (default `main`)
 
