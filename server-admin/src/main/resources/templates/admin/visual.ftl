@@ -857,7 +857,33 @@
       tip.hidden = true;
     }
 
+    const phoneStage = document.getElementById("phone-static-stage");
+    let dragStartY = 0;
+    let dragStartScroll = 0;
+    let pointerDown = false;
+    let didDrag = false;
+
+    phoneOverlay.addEventListener("pointerdown", function (e) {
+      if (e.button !== 0 || !phoneStage) return;
+      pointerDown = true;
+      didDrag = false;
+      dragStartY = e.clientY;
+      dragStartScroll = phoneStage.scrollTop;
+    });
+
     phoneOverlay.addEventListener("pointermove", function (e) {
+      if (pointerDown && phoneStage) {
+        const dy = e.clientY - dragStartY;
+        if (!didDrag && Math.abs(dy) > 5) {
+          didDrag = true;
+          phoneStage.classList.add("dragging");
+          hideHover();
+        }
+        if (didDrag) {
+          phoneStage.scrollTop = dragStartScroll - dy;
+          return;
+        }
+      }
       const hit = hitsAt(e.clientX, e.clientY)[0];
       if (!hit) { hideHover(); return; }
       const { leftPct, topPct, heightPct } = placeBox(hoverBox, hit);
@@ -871,6 +897,12 @@
       tip.hidden = false;
     });
 
+    function endDrag() {
+      pointerDown = false;
+      if (phoneStage) phoneStage.classList.remove("dragging");
+    }
+    window.addEventListener("pointerup", endDrag);
+    window.addEventListener("pointercancel", endDrag);
     phoneOverlay.addEventListener("pointerleave", hideHover);
 
     window.composeCastSelectPreviewNode = function (path) {
@@ -880,6 +912,7 @@
     };
 
     phoneOverlay.addEventListener("click", async function (e) {
+      if (didDrag) { didDrag = false; return; }
       const hits = hitsAt(e.clientX, e.clientY);
       if (!hits.length) return;
       const currentIdx = selectedPath ? hits.findIndex((h) => h.path === selectedPath) : -1;

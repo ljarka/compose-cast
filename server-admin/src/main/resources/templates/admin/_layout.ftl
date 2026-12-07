@@ -148,7 +148,9 @@
     .phone img { display: block; width: 100%; height: auto; box-sizing: border-box; border: 10px solid #1d1d1f; border-radius: 32px; background: var(--phone-bg); }
     .preview-controls { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
     .preview-controls .preview-theme { margin-bottom: 0; }
-    .phone-stage { position: relative; border: 10px solid #1d1d1f; border-radius: 32px; max-height: min(624px, calc(100vh - 150px)); overflow-y: auto; overflow-x: hidden; background: var(--phone-bg); scrollbar-width: thin; }
+    .phone-stage { position: relative; border: 10px solid #1d1d1f; border-radius: 32px; max-height: min(624px, calc(100vh - 150px)); overflow-y: auto; overflow-x: hidden; background: var(--phone-bg); scrollbar-width: none; -ms-overflow-style: none; }
+    .phone-stage::-webkit-scrollbar { display: none; }
+    .phone-stage.dragging, .phone-stage.dragging .phone-overlay { cursor: grabbing; user-select: none; }
     .phone-stage.phone-interactive-stage { max-height: none; overflow: hidden; }
     .phone-interactive-host { width: 100%; background: var(--phone-bg); }
     .phone-interactive-host iframe { display: block; border: 0; width: 100%; }
