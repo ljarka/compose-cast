@@ -279,6 +279,45 @@ class VisualEditorInteractionsPlaywrightTest {
         }
     }
 
+    @Test
+    fun `history shows latest 10 revisions and expands older versions on demand`() {
+        val host = AdminTestHost()
+        repeat(12) { i ->
+            host.screens.publish(
+                "many-revs",
+                """{"id":"many-revs","title":"Rev ${i + 1}","components":[{"type":"text","text":"v${i + 1}"}]}""",
+                by = "admin",
+            )
+        }
+        AdminPlaywrightHarness(host).use { env ->
+            env.newContext().use { context ->
+                val page = context.newPage()
+                env.loginAsAdmin(page)
+                page.navigate("/admin/screens/many-revs/visual")
+
+                val older = page.locator("tr.history-older")
+                assertThat(older).hasCount(2)
+                assertThat(older.first()).isHidden()
+
+                val toggle = page.locator("#history-toggle")
+                assertThat(toggle).isVisible()
+                assertThat(toggle).hasText("Show 2 older versions")
+                assertThat(toggle).hasAttribute("aria-expanded", "false")
+
+                toggle.click()
+                assertThat(older.first()).isVisible()
+                assertThat(older.nth(1)).isVisible()
+                assertThat(toggle).hasText("Show fewer")
+                assertThat(toggle).hasAttribute("aria-expanded", "true")
+
+                toggle.click()
+                assertThat(older.first()).isHidden()
+                assertThat(toggle).hasText("Show 2 older versions")
+                assertThat(toggle).hasAttribute("aria-expanded", "false")
+            }
+        }
+    }
+
     private companion object {
         val PNG_1X1: ByteArray = java.util.Base64.getDecoder().decode(
             "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=",

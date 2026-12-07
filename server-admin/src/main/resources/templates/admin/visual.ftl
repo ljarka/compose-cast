@@ -347,7 +347,7 @@
         </tr>
       </#if>
       <#list history as h>
-        <tr>
+        <tr<#if h?index gte 10> class="history-older" hidden</#if>>
           <td><a href="/admin/screens/${id?url}/revisions/${h.revision?c}">#${h.revision?c}</a><#if h?is_first> <span class="status status-published">published</span></#if></td>
           <td><time datetime="${h.publishedAtIso}" title="${h.publishedAtExact}">${h.publishedAt}</time></td>
           <td>${h.publishedBy}</td>
@@ -366,6 +366,27 @@
       </#list>
       </tbody>
     </table>
+    <#if history?size gt 10>
+      <#assign olderCount = history?size - 10>
+      <div style="margin-top: 10px">
+        <button type="button" class="chip" id="history-toggle" aria-expanded="false" data-more="${olderCount?c}" style="margin: 0">Show ${olderCount?c} older <#if olderCount == 1>version<#else>versions</#if></button>
+      </div>
+      <script>
+        (function () {
+          const btn = document.getElementById("history-toggle");
+          if (!btn) return;
+          const more = Number(btn.dataset.more || 0);
+          const labelMore = "Show " + more + " older " + (more === 1 ? "version" : "versions");
+          btn.addEventListener("click", function () {
+            const expanded = btn.getAttribute("aria-expanded") === "true";
+            const next = !expanded;
+            document.querySelectorAll("tr.history-older").forEach(function (tr) { tr.hidden = !next; });
+            btn.setAttribute("aria-expanded", String(next));
+            btn.textContent = next ? "Show fewer" : labelMore;
+          });
+        })();
+      </script>
+    </#if>
   </div>
   <#if canEdit>
   <form id="move-form" method="post" action="/admin/screens/${id?url}/visual/edit?node=${node?url}" hidden>
