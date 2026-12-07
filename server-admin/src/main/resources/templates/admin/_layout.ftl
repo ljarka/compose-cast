@@ -74,7 +74,8 @@
     table.components-table th { white-space: nowrap; font-size: 13px; color: var(--muted); font-weight: 600; }
     table.components-table th, table.components-table td { vertical-align: top; padding: 12px 10px; }
     table.components-table .col-id { white-space: nowrap; }
-    table.components-table .col-title strong { font-weight: 600; }
+    table.components-table .col-title strong { display: block; font-weight: 600; }
+    table.components-table .col-title a + .comp-meta { margin-top: 8px; }
     table.components-table .col-title .desc { margin-top: 3px; font-size: 13px; line-height: 1.4; }
     table.components-table .col-version { white-space: nowrap; max-width: 190px; overflow: hidden; text-overflow: ellipsis; font-size: 13px; }
     table.components-table .col-published { white-space: nowrap; font-size: 13px; }
@@ -142,7 +143,7 @@
     .screen-meta { margin: auto 0 0; color: var(--muted); font-size: 13px; line-height: 1.4; }
     details.menu.screen-menu { position: absolute; top: 10px; right: 10px; z-index: 1; }
     /* Components: the component alone, landscape, no phone frame. */
-    td.thumb-wide { width: 180px; }
+    td.thumb-wide { width: 220px; }
     td.thumb-wide img { width: 180px; aspect-ratio: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); }
     .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
     .phone img { display: block; width: 100%; height: auto; box-sizing: border-box; border: 10px solid #1d1d1f; border-radius: 32px; background: var(--phone-bg); }
