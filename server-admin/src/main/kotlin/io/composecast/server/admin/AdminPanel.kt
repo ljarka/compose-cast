@@ -289,7 +289,10 @@ private val SecurityHeaders = createRouteScopedPlugin("AdminSecurityHeaders") {
             call.response.header(
                 "Content-Security-Policy",
                 if (isRcPlayer) {
-                    "default-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob: data:; frame-ancestors 'self'"
+                    "default-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob: data:; " +
+                        "connect-src 'self' blob: data: https://fonts.gstatic.com; " +
+                        "font-src 'self' blob: data: https://fonts.gstatic.com; " +
+                        "frame-ancestors 'self'"
                 } else {
                     "default-src 'self'; script-src 'self' 'unsafe-inline' https://unpkg.com; " +
                         "style-src 'self' 'unsafe-inline' https://unpkg.com; img-src 'self' data:; " +
