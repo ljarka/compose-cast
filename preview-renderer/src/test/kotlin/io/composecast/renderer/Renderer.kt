@@ -56,17 +56,55 @@ class Renderer(private val compose: ComposeContentTestRule) {
         // so the preview shows the end state, not the first frame.
         shadowOf(Looper.getMainLooper()).idleFor(SETTLE)
         compose.waitForIdle()
-        val bitmap = compose.onRoot().captureToImage().asAndroidBitmap()
+        val fullBitmap = compose.onRoot().captureToImage().asAndroidBitmap()
+        val nodes = document.layoutNodes()
+        val croppedHeight = contentHeightPx(fullBitmap, nodes)
+        val bitmap = if (croppedHeight < fullBitmap.height) {
+            Bitmap.createBitmap(fullBitmap, 0, 0, fullBitmap.width, croppedHeight)
+        } else {
+            fullBitmap
+        }
         val png = ByteArrayOutputStream().also { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }.toByteArray()
         return RenderOutput(
             png = png,
             width = bitmap.width,
             height = bitmap.height,
-            nodes = document.layoutNodes(),
+            nodes = nodes,
         )
+    }
+
+    /**
+     * Crops empty canvas below the screen's content while keeping at least one phone viewport
+     * ([PHONE_VIEWPORT_HEIGHT_PX]). Scans upward from the bottom of [bitmap] against the bottom-left
+     * background pixel so untagged content is also preserved.
+     */
+    private fun contentHeightPx(bitmap: Bitmap, nodes: List<LayoutNodeBounds>): Int {
+        val minHeight = PHONE_VIEWPORT_HEIGHT_PX.coerceAtMost(bitmap.height)
+        val nodesBottom = nodes.maxOfOrNull { it.bottom } ?: 0
+        val bg = bitmap.getPixel(4.coerceAtMost(bitmap.width - 1), bitmap.height - 1)
+        var pixelBottom = 0
+        var y = bitmap.height - 1
+        val stopY = maxOf(minHeight, nodesBottom)
+        while (y > stopY) {
+            var x = 0
+            while (x < bitmap.width) {
+                if (bitmap.getPixel(x, y) != bg) {
+                    pixelBottom = y + 1
+                    break
+                }
+                x += SCAN_STRIDE_PX
+            }
+            if (pixelBottom > 0) break
+            y -= SCAN_STRIDE_PX
+        }
+        val contentBottom = maxOf(nodesBottom, pixelBottom)
+        if (contentBottom <= minHeight) return minHeight
+        return (contentBottom + BOTTOM_MARGIN_PX).coerceIn(minHeight, bitmap.height)
     }
 
     private companion object {
         val SETTLE: Duration = Duration.ofSeconds(3)
+        const val SCAN_STRIDE_PX = 4
+        const val BOTTOM_MARGIN_PX = 42
     }
 }

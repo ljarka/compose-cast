@@ -117,4 +117,35 @@ class RendererTest {
         assertTrue("button ($btn) should be below title ($title)", btn.top >= title.bottom)
         assertTrue("button ($btn) should be inside column ($col)", btn.bottom <= col.bottom)
     }
+
+    @Test
+    fun rendersTallScrollableScreenBeyondSinglePhoneViewport() {
+        val renderer = Renderer(compose)
+        val doc = composeCast(imageLoader = { error("no images") }) {
+            screen("tall") {
+                column(spacing = 12, modifier = Modifier(padding = Padding(16))) {
+                    repeat(28) { i ->
+                        card(
+                            modifier = Modifier(
+                                semantics = Semantics(description = "__cc_node:components.0.children.$i"),
+                            ),
+                        ) {
+                            text("Item $i", style = "h2")
+                            text("Line $i below the fold")
+                        }
+                    }
+                }
+            }
+        }.render("tall")!!.document
+
+        val output = renderer.renderWithLayout(doc)
+        assertEquals(1078, output.width)
+        assertTrue("tall screen should exceed one phone viewport (got ${output.height})", output.height > 2399)
+        val last = output.nodes.first { it.contentDescription == "__cc_node:components.0.children.27" }
+        assertTrue("last item ($last) should be below the first viewport", last.bottom > 2399)
+        assertTrue(
+            "cropped height (${output.height}) must include last item (${last.bottom})",
+            last.bottom <= output.height,
+        )
+    }
 }

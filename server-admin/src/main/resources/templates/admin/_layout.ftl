@@ -122,7 +122,7 @@
     /* Screens list thumbnails (the phone preview scaled down by the server). */
     td.thumb { width: 90px; padding: 8px 12px 8px 8px; }
     td.thumb img { display: block; width: 90px; height: auto; aspect-ratio: 1078 / 2399; border: 4px solid #1d1d1f;
-      border-radius: 14px; background: var(--phone-bg); object-fit: cover; }
+      border-radius: 14px; background: var(--phone-bg); object-fit: cover; object-position: top; }
     td.thumb + td, td.thumb ~ td { vertical-align: middle; }
     /* Screens grid (owner 2026-11-26): rectangular cards, thumbnail left, texts stacked right. */
     .screen-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; margin-top: 16px; }
@@ -146,7 +146,8 @@
     td.thumb-wide img { width: 180px; aspect-ratio: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); }
     .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
     .phone img { display: block; width: 100%; height: auto; box-sizing: border-box; border: 10px solid #1d1d1f; border-radius: 32px; background: var(--phone-bg); }
-    .phone-stage { position: relative; border: 10px solid #1d1d1f; border-radius: 32px; overflow: hidden; background: var(--phone-bg); }
+    .phone-stage { position: relative; border: 10px solid #1d1d1f; border-radius: 32px; max-height: min(624px, calc(100vh - 150px)); overflow-y: auto; overflow-x: hidden; background: var(--phone-bg); scrollbar-width: thin; }
+    .phone-canvas { position: relative; width: 100%; }
     .phone .phone-stage img { border: 0; border-radius: 0; }
     .phone img[data-preview-theme="dark"], .phone-stage:has(img[data-preview-theme="dark"]) { --phone-bg: #141218; }
     .phone img[data-preview-theme="light"], .phone-stage:has(img[data-preview-theme="light"]) { --phone-bg: #fff; }

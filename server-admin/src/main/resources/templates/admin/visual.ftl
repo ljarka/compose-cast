@@ -276,16 +276,18 @@
     <aside class="phone" aria-label="Phone preview">
       <@layout.previewTheme "#screen-phone-img"/><@layout.uid "admin:visual.phone"/>
       <div class="phone-stage">
-        <img id="screen-phone-img" src="/admin/screens/${id?url}/phone.png" width="411" height="914"
-          alt="The saved screen as the app draws it on a phone">
-        <div id="phone-overlay" class="phone-overlay"
-          data-layout-url="/admin/screens/${id?url}/phone-layout.json"
-          data-visual-base="/admin/screens/${id?url}/visual?node="
-          data-selected="${node}"
-          hidden>
-          <div id="phone-selected" class="phone-selected" hidden></div>
-          <div id="phone-hover" class="phone-hover" hidden></div>
-          <div id="phone-tip" class="phone-tip" hidden></div>
+        <div class="phone-canvas">
+          <img id="screen-phone-img" src="/admin/screens/${id?url}/phone.png"
+            alt="The saved screen as the app draws it on a phone">
+          <div id="phone-overlay" class="phone-overlay"
+            data-layout-url="/admin/screens/${id?url}/phone-layout.json"
+            data-visual-base="/admin/screens/${id?url}/visual?node="
+            data-selected="${node}"
+            hidden>
+            <div id="phone-selected" class="phone-selected" hidden></div>
+            <div id="phone-hover" class="phone-hover" hidden></div>
+            <div id="phone-tip" class="phone-tip" hidden></div>
+          </div>
         </div>
       </div>
       <p class="muted help">Drawn by the app's own player from the saved draft. Updates on every save. Click a component on the phone to select it (click again to select its container).
@@ -796,11 +798,14 @@
       return { leftPct, topPct, heightPct };
     }
 
-    function renderSelected() {
+    function renderSelected(scrollTo) {
       if (!selectedBox) return;
       const node = layout && selectedPath ? layout.nodes.find((n) => n.path === selectedPath) : null;
       if (!node) { selectedBox.hidden = true; return; }
       placeBox(selectedBox, node);
+      if (scrollTo && selectedBox.scrollIntoView) {
+        selectedBox.scrollIntoView({ block: "nearest", behavior: "smooth" });
+      }
     }
 
     async function loadLayout() {
@@ -861,7 +866,7 @@
     window.composeCastSelectPreviewNode = function (path) {
       selectedPath = path || "";
       phoneOverlay.dataset.selected = selectedPath;
-      renderSelected();
+      renderSelected(true);
     };
 
     phoneOverlay.addEventListener("click", async function (e) {
