@@ -148,11 +148,11 @@
     .phone img { display: block; width: 100%; height: auto; box-sizing: border-box; border: 10px solid #1d1d1f; border-radius: 32px; background: var(--phone-bg); }
     .preview-controls { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
     .preview-controls .preview-theme { margin-bottom: 0; }
-    .phone-interactive-stage { max-height: none; overflow: hidden; }
+    .phone-stage { position: relative; border: 10px solid #1d1d1f; border-radius: 32px; max-height: min(624px, calc(100vh - 150px)); overflow-y: auto; overflow-x: hidden; background: var(--phone-bg); scrollbar-width: thin; }
+    .phone-stage.phone-interactive-stage { max-height: none; overflow: hidden; }
     .phone-interactive-host { width: 100%; background: var(--phone-bg); }
     .phone-interactive-host iframe { display: block; border: 0; width: 100%; }
     .phone-interactive-status { margin-top: 6px; font-size: 12px; min-height: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .phone-stage { position: relative; border: 10px solid #1d1d1f; border-radius: 32px; max-height: min(624px, calc(100vh - 150px)); overflow-y: auto; overflow-x: hidden; background: var(--phone-bg); scrollbar-width: thin; }
     .phone-canvas { position: relative; width: 100%; }
     .phone .phone-stage img { border: 0; border-radius: 0; }
     .phone img[data-preview-theme="dark"], .phone-stage:has(img[data-preview-theme="dark"]) { --phone-bg: #141218; }
