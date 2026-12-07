@@ -6,7 +6,9 @@ through every section.
 
 Current version: **1.0.0-alpha25** (catalog: `remote-compose` in `gradle/libs.versions.toml`).
 Facts marked alpha23 were re-checked for alpha25 where the playbook says so (see "alpha23 → alpha25"
-below); the others are not known to have changed.
+below); the others are not known to have changed. **The alpha23 catalog baseline missed alpha24/25
+additions** (text input, nested documents, 3D, …) — see the
+[gap audit](#alpha24alpha25-gap-audit--beyond-the-alpha23-catalog-verified-2026-12-07) (2026-12-07).
 
 ---
 
@@ -46,6 +48,14 @@ for server-side document creation — pure JVM, no Compose runtime dependency.
 
 If Compose Multiplatform support for `remote-creation-compose` is confirmed in a future RC release,
 evaluate migrating to the higher-level DSL (task: spike in Etap 1 or Etap 2 upgrade).
+
+**Update (2026-12-07, published alpha25 module metadata):** the Android-only premise is
+**superseded** — alpha24 enabled KMP (`jvmAndAndroidMain`) for `remote-creation-compose` (release
+notes), and the published alpha25 `.module` lists `jvmApiElements-published` /
+`jvmRuntimeElements-published` / `jvmSourcesElements-published` variants. Authoring documents with
+the higher-level DSL on the JVM server is now possible to evaluate (it still needs a Compose
+runtime at creation time). compose-cast stays on the procedural API until a spike says otherwise;
+the procedural DSL also gained operations the table below missed (gap audit, 2026-12-07).
 
 ### State API — procedural (verified in `remote-creation-core` 1.0.0-alpha23 sources)
 
@@ -104,6 +114,8 @@ and cannot do (fragments, patterns, no `image`): [RC JSON spike](#rc-json-remote
 Source: `remote-creation-core` `dsl/RcScope.kt`, `dsl/Modifier.kt`, `dsl/RcTypes.kt`; layout
 managers in `remote-core/operations/layout/managers`, modifiers in `.../layout/modifiers`.
 compose-cast tasks that expose each group: T-012…T-021 ([queue](tasks/README.md)).
+**Baseline = alpha23**; alpha24/25 added operations and DSL functions not in this table — see the
+[gap audit](#alpha24alpha25-gap-audit--beyond-the-alpha23-catalog-verified-2026-12-07).
 
 | Group | API | Task |
 |---|---|---|
@@ -128,7 +140,9 @@ compose-cast tasks that expose each group: T-012…T-021 ([queue](tasks/README.m
 
 **There is no text-input operation** in alpha23 (no text field in `Rc.java`/`RcTypes.kt`; only
 keyboard haptics) — text input/search needs a native view through `Custom` (T-021) or a
-host-side overlay. No lazy lists: `for` loops run at creation time, which is fine for us because
+host-side overlay. **Superseded in alpha25**: `TextInputLayout`/`EditableText` + the View player's
+auto-installed `AndroidTextInputSupport` (gap audit below); T-021's spike must evaluate RC text
+input first. No lazy lists: `for` loops run at creation time, which is fine for us because
 documents are rendered per request on the server.
 
 ### State API (symbolic references, not in-memory values)
@@ -190,10 +204,14 @@ RemoteDensity         // resolves on host at runtime
 | `remote-core` | `sdk-server`, `sdk-android` | format, `CoreDocument`, reader (`describe()`) |
 | `remote-player-core`, `remote-player-view` | `sdk-android` | `RemoteComposePlayer` (View); minSdk 26 |
 
-Also published (unused): `remote-player-compose`, `remote-creation-compose`,
-`remote-creation-android`, `remote-creation-expression`, `remote-testing`, `remote-tooling-preview`.
+Also published (unused): `remote-creation` (aggregate), `remote-player-compose`,
+`remote-creation-compose` (**KMP since alpha24: `jvm` + `android` variants**, module metadata
+verified 2026-12-07), `remote-creation-android`, `remote-creation-expression`, `remote-testing`,
+`remote-tooling-preview`, `remote-generator` (new in alpha25: `RemoteSerializationCodeGenerator`,
+wire-bindings codegen).
 
-**No iOS / Kotlin Multiplatform artifacts** (checked 2026-11-07) → [ADR 0007](decisions/0007-ios-strategy-spike.md).
+**No iOS artifacts** (checked 2026-11-07, re-checked 2026-12-07: the alpha24 KMP move added
+`jvm`/`android`, not iOS) → [ADR 0007](decisions/0007-ios-strategy-spike.md).
 
 ---
 
@@ -227,6 +245,12 @@ git diff --stat $R androidx-main -- compose/remote                           # w
 ```
 Before an RC upgrade, check the diff between the two release commits and read it alongside the
 [release notes](https://developer.android.com/jetpack/androidx/releases/compose-remote).
+**Caveat (2026-12-07):** the bump-minus-one shortcut is only exact for `remote-creation-core`
+(`diff -rq` vs the published alpha25 sources jar: 0 files). For **`remote-core` it is not the
+release** (~50 files differ: the compositional-measure engine, `ComponentAnimation`, the Lean spec
+etc. merged after the release cut) — read the published sources jar for core facts. The official
+release notes also under-report the procedural API (alpha25 lists only clip-path while the jars
+add text input, property bundles and more); the jars are the ground truth.
 
 ---
 
@@ -274,6 +298,44 @@ sites, alpha25 49). Mapping we applied (all in `sdk-server/.../render/`):
   alpha23 documents (an alpha23 server's screens on the emulator), and the alpha23 player (preview
   renderer image v0.9.1) draws the alpha25 server's `main`, `layouts` and `dashboard` correctly, so
   apps already installed need no update.
+
+### alpha24/alpha25 gap audit — beyond the alpha23 catalog (verified 2026-12-07)
+
+Method: opcode diff of the **published** `remote-core` sources jars (alpha23 → alpha24 → alpha25),
+full `dsl/` package diff of `remote-creation-core`, `RemoteComposePlayer` public-API diff of
+`remote-player-view`, RC JSON parser diff, Gradle module metadata. 18 new opcodes + the
+`EVENT_ACTION` → `MODIFIER_EVENT_HANDLER` rename. **All new operations are registered in
+`PROFILE_ANDROIDX_EXPERIMENTAL`**, so our existing profile `513` already permits them. None is
+emitted by compose-cast yet; every feature below needs a PoC + goldens before use (rules 4–5).
+"Since" = first release whose published jar contains the opcode; † = DSL-only addition, verified
+present in alpha25 / absent in alpha23, not attributed to a specific release.
+
+| Feature | Since | Ops / API | What it does |
+|---|---|---|---|
+| **Text input** | alpha25 | `LAYOUT_TEXT_INPUT = 60`; DSL `TextInputLayout(text: RcText, keyboardType, imeAction, singleLine, commitOnEveryKeystroke, maxLength, filter, hint, autoCorrect, capitalization, contentType, content)` + `EditableText(…)`; RC JSON `textinput` / `editabletext` | A box declaring a string user-editable; content is free (a `CoreText` bound to the same string places/styles the editor; hint painted when empty). Keyboard/IME values mirror Compose `KeyboardType`/`ImeAction`; filters digits/decimal/alphanumeric; `FLAG_COMMIT_ON_DONE` writes only on IME action/focus loss. **The View player auto-installs `AndroidTextInputSupport`** (`RemoteComposeView` sets it on the paint context at document setup): an `EditText` overlay on the host `FrameLayout`, styled from the text attrs, edits written back into the string data (every binding updates), dismissed on IME action / focus loss / outside touch. Without support the layout behaves like a box. Supersedes the "no text-input operation" note and the T-021 premise (`Custom` still needed for map/video/webview). |
+| **Nested documents** | alpha24 | `LAYOUT_RC_DOC = 121`, `MAP_RC_DOC_VARIABLES = 122`, `BINARY_DATA = 41` (`TYPE_RAW`, `TYPE_RC_DOC`); `writer.rcDoc(url \| urlTextId, RecordingModifier)` (writer-level, no `RcScope` DSL); player `setRcResolver(RcResolver)` | `RcDocLayout` loads/measures/paints an embedded child `CoreDocument` and forwards its clicks/host actions. Bytes come from the host (`RcResolver.resolve(url): ByteArray?`, `null` = unavailable/not permitted) **or inline** as a `BinaryData TYPE_RC_DOC` blob. Parent↔child variable mappings: `MAP_FORWARD` / `MAP_REVERSE` / `MAP_BIDIRECTIONAL` / `MAP_HOST_ACTION`. `setRcResolver`/`getRcResolver` are the only new public `RemoteComposePlayer` methods alpha23→alpha25. Opportunity: sub-screens resolved through the SDK's fetch/cache, or inlined by the server. |
+| **Property bundles** | alpha25 | `MODIFIER_PROPERTY_BUNDLE = 95`, `PROPERTY_BUNDLE_LOOKUP = 96`; `PropertyBundleModifier(bundleId, parentBundleId, propertyIds, values)` | Modifier carrying property id→value pairs (literal ints or `0x100000000L`-tagged variable ids); the lookup op resolves a property into an integer variable (or a default). Main (alpha26-dev) **reverted** dynamic variable values in bundles/lookup (`a1858d2098e`) — re-check on upgrade. |
+| **Data maps & functions** | a24/25† | DSL `remoteDataMap { }` → `RcDataMap`, `lookupText/Float/Int/Boolean(key: String \| RcText)`, `remoteFunction((RcFloat) -> RcFloat)` | Typed key-value maps with **dynamic keys** (`RcText`) and reusable single-variable float functions. |
+| **Event handler** | op alpha20, rename alpha24, DSL† | `EVENT_ACTION = 100` → `MODIFIER_EVENT_HANDLER = 100`; `Modifier.onEvent(type, filter, flags, dataIds, condition) { actions }`; `core/events/EventManager` | Dispatched events matched by type + metadata; payload indices mapped to float variables; optional RPN condition; nested actions. Who dispatches what needs a PoC. |
+| **Clip path** | alpha25 | `MODIFIER_CLIP_PATH = 109`; `RcScope.clipPath(RcPath)`, `writer.addClipPathModifier`, `PathShape` | Clip to an arbitrary path (beyond Rect/RoundedRect; the only procedural "New Feature" in the official alpha25 notes). |
+| **3D scenes** | alpha24 | ops 110–120 (`DEFINE_MESH_3D`, `SET_CAMERA_3D`, `MATRIX_3D_OP`, `DRAW_MESH_3D`, `PAINT_3D_STATE`, `SET_LIGHTS_3D`, `MESH_EXPRESSION_3D`, `SET_TEXTURE_3D`, `MESH_PRIMITIVE_3D`) + `VECTOR_EXPRESSION = 116`; DSL `scene3D { }` (`RcScene3DScope.kt`), `RcVec.kt` | Software 3D in `remote-core` (`operations/d3/*`, `Paint3DContext`): perspective/ortho cameras, ambient/directional/point lights, materials/textures, ~25 primitive builders (cube, sphere, torus, capsule, lathe, sweep, extruded path/arc/sector/…), mesh expressions (cylinder/sphere/surface/general). Composites onto the canvas; declared on `RcScope` (not only canvas scope) so it also works inside `particlesLoop`/`impulse` → **3D particle systems**. `@ExperimentalRemoteCreationApi`. |
+| **Paths** | a24/25† | DSL `rMoveTo/rLineTo/rCubicTo/rQuadTo/rConicTo`, `conicTo`, `pathDash`/`dash`/`clearPathEffect`, `parseAvdPathData(+ToBase)` | Relative + conic path commands, dash effects, and an **AVD path-data parser** in the procedural DSL. The RC JSON `PathParser` is separate and still limited (spike note 10 unchanged). |
+| **Particles / sound** | a24/25† | `addSound` → `remoteSound`, `soundExpression` → `remoteSoundExpression`; new `particleIndex`, `particlesLoopVec`, `particlesComparisonVec`, `particleValueArrays` | Vectorized particle loops/comparisons (T-022 group). |
+| **CustomComponent** | a24/25† | `Custom(config, properties)` → `CustomComponent(config, modifier, properties: List<RcCustomProperty>, content)` | Native-view hosting now takes a modifier and children; `@ExperimentalRemoteCreationApi`. |
+| **Document header tags** | a24/25† | `RcDocCreator`: `docWidth`/`docHeight` (intrinsic size, px or dp), `densityBehavior(RcDensityBehavior)`, `compress(enabled)` | `compress` = DEFLATE on the operations stream; players load compressed documents since alpha21 (release notes). Bandwidth opportunity for live frames (~8.4 KB/frame today, ADR 0029). |
+
+**Measure engine — alpha26 watch (verified 2026-12-07):** the published alpha25 still defaults to
+`ENFORCE_CONSTRAINTS` (`LayoutManager.DEFAULT_MEASURE_TYPE`, same as alpha23), so behaviors 9/21
+hold; `Header.FEATURE_MEASURE_VERSION = 17` selects the engine per document. On `androidx-main`
+(alpha26-dev, pulled 2026-12-07) the default is **`COMPOSITIONAL_MEASURE = 5`**: new
+`CompositionalMeasurePolicy` / `CompositionalLinearMeasure`, `ComponentAnimation` + dynamic
+relayout, and a **Lean 4 formal layout spec** (`remote-core/lean/`, oracle/property tests).
+Post-cut fixes (`df416f25a7a`): GONE children skipped in BoxLayout, `resolveContentFrame()`
+(Offset/`required*` centering on leaf/state containers), negative/non-finite padding sanitized,
+animation alpha flash on mid-flight reversal, FitBox self-hidden candidate fallback, zIndex-aware
+hit-testing, text/image intrinsics; plus lazy per-component state (`26d06001bbf`). **Expect
+layout/paint/hit-test changes when upgrading to alpha26** — re-verify behaviors 9, 14, 15, 21 and
+all goldens.
 
 ---
 

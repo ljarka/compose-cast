@@ -109,9 +109,9 @@ history — do not edit by hand (`check-docs.sh` fails when it is stale). Detail
 
 ## Recent work (docs/history.md)
 
+- RC alpha24/alpha25 gap audit
 - T-071 Brand color tokens in screen components & visual editor color picker
 - T-070 Undo / Redo for visual edits & delete safety
 - T-069 Click-to-select on the phone preview
 - Experimental iOS preview sample (`examples/ios-preview/`)
 - T-067 community RC players spike
-- README shows the admin panel; T-068 mixed apps

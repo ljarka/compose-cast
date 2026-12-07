@@ -728,3 +728,15 @@ README roadmap's "Etap" numbers.
      `surfaceColor`, `textColor`, `outlineColor`) in `:protocol`, resolve them to RC themed colors
      (automatic Light/Dark switching, lazy `brand.secondary` so existing screens stay byte-identical)
      in `:sdk-server`, and expose them in the **Brand** group of the visual editor's color picker.
+155. **RC alpha24/alpha25 gap audit** (2026-12-07, owner request): diffed the published sources
+     jars (alpha23 → 24 → 25) against our alpha23 catalog — 18 new opcodes, none emitted by
+     compose-cast yet: native **text input** (`TextInputLayout`/`EditableText`, player auto-installs
+     an `EditText` overlay — supersedes the "RC has no text input" note and the T-021 premise),
+     **nested documents** (`LAYOUT_RC_DOC` + `player.setRcResolver` + inline `BinaryData`), property
+     bundles, data maps with dynamic keys, `Modifier.onEvent`, clip-path, a software **3D** scene
+     DSL (~25 primitives, lights, cameras), relative/conic/AVD paths, DEFLATE `compress()` header
+     tag; `remote-creation-compose` now publishes **JVM variants** (KMP since alpha24). Recorded in
+     [remote-compose.md](remote-compose.md) (gap audit + playbook correction: the bump-minus-one
+     release commit is exact only for `remote-creation-core`, ~50 `remote-core` files differ).
+     alpha26-dev switches the default measure engine to `COMPOSITIONAL_MEASURE` (Lean 4 spec) —
+     upgrade watch added; T-021 task file noted.

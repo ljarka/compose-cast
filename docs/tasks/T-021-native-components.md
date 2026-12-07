@@ -16,6 +16,13 @@ View player accepts `RemoteComposePlayer.setCustomSupport(AndroidCustomContext)`
 (`remote-player-view` alpha23). Rule 1 forbids a custom renderer, but hosting a native view at a
 position RC laid out is RC's own extension point.
 
+**Update (2026-12-07, published alpha25 sources):** the text-input premise is superseded — RC
+alpha25 adds `TextInputLayout`/`EditableText` (`LAYOUT_TEXT_INPUT = 60`) and the View player
+auto-installs `AndroidTextInputSupport` (an `EditText` overlay writing back into the document
+string). The spike must **first evaluate RC's own text input** for text/search (no native view
+needed); `Custom` (now `CustomComponent(config, modifier, properties, content)`) remains the path
+for map/video/webview. See `docs/remote-compose.md` → "alpha24/alpha25 gap audit".
+
 ## Spike questions (answer from sources, record in `docs/remote-compose.md`)
 
 1. `AndroidCustomContext` (in `remote-player-core`): how is a native `View` created, measured,
