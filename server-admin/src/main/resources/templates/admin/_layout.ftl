@@ -75,7 +75,7 @@
     table.components-table th, table.components-table td { vertical-align: top; padding: 12px 10px; }
     table.components-table .col-id { white-space: nowrap; }
     table.components-table .col-title strong { display: block; font-weight: 600; }
-    table.components-table .col-title a + .comp-meta { margin-top: 8px; }
+    table.components-table .col-title .comp-preview { display: block; margin-top: 8px; }
     table.components-table .col-title .desc { margin-top: 3px; font-size: 13px; line-height: 1.4; }
     table.components-table .col-version { white-space: nowrap; max-width: 190px; overflow: hidden; text-overflow: ellipsis; font-size: 13px; }
     table.components-table .col-published { white-space: nowrap; font-size: 13px; }

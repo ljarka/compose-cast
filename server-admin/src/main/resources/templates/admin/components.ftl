@@ -33,16 +33,16 @@
 <#macro componentTable rows usedSection>
   <div class="card">
     <table class="components-table">
-      <thead><tr><th class="thumb-head"><#if phone>Preview<#else>Component</#if></th><th>Id</th><#if usedSection><th>Screens</th></#if><th>Status</th><th>Version</th><th>Last published</th><th></th></tr></thead>
+      <thead><tr><th class="thumb-head">Component</th><th>Id</th><#if usedSection><th>Screens</th></#if><th>Status</th><th>Version</th><th>Last published</th><th></th></tr></thead>
       <tbody>
       <#list rows as c>
         <tr data-component="${c.id}">
           <td class="thumb thumb-wide col-title">
-            <#if phone><a href="/admin/components/${c.id?url}<#if c.designed>/design</#if>" tabindex="-1" aria-hidden="true"><img data-theme-thumb="true" src="/admin/components/${c.id?url}/thumb.png" width="180" loading="lazy" alt=""></a></#if>
             <div class="comp-meta">
               <strong>${c.title}</strong>
               <#if c.description?has_content><div class="muted desc">${c.description}</div></#if>
             </div>
+            <#if phone><a class="comp-preview" href="/admin/components/${c.id?url}<#if c.designed>/design</#if>" tabindex="-1" aria-hidden="true"><img data-theme-thumb="true" src="/admin/components/${c.id?url}/thumb.png" width="180" loading="lazy" alt=""></a></#if>
           </td>
           <td class="col-id"><a href="/admin/components/${c.id?url}<#if c.designed>/design</#if>"><code>${c.id}</code></a></td>
           <#if usedSection><td class="used-on"><div class="screen-pills"><#list c.usedOn as screen><a class="screen-pill" href="/admin/screens/${screen?url}"><code>${screen}</code></a></#list></div></td></#if>
