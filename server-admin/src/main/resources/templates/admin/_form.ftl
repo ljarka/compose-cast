@@ -7,6 +7,10 @@
   <details class="group<#if r.sub!false> sub-group</#if>" data-group="${r.path}"<#if r.open> open</#if>><summary>${r.label}<@layout.uid "admin:visual.group.${r.path}"/><#if r.help?has_content> <span class="muted help">${r.help}</span></#if></summary><div class="fields<#if (r.grid!"")?has_content> ${r.grid}</#if>">
   <#elseif r.input == "end">
   </div></details>
+  <#elseif r.input == "row-start">
+  <div class="field-row">
+  <#elseif r.input == "row-end">
+  </div>
   <#elseif r.input == "variant">
   <details class="group" data-group="${r.path}"<#if r.open> open</#if>><summary>${r.label}<@layout.uid "admin:visual.group.${r.path}"/></summary><div class="fields">
     <div class="field variant-type">

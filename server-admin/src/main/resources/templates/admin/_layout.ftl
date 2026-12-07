@@ -199,6 +199,7 @@
     details.group.sub-group { border-style: dashed; background: var(--bg); margin: 8px 0 4px; padding: 6px 10px; }
     details.group.sub-group > summary { font-weight: 500; font-size: 13px; color: var(--muted); }
     details.group .fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 0 12px; margin-top: 8px; }
+    .field-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(135px, 1fr)); gap: 0 12px; align-items: start; }
     details.group .fields.grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     details.group .fields > details, details.group .fields > .field:has(textarea), details.group .fields > .variant-type { grid-column: 1 / -1; }
     .required { color: var(--error); }

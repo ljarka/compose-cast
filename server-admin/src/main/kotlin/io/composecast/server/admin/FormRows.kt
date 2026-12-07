@@ -24,12 +24,20 @@ internal fun formRows(
     val modFields = (modifier.kind as FormSchema.Kind.Group).fields
     val hasCollapsible = fields.any { it.key == "collapsible" }
     val collapsePriority = modFields.firstOrNull { it.key == "collapsePriority" }
+    val layoutFields = fields.filter { it.key in COMPACT_LAYOUT_KEYS }
+    val groupLayoutRow = layoutFields.size >= 2
 
     return buildList {
+        if (groupLayoutRow) {
+            add(mapOf("input" to "row-start"))
+            layoutFields.forEach { emitField(it, ctx) }
+            if (hasCollapsible && collapsePriority != null) emitField(collapsePriority, ctx)
+            add(mapOf("input" to "row-end"))
+        }
         for (field in fields) {
-            if (field === modifier) continue
+            if (field === modifier || (groupLayoutRow && field.key in COMPACT_LAYOUT_KEYS)) continue
             emitField(field, ctx)
-            if (field.key == "collapsible" && collapsePriority != null) {
+            if (!groupLayoutRow && field.key == "collapsible" && collapsePriority != null) {
                 emitField(collapsePriority, ctx)
             }
         }
@@ -43,6 +51,9 @@ private class RowContext(
     val visibilityIds: List<String>,
     val placeholders: Map<String, String>,
 )
+
+private val COMPACT_LAYOUT_KEYS =
+    setOf("horizontalAlignment", "verticalAlignment", "horizontalArrangement", "verticalArrangement", "spacing")
 
 private val PRIMARY_SIZE_KEYS = listOf("width", "height", "weight")
 private val ADVANCED_SIZE_KEYS = listOf("minWidth", "maxWidth", "minHeight", "maxHeight", "fillFraction")

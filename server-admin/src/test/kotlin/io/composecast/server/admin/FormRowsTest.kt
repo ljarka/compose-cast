@@ -24,9 +24,15 @@ class FormRowsTest {
         )
         assertFalse(rows.any { it["path"] == "modifier" }, "no outer Modifier accordion")
 
-        val collapsibleIndex = rows.indexOfFirst { it["path"] == "collapsible" }
-        val priorityIndex = rows.indexOfFirst { it["path"] == "modifier.collapsePriority" }
-        assertEquals(collapsibleIndex + 1, priorityIndex, "collapsePriority sits right after collapsible")
+        val rowStart = rows.indexOfFirst { it["input"] == "row-start" }
+        val rowEnd = rows.indexOfFirst { it["input"] == "row-end" }
+        assertTrue(rowStart == 0 && rowEnd > rowStart, "layout fields are grouped in a horizontal row")
+        val rowPaths = rows.subList(rowStart + 1, rowEnd).map { it["path"] as String }
+        assertEquals(
+            listOf("horizontalArrangement", "verticalAlignment", "spacing", "modifier.collapsePriority"),
+            rowPaths,
+        )
+        assertEquals("collapsible", rows[rowEnd + 1]["path"])
 
         val advanced = rows.first { it["path"] == "modifier.size.advanced" }
         assertEquals(true, advanced["sub"])
