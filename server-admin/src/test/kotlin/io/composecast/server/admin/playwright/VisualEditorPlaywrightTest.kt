@@ -393,14 +393,18 @@ class VisualEditorPlaywrightTest {
                 env.loginAsAdmin(page)
                 page.navigate("/admin/screens/framed/visual?node=components.0")
                 val img = page.locator("#screen-phone-img")
-                assertThat(img).hasAttribute("src", java.util.regex.Pattern.compile("node=components\\.0"))
+                val overlay = page.locator("#phone-overlay")
+                assertThat(img).not().hasAttribute("src", java.util.regex.Pattern.compile("node="))
+                assertThat(overlay).hasAttribute("data-selected", "components.0")
 
                 page.click(".preview-theme button[data-preview-mode='dark']")
-                assertThat(img).hasAttribute("src", java.util.regex.Pattern.compile("theme=dark&node=components\\.0"))
-
-                // The screen node: no frame parameter.
-                page.navigate("/admin/screens/framed/visual?node=")
+                assertThat(img).hasAttribute("src", java.util.regex.Pattern.compile("theme=dark"))
                 assertThat(img).not().hasAttribute("src", java.util.regex.Pattern.compile("node="))
+                assertThat(overlay).hasAttribute("data-selected", "components.0")
+
+                // The screen node: no selected component in the overlay.
+                page.navigate("/admin/screens/framed/visual?node=")
+                assertThat(overlay).hasAttribute("data-selected", "")
             }
         }
     }

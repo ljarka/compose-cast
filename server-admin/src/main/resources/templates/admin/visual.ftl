@@ -543,145 +543,210 @@
     });
 
     // Auto-save unsaved edits in the visual property form (debounced while editing, plus immediately on navigation/publish).
-    const panelForm = document.querySelector(".panel-form");
-    const isNewForm = "${mode}" === "new-value" || "${mode}" === "new-source";
-    if (panelForm && !isNewForm) {
-      let dirty = false;
-      let savingPromise = null;
-      let timer = null;
-      const statusEl = document.getElementById("autosave-status");
-      const phoneImg = document.querySelector(".phone img");
-      const jsonTextarea = document.getElementById("json");
-      const screenJsonForm = document.getElementById("screen-json-form");
-      function setStatus(text, isError) {
-        if (!statusEl) return;
-        statusEl.textContent = text;
-        statusEl.className = isError ? "error help" : "muted help";
-      }
-      function scheduleSave(delayMs) {
-        dirty = true;
-        setStatus("Unsaved changes…", false);
-        clearTimeout(timer);
-        timer = setTimeout(() => { flushDirty(false); }, delayMs);
-      }
-      panelForm.addEventListener("input", () => scheduleSave(600));
-      panelForm.addEventListener("change", () => scheduleSave(50));
-      document.addEventListener("click", function (e) {
-        if (e.target.closest("[data-binding]") && last && panelForm.contains(last)) scheduleSave(200);
-      });
-      async function flushDirty(submitOnError = true) {
-        clearTimeout(timer);
-        while (dirty || savingPromise) {
-          if (savingPromise) {
-            const ok = await savingPromise;
-            if (!ok) return false;
-            continue;
+    let activePanelForm = null;
+    let statusEl = null;
+    let dirty = false;
+    let savingPromise = null;
+    let timer = null;
+    const phoneImg = document.querySelector(".phone img");
+    const jsonTextarea = document.getElementById("json");
+    const screenJsonForm = document.getElementById("screen-json-form");
+
+    function bindActivePanel() {
+      const form = document.querySelector(".panel-form");
+      const isNew = form && (form.action.includes("node=values.__new__") || form.action.includes("node=data.__new__"));
+      activePanelForm = (form && !isNew) ? form : null;
+      statusEl = document.getElementById("autosave-status");
+      dirty = false;
+      clearTimeout(timer);
+    }
+    bindActivePanel();
+
+    function setStatus(text, isError) {
+      if (!statusEl) return;
+      statusEl.textContent = text;
+      statusEl.className = isError ? "error help" : "muted help";
+    }
+    function scheduleSave(delayMs) {
+      if (!activePanelForm) return;
+      dirty = true;
+      setStatus("Unsaved changes…", false);
+      clearTimeout(timer);
+      timer = setTimeout(() => { flushDirty(false); }, delayMs);
+    }
+    document.addEventListener("input", function (e) {
+      if (activePanelForm && activePanelForm.contains(e.target)) scheduleSave(600);
+    });
+    document.addEventListener("change", function (e) {
+      if (activePanelForm && activePanelForm.contains(e.target)) scheduleSave(50);
+    });
+    document.addEventListener("click", function (e) {
+      if (activePanelForm && e.target.closest("[data-binding]") && last && activePanelForm.contains(last)) scheduleSave(200);
+    });
+    async function flushDirty(submitOnError = true) {
+      clearTimeout(timer);
+      const panelForm = activePanelForm;
+      if (!panelForm) return true;
+      while (dirty || savingPromise) {
+        if (savingPromise) {
+          const ok = await savingPromise;
+          if (!ok) return false;
+          continue;
+        }
+        dirty = false;
+        setStatus("Saving…", false);
+        const run = (async () => {
+          const res = await fetch(panelForm.action, {
+            method: "POST",
+            headers: { "Accept": "application/json" },
+            body: new URLSearchParams(new FormData(panelForm)),
+          });
+          if (res.status === 422) {
+            dirty = true;
+            if (submitOnError) {
+              panelForm.submit();
+            } else {
+              // The 422 page lists what the server refused: show it, not just "invalid".
+              const page = new DOMParser().parseFromString(await res.text(), "text/html");
+              const problems = [...page.querySelectorAll(".panel .problems li")].map((li) => li.textContent.trim());
+              setStatus(problems.length ? "Not saved: " + problems.join("; ") : "Invalid value — fix highlighted fields", true);
+            }
+            return false;
           }
-          dirty = false;
-          setStatus("Saving…", false);
-          const run = (async () => {
-            const res = await fetch(panelForm.action, {
-              method: "POST",
-              headers: { "Accept": "application/json" },
-              body: new URLSearchParams(new FormData(panelForm)),
-            });
-            if (res.status === 422) {
-              dirty = true;
-              if (submitOnError) {
-                panelForm.submit();
-              } else {
-                // The 422 page lists what the server refused: show it, not just "invalid".
-                const page = new DOMParser().parseFromString(await res.text(), "text/html");
-                const problems = [...page.querySelectorAll(".panel .problems li")].map((li) => li.textContent.trim());
-                setStatus(problems.length ? "Not saved: " + problems.join("; ") : "Invalid value — fix highlighted fields", true);
-              }
-              return false;
-            }
-            if (!res.ok) {
-              dirty = true;
-              setStatus("Save failed — try again", true);
-              return false;
-            }
-            const savedJson = await res.text();
-            if (jsonTextarea) jsonTextarea.value = savedJson;
-            const canUndoHeader = res.headers.get("X-Composecast-Can-Undo");
-            const canRedoHeader = res.headers.get("X-Composecast-Can-Redo");
-            const undoBtn = document.getElementById("visual-undo");
-            const redoBtn = document.getElementById("visual-redo");
-            if (undoBtn && canUndoHeader !== null) undoBtn.disabled = canUndoHeader !== "true";
-            if (redoBtn && canRedoHeader !== null) redoBtn.disabled = canRedoHeader !== "true";
-            setStatus("Saved", false);
-            if (phoneImg) {
-              const base = (phoneImg.dataset.baseSrc || phoneImg.src).split("?")[0];
-              const theme = window.composeCastPreviewTheme ? window.composeCastPreviewTheme(phoneImg) : "light";
-              const extra = phoneImg.dataset.previewQuery ? "&" + phoneImg.dataset.previewQuery : "";
-              phoneImg.src = base + "?theme=" + theme + extra + "&t=" + Date.now();
-            }
-            return true;
-          })();
-          savingPromise = run;
-          let ok;
-          try {
-            ok = await run;
-          } catch (err) {
+          if (!res.ok) {
             dirty = true;
             setStatus("Save failed — try again", true);
             return false;
-          } finally {
-            savingPromise = null;
           }
-          if (!ok) return false;
+          const savedJson = await res.text();
+          if (jsonTextarea) jsonTextarea.value = savedJson;
+          const canUndoHeader = res.headers.get("X-Composecast-Can-Undo");
+          const canRedoHeader = res.headers.get("X-Composecast-Can-Redo");
+          const undoBtn = document.getElementById("visual-undo");
+          const redoBtn = document.getElementById("visual-redo");
+          if (undoBtn && canUndoHeader !== null) undoBtn.disabled = canUndoHeader !== "true";
+          if (redoBtn && canRedoHeader !== null) redoBtn.disabled = canRedoHeader !== "true";
+          setStatus("Saved", false);
+          if (phoneImg) {
+            const base = (phoneImg.dataset.baseSrc || phoneImg.src).split("?")[0];
+            const theme = window.composeCastPreviewTheme ? window.composeCastPreviewTheme(phoneImg) : "light";
+            const extra = phoneImg.dataset.previewQuery ? "&" + phoneImg.dataset.previewQuery : "";
+            phoneImg.src = base + "?theme=" + theme + extra + "&t=" + Date.now();
+          }
+          return true;
+        })();
+        savingPromise = run;
+        let ok;
+        try {
+          ok = await run;
+        } catch (err) {
+          dirty = true;
+          setStatus("Save failed — try again", true);
+          return false;
+        } finally {
+          savingPromise = null;
         }
-        return true;
+        if (!ok) return false;
       }
-      window.composeCastVisualFlush = flushDirty;
-      document.addEventListener("click", async function (e) {
-        const link = e.target.closest(".tree a, .item-row, a[href*='/visual?node=']");
-        if (link && (dirty || savingPromise) && !e.metaKey && !e.ctrlKey && !e.shiftKey) {
+      return true;
+    }
+    window.composeCastVisualFlush = flushDirty;
+
+    // Swap only .panel + tree selection + #phone-selected when switching nodes so the preview stays put.
+    let selectSeq = 0;
+    async function selectNodeInPlace(url, pushHistory = true) {
+      if ((dirty || savingPromise) && !(await flushDirty())) return;
+      const seq = ++selectSeq;
+      let res;
+      try {
+        res = await fetch(url, { headers: { "X-Requested-With": "composecast-panel" } });
+      } catch (_) {
+        location.href = url;
+        return;
+      }
+      if (!res.ok || seq !== selectSeq) {
+        if (!res.ok) location.href = url;
+        return;
+      }
+      const html = await res.text();
+      if (seq !== selectSeq) return;
+      const doc = new DOMParser().parseFromString(html, "text/html");
+      const nextPanel = doc.querySelector(".panel");
+      const curPanel = document.querySelector(".panel");
+      // Fall back to full navigation for special panels with dedicated page scripts (screen AI, image AI, new-item forms).
+      if (!nextPanel || !curPanel || nextPanel.querySelector("#image-ai-panel, #screen-ai-panel") ||
+          nextPanel.querySelector(".panel-form[action*='__new__']")) {
+        location.href = url;
+        return;
+      }
+      const imported = document.importNode(nextPanel, true);
+      curPanel.replaceWith(imported);
+      bindActivePanel();
+      <#if canEdit>if (window.htmx) window.htmx.process(imported);</#if>
+      if (window.composeCastEnhanceColors) window.composeCastEnhanceColors(imported);
+
+      const parsedUrl = new URL(url, location.origin);
+      const nextNode = parsedUrl.searchParams.get("node") || "";
+      document.querySelectorAll(".tree a.selected").forEach((a) => a.classList.remove("selected"));
+      document.querySelectorAll(".tree a").forEach((a) => {
+        const aUrl = new URL(a.href, location.origin);
+        if ((aUrl.searchParams.get("node") || "") === nextNode) a.classList.add("selected");
+      });
+      if (pushHistory) history.pushState({ url: parsedUrl.href }, "", parsedUrl.href);
+      if (window.composeCastSelectPreviewNode) window.composeCastSelectPreviewNode(nextNode);
+    }
+    window.composeCastSelectNode = selectNodeInPlace;
+    window.addEventListener("popstate", function () {
+      if (location.pathname.endsWith("/visual")) selectNodeInPlace(location.href, false);
+    });
+
+    document.addEventListener("click", async function (e) {
+      const link = e.target.closest(".tree a, .item-row, a[href*='/visual?node=']");
+      if (link && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey && e.button === 0) {
+        const targetUrl = new URL(link.href, location.origin);
+        if (targetUrl.origin === location.origin && targetUrl.pathname === location.pathname) {
+          e.preventDefault();
+          await selectNodeInPlace(targetUrl.href, true);
+          return;
+        }
+        if (dirty || savingPromise) {
           e.preventDefault();
           saveScroll();
           if (await flushDirty()) location.href = link.href;
           return;
         }
-        const btn = e.target.closest("button[form='screen-json-form'][formaction], #screen-json-form button[type='submit']");
-        if (btn && (dirty || savingPromise)) {
-          e.preventDefault();
-          if (await flushDirty()) {
-            if (screenJsonForm && screenJsonForm.requestSubmit) {
-              screenJsonForm.requestSubmit(btn);
-            } else {
-              const f = document.createElement("form");
-              f.method = "POST";
-              f.action = btn.getAttribute("formaction") || screenJsonForm.action;
-              document.body.appendChild(f);
-              f.submit();
-            }
+      }
+      const btn = e.target.closest("button[form='screen-json-form'][formaction], #screen-json-form button[type='submit']");
+      if (btn && (dirty || savingPromise)) {
+        e.preventDefault();
+        if (await flushDirty()) {
+          if (screenJsonForm && screenJsonForm.requestSubmit) {
+            screenJsonForm.requestSubmit(btn);
+          } else {
+            const f = document.createElement("form");
+            f.method = "POST";
+            f.action = btn.getAttribute("formaction") || screenJsonForm.action;
+            document.body.appendChild(f);
+            f.submit();
           }
         }
-      });
-      document.addEventListener("submit", async function (e) {
-        const submitter = e.submitter;
-        if (submitter && submitter.dataset && submitter.dataset.confirm && !window.confirm(submitter.dataset.confirm)) {
-          e.preventDefault();
-          return;
+      }
+    });
+    document.addEventListener("submit", async function (e) {
+      const submitter = e.submitter;
+      if (submitter && submitter.dataset && submitter.dataset.confirm && !window.confirm(submitter.dataset.confirm)) {
+        e.preventDefault();
+        return;
+      }
+      if (activePanelForm && e.target === activePanelForm) { dirty = false; return; }
+      if ((dirty || savingPromise) && (e.target.closest(".tools") || e.target.classList.contains("undo-form"))) {
+        e.preventDefault();
+        if (await flushDirty()) {
+          if (submitter && e.target.requestSubmit) e.target.requestSubmit(submitter);
+          else e.target.submit();
         }
-        if (e.target === panelForm) { dirty = false; return; }
-        if ((dirty || savingPromise) && (e.target.closest(".tools") || e.target.classList.contains("undo-form"))) {
-          e.preventDefault();
-          if (await flushDirty()) {
-            if (submitter && e.target.requestSubmit) e.target.requestSubmit(submitter);
-            else e.target.submit();
-          }
-        }
-      });
-    } else {
-      document.addEventListener("submit", function (e) {
-        const submitter = e.submitter;
-        if (submitter && submitter.dataset && submitter.dataset.confirm && !window.confirm(submitter.dataset.confirm)) {
-          e.preventDefault();
-        }
-      });
-    }
+      }
+    });
     // T-070: Ctrl+Z / Cmd+Z (undo) and Ctrl+Shift+Z / Cmd+Shift+Z / Ctrl+Y (redo) outside text inputs.
     document.addEventListener("keydown", function (e) {
       if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
@@ -793,17 +858,28 @@
 
     phoneOverlay.addEventListener("pointerleave", hideHover);
 
+    window.composeCastSelectPreviewNode = function (path) {
+      selectedPath = path || "";
+      phoneOverlay.dataset.selected = selectedPath;
+      renderSelected();
+    };
+
     phoneOverlay.addEventListener("click", async function (e) {
       const hits = hitsAt(e.clientX, e.clientY);
       if (!hits.length) return;
       const currentIdx = selectedPath ? hits.findIndex((h) => h.path === selectedPath) : -1;
       const target = currentIdx >= 0 && hits.length > 1 ? hits[(currentIdx + 1) % hits.length] : hits[0];
-      selectedPath = target.path;
-      renderSelected();
-      if (window.composeCastVisualFlush && !(await window.composeCastVisualFlush())) return;
-      sessionStorage.setItem("composecast.scrollY", String(window.scrollY));
-      sessionStorage.setItem("composecast.scrollPath", location.pathname);
-      location.href = visualBase + encodeURIComponent(target.path);
+      const nextUrl = visualBase + encodeURIComponent(target.path);
+      if (window.composeCastSelectNode) {
+        await window.composeCastSelectNode(nextUrl, true);
+      } else {
+        selectedPath = target.path;
+        renderSelected();
+        if (window.composeCastVisualFlush && !(await window.composeCastVisualFlush())) return;
+        sessionStorage.setItem("composecast.scrollY", String(window.scrollY));
+        sessionStorage.setItem("composecast.scrollPath", location.pathname);
+        location.href = nextUrl;
+      }
     });
 
     phoneImg.addEventListener("load", loadLayout);

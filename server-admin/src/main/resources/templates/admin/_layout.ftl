@@ -755,6 +755,7 @@
         wrap.append(picker.el, input);
       });
     }
+    window.composeCastEnhanceColors = enhanceColorInputs;
     enhanceColorInputs(document);
     <#if htmx>document.addEventListener("htmx:afterSwap", function (e) { enhanceColorInputs(e.target); });</#if>
     document.addEventListener("click", function (e) {

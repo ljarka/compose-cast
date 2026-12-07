@@ -69,6 +69,12 @@ class VisualEditorInteractionsPlaywrightTest {
                 assertThat(page.locator("#phone-hover")).isVisible()
                 assertThat(page.locator("#phone-tip")).hasText("text")
 
+                // Track phone.png requests after initial load: clicking components must NOT reload the image.
+                var phonePngReloads = 0
+                page.onRequest { req ->
+                    if (req.url().contains("/phone.png")) phonePngReloads++
+                }
+
                 // First click selects the innermost text component and draws the pink overlay without ?node= PNG reload.
                 page.mouse().click(targetX, targetY)
                 page.waitForURL("**/visual?node=components.0.children.0")
@@ -86,6 +92,10 @@ class VisualEditorInteractionsPlaywrightTest {
                 page.mouse().click(targetX2, targetY2)
                 page.waitForURL("**/visual?node=components.0")
                 assertThat(page.locator(".tree a.selected")).containsText("column")
+                assertTrue(
+                    phonePngReloads == 0,
+                    "Expected 0 phone.png reloads when selecting components, got $phonePngReloads",
+                )
             }
         }
     }
