@@ -81,6 +81,9 @@
                color: inherit; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; tab-size: 2; }
     .problems { margin: 12px 0 0; padding-left: 20px; }
     .ok { color: #2b8a3e; font-weight: 600; } .warning { color: #e67700; }
+    .editor-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 16px; margin: 16px 0 12px; }
+    .editor-head h1 { margin: 0; }
+    .header-notice { font-size: 14px; }
     .row { display: flex; gap: 12px; align-items: end; flex-wrap: wrap; }
     .row > div { flex: 1 1 200px; }
     code { font: 14px ui-monospace, SFMono-Regular, Menlo, monospace; }

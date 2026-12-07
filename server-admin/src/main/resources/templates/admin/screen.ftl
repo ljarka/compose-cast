@@ -2,12 +2,14 @@
 <@layout.page title=title user=user role=role htmx=canEdit>
 <main class="wide">
   <p><a href="/admin/screens">← Screens</a> · <a href="/admin/screens/${id?url}/visual">Visual editor</a></p>
-  <h1><code>${id}</code> <span class="status status-${status}">${status}</span><@layout.uid "admin:screen.header"/></h1>
+  <div class="editor-head">
+    <h1><code>${id}</code> <span class="status status-${status}">${status}</span><@layout.uid "admin:screen.header"/></h1>
+    <#if notice?has_content><span class="ok header-notice" role="status">${notice}</span></#if>
+  </div>
   <p class="muted">
     <#if publishedAt?has_content>Published <time datetime="${publishedAtIso}" title="${publishedAtExact}">${publishedAt}</time> by ${publishedBy}.<#else>Never published: apps do not see this screen.</#if>
     <#if status == "draft"> The editor shows the draft; apps still get the live version.</#if>
   </p>
-  <#if notice?has_content><p class="ok" role="status">${notice}</p></#if>
   <form class="card" method="post" action="/admin/screens/${id?url}">
     <label for="json">Screen JSON <span class="muted">(<a href="https://github.com/ljarka/compose-cast/blob/main/docs/screen-json-format.md">format</a>)</span></label>
     <textarea id="json" name="json" spellcheck="false" data-code="json"<#if canEdit>

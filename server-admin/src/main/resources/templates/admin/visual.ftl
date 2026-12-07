@@ -11,12 +11,14 @@
 <@layout.page title=title user=user role=role htmx=canEdit>
 <main class="wide editor<#if phone> with-phone</#if>">
   <p><a href="/admin/screens">← Screens</a> · <a href="#json-editor">JSON</a> · <a href="#history">History</a></p>
-  <h1><code>${id}</code> <span class="status status-${status}">${status}</span><#if liveEveryMs gt 0> <span class="live-badge" title="Live updates every ${liveEveryMs?c} ms"><span class="live-dot" style="animation-duration: ${liveEveryMs?c}ms"></span>live</span></#if><@layout.uid "admin:visual.header"/></h1>
+  <div class="editor-head">
+    <h1><code>${id}</code> <span class="status status-${status}">${status}</span><#if liveEveryMs gt 0> <span class="live-badge" title="Live updates every ${liveEveryMs?c} ms"><span class="live-dot" style="animation-duration: ${liveEveryMs?c}ms"></span>live</span></#if><@layout.uid "admin:visual.header"/></h1>
+    <#if notice?has_content><span class="ok header-notice" role="status">${notice}</span></#if>
+  </div>
   <p class="muted">
     <#if publishedAt?has_content>Published <time datetime="${publishedAtIso}" title="${publishedAtExact}">${publishedAt}</time> by ${publishedBy}.<#else>Never published: apps do not see this screen.</#if>
     <#if status == "draft"> The editor shows the draft; apps still get the live version.</#if>
   </p>
-  <#if notice?has_content><p class="ok" role="status">${notice}</p></#if>
   <#if canEdit>
   <div class="toolbar" style="margin-bottom: 16px">
     <button type="submit" form="screen-json-form" formaction="/admin/screens/${id?url}/publish">Publish</button>
