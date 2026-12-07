@@ -750,3 +750,14 @@ README roadmap's "Etap" numbers.
      (`rcDoc`/`setRcResolver`/inline `BinaryData`), DEFLATE `compress()`, `onEvent`, vectorized
      particles, sound renames and 3D scenes; T-066's matrix must cover the audit groups; roadmap
      S7/S8, queue labels and feature-checklist wording updated.
+157. **T-061 Android SDK consumer sample, CI verification & developer guide** (2026-12-07,
+     [task](tasks/T-061-sdk-consumer-sample-and-docs.md)): `distribution/android-sdk-sample/` — a
+     plain Android app (no plugin, no shell) on the published `io.composecast:sdk-android`, two
+     tabs (`ComposeCastFlow` with a native overlay pushed from `Action.Custom`, `ComposeCastView`
+     with query params + reload); `scripts/verify-sdk-consumer.sh` builds it debug + **release with
+     R8** from the Maven dry run (part of `verify.sh`, `--install` for the emulator);
+     `docs/guides/android-sdk.md` (3 levels, headers/auth, live, dark mode, errors, R8,
+     negotiation), README's three integration paths. Verified on the emulator with Maestro
+     (back stack, interception, params; server log shows 304 ETag revalidation). Dogfooding find:
+     a native screen must **overlay** the flow, not replace it (composition loss resets the back
+     stack) — fixed in sample + guide.

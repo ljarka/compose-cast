@@ -1,0 +1,303 @@
+# Android SDK guide
+
+`io.composecast:sdk-android` embeds **server-driven screens** in your own Jetpack Compose app:
+the server renders [Remote Compose](../remote-compose.md) documents, the SDK fetches and plays
+them natively. You keep your navigation, design system and native screens; compose-cast screens
+live inside them (or take over the whole app — your choice).
+
+Three levels, one dependency:
+
+| Level | API | Use when |
+|---|---|---|
+| 1 — one screen | `ComposeCastView` | A promo, home or info screen inside a native app |
+| 2 — a flow | `ComposeCastFlow` + `ComposeCastNavigator` | Several server screens with a back stack, mixed with native screens |
+| 3 — full control | `ComposeCastClient` + `ComposeCastScreen` | You fetch, cache and route everything yourself |
+
+A runnable sample of levels 1–2 (with a native screen pushed from a server action) is in
+[`distribution/android-sdk-sample/`](../../distribution/android-sdk-sample/app/src/main/kotlin/io/composecast/sdksample/MainActivity.kt).
+It builds in CI with R8 enabled (`./scripts/verify-sdk-consumer.sh`).
+
+The SDK is **Material-free** (Compose foundation/ui only, [ADR 0035](../decisions/0035-android-sdk-public-api.md)):
+it fits Material 2, Material 3 or a custom design system. Loading and error states are composable
+slots with minimal defaults.
+
+## Requirements
+
+- Android `minSdk 26` (the Remote Compose player), a Jetpack Compose app.
+- A compose-cast server to talk to: [install one](../playbooks/install-server.md) or run the demo
+  locally (`./gradlew :server-app:run` → `http://localhost:8080`; from the emulator use
+  `http://10.0.2.2:8080`).
+- Toolchain the sample uses: AGP 9.5.1 (built-in Kotlin — do **not** apply
+  `org.jetbrains.kotlin.android`), Kotlin Compose plugin 2.4.21, `compileSdk 37`.
+
+## 1. Add the dependency
+
+Artifacts are published on the compose-cast Maven repository (Reposilite,
+[ADR 0019](../decisions/0019-self-hosted-maven-reposilite.md)). In `settings.gradle.kts`:
+
+```kotlin
+dependencyResolutionManagement {
+    repositories {
+        maven("https://maven.jarka.club/releases")
+        google()
+        mavenCentral()
+    }
+}
+```
+
+In your app module:
+
+```kotlin
+dependencies {
+    implementation("io.composecast:sdk-android:0.1.0")
+}
+```
+
+`io.composecast:protocol` comes transitively (`api`): the `Action` types you route are part of the
+SDK's public API. No Remote Compose types ever leak into your code — the player is an internal
+detail of the SDK ([ADR 0002](../decisions/0002-confine-restricted-remote-compose-api.md)).
+
+## 2. Configure the client
+
+One client per server. `ComposeCastConfig` is a data class — keep it **stable** (a fresh `headers`
+lambda on every recomposition would recreate the client):
+
+```kotlin
+val config = remember {
+    ComposeCastConfig(
+        serverUrl = "https://cast.example.com",
+        // Called once per request (and per WebSocket connect), so a refreshed token applies
+        // to the next request. Reserved protocol headers cannot be overridden here.
+        headers = { mapOf("Authorization" to "Bearer ${tokenProvider.current()}") },
+        logEnabled = BuildConfig.DEBUG, // HTTP logs to logcat, tag "ComposeCast"
+    )
+}
+val client = rememberComposeCastClient(config)
+```
+
+`rememberComposeCastClient` closes the client when the composition goes away. With DI or several
+screens, create one `ComposeCastClient(config)` yourself (it is `Closeable`) and share it — clients
+hold a connection pool and an ETag cache.
+
+Config knobs (defaults): `connectTimeoutMs` 10 s, `requestTimeoutMs` 15 s, `socketTimeoutMs` 15 s,
+`cacheSize` 32 (ETag revalidation cache; `0` disables), `playerVersion` `"1.0"` (sent as
+`X-Composecast-Player-Version`).
+
+## Level 1 — one screen: `ComposeCastView`
+
+Fetches a screen by id, shows `loading` while fetching, the screen when ready, `error` with a
+retry when it fails. Live screens update themselves (below).
+
+```kotlin
+ComposeCastView(
+    client = client,
+    screenId = "promo",
+    modifier = Modifier.fillMaxSize(),
+    params = mapOf("id" to "42"),   // GET /screens/promo?id=42
+    reloadKey = refreshCounter,     // change it to fetch again
+    onAction = { action -> /* host actions; nothing is handled for you at this level */ },
+)
+```
+
+- `params` are the server screen's query parameters (data sources bind them).
+- Changing `screenId` or `params` fetches the new screen; `reloadKey` refetches the same one.
+- `onStateChanged` reports `ComposeCastUiState.Loading / Ready(screen) / Error(error)` — e.g. to
+  show `screen.title` in your app bar.
+- `loading` / `error` are slots; the defaults are `ComposeCastDefaults.Loading` (spinning arc) and
+  `ComposeCastDefaults.Error` (message + Retry), foundation-only. Pass your own to match your app:
+
+```kotlin
+ComposeCastView(
+    client = client,
+    screenId = "promo",
+    loading = { CircularProgressIndicator() },
+    error = { failure, retry ->
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(ComposeCastDefaults.errorMessage(failure))
+            TextButton(onClick = retry) { Text("Try again") }
+        }
+    },
+)
+```
+
+## Level 2 — a flow: `ComposeCastFlow` + `ComposeCastNavigator`
+
+Server screens with a **saved back stack** (survives rotation and process death), system Back,
+and default action handling:
+
+```kotlin
+val navigator = rememberComposeCastNavigator(startScreen = "main")
+ComposeCastFlow(
+    client = client,
+    navigator = navigator,
+    modifier = Modifier.fillMaxSize(),
+    onAction = { action ->
+        // Return true to handle it yourself; false lets the flow handle it.
+        action is Action.Track && run { Log.d("MyApp", "track ${action.event} ${action.params}"); true }
+    },
+)
+```
+
+Default handling (when `onAction` returns `false`):
+
+| Action | The flow does |
+|---|---|
+| `Action.Navigate(screen, params)` | pushes the screen on the back stack |
+| `Action.Reload` | fetches the current screen again |
+| `Action.OpenUrl(url)` | `onOpenUrl` — by default an `ACTION_VIEW` intent |
+| `Action.Track`, `Action.Custom` | nothing — intercept them (analytics, native screens) |
+| `Action.Toggle / Show / Hide` | already ran **on the device** inside the document; only reported |
+
+Navigator API (all Compose state, main thread): `navigate(screen, params)` /
+`navigate(Action.Navigate)`, `replaceRoot(screen, params)` (e.g. after login, or a new home from
+`client.getBrand().homeScreen`), `pop()`, `reload()`, `canGoBack`, `backStack`, `current`.
+`rememberComposeCastNavigator(startScreen = null)` starts empty — the flow shows its loading slot
+until you `replaceRoot`.
+
+### Bridging to native screens
+
+`onAction` sees every action **first**. Open your own Compose screen and return `true`. Keep the
+flow **composed underneath** an overlay — replacing it would discard its back stack, scroll and
+player state (hoist the navigator for the same reason):
+
+```kotlin
+val navigator = rememberComposeCastNavigator(startScreen = "main") // app level, stable
+var nativeScreen by rememberSaveable { mutableStateOf<String?>(null) }
+// …
+Box(Modifier.fillMaxSize()) {
+    ComposeCastFlow(
+        client = client,
+        navigator = navigator,
+        onAction = { action ->
+            when {
+                action is Action.Custom && action.payload == "openProfile" -> {
+                    nativeScreen = "profile"; true
+                }
+                else -> false
+            }
+        },
+    )
+    if (nativeScreen != null) {
+        BackHandler { nativeScreen = null } // system Back closes the overlay first
+        ProfileScreen(onBack = { nativeScreen = null }) // your composable, opaque background
+    }
+}
+```
+
+The server author decides which buttons emit `custom:<payload>` (screen JSON / admin panel);
+your app decides what they mean. The sample app does exactly this with the demo `actions` screen.
+
+## Level 3 — full control: `ComposeCastClient` + `ComposeCastScreen`
+
+Fetch yourself, play a `ScreenDocument` anywhere:
+
+```kotlin
+val client = remember { ComposeCastClient(ComposeCastConfig(serverUrl = "https://cast.example.com")) }
+DisposableEffect(client) { onDispose { client.close() } }
+
+var screen by remember { mutableStateOf<ScreenDocument?>(null) }
+var error by remember { mutableStateOf<ComposeCastError?>(null) }
+LaunchedEffect(Unit) {
+    screen = try {
+        client.getScreen("main")            // suspend; params: getScreen("movie", mapOf("id" to "42"))
+    } catch (e: CancellationException) {
+        throw e                             // cancellation is not an error — rethrow
+    } catch (e: Exception) {
+        error = e.toComposeCastError(); null
+    }
+}
+// show `error` with your own UI or ComposeCastDefaults.Error (see Errors and retry below)
+
+screen?.let {
+    ComposeCastScreen(screen = it, modifier = Modifier.fillMaxSize()) { action ->
+        when (action) {
+            is Action.Navigate -> { /* push it your way */ }
+            is Action.OpenUrl -> { /* open it your way */ }
+            else -> { }
+        }
+    }
+}
+```
+
+Client API: `getScreen(id, params)` (ETag revalidation built in), `listScreens()`,
+`getBrand()` (colors + `homeScreen`), `liveScreen(id, params): Flow<ScreenDocument>`.
+`ScreenDocument`: `id`, `title`, `sizeBytes`, `liveEveryMs` (null = not live), `layoutNodes()`
+(measured semantic bounds, for tooling). `ScreenDocument.fromBytes(id, title, bytes)` plays
+documents you obtained yourself.
+
+## Live screens
+
+A screen the server marks `live` pushes updates over a WebSocket. **Levels 1–2 connect
+automatically** while the screen is shown and the app is at least started (the socket closes in
+the background and reopens on return, reconnect backoff 1–30 s). Data updates replace values in
+place — scroll, state and animations stay ([ADR 0029](../decisions/0029-live-screens-websocket-data-updates.md)).
+
+At level 3, pass the flow to the player yourself:
+
+```kotlin
+ComposeCastScreen(
+    screen = screen,
+    live = client.liveScreen("dashboard"),  // collected only while the app is started
+    modifier = Modifier.fillMaxSize(),
+)
+```
+
+## Dark mode
+
+`darkTheme` (default `isSystemInDarkTheme()`) on `ComposeCastView`, `ComposeCastFlow` and
+`ComposeCastScreen` picks the document's themed colors (the server's brand defines light/dark
+pairs) and the default slots' colors. Your own chrome follows your own theme — nothing to sync.
+
+## Errors and retry
+
+Failures are typed, no Ktor/exception types in your API:
+
+```kotlin
+when (val error = throwable.toComposeCastError()) {
+    is ComposeCastError.UpgradeRequired -> // 426: the app's player is too old → ask for an update
+        showUpdateDialog(error.minApiLevel)
+    is ComposeCastError.Http ->            // the server answered non-2xx (404 unknown screen, …)
+        showMessage("Server error ${error.statusCode}")
+    is ComposeCastError.Network ->         // not reached: offline, DNS, timeout, TLS
+        showMessage("Cannot reach the server")
+}
+```
+
+`ComposeCastDefaults.errorMessage(error)` gives a ready English message. In levels 1–2 the error
+slot receives the same `ComposeCastError` plus a `retry` callback. Rethrow
+`CancellationException` — it means another screen was requested, not a failure.
+
+## R8 / minification
+
+The SDK ships consumer rules (packaged as the AAR's `proguard.txt`): your app needs **no extra
+rules** for compose-cast. `isMinifyEnabled = true` is verified on every CI run by
+`./scripts/verify-sdk-consumer.sh`, which builds the sample's release APK with R8.
+
+## Version compatibility
+
+Every request carries the player's Remote Compose API level and profiles
+(`X-Composecast-Rc-Api-Level`, `-Rc-Profiles`). The server renders for the client's level or
+answers **426 Upgrade Required** when the screen needs a newer player
+([ADR 0021](../decisions/0021-version-negotiation.md)) — surfaced as
+`ComposeCastError.UpgradeRequired`. Ship app updates through your usual store flow; screens that
+only use older operations keep working on installed apps.
+
+## Run the sample
+
+```bash
+# emulator running + demo server on the host (./gradlew :server-app:run)
+./scripts/verify-sdk-consumer.sh --install   # builds debug + release (R8), installs debug
+```
+
+Or open `distribution/android-sdk-sample/` in Android Studio. The sample talks to
+`http://10.0.2.2:8080` in debug (cleartext allowed there only); point `SERVER_URL` in
+`app/build.gradle.kts` at your server, or build with `-PsampleServerUrl=http://10.0.2.2:8081`.
+
+## Where to go next
+
+- [Screen JSON format](../screen-json-format.md) — what the server can render.
+- [Admin panel](../admin-editor.md) — author screens without code.
+- Mixed apps (native ↔ screen state bridge) are coming with T-068; today the bridge is
+  `onAction` (document → native) and `params`/`reloadKey` (native → document, via the server).
+- Zero-code alternatives: the [Preview app](../../README.md) and branded apps from
+  [`distribution/android-app/`](../../distribution/android-app/compose-cast.properties) (no Kotlin at all).

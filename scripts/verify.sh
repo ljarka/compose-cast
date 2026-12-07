@@ -76,6 +76,9 @@ gradle -p gradle-plugins test   # included build: io.composecast.app plugin unit
 step "App repository without Kotlin: publish dry run + build (T-024)"
 ./scripts/verify-app-repository.sh
 
+step "SDK consumer sample: publish dry run + build with R8 (T-061)"
+./scripts/verify-sdk-consumer.sh
+
 step "Screenshot verification (ADR 0006)"
 if ! gradle :compat-tests:verifyRoborazziDebug; then
   echo

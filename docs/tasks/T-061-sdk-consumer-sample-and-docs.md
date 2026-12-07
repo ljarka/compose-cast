@@ -1,6 +1,6 @@
 # T-061 — Android SDK external consumer sample, CI verification & developer guide
 
-Status: ready · Roadmap: H4 · Depends on: T-060 · Module: sdk-android, docs
+Status: done · Roadmap: I1 (H4) · Depends on: T-060 · Module: sdk-android, docs
 
 ## Goal
 
@@ -73,3 +73,30 @@ end-to-end proof and documentation for the standalone SDK path.
 ## Out of scope
 
 - Publishing to Maven Central (stays on Reposilite per ADR 0019 / ADR 0035).
+
+## Result (2026-12-07)
+
+- **Sample** `distribution/android-sdk-sample/`: plain AGP 9.5.1 app (built-in Kotlin + Compose
+  plugin 2.4.21), `io.composecast:sdk-android` from Reposilite; own `gradle/libs.versions.toml`
+  (external project — the repo catalog is not available outside), `-PcomposecastRepo` overrides
+  the repository, `-PsampleServerUrl` the debug server URL; the verify script rewrites the catalog
+  version for the dry run (same sed pattern as `verify-app-repository.sh`). `MainActivity`:
+  Material 3 chrome, two tabs — `ComposeCastFlow` (navigator hoisted,
+  `onAction` intercepts `Action.Custom` → native overlay, `Track` → log) and `ComposeCastView`
+  (`echo` with a query param + `reloadKey`); `onStateChanged` drives the app bar title.
+- **Script** `scripts/verify-sdk-consumer.sh`: publish dry run → temp copy → `assembleDebug` +
+  `assembleRelease` (R8, unsigned) → APK checks; `--install` for the emulator; guards against
+  `io.composecast.app` / `app-shell` dependencies. Wired into `verify.sh` (full) after the
+  app-repository step; CI runs it via `verify.sh`.
+- **Guide** `docs/guides/android-sdk.md` (3 levels, config/headers, live, dark mode, errors, R8,
+  version negotiation, run the sample); README presents the 3 integration paths; root `AGENTS.md`
+  index + `sdk-android/AGENTS.md` "External consumer" section.
+- **Emulator verification** (Medium_Phone_API_37.0 `-gpu host`, demo server `PORT=8081`, Maestro):
+  main → onboarding → actions → `Custom` → native overlay (`custom:hello`) → Back to the flow
+  (back stack intact) → system Back pops → One screen tab → `echo?word=hello` → typed `maestro` →
+  Show/reload → `echo?word=maestro`. Server log: 200s and **304s** (SDK ETag revalidation).
+  Screenshots looked at.
+- **Dogfooding find (fixed in sample + guide, no SDK change):** rendering a native screen
+  *instead of* `ComposeCastFlow` drops it from composition — `rememberSaveable` back stack, scroll
+  and player state are lost. Correct pattern: keep the flow composed, overlay the native screen
+  (opaque background), `BackHandler` closes the overlay first, navigator hoisted above both.

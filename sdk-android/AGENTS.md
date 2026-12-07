@@ -126,3 +126,13 @@ real OkHttp engine (`MockEngine` has no WebSocket support).
 `ComposeCastNavigatorTest` covers push/pop/replaceRoot/reload and the saver round trip. The
 composables are tested end to end in `compat-tests` (`ComposeCastFlowTest`: real server, RC player).
 Run via `./gradlew :sdk-android:testDebugUnitTest` (included in `./scripts/verify.sh`).
+
+## External consumer (T-061)
+
+The public API is proven from outside the repo: `distribution/android-sdk-sample/` is a plain
+Android app (no `io.composecast.app`, no `app-shell`) depending on the published
+`io.composecast:sdk-android`. `./scripts/verify-sdk-consumer.sh` (part of `verify.sh`) publishes to
+`build/maven-dry-run` and builds it debug + **release with R8** (`--install` puts the debug APK on
+the emulator). Developer guide: `docs/guides/android-sdk.md` (3 levels, headers/auth, live, dark
+mode, errors, R8, version negotiation). A breaking change here breaks that build — treat the
+sample as a consumer test.

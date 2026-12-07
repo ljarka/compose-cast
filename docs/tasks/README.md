@@ -6,8 +6,8 @@ is exactly `ready` (there is at most one), read its file and do exactly that.** 
 
 | Task | Roadmap | Status |
 |---|---|---|
-| [T-061 Android SDK consumer sample, CI verification & developer guide](T-061-sdk-consumer-sample-and-docs.md) | Roadmap I1 | ready |
-| [T-068 Mixed apps: a two-way bridge between native code and server-driven screens](T-068-mixed-apps-native-bridge.md) | Roadmap I2 | queued (after T-061); spike + ADR first |
+| [T-061 Android SDK consumer sample, CI verification & developer guide](T-061-sdk-consumer-sample-and-docs.md) | Roadmap I1 | done |
+| [T-068 Mixed apps: a two-way bridge between native code and server-driven screens](T-068-mixed-apps-native-bridge.md) | Roadmap I2 | ready; spike + ADR first |
 | [T-066 Remote Compose showcase: gallery + capability matrix](T-066-remote-compose-showcase.md) | Roadmap S1 | queued (after T-068) |
 | [T-065 First real integration: an existing Android app embeds `sdk-android`](T-065-first-real-integration.md) | Roadmap I3 | needs design detail (owner: which app and which screen) |
 | [T-056 Live screen fan-out and refactoring of largest files](T-056-live-fanout-and-refactoring.md) | quality | queued (after T-066) |

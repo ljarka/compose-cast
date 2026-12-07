@@ -313,6 +313,17 @@ Cleartext HTTP is allowed only in debug builds and only for local addresses.
 
 ### Make your own app
 
+Three Android integration paths, from no code to full control:
+
+1. **Preview app** — the generic [Preview app](app-preview) connects to any compose-cast server
+   (typed address or `composecast://connect` link); for trying screens, not for shipping.
+2. **Zero-code branded app** — one Gradle plugin and one properties file (below).
+3. **Android SDK** — embed server-driven screens in your own Compose app:
+   **[SDK guide](docs/guides/android-sdk.md)** (`ComposeCastView`, `ComposeCastFlow`,
+   `ComposeCastClient`), runnable sample in
+   [`distribution/android-sdk-sample/`](distribution/android-sdk-sample), verified in CI with R8
+   (`./scripts/verify-sdk-consumer.sh`).
+
 An Android app is **one Gradle plugin and one properties file — no Kotlin**: copy
 [`distribution/android-app/`](distribution/android-app) into your app's repository and follow the
 [new app repository playbook](docs/playbooks/new-app-repository.md). `compose-cast.properties`
