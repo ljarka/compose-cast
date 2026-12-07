@@ -273,10 +273,12 @@ private val RequireUser = createRouteScopedPlugin("AdminRequireUser", ::RequireU
 /** Admin pages are private and never framed (clickjacking) or cached. */
 private val SecurityHeaders = createRouteScopedPlugin("AdminSecurityHeaders") {
     onCall { call ->
-        val isRcPlayer = call.request.path().startsWith("/admin/rc-player/")
+        val path = call.request.path()
+        val isRcPlayer = path.startsWith("/admin/rc-player/")
+        val isRcPlayerImmutable = isRcPlayer && !path.endsWith("/index.html")
         call.response.header(
             HttpHeaders.CacheControl,
-            if (isRcPlayer) "public, max-age=86400" else "no-store",
+            if (isRcPlayerImmutable) "public, max-age=86400" else "no-store",
         )
         call.response.header("X-Frame-Options", if (isRcPlayer) "SAMEORIGIN" else "DENY")
         call.response.header("X-Content-Type-Options", "nosniff")

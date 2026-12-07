@@ -997,6 +997,7 @@
         const density = Number((w / 411).toFixed(4));
         if (!interactivePlayer) {
           interactivePlayer = window.RcCmp.createPlayer(interactiveHost, {
+            playerUrl: "/admin/rc-player/index.html?v=2",
             width: w,
             height: h,
             density: density,
