@@ -559,6 +559,8 @@ private suspend fun ApplicationCall.list(
             "status" to screenStatus(stored),
             *timeFields("publishedAt", stored.publishedAt).toTypedArray(),
             "publishedBy" to stored.publishedBy.orEmpty(),
+            "publishedByShort" to shortAuthor(stored.publishedBy.orEmpty()),
+            "publishedByInitial" to authorInitial(stored.publishedBy.orEmpty()),
             "designed" to (definition?.design != null),
             "usedOn" to uses[stored.id].orEmpty(),
         )
@@ -576,6 +578,15 @@ private suspend fun ApplicationCall.list(
         ),
     )
 }
+
+private fun shortAuthor(raw: String): String {
+    val trimmed = raw.trim()
+    val at = trimmed.indexOf('@')
+    return if (at > 0) trimmed.substring(0, at) else trimmed
+}
+
+private fun authorInitial(raw: String): String =
+    shortAuthor(raw).firstOrNull { it.isLetterOrDigit() }?.uppercaseChar()?.toString().orEmpty()
 
 private suspend fun ApplicationCall.editor(
     components: ComponentStore,
