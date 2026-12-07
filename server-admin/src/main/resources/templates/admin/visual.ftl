@@ -22,10 +22,10 @@
     <button type="submit" form="screen-json-form" formaction="/admin/screens/${id?url}/publish">Publish</button>
     <button type="submit" form="screen-json-form" formaction="/admin/screens/${id?url}/preview">Preview on phone</button>
     <form class="undo-form" method="post" action="/admin/screens/${id?url}/visual/undo?node=${node?url}" style="display:inline;margin:0">
-      <button type="submit" id="visual-undo" class="chip" title="Undo (Ctrl+Z / Cmd+Z)" style="margin:0"<#if !(canUndo!false)> disabled</#if>>↶ Undo</button>
+      <button type="submit" id="visual-undo" class="chip undo-btn" title="Undo (Ctrl+Z / Cmd+Z)" style="margin:0"<#if !(canUndo!false)> disabled</#if>><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11"/></svg>Undo</button>
     </form>
     <form class="undo-form" method="post" action="/admin/screens/${id?url}/visual/redo?node=${node?url}" style="display:inline;margin:0">
-      <button type="submit" id="visual-redo" class="chip" title="Redo (Ctrl+Shift+Z / Cmd+Shift+Z)" style="margin:0"<#if !(canRedo!false)> disabled</#if>>↷ Redo</button>
+      <button type="submit" id="visual-redo" class="chip undo-btn" title="Redo (Ctrl+Shift+Z / Cmd+Shift+Z)" style="margin:0"<#if !(canRedo!false)> disabled</#if>><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5A5.5 5.5 0 0 0 4 14.5A5.5 5.5 0 0 0 9.5 20H13"/></svg>Redo</button>
     </form>
     <span class="muted">Publish makes the current draft live for apps.</span>
   </div>

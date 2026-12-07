@@ -163,6 +163,8 @@
     .toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 8px; }
     .toolbar button { margin: 0; padding: 6px 12px; }
     .toolbar button:disabled { opacity: .4; cursor: default; }
+    .undo-btn { display: inline-flex; align-items: center; gap: 5px; }
+    .undo-btn svg { width: 15px; height: 15px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
     button.danger { background: var(--error); }
     label.inline { display: inline-flex; gap: 8px; align-items: center; margin: 0; }
     .chips { display: flex; flex-wrap: wrap; gap: 6px; }

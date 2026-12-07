@@ -107,11 +107,11 @@ class DraftUndoHistoryTest {
             val page = client.get("/admin/screens/main/visual") { header(HttpHeaders.Cookie, cookie) }.bodyAsText()
             assertContains(
                 page,
-                """id="visual-undo" class="chip" title="Undo (Ctrl+Z / Cmd+Z)" style="margin:0" disabled""",
+                """id="visual-undo" class="chip undo-btn" title="Undo (Ctrl+Z / Cmd+Z)" style="margin:0" disabled""",
             )
             assertContains(
                 page,
-                """id="visual-redo" class="chip" title="Redo (Ctrl+Shift+Z / Cmd+Shift+Z)" style="margin:0" disabled""",
+                """id="visual-redo" class="chip undo-btn" title="Redo (Ctrl+Shift+Z / Cmd+Shift+Z)" style="margin:0" disabled""",
             )
         }
 
