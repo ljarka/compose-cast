@@ -33,8 +33,10 @@ internal fun RcScope.renderGauge(env: RenderEnv, node: Component.Gauge, slot: Sl
     val liveValue = resolveValueRef(env, node.value)
     val staticValue = if (liveValue == null) NumberList.single(node.value) ?: node.min else node.min
     val staticFraction = ((staticValue - node.min) / (node.max - node.min)).coerceIn(0f, 1f)
-    val explicitColor = node.color?.let(::parseColor)
-    val explicitTrack = node.trackColor?.let(::parseColor)
+    val themedColor = node.color?.let(env::brandColor) ?: env.theme.primary
+    val explicitColor = node.color?.takeIf { env.brandColor(it) == null }?.let(::parseColor)
+    val themedTrack = node.trackColor?.let(env::brandColor) ?: env.theme.outline
+    val explicitTrack = node.trackColor?.takeIf { env.brandColor(it) == null }?.let(::parseColor)
     val stroke = node.thickness.toFloat()
     val range = node.max - node.min
     Box(
@@ -51,18 +53,18 @@ internal fun RcScope.renderGauge(env: RenderEnv, node: Component.Gauge, slot: Sl
         Canvas(Modifier.fillMaxSize()) {
             val ring = ringBounds(stroke)
             paint {
-                if (explicitTrack != null) color(explicitTrack) else color(env.theme.outline)
+                if (explicitTrack != null) color(explicitTrack) else color(themedTrack)
                 style(RcPaintStyle.Stroke)
                 strokeWidth(stroke)
                 strokeCap(RcStrokeCap.Round)
             }
             drawArc(ring.left, ring.top, ring.right, ring.bottom, remoteFloat(0f), remoteFloat(FULL_CIRCLE))
             if (liveValue != null) {
-                paint { if (explicitColor != null) color(explicitColor) else color(env.theme.primary) }
+                paint { if (explicitColor != null) color(explicitColor) else color(themedColor) }
                 val fraction = min(max((liveValue - node.min) / range, 0f), 1f)
                 drawArc(ring.left, ring.top, ring.right, ring.bottom, remoteFloat(START_ANGLE), fraction * FULL_CIRCLE)
             } else if (staticFraction > 0f) {
-                paint { if (explicitColor != null) color(explicitColor) else color(env.theme.primary) }
+                paint { if (explicitColor != null) color(explicitColor) else color(themedColor) }
                 val sweep = (remoteFloat(staticFraction) * FULL_CIRCLE).anim(VALUE_ANIMATION_S)
                 drawArc(ring.left, ring.top, ring.right, ring.bottom, remoteFloat(START_ANGLE), sweep)
             }
@@ -126,9 +128,10 @@ internal fun RcScope.renderSparkline(env: RenderEnv, node: Component.Sparkline, 
         val w = componentWidth() - stroke
         val h = componentHeight() - stroke
         val inset = stroke / 2f
-        val explicitColor = node.color?.let(::parseColor)
+        val themedColor = node.color?.let(env::brandColor) ?: env.theme.primary
+        val explicitColor = node.color?.takeIf { env.brandColor(it) == null }?.let(::parseColor)
         paint {
-            if (explicitColor != null) color(explicitColor) else color(env.theme.primary)
+            if (explicitColor != null) color(explicitColor) else color(themedColor)
             style(RcPaintStyle.Stroke)
             strokeWidth(stroke)
             strokeCap(RcStrokeCap.Round)
@@ -169,7 +172,8 @@ internal fun RcScope.renderKpi(env: RenderEnv, node: Component.Kpi, slot: Slot) 
                 )
             }
         }
-        val explicitValueColor = node.color?.let(::parseColor)
+        val themedValueColor = node.color?.let(env::brandColor) ?: env.theme.text
+        val explicitValueColor = node.color?.takeIf { env.brandColor(it) == null }?.let(::parseColor)
         val dynamicValue = resolveDynamicText(env, node.value)
         if (dynamicValue != null) {
             if (explicitValueColor != null) {
@@ -186,7 +190,7 @@ internal fun RcScope.renderKpi(env: RenderEnv, node: Component.Kpi, slot: Slot) 
                 Text(
                     dynamicValue,
                     modifier = Modifier.fillMaxWidth(),
-                    color = env.theme.text,
+                    color = themedValueColor,
                     fontSize = sp(KPI_VALUE_SP),
                     fontWeight = RcFontWeight.W700,
                     maxLines = 1,
@@ -207,7 +211,7 @@ internal fun RcScope.renderKpi(env: RenderEnv, node: Component.Kpi, slot: Slot) 
             Text(
                 node.value,
                 modifier = Modifier.fillMaxWidth(),
-                color = env.theme.text,
+                color = themedValueColor,
                 fontSize = sp(KPI_VALUE_SP),
                 fontWeight = RcFontWeight.W700,
                 maxLines = 1,

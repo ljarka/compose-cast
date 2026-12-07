@@ -139,6 +139,43 @@ class VisualEditorInteractionsPlaywrightTest {
         }
     }
 
+    @Test
+    fun `visual editor color picker offers Brand color tokens and saves them to the draft`() {
+        val host = AdminTestHost()
+        val screen = ScreenJson.encode(
+            ScreenDefinition(
+                id = "brand-demo",
+                title = "Brand Demo",
+                components = listOf(Component.Text("Hello")),
+            ),
+        )
+        host.screens.publish("brand-demo", screen, by = "import")
+        AdminPlaywrightHarness(host).use { env ->
+            env.newContext().use { context ->
+                val page = context.newPage()
+                env.loginAsAdmin(page)
+                page.navigate("/admin/screens/brand-demo/visual?node=components.0")
+
+                val colorField = page.locator("#f-color")
+                val pickerSummary = colorField.locator("xpath=..").locator("details.cc-picker > summary")
+                pickerSummary.click()
+
+                val brandToken = colorField.locator("xpath=..")
+                    .locator(".cc-token-list[data-group='Brand'] button[data-token='{{brand.primaryColor}}']")
+                assertThat(brandToken).isVisible()
+
+                page.waitForResponse(
+                    { it.url().contains("/visual?node=components.0") && it.request().method() == "POST" },
+                ) {
+                    brandToken.click()
+                }
+                assertThat(colorField).hasValue("{{brand.primaryColor}}")
+                val draft = assertNotNull(host.screens.get("brand-demo")?.draftJson)
+                assert(draft.contains("{{brand.primaryColor}}")) { "draft missing brand token: $draft" }
+            }
+        }
+    }
+
     private companion object {
         val PNG_1X1: ByteArray = java.util.Base64.getDecoder().decode(
             "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=",

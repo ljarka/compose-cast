@@ -44,7 +44,9 @@ How the screen-building parts of the admin panel (`server-admin`) work and why. 
   swatches converted for CSS), then the Material palette. The designer passes two groups:
   **Params** (its color params as `{{params.x}}`, swatch = the default, checkerboard without one)
   and **Brand** (Primary … Outline as `{{brand.x}}`, swatch in the artboard's Light/Dark tone; the
-  phone follows its theme). A field holding a token shows its color in the chip.
+  phone follows its theme). The visual screen editor also passes the **Brand** group (`#brand-colors`,
+  T-071), so screen component/modifier color fields can pick `{{brand.<field>}}` tokens that switch
+  automatically with Light/Dark mode. A field holding a token shows its color in the chip.
 - **Designer: params buttons** (`withParams`): every property that takes a param has a `{ }`
   button on its left (the color fields have the color picker's *Params* section instead): Text
   lists the text and number params and inserts at the cursor; On tap lists the action params and

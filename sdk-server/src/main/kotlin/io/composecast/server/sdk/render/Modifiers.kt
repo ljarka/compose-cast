@@ -108,8 +108,11 @@ internal fun RcScope.boxModel(
         // encoded); an oversized corner radius is clamped by the canvas into a circle/pill.
         r = r.clip(RcShape.roundedCorner(CIRCLE_RADIUS, CIRCLE_RADIUS, CIRCLE_RADIUS, CIRCLE_RADIUS))
     }
-    val explicitBackground = m.background?.let(::parseColor)
-    if (explicitBackground != null) {
+    val themedBackground = m.background?.let(env::brandColor)
+    val explicitBackground = if (themedBackground == null) m.background?.let(::parseColor) else null
+    if (themedBackground != null) {
+        r = r.background(themedBackground)
+    } else if (explicitBackground != null) {
         r = r.background(explicitBackground)
     } else if (defaultBackground != null) {
         r = r.background(defaultBackground)
@@ -120,7 +123,12 @@ internal fun RcScope.boxModel(
             m.shape == Shape.Circle -> RcBorderShape.Circle
             else -> RcBorderShape.Rectangle
         }
-        r = r.border(border.width.toFloat(), radius ?: 0f, parseColor(border.color).rcColor(), shape)
+        val themedBorder = env.brandColor(border.color)
+        r = if (themedBorder != null) {
+            r.border(border.width.toFloat(), radius ?: 0f, themedBorder, shape)
+        } else {
+            r.border(border.width.toFloat(), radius ?: 0f, parseColor(border.color).rcColor(), shape)
+        }
     }
     m.action?.let { action -> r = r.applyAction(env, action) }
     r = r.semantics(m, defaultRole, hasAction = m.action != null || defaultClickable)

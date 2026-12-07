@@ -9,6 +9,7 @@
   </select>
 </#macro>
 <@layout.page title=title user=user role=role htmx=canEdit>
+<#if brandJson?has_content><script type="application/json" id="brand-colors">${brandJson?no_esc}</script></#if>
 <main class="wide editor<#if phone> with-phone</#if>">
   <p><a href="/admin/screens">← Screens</a> · <a href="#json-editor">JSON</a> · <a href="#history">History</a></p>
   <div class="editor-head">

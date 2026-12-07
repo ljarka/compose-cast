@@ -125,7 +125,7 @@ private fun componentProblems(
         }
         when (component) {
             is Component.Text -> {
-                component.color?.let { colorProblem(it)?.let { problem -> add("$at.color: $problem") } }
+                component.color?.let { screenColorProblem(it)?.let { problem -> add("$at.color: $problem") } }
                 component.fontSize?.let { if (it <= 0) add("$at.fontSize: must be > 0, was $it") }
                 component.maxLines?.let { if (it <= 0) add("$at.maxLines: must be > 0, was $it") }
             }
@@ -142,7 +142,7 @@ private fun componentProblems(
             }
             is Component.Divider -> {
                 if (component.thickness <= 0) add("$at.thickness: must be > 0, was ${component.thickness}")
-                component.color?.let { colorProblem(it)?.let { problem -> add("$at.color: $problem") } }
+                component.color?.let { screenColorProblem(it)?.let { problem -> add("$at.color: $problem") } }
             }
             is Component.Button -> {
                 actionProblem(component.action)?.let { add("$at.action: $it") }
@@ -184,8 +184,8 @@ private fun componentProblems(
                 if (component.thickness <= 0 || component.thickness * 2 >= component.size) {
                     add("$at.thickness: must be > 0 and less than half of size, was ${component.thickness}")
                 }
-                component.color?.let { colorProblem(it)?.let { problem -> add("$at.color: $problem") } }
-                component.trackColor?.let { colorProblem(it)?.let { problem -> add("$at.trackColor: $problem") } }
+                component.color?.let { screenColorProblem(it)?.let { problem -> add("$at.color: $problem") } }
+                component.trackColor?.let { screenColorProblem(it)?.let { problem -> add("$at.trackColor: $problem") } }
             }
             is Component.Sparkline -> {
                 if (!Template.hasBindings(component.values) && NumberList.parse(component.values).size < 2) {
@@ -196,10 +196,10 @@ private fun componentProblems(
                 if (min != null && max != null && max <= min) add("$at.max: must be greater than min ($min), was $max")
                 if (component.height <= 0) add("$at.height: must be > 0, was ${component.height}")
                 if (component.thickness <= 0) add("$at.thickness: must be > 0, was ${component.thickness}")
-                component.color?.let { colorProblem(it)?.let { problem -> add("$at.color: $problem") } }
+                component.color?.let { screenColorProblem(it)?.let { problem -> add("$at.color: $problem") } }
             }
             is Component.Kpi ->
-                component.color?.let { colorProblem(it)?.let { problem -> add("$at.color: $problem") } }
+                component.color?.let { screenColorProblem(it)?.let { problem -> add("$at.color: $problem") } }
             is Component.Slider -> {
                 val spec = values[component.controls]
                 if (spec == null) {
@@ -219,8 +219,8 @@ private fun componentProblems(
                         add("$at.step: must be <= range (${spec.max - spec.min}), was $step")
                     }
                 }
-                component.color?.let { colorProblem(it)?.let { problem -> add("$at.color: $problem") } }
-                component.trackColor?.let { colorProblem(it)?.let { problem -> add("$at.trackColor: $problem") } }
+                component.color?.let { screenColorProblem(it)?.let { problem -> add("$at.color: $problem") } }
+                component.trackColor?.let { screenColorProblem(it)?.let { problem -> add("$at.trackColor: $problem") } }
             }
             is Component.Repeat -> {
                 if ((component.limit ?: 0) < 0) add("$at.limit: must be >= 0, was ${component.limit}")
@@ -371,12 +371,12 @@ private fun modifierProblems(m: Modifier, at: String, parent: Parent): List<Stri
             add("$at.weight: only allowed for direct children of a row or column")
         }
     }
-    m.background?.let { colorProblem(it)?.let { problem -> add("$at.background: $problem") } }
+    m.background?.let { screenColorProblem(it)?.let { problem -> add("$at.background: $problem") } }
     m.cornerRadius?.let { if (it < 0) add("$at.cornerRadius: must be >= 0, was $it") }
     if (m.cornerRadius != null && m.shape != null) add("$at: set either cornerRadius or shape, not both")
     m.border?.let { border ->
         if (border.width <= 0) add("$at.border.width: must be > 0, was ${border.width}")
-        colorProblem(border.color)?.let { add("$at.border.color: $it") }
+        screenColorProblem(border.color)?.let { add("$at.border.color: $it") }
     }
     m.action?.let { action -> actionProblem(action)?.let { add("$at.action: $it") } }
     m.minWidth?.let { if (it < 0) add("$at.minWidth: must be >= 0, was $it") }
@@ -408,6 +408,23 @@ private fun modifierProblems(m: Modifier, at: String, parent: Parent): List<Stri
 
 internal fun colorProblem(color: String): String? =
     if (COLOR.matches(color)) null else "expected #RRGGBB or #AARRGGBB, was '$color'"
+
+/** Validates a screen component or modifier color: hex or a `{{brand.<field>}}` token (T-071). */
+internal fun screenColorProblem(color: String): String? {
+    val brandField = BrandConfig.tokenField(color)
+    if (brandField != null) {
+        return if (brandField in ComponentDefinition.BRAND_FIELDS) {
+            null
+        } else {
+            "unknown brand color '$brandField' (use one of ${ComponentDefinition.BRAND_FIELDS.sorted()})"
+        }
+    }
+    return if (COLOR.matches(color)) {
+        null
+    } else {
+        "expected #RRGGBB, #AARRGGBB or {{brand.<field>}}, was '$color'"
+    }
+}
 
 private fun actionProblem(action: Action): String? {
     val target = when (action) {

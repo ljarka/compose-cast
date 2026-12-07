@@ -444,4 +444,42 @@ class RemoteComposeRendererTest {
         assertTrue("BUTTON" in dump, "no BUTTON role in:\n$dump")
         assertTrue("TAB" in dump, "no TAB role in:\n$dump")
     }
+
+    @Test
+    fun `brand color tokens resolve to RC themed colors across screen components`() {
+        val registry = composeCast(fakeImages) {
+            brand(
+                name = "Demo",
+                primaryColor = "#127A76",
+                secondaryColor = "#E67700",
+                backgroundColor = "#FFFFFF",
+                surfaceColor = "#F4F4F6",
+                textColor = "#1D1D1F",
+                outlineColor = "#DCDCE0",
+            )
+            screen("themed") {
+                text(
+                    "Primary",
+                    color = "{{brand.primaryColor}}",
+                    modifier = Modifier(
+                        background = "{{brand.surfaceColor}}",
+                        border = io.composecast.protocol.Border(1, "{{brand.outlineColor}}"),
+                    ),
+                )
+                divider(color = "{{brand.secondaryColor}}")
+                gauge("70", color = "{{brand.secondaryColor}}", trackColor = "{{brand.outlineColor}}")
+                sparkline("1, 3, 2", color = "{{brand.primaryColor}}")
+                kpi("99", color = "{{brand.textColor}}")
+            }
+        }
+        val dump = registry.get("themed")!!.describe()
+        // Both eager brand roles and lazy brand.secondary (0xFFE67700 = -1673472) are emitted as RC ColorThemes
+        // and referenced via ColorId([...]) rather than fixed ARGB ints.
+        val secondaryArgb = 0xFFE67700.toInt()
+        assertTrue(
+            "ColorTheme;" in dump && "lightFallback=$secondaryArgb" in dump,
+            "secondary ColorTheme missing:\n$dump",
+        )
+        assertTrue("ColorId([" in dump, "expected themed ColorId references:\n$dump")
+    }
 }

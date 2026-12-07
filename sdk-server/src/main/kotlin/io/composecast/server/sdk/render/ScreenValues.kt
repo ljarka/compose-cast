@@ -168,8 +168,10 @@ internal fun RcScope.renderSlider(env: RenderEnv, node: Component.Slider, slot: 
     val bound = requireNotNull(env.values[node.controls]) {
         "Slider controls unknown screen value '${node.controls}'"
     }
-    val explicitActive = node.color?.let(::parseColor)
-    val explicitTrack = node.trackColor?.let(::parseColor)
+    val themedActive = node.color?.let(env::brandColor) ?: env.theme.primary
+    val explicitActive = node.color?.takeIf { env.brandColor(it) == null }?.let(::parseColor)
+    val themedTrack = node.trackColor?.let(env::brandColor) ?: env.theme.outline
+    val explicitTrack = node.trackColor?.takeIf { env.brandColor(it) == null }?.let(::parseColor)
     val range = bound.max - bound.min
     Canvas(
         boxModel(
@@ -221,7 +223,7 @@ internal fun RcScope.renderSlider(env: RenderEnv, node: Component.Slider, slot: 
 
         // Background track
         paint {
-            if (explicitTrack != null) color(explicitTrack) else color(env.theme.outline)
+            if (explicitTrack != null) color(explicitTrack) else color(themedTrack)
             style(RcPaintStyle.Stroke)
             strokeWidth(d * SLIDER_TRACK_HEIGHT_DP)
             strokeCap(RcStrokeCap.Round)
@@ -230,7 +232,7 @@ internal fun RcScope.renderSlider(env: RenderEnv, node: Component.Slider, slot: 
 
         // Active track
         paint {
-            if (explicitActive != null) color(explicitActive) else color(env.theme.primary)
+            if (explicitActive != null) color(explicitActive) else color(themedActive)
             style(RcPaintStyle.Stroke)
             strokeWidth(d * SLIDER_TRACK_HEIGHT_DP)
             strokeCap(RcStrokeCap.Round)
@@ -239,7 +241,7 @@ internal fun RcScope.renderSlider(env: RenderEnv, node: Component.Slider, slot: 
 
         // Thumb
         paint {
-            if (explicitActive != null) color(explicitActive) else color(env.theme.primary)
+            if (explicitActive != null) color(explicitActive) else color(themedActive)
             style(RcPaintStyle.Fill)
         }
         drawCircle(thumbX, cy, pad)

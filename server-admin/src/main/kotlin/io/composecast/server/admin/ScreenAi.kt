@@ -70,7 +70,7 @@ internal object ScreenAi {
         Available custom components (reuse these when suitable):
         $existingComponentsSummary
 
-        Current app brand colors (prefer these; in the screen write their #hex values):
+        Current app brand colors (prefer {{brand.<field>}} tokens so they adapt to Light/Dark, or their #hex values):
         $brandColorsJson
 
         Current editable screen content:
@@ -104,8 +104,8 @@ internal object ScreenAi {
         - scroll: the STRING "vertical" or "horizontal" (never true/false), on containers only.
         - action: same action object as a button. semantics: {"description", "role", ...}.
         Alignments: start|center|end; arrangements also accept spaceBetween|spaceAround|spaceEvenly.
-        Colors in the screen: only #RRGGBB or #AARRGGBB ({{brand.field}} works only inside "newComponents"
-        designs, not in screen components). Numbers are JSON numbers, not strings
+        Colors in the screen: #RRGGBB, #AARRGGBB, or {{brand.<field>}} (primaryColor, secondaryColor,
+        backgroundColor, surfaceColor, textColor, outlineColor). Numbers are JSON numbers, not strings
         (except custom "args", whose values are always strings).
 
         Text and bindings: "{{...}}" is a data binding and is validated. Allowed roots are only

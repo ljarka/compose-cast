@@ -77,18 +77,19 @@ internal class RemoteComposeRenderer(
         text = brand?.textColor?.let(::parseColor) ?: TEXT_COLOR,
         outline = brand?.outlineColor?.let(::parseColor) ?: DIVIDER_COLOR,
         palette = ThemePalette(
-            lightBackground = background,
-            darkBackground = darkBackground,
-            lightPrimary = parseColor(brand?.primaryColor ?: DEFAULT_PRIMARY),
-            darkPrimary = darkPrimary,
-            lightOnPrimary = ON_PRIMARY,
-            darkOnPrimary = if (isLightColor(darkPrimary)) DARK_ON_LIGHT_PRIMARY else ON_PRIMARY,
-            lightSurface = brand?.surfaceColor?.let(::parseColor) ?: SURFACE_COLOR,
-            darkSurface = darkSurface,
-            lightText = brand?.textColor?.let(::parseColor) ?: TEXT_COLOR,
-            darkText = darkText,
-            lightOutline = brand?.outlineColor?.let(::parseColor) ?: DIVIDER_COLOR,
-            darkOutline = darkOutline,
+            background = ColorPair(background, darkBackground),
+            primary = ColorPair(parseColor(brand?.primaryColor ?: DEFAULT_PRIMARY), darkPrimary),
+            secondary = ColorPair(
+                brand?.secondaryColor?.let(::parseColor) ?: parseColor(brand?.primaryColor ?: DEFAULT_PRIMARY),
+                darkSecondary,
+            ),
+            onPrimary = ColorPair(
+                ON_PRIMARY,
+                if (isLightColor(darkPrimary)) DARK_ON_LIGHT_PRIMARY else ON_PRIMARY,
+            ),
+            surface = ColorPair(brand?.surfaceColor?.let(::parseColor) ?: SURFACE_COLOR, darkSurface),
+            text = ColorPair(brand?.textColor?.let(::parseColor) ?: TEXT_COLOR, darkText),
+            outline = ColorPair(brand?.outlineColor?.let(::parseColor) ?: DIVIDER_COLOR, darkOutline),
         ),
     ) { url ->
         images.get(url, ::fetch)
@@ -320,20 +321,18 @@ internal class RemoteComposeRenderer(
     }
 }
 
+/** A light + dark ARGB color pair for one brand role. */
+internal data class ColorPair(val light: Int, val dark: Int)
+
 /** Resolved light + dark ARGB pairs for one brand, emitted once per document as [ThemeColors]. */
 internal class ThemePalette(
-    val lightBackground: Int,
-    val darkBackground: Int,
-    val lightPrimary: Int,
-    val darkPrimary: Int,
-    val lightOnPrimary: Int,
-    val darkOnPrimary: Int,
-    val lightSurface: Int,
-    val darkSurface: Int,
-    val lightText: Int,
-    val darkText: Int,
-    val lightOutline: Int,
-    val darkOutline: Int,
+    val background: ColorPair,
+    val primary: ColorPair,
+    val secondary: ColorPair,
+    val onPrimary: ColorPair,
+    val surface: ColorPair,
+    val text: ColorPair,
+    val outline: ColorPair,
 )
 
 /** Per-document RC themed color IDs (`remoteThemedColor`), switching locally with `player.setTheme`. */
@@ -346,7 +345,11 @@ internal class ThemeColors(
     val mutedText: RcColor,
     val outline: RcColor,
     val placeholder: RcColor,
+    private val allocateSecondary: () -> RcColor,
 ) {
+    /** Allocated lazily so screens that do not reference `{{brand.secondaryColor}}` stay byte-identical. */
+    val secondary: RcColor by lazy(allocateSecondary)
+
     companion object {
         private const val RGB_MASK = 0x00FFFFFF
         private const val MUTED_ALPHA = 0xA6000000.toInt()
@@ -354,19 +357,21 @@ internal class ThemeColors(
         fun allocate(writer: RemoteComposeWriter, p: ThemePalette): ThemeColors {
             fun themed(name: String, light: Int, dark: Int): RcColor =
                 rcColorOf(writer.addThemedColor(name, 0.toShort(), 0.toShort(), light, dark).toInt())
+            fun themed(name: String, pair: ColorPair): RcColor = themed(name, pair.light, pair.dark)
             return ThemeColors(
-                background = themed("brand.bg", p.lightBackground, p.darkBackground),
-                primary = themed("brand.primary", p.lightPrimary, p.darkPrimary),
-                onPrimary = themed("brand.onPrimary", p.lightOnPrimary, p.darkOnPrimary),
-                surface = themed("brand.surface", p.lightSurface, p.darkSurface),
-                text = themed("brand.text", p.lightText, p.darkText),
+                background = themed("brand.bg", p.background),
+                primary = themed("brand.primary", p.primary),
+                onPrimary = themed("brand.onPrimary", p.onPrimary),
+                surface = themed("brand.surface", p.surface),
+                text = themed("brand.text", p.text),
                 mutedText = themed(
                     "brand.muted",
-                    (p.lightText and RGB_MASK) or MUTED_ALPHA,
-                    (p.darkText and RGB_MASK) or MUTED_ALPHA,
+                    (p.text.light and RGB_MASK) or MUTED_ALPHA,
+                    (p.text.dark and RGB_MASK) or MUTED_ALPHA,
                 ),
-                outline = themed("brand.outline", p.lightOutline, p.darkOutline),
+                outline = themed("brand.outline", p.outline),
                 placeholder = themed("brand.placeholder", PLACEHOLDER_COLOR, DARK_PLACEHOLDER_COLOR),
+                allocateSecondary = { themed("brand.secondary", p.secondary) },
             )
         }
     }
@@ -398,6 +403,17 @@ internal class RenderEnv(
     fun jsonParser(): RemoteComposeJsonParser = parser
 
     fun themedColors(): ThemedColorRegistry = customColors
+
+    /** Resolves a `{{brand.<field>}}` color token to its RC themed [RcColor], or null if [value] is hex (T-071). */
+    fun brandColor(value: String): RcColor? = when (BrandConfig.tokenField(value)) {
+        "primaryColor" -> theme.primary
+        "secondaryColor" -> theme.secondary
+        "backgroundColor" -> theme.background
+        "surfaceColor" -> theme.surface
+        "textColor" -> theme.text
+        "outlineColor" -> theme.outline
+        else -> null
+    }
 
     /** The active themed RC colors for the current render pass. */
     val theme: ThemeColors

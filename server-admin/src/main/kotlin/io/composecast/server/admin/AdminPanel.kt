@@ -216,7 +216,7 @@ internal val ApplicationCall.hasImageAi: Boolean
     get() = application.attributes.contains(MediaStoreKey) &&
         application.attributes.getOrNull(SettingsStoreKey)?.let { ImageAiConfig.from(it) != null } == true
 
-private val SettingsStoreKey = AttributeKey<SettingsStore>("composecast.settingsStore")
+internal val SettingsStoreKey = AttributeKey<SettingsStore>("composecast.settingsStore")
 
 /** The side menu item a page belongs to (`_layout.ftl` marks it as the current page). */
 internal fun section(path: String): String = when {

@@ -57,4 +57,14 @@ public data class BrandConfig(
             "darkOutlineColor" to darkOutlineColor,
         ).forEach { (field, color) -> color?.let(::colorProblem)?.let { add("$field: $it") } }
     }
+
+    public companion object {
+        private val BRAND_TOKEN = Regex("""^\{\{brand\.([a-zA-Z]+)}}$""")
+
+        /**
+         * If [value] is a `{{brand.<field>}}` color token (T-071), returns `<field>` (e.g.
+         * `"primaryColor"`), else null.
+         */
+        public fun tokenField(value: String): String? = BRAND_TOKEN.matchEntire(value)?.groupValues?.get(1)
+    }
 }

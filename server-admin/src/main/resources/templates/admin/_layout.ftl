@@ -658,7 +658,42 @@
         },
       };
     };
+    const BRAND_COLOR_FIELDS = [
+      ["primaryColor", "Primary"],
+      ["secondaryColor", "Secondary"],
+      ["backgroundColor", "Background"],
+      ["surfaceColor", "Surface"],
+      ["textColor", "Text"],
+      ["outlineColor", "Outline"],
+    ];
+    function readBrandPalette() {
+      const el = document.getElementById("brand-colors");
+      if (!el) return null;
+      try { return JSON.parse(el.textContent || "null"); } catch (_) { return null; }
+    }
+    function brandPaletteForCurrentTheme(brand) {
+      if (!brand) return null;
+      const phoneImg = document.getElementById("screen-phone-img");
+      const theme = window.composeCastPreviewTheme ? window.composeCastPreviewTheme(phoneImg) : currentAdminTheme();
+      return theme === "dark" && brand.dark ? brand.dark : brand;
+    }
+    function resolveBrandColor(brand, value) {
+      const m = /^\{\{brand\.([a-zA-Z]+)\}\}$/.exec((value || "").trim());
+      if (!m || !brand) return value;
+      const palette = brandPaletteForCurrentTheme(brand);
+      return (palette && palette[m[1]]) || "";
+    }
     function enhanceColorInputs(root) {
+      const brand = readBrandPalette();
+      const tokenGroups = brand ? [{
+        title: "Brand",
+        tokens: function () {
+          const palette = brandPaletteForCurrentTheme(brand) || {};
+          return BRAND_COLOR_FIELDS.map(function (entry) {
+            return { label: entry[1], value: "{{brand." + entry[0] + "}}", color: palette[entry[0]] || null };
+          });
+        },
+      }] : null;
       (root || document).querySelectorAll("input[data-color-picker='true']:not([data-color-ready])").forEach(function (input) {
         input.dataset.colorReady = "true";
         const disabled = input.disabled || input.readOnly;
@@ -673,13 +708,20 @@
           if (commit) input.dispatchEvent(new Event("change", { bubbles: true }));
         }
         const picker = window.composeCastColorPicker({
-          value: input.value,
+          value: resolveBrandColor(brand, input.value),
           disabled: disabled,
+          tokenGroups: tokenGroups || undefined,
+          onToken: function (token) {
+            input.value = token;
+            picker.setColor(resolveBrandColor(brand, token));
+            input.dispatchEvent(new Event("input", { bubbles: true }));
+            input.dispatchEvent(new Event("change", { bubbles: true }));
+          },
           onInput: function (hex) { applyHex(hex, false); },
           onChange: function (hex) { applyHex(hex, true); },
         });
         input.addEventListener("input", function () {
-          picker.setColor(input.value);
+          picker.setColor(resolveBrandColor(brand, input.value));
         });
         wrap.append(picker.el, input);
       });

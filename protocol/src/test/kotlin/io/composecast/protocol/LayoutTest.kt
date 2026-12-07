@@ -120,10 +120,10 @@ class LayoutTest {
             "components[0].spacing: must be >= 0",
             "components[0].children[0].modifier.padding: must be >= 0",
             "components[0].children[0].modifier.width: must be >= 0",
-            "components[0].children[0].modifier.background: expected #RRGGBB or #AARRGGBB, was 'red'",
+            "components[0].children[0].modifier.background: expected #RRGGBB, #AARRGGBB or {{brand.<field>}}, was 'red'",
             "components[0].children[0].modifier: set either cornerRadius or shape, not both",
             "components[0].children[0].modifier.border.width: must be > 0",
-            "components[0].children[0].modifier.border.color: expected #RRGGBB or #AARRGGBB",
+            "components[0].children[0].modifier.border.color: expected #RRGGBB, #AARRGGBB or {{brand.<field>}}",
             "components[0].children[0].modifier.action:",
         ).forEach { expected -> assertTrue(found.any { it.startsWith(expected) }, "missing '$expected' in $found") }
     }

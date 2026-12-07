@@ -105,7 +105,8 @@ private fun RcScope.renderText(env: RenderEnv, node: Component.Text, slot: Slot)
             m
         }
     }
-    val explicitColor = node.color?.let(::parseColor)
+    val themedColor = node.color?.let(env::brandColor) ?: env.theme.text
+    val explicitColor = node.color?.takeIf { env.brandColor(it) == null }?.let(::parseColor)
     val fontSize = sp(node.fontSize ?: styleSize)
     val fontWeight = node.fontWeight?.toRc() ?: styleWeight
     val textAlign = node.textAlign?.toRc() ?: RcTextAlign.Start
@@ -128,7 +129,7 @@ private fun RcScope.renderText(env: RenderEnv, node: Component.Text, slot: Slot)
             Text(
                 dynamic,
                 modifier = modifier,
-                color = env.theme.text,
+                color = themedColor,
                 fontSize = fontSize,
                 fontWeight = fontWeight,
                 textAlign = textAlign,
@@ -151,7 +152,7 @@ private fun RcScope.renderText(env: RenderEnv, node: Component.Text, slot: Slot)
         Text(
             node.text,
             modifier = modifier,
-            color = env.theme.text,
+            color = themedColor,
             fontSize = fontSize,
             fontWeight = fontWeight,
             textAlign = textAlign,

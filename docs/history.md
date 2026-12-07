@@ -722,3 +722,9 @@ README roadmap's "Etap" numbers.
      buttons synced on autosave (`X-Composecast-Can-Undo`/`Redo`), `Ctrl+Z` / `Ctrl+Shift+Z` / `Ctrl+Y`
      shortcuts outside text inputs, and `data-confirm` confirmation on Delete actions in `visual.ftl`.
      Verified with unit tests and Playwright Chromium E2E tests.
+154. **T-071 Brand color tokens in screen components & visual editor color picker** (2026-12-07,
+     [task](tasks/T-071-brand-colors-in-screens.md)): screen component and modifier color fields now
+     accept `{{brand.<field>}}` tokens (`primaryColor`, `secondaryColor`, `backgroundColor`,
+     `surfaceColor`, `textColor`, `outlineColor`) in `:protocol`, resolve them to RC themed colors
+     (automatic Light/Dark switching, lazy `brand.secondary` so existing screens stay byte-identical)
+     in `:sdk-server`, and expose them in the **Brand** group of the visual editor's color picker.

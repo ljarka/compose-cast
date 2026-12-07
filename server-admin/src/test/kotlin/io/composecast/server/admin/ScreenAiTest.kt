@@ -59,7 +59,7 @@ class ScreenAiTest {
             canCreateCustomComponents = true,
             brandColorsJson = "{}",
         )
-        listOf("never true/false", "Never invent placeholders", "only #RRGGBB or #AARRGGBB", "custom included")
+        listOf("never true/false", "Never invent placeholders", "{{brand.<field>}}", "custom included")
             .forEach { assertContains(prompt, it) }
     }
 

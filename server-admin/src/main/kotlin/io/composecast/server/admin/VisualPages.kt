@@ -1,5 +1,6 @@
 package io.composecast.server.admin
 
+import io.composecast.protocol.BrandConfig
 import io.composecast.protocol.Component
 import io.composecast.protocol.ComponentDefinition
 import io.composecast.protocol.ScreenJson
@@ -509,6 +510,11 @@ private suspend fun ApplicationCall.visualPage(
     ) + mapOf(
         "canUndo" to draftUndoHistory.canUndo(editing.stored.id),
         "canRedo" to draftUndoHistory.canRedo(editing.stored.id),
+        "brandJson" to brandColors(
+            application.attributes.getOrNull(SettingsStoreKey)
+                ?.get(SettingsStore.BRAND)
+                ?.let { Json.decodeFromString(BrandConfig.serializer(), it) },
+        ).replace("</", "<\\/"),
     ),
 )
 
