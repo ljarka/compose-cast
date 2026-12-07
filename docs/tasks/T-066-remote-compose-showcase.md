@@ -1,6 +1,6 @@
 # T-066 — Remote Compose showcase: gallery + capability matrix
 
-Status: queued (after T-068) · Roadmap: S1 (success criterion 3) · Depends on: — · Module: server-app (demo), examples/demo, compat-tests, docs
+Status: done (`d0f4486`) · Roadmap: S1 (success criterion 3) · Depends on: — · Module: server-app (demo), examples/demo, compat-tests, docs
 
 ## Goal
 
@@ -54,3 +54,15 @@ is a mix of features rather than a tour.
 ## Out of scope
 
 New RC features — they come with S2–S7 (T-018, T-017, T-020, T-019, T-021, T-022).
+
+## Result (2026-12-07)
+
+- Capability matrix: `Demonstrated` column on the Procedural catalog (demo + golden / task /
+  reason), including the alpha24/25 gap-audit groups; `check-docs.sh` fails on empty cells.
+- README "Remote Compose coverage" table; every demo screen opens with a one-sentence
+  RC-primitives caption; `main` has the "Remote Compose showcase" section (8 links).
+- `parcel-tile`/`promo-card` gained semantics descriptions; tap tests use
+  `ScreenDocument.layoutNodes()` (layout-shift-proof); goldens re-recorded and looked at.
+- `app-template/maestro/showcase.yaml` verified on the emulator: all 8 showcase screens reached,
+  captions asserted, back navigation works. Maestro matches full regexes — caption assertions
+  use `.*….*`.

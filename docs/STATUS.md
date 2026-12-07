@@ -5,7 +5,7 @@ history — do not edit by hand (`check-docs.sh` fails when it is stale). Detail
 
 ## Next
 
-- No `ready` task: specify one.
+- **[T-056 Live screen fan-out and refactoring of largest files](tasks/T-056-live-fanout-and-refactoring.md)** (quality) — the `ready` task.
 
 ## Task queue (priority order)
 
@@ -15,9 +15,9 @@ history — do not edit by hand (`check-docs.sh` fails when it is stale). Detail
 | [T-072 Player version header carries the built-with RC version](tasks/T-072-player-version-header.md) | quality (T-021 prerequisite) | done (`3ff0d35`) |
 | [T-073 Unified pointer input PoC + global flag (reverted)](tasks/T-073-unified-pointer-input.md) | quality | done (`606dc98`) |
 | [T-068 Mixed apps: a two-way bridge between native code and server-driven screens](tasks/T-068-mixed-apps-native-bridge.md) | Roadmap I2 | done (`2969929`) |
-| [T-066 Remote Compose showcase: gallery + capability matrix](tasks/T-066-remote-compose-showcase.md) | Roadmap S1 | in progress |
+| [T-066 Remote Compose showcase: gallery + capability matrix](tasks/T-066-remote-compose-showcase.md) | Roadmap S1 | done (`d0f4486`) |
 | [T-065 First real integration: an existing Android app embeds `sdk-android`](tasks/T-065-first-real-integration.md) | Roadmap I3 | needs design detail (owner: which app and which screen) |
-| [T-056 Live screen fan-out and refactoring of largest files](tasks/T-056-live-fanout-and-refactoring.md) | quality | queued (after T-066) |
+| [T-056 Live screen fan-out and refactoring of largest files](tasks/T-056-live-fanout-and-refactoring.md) | quality | ready |
 | [T-064 Gradle 10 readiness: detekt 2.x and no deprecated Kotlin DSL](tasks/T-064-gradle-10-readiness.md) | quality | queued (after T-056) |
 | [T-063 Admin assets: no inline JS/CSS, strict CSP, no CDN at runtime](tasks/T-063-admin-assets-csp-no-cdn.md) | quality | queued (after T-064); starts with an ADR amending 0012/0037 |
 | [T-018 Canvas: progress, charts, gradients](tasks/T-018-canvas-charts.md) | Roadmap S3 | queued (after T-063) |
