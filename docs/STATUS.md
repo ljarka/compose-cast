@@ -5,7 +5,7 @@ history — do not edit by hand (`check-docs.sh` fails when it is stale). Detail
 
 ## Next
 
-- **[T-074 Admin visual language „granat + piasek" (owner-driven)](tasks/T-074-admin-granat-redesign.md)** (owner request 2026-12-08) — the `ready` task.
+- No `ready` task: specify one.
 
 ## Task queue (priority order)
 
@@ -16,9 +16,9 @@ history — do not edit by hand (`check-docs.sh` fails when it is stale). Detail
 | [T-073 Unified pointer input PoC + global flag (reverted)](tasks/T-073-unified-pointer-input.md) | quality | done (`606dc98`) |
 | [T-068 Mixed apps: a two-way bridge between native code and server-driven screens](tasks/T-068-mixed-apps-native-bridge.md) | Roadmap I2 | done (`2969929`) |
 | [T-066 Remote Compose showcase: gallery + capability matrix](tasks/T-066-remote-compose-showcase.md) | Roadmap S1 | done (`d0f4486`) |
-| [T-074 Admin visual language „granat + piasek" (owner-driven)](tasks/T-074-admin-granat-redesign.md) | owner request 2026-12-08 | ready (phase 2a done; 2b = remaining pages + re-record) |
+| [T-074 Admin visual language „granat + piasek" (owner-driven)](tasks/T-074-admin-granat-redesign.md) | owner request 2026-12-08 | done (`c404fd7`; `data-binding.png` → T-075) |
 | [T-065 First real integration: an existing Android app embeds `sdk-android`](tasks/T-065-first-real-integration.md) | Roadmap I3 | needs design detail (owner: which app and which screen) |
-| [T-056 Live screen fan-out and refactoring of largest files](tasks/T-056-live-fanout-and-refactoring.md) | quality | queued (after T-074) |
+| [T-056 Live screen fan-out and refactoring of largest files](tasks/T-056-live-fanout-and-refactoring.md) | quality | in progress |
 | [T-064 Gradle 10 readiness: detekt 2.x and no deprecated Kotlin DSL](tasks/T-064-gradle-10-readiness.md) | quality | queued (after T-056) |
 | [T-063 Admin assets: no inline JS/CSS, strict CSP, no CDN at runtime](tasks/T-063-admin-assets-csp-no-cdn.md) | quality | queued (after T-064); starts with an ADR amending 0012/0037 |
 | [T-018 Canvas: progress, charts, gradients](tasks/T-018-canvas-charts.md) | Roadmap S3 | queued (after T-063) |
@@ -28,6 +28,7 @@ history — do not edit by hand (`check-docs.sh` fails when it is stale). Detail
 | [T-021 Text input (RC-native, alpha25) + native components via `CustomComponent`](tasks/T-021-native-components.md) | Roadmap S7 | queued (after T-019); spike first |
 | [T-022 Advanced RC features (templates/nested docs, drag, sensors, 3D)](tasks/T-022-advanced-rc-features.md) | Roadmap S8 | queued (after T-021) |
 | [T-045 Generic Preview app + draft preview](tasks/T-045-preview-app.md) | Roadmap B | waiting for the owner — B1 Preview app + `/connect`, B2 draft preview done; B3 needs a fresh VPS + signing secrets (T-029 goes on meanwhile) |
+| [T-075 Admin screenshots with the renderer on the host](tasks/T-075-admin-screenshots-host-renderer.md) | quality (split from T-074) | later (re-records `data-binding.png`; no arm64 image upstream) |
 | [T-057 Component designer (draw on an artboard)](tasks/T-057-component-designer.md) | Roadmap G6 | later (frozen by ADR 0040: the current designer stays; multi-select, Bézier pen, images only on demand) |
 | [T-010 Settings export (properties + icon)](tasks/T-010-app-export.md) | Etap 9 | later (ADR 0040: no-code export deferred; design kept) |
 | [T-027 Images loaded by the SDK (lists)](tasks/T-027-sdk-loaded-images.md) | Etap 5 | later (when a real integration needs long image lists) |

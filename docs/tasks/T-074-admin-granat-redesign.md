@@ -1,6 +1,6 @@
 # T-074 — Admin visual language „granat + piasek" (owner-driven redesign)
 
-- Status: ready (owner request 2026-12-08; supersedes the automatic queue while active)
+- Status: done (owner closed it 2026-12-08; the `data-binding.png` re-record moved to [T-075](T-075-admin-screenshots-host-renderer.md))
 - Module: server-admin
 - Decision: [ADR 0043](../decisions/0043-admin-granat-visual-language.md)
 
@@ -24,7 +24,9 @@ badges/labels, sans for prose, semantic status colours, inline-SVG theme toggle.
 
 ## Next (phase 2b)
 
-1. Re-record `data-binding.png`. **Blocked (environmental):** the linux/amd64 preview-renderer under
+1. ~~Re-record `data-binding.png`~~ **moved to [T-075](T-075-admin-screenshots-host-renderer.md)**
+   (owner 2026-12-08; a native arm64 image is impossible upstream, T-075 uses the renderer on the
+   host instead). Was blocked (environmental): the linux/amd64 preview-renderer under
    Apple-silicon emulation hangs on the `data` screen's `phone.png` (external API fetch; egress
    verified OK). `screens.png`, `visual-editor.png`, `component-designer.png` are current (helper now
    captures static documents before `data`). Fix properly by building a native arm64 renderer image

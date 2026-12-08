@@ -1,6 +1,6 @@
 # T-056 — Live screen fan-out and refactoring of largest files
 
-Status: queued (after T-067) · Roadmap: quality · Depends on: — · Module: server-app, server-admin, app-shell
+Status: in progress (owner 2026-12-08) · Roadmap: quality · Depends on: — · Module: server-app, server-admin, app-shell
 
 ## Goal
 
@@ -11,8 +11,11 @@ the largest multi-responsibility files (`VisualPages.kt`, `ComposeCastActivity.k
 
 - `LiveRoute.kt` currently runs an independent polling loop per WebSocket connection; `N` clients
   watching the same live dashboard trigger `N` redundant upstream API calls and `N` renders.
-- `VisualPages.kt` (605 lines) mixes routing, view-model mapping, and tree editing;
-  `ComposeCastActivity.kt` (394 lines) mixes Activity lifecycle, navigation back stack, and UI.
+- `VisualPages.kt` mixes routing, view-model mapping, and tree editing; `ComposeCastActivity.kt`
+  mixes Activity lifecycle, navigation back stack, and UI.
+- Main files over ~350 lines (2026-12-08): `server-admin` `VisualPages.kt` 673, `ComponentPages.kt`
+  633, `ScreenAiPages.kt` 515, `PhonePreview.kt` 492, `ScreenPages.kt` 381, `FormRows.kt` 351;
+  `app-shell` `ComposeCastActivity.kt` 387.
 
 ## Design
 
@@ -27,7 +30,8 @@ the largest multi-responsibility files (`VisualPages.kt`, `ComposeCastActivity.k
 
 1. `server-app/.../LiveRoute.kt` + `LiveScreenHub.kt` + unit test verifying fan-out (2 clients →
    1 upstream render per tick).
-2. `server-admin/.../VisualPages.kt`: split into cohesive files.
+2. `server-admin`: split every file in the list above into cohesive files (one commit per file;
+   behaviour unchanged, `:server-admin:test` + `playwrightTest` green after each).
 3. `app-shell/.../ComposeCastActivity.kt`: extract navigation/back-stack state logic + unit tests.
 
 ## Acceptance criteria
