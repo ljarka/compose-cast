@@ -179,10 +179,10 @@ class AdminPanelPlaywrightTest {
                 extras.locator(".custom-uses li > a").first().click()
                 page.waitForURL("**node=components.1")
 
-                // The header shows the compose-cast logo; the Screens action cards use icons in its style.
+                // The header shows the compose-cast logo; the Screens create bar links to templates/components.
                 page.navigate("/admin/screens")
                 assertThat(page.locator("header .brand svg.cc-logo")).isVisible()
-                assertThat(page.locator(".action-card .action-icon svg.cc-icon")).hasCount(2)
+                assertThat(page.locator(".create-bar a.bar-link")).hasCount(2)
                 if (System.getenv("PLAYWRIGHT_SCREENSHOTS") != null) {
                     page.screenshot(
                         com.microsoft.playwright.Page.ScreenshotOptions()

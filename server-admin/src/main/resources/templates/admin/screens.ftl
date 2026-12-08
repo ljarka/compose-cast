@@ -3,22 +3,13 @@
 <main class="wide">
   <h1>Screens<@layout.uid "admin:screens.header"/></h1>
   <#if canEdit>
-  <div class="action-cards">
-    <a class="action-card" href="/admin/templates">
-      <span class="action-icon" aria-hidden="true"><@layout.brandIcon "templates"/></span>
-      <span class="action-body">
-        <span class="action-title">Start from a template <span class="action-arrow" aria-hidden="true">→</span></span>
-        <span class="action-desc">A whole app (news, shop, events, weather) in one click.</span>
-      </span>
-    </a>
+  <#-- Compact create bar (owner 2026-12-08, ADR 0044): the rail already lists Templates/Components, so
+       the two big action-cards were redundant landing-page energy; a slim toolbar keeps creating
+       first without pushing the list below the fold. -->
+  <div class="create-bar">
+    <a class="bar-link" href="/admin/templates" title="A whole app (news, shop, events, weather) in one click.">Start from a template <span aria-hidden="true">→</span></a>
     <#if hasComponents!false>
-    <a class="action-card" href="/admin/components">
-      <span class="action-icon" aria-hidden="true"><@layout.brandIcon "components"/></span>
-      <span class="action-body">
-        <span class="action-title">Create custom components <span class="action-arrow" aria-hidden="true">→</span></span>
-        <span class="action-desc">Design reusable cards, tiles and widgets visually or with AI.</span>
-      </span>
-    </a>
+    <a class="bar-link" href="/admin/components" title="Design reusable cards, tiles and widgets visually or with AI.">Custom components <span aria-hidden="true">→</span></a>
     </#if>
   </div>
   </#if>

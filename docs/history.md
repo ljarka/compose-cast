@@ -819,3 +819,11 @@ README roadmap's "Etap" numbers.
      `playwrightTest` green; `screens.png` re-recorded post-sweep. `visual-editor`/`data-binding`/
      `component-designer` re-record still blocked by the flaky emulated amd64 preview-renderer
      (egress verified OK) — tracked in T-074; proper fix = native arm64 renderer image.
+163. **T-074 compact create bar + README refresh** (2026-12-08,
+     [ADR 0044](decisions/0044-admin-compact-create-bar.md), owner approval): the two Screens
+     action-cards replaced by a slim `.create-bar` of `.bar-link` links (same hrefs/gating,
+     descriptions → `title`); dead `.action-*` CSS removed; Playwright assertion updated; screenshot
+     helper captures static documents before the `data` screen. README admin section describes the
+     granat language + create bar; `screens.png`, `visual-editor.png`, `component-designer.png`
+     re-recorded and looked at. `data-binding.png` still blocked by the emulated renderer's external
+     fetch (T-074).

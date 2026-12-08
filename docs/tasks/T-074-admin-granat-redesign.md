@@ -24,17 +24,17 @@ badges/labels, sans for prose, semantic status colours, inline-SVG theme toggle.
 
 ## Next (phase 2b)
 
-1. Re-record `visual-editor.png` (post-sweep), `data-binding.png` + `component-designer.png`.
-   **Blocked (environmental):** the linux/amd64 preview-renderer under Apple-silicon emulation
-   intermittently hangs on `phone.png` (egress verified OK: TVMaze 200), so the image wait times
-   out; each retry advances one screen. `screens.png` is current post-sweep. Fix properly by
-   building a native arm64 renderer image (separate task) or warming/caching, then re-record and
-   look at the PNGs.
+1. Re-record `data-binding.png`. **Blocked (environmental):** the linux/amd64 preview-renderer under
+   Apple-silicon emulation hangs on the `data` screen's `phone.png` (external API fetch; egress
+   verified OK). `screens.png`, `visual-editor.png`, `component-designer.png` are current (helper now
+   captures static documents before `data`). Fix properly by building a native arm64 renderer image
+   (separate task) or warming/caching, then re-record and look at the PNG.
 2. ~~Sweep remaining pages for leftover old-chrome rules~~ **done** (26 rules: popovers, textareas,
    selects, groups, pickers, thumbs, item-badge, ai-*, tree, ok/warning vars, brand/th/fields-title
    mono). Playwright green after.
-3. Optional owner decision: compact the two action-cards (reviewers call them redundant with the
-   rail) — IA change, needs owner sign-off, not silent.
+3. ~~Compact the two action-cards~~ **done** (owner approval 2026-12-08, ADR 0044): slim `.create-bar`
+   of `.bar-link` links; dead `.action-*` CSS removed; Playwright assertion updated; README admin
+   section describes the granat language + create bar.
 
 ## How to verify
 

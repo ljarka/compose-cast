@@ -112,9 +112,9 @@ history — do not edit by hand (`check-docs.sh` fails when it is stale). Detail
 
 ## Recent work (docs/history.md)
 
+- T-074 compact create bar + README refresh
 - T-074 phase 2b sweep
 - T-074 Admin visual language „granat + piasek", phase 2a
 - T-066 Remote Compose showcase: gallery + capability matrix
 - T-068 Mixed apps: host variables & typed app events
 - T-073 Unified pointer input PoC — global flag reverted
-- T-072 Player version header carries the built-with RC version

@@ -277,20 +277,13 @@
     .item-badge { display: inline-block; padding: 3px 8px; border-radius: 3px; font: 600 10px/1 var(--mono); letter-spacing: .09em; text-transform: uppercase;
                   background: var(--card); border: 1px solid var(--line); color: var(--accent); white-space: nowrap; }
     .item-chevron { color: var(--muted); font-size: 18px; line-height: 1; flex-shrink: 0; }
-    .action-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; margin: 16px 0 20px; }
-    .action-card { display: flex; align-items: flex-start; gap: 14px; padding: 16px 18px; background: var(--card);
-                   border: 1px solid var(--line); border-radius: 6px; text-decoration: none; color: inherit;
-                   transition: border-color .15s ease; }
-    .action-card:hover { border-color: var(--accent); }
-    .action-icon { flex: 0 0 38px; height: 38px; border-radius: 6px; display: flex; align-items: center; justify-content: center; }
-    .action-icon svg { display: block; }
+    .create-bar { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 16px; }
+    .bar-link { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; font: 600 12px var(--mono);
+                letter-spacing: .04em; color: var(--accent); background: var(--card); border: 1px solid var(--line-strong);
+                border-radius: 4px; text-decoration: none; white-space: nowrap; }
+    .bar-link:hover { border-color: var(--accent); background: var(--accent-bg); }
     header .brand { display: inline-flex; align-items: center; gap: 10px; font: 600 14px var(--mono); letter-spacing: .02em; }
     header .brand .cc-logo { display: block; flex: 0 0 auto; }
-    .action-body { flex: 1; min-width: 0; }
-    .action-title { font-weight: 600; color: var(--fg); display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-    .action-desc { font-size: 13px; color: var(--muted); margin-top: 3px; line-height: 1.4; }
-    .action-arrow { color: var(--accent); font-size: 16px; transition: transform .15s ease; }
-    .action-card:hover .action-arrow { transform: translateX(3px); }
     .debug-badge { display: inline-block; margin-left: 8px; padding: 2px 7px; border-radius: 3px; font: 600 10px/1.4 var(--mono);
                    font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--accent);
                    background: color-mix(in srgb, var(--accent) 12%, transparent); vertical-align: middle; }

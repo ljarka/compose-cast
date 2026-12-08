@@ -40,8 +40,10 @@ class AdminReadmeScreenshots {
                         // A selected button shows its generated property form next to the tree.
                         page.waitForNavigation { page.click(".tree a:has-text(\"Get started\")") }
                     }
-                    shot(page, "/admin/screens/data/visual", out.resolve("data-binding.png"))
                     shot(page, "/admin/components/promo-card/design", out.resolve("component-designer.png"))
+                    // Last: the data screen's phone.png makes the renderer fetch external APIs, which
+                    // can hang under amd64 emulation; static documents above are captured first.
+                    shot(page, "/admin/screens/data/visual", out.resolve("data-binding.png"))
                 }
             }
         }

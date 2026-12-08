@@ -56,7 +56,10 @@ built: [specs/tech-stack.md](specs/tech-stack.md) · what comes next: [specs/roa
 ### Admin panel — your team's CMS
 
 Screens, data bindings, custom components and templates are edited in `/admin`; the phone frame is
-the real Remote Compose player rendering the draft (optional `preview-renderer` service).
+the real Remote Compose player rendering the draft (optional `preview-renderer` service). The panel
+uses the „granat + piasek" visual language ([ADR 0043](docs/decisions/0043-admin-granat-visual-language.md)):
+warm sand / night navy, hairline cards, monospace data and badges, and a compact create bar
+([ADR 0044](docs/decisions/0044-admin-compact-create-bar.md)) above the list instead of hero cards.
 
 <table>
   <tr>

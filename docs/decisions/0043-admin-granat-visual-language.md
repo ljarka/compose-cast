@@ -33,8 +33,9 @@ properties in `_layout.ftl`:
 - **Typography:** monospace (`--mono`) for headings, ids, labels, badges and tabular data;
   proportional sans (`--sans`) for prose. A draft on top of a published screen reads
   „Draft pending · live published …", never a bare contradictory „Published …".
-- **IA unchanged:** top bar + icon/label rail (owner 2026-11-26), action-cards above the list
-  (owner 2026-12-06), card grid, `admin:…` debug IDs, HTMX hooks and all class names stay.
+- **IA unchanged:** top bar + icon/label rail (owner 2026-11-26), card grid, `admin:…` debug IDs,
+  HTMX hooks and all class names stay. The create entry point is a compact bar (ADR 0044,
+  superseding the action-cards-first note).
 
 ## Consequences
 
