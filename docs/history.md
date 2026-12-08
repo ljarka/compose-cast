@@ -812,3 +812,10 @@ README roadmap's "Etap" numbers.
      `visual-editor.png` re-recorded and looked at. `data-binding.png` / `component-designer.png`
      pending: the emulated preview-renderer hangs on the `data` screen's `phone.png` (external
      fetch under amd64 emulation) — retry in phase 2b.
+162. **T-074 phase 2b sweep** (2026-12-08): the remaining old-chrome rules in `_layout.ftl` aligned
+     to the granat tokens (26 rules: menu/cc-picker popovers lose soft shadows + large radii,
+     textarea/select/group/tree/ai-* radii, thumb radii, `item-badge` rectangular mono, `--ok`/
+     `--warn` for `.ok`/`.warning`, mono brand/`th`/`.fields-title`). `:server-admin:test` +
+     `playwrightTest` green; `screens.png` re-recorded post-sweep. `visual-editor`/`data-binding`/
+     `component-designer` re-record still blocked by the flaky emulated amd64 preview-renderer
+     (egress verified OK) — tracked in T-074; proper fix = native arm64 renderer image.

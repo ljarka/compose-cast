@@ -24,12 +24,15 @@ badges/labels, sans for prose, semantic status colours, inline-SVG theme toggle.
 
 ## Next (phase 2b)
 
-1. Re-record `data-binding.png` + `component-designer.png` (the emulated preview-renderer hangs on
-   the `data` screen's `phone.png` — external data fetch under linux/amd64 emulation; retry when
-   warm, or render that shot with a cached/static document). Look at the PNGs.
-2. Sweep remaining pages (settings, users, templates, components, designer, revision, login) for
-   leftover old-chrome rules (large radii / soft shadows on popovers, textareas, groups) and align
-   to the tokens; keep Playwright green after each.
+1. Re-record `visual-editor.png` (post-sweep), `data-binding.png` + `component-designer.png`.
+   **Blocked (environmental):** the linux/amd64 preview-renderer under Apple-silicon emulation
+   intermittently hangs on `phone.png` (egress verified OK: TVMaze 200), so the image wait times
+   out; each retry advances one screen. `screens.png` is current post-sweep. Fix properly by
+   building a native arm64 renderer image (separate task) or warming/caching, then re-record and
+   look at the PNGs.
+2. ~~Sweep remaining pages for leftover old-chrome rules~~ **done** (26 rules: popovers, textareas,
+   selects, groups, pickers, thumbs, item-badge, ai-*, tree, ok/warning vars, brand/th/fields-title
+   mono). Playwright green after.
 3. Optional owner decision: compact the two action-cards (reviewers call them redundant with the
    rail) — IA change, needs owner sign-off, not silent.
 
