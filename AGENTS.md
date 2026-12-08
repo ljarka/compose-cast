@@ -139,5 +139,5 @@ maestro test app-template/maestro/smoke.yaml      # click through the demo app (
 
 [Roadmap](specs/roadmap.md) → [task queue](docs/tasks/README.md). Developers first + RC showcase
 (ADR 0040): **T-061 SDK guide** → **T-068 mixed apps** (native ↔ screen bridge) → **T-066 showcase gallery** → T-067 community players spike → quality
-(T-056, T-064, T-063) → RC catalog (T-018, T-017, T-020, T-019, T-021, T-022). Waiting for the owner:
+(T-064, T-063) → RC catalog (T-018, T-017, T-020, T-019, T-021, T-022). Waiting for the owner:
 T-065 (which app integrates first), T-045 B3 (fresh VPS). Android only ([ADR 0022](docs/decisions/0022-android-only.md)).

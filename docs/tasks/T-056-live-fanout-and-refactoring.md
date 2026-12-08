@@ -1,6 +1,6 @@
 # T-056 — Live screen fan-out and refactoring of largest files
 
-Status: in progress (owner 2026-12-08) · Roadmap: quality · Depends on: — · Module: server-app, server-admin, app-shell
+Status: done (2026-12-08) · Roadmap: quality · Depends on: — · Module: server-app, server-admin, app-shell
 
 ## Goal
 
@@ -32,7 +32,10 @@ the largest multi-responsibility files (`VisualPages.kt`, `ComposeCastActivity.k
    1 upstream render per tick).~~ **Done** (2026-12-08): `LiveScreenHubTest`, route test in `LiveRouteTest`.
 2. ~~`server-admin`: split every file in the list above into cohesive files (behaviour unchanged,
    `:server-admin:test` + `playwrightTest` green after each).~~ **Done** (2026-12-08, two commits): every `server-admin` main file ≤ 350 lines.
-3. `app-shell/.../ComposeCastActivity.kt`: extract navigation/back-stack state logic + unit tests.
+3. ~~`app-shell/.../ComposeCastActivity.kt`: extract navigation/back-stack state logic + unit tests.~~ **Done**
+   (2026-12-08): the back stack already lives in `sdk-android` (T-060), so what was extracted is the
+   shell's own logic — `ShellState.kt` (launch/link handling, reload-at-home, title, error text) with
+   `ShellStateTest`; composables in `ComposeCastApp.kt`. Emulator: Maestro `smoke` + `live` green.
 
 ## Acceptance criteria
 

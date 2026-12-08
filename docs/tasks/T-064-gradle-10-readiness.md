@@ -1,6 +1,6 @@
 # T-064 — Gradle 10 readiness: detekt 2.x and no deprecated Kotlin DSL
 
-Status: queued (after T-056) · Roadmap: quality · Depends on: — · Module: root build, preview-renderer
+Status: ready · Roadmap: quality · Depends on: — · Module: root build, preview-renderer
 
 ## Goal
 

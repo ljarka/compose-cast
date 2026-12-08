@@ -110,7 +110,7 @@ step adds demo screens + goldens + verified notes.
 
 ### Quality (between steps)
 
-T-056 (live fan-out, split largest files), T-064 (Gradle 10 readiness), T-063 (admin assets, strict
+~~T-056 (live fan-out, split largest files)~~ done, T-064 (Gradle 10 readiness), T-063 (admin assets, strict
 CSP, no CDN — needed for servers without internet).
 
 ## Deferred and dropped (ADR 0040)

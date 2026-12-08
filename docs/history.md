@@ -837,3 +837,9 @@ README roadmap's "Etap" numbers.
      `(screen, params, client RC version)` between all WebSocket viewers (N viewers = 1 upstream fetch
      + 1 render per tick, was N); late viewers start from the latest full document
      (`LiveFrames.document`). Route test: 2 sockets × 5 frames = ≤ 8 fetches (10 before).
+166. **T-056 done: largest files split + shell logic tested** (2026-12-08): `server-admin` — every main
+     file ≤ 350 lines (`VisualPages` → + `VisualModel`, `Editing`; `ComponentPages` → + design/preview
+     routes, definitions; `PhonePreview` → + `PhoneRenderer`, `PhoneImages`; `ScreenAiPages` →
+     + `ScreenAiProposals`; `ScreenModel`, `FormHelp`; one shared `urlEncoded`). `app-shell` —
+     `ShellState.kt` (launch/links, reload-at-home, title, error text) + `ShellStateTest`, composables in
+     `ComposeCastApp.kt`. Emulator (Maestro `smoke`, `live` through the new hub) green. Next: T-064.
