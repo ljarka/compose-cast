@@ -60,6 +60,9 @@ Verified in RC 1.0.0-alpha23 sources and in a PoC on the emulator (2026-11-24, d
 - A data-update frame is a full render with the flag (same size); it saves state and animation,
   not bytes. A delta with only the data operations is a later optimization.
 - One render loop per connection for now; sharing it per `(screen, params)` is a follow-up.
+  **Done in T-056 (2026-12-08):** `LiveScreenHub` (server-app) shares one loop per `(screen, params,
+  rcApiLevel, rcProfiles)`; a viewer joining late gets the latest full document first, then the shared
+  data updates (an update carries values, so it fits any full document of the same structure).
 - App (step 3): `ComposeCastClient.liveScreen` (OkHttp engine) + `ComposeCastScreen(live = …)`;
   emulator: one connection per visit, 1 frame/s for a minute, closed on Home/Back, reconnected
   after a server restart. Rendering of the animated demo on the emulator: p50 11 ms, p90 16 ms,

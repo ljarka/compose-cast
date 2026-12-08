@@ -113,9 +113,9 @@ history — do not edit by hand (`check-docs.sh` fails when it is stale). Detail
 
 ## Recent work (docs/history.md)
 
+- T-056 step 1: live screen fan-out
 - Admin: tree column + cached previews
 - T-074 compact create bar + README refresh
 - T-074 phase 2b sweep
 - T-074 Admin visual language „granat + piasek", phase 2a
 - T-066 Remote Compose showcase: gallery + capability matrix
-- T-068 Mixed apps: host variables & typed app events

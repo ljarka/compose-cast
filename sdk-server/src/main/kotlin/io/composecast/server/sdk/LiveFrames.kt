@@ -30,6 +30,12 @@ public class LiveFrames(
     public val everyMs: Int? get() = last?.definition?.live?.everyMs
 
     /**
+     * The full document of the last successful [next] (null before it): what a viewer joining a shared
+     * stream starts from, before the data updates that follow (T-056).
+     */
+    public val document: ByteArray? get() = last?.document
+
+    /**
      * The next frame, or null when nothing changed. Blocks while data sources are fetched.
      * @throws NoSuchElementException when the screen no longer exists
      * @throws ScreenParameterException, DataSourceException, UnsupportedClientVersionException as [ScreenRegistry.render]

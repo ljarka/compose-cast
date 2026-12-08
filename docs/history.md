@@ -833,3 +833,7 @@ README roadmap's "Etap" numbers.
      the global `no-store` made the browser fetch every thumbnail on every visit, and the `src` →
      `?theme=` swap fetched each one twice. Now one request per thumbnail, `ETag` +
      `private, no-cache`, and an unchanged screen answers 304 without calling the renderer.
+165. **T-056 step 1: live screen fan-out** (2026-12-08): `LiveScreenHub` shares one render loop per
+     `(screen, params, client RC version)` between all WebSocket viewers (N viewers = 1 upstream fetch
+     + 1 render per tick, was N); late viewers start from the latest full document
+     (`LiveFrames.document`). Route test: 2 sockets × 5 frames = ≤ 8 fetches (10 before).

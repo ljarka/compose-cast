@@ -14,6 +14,8 @@ import io.ktor.server.testing.testApplication
 import io.ktor.websocket.CloseReason
 import io.ktor.websocket.Frame
 import io.ktor.websocket.readBytes
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withTimeout
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -27,11 +29,17 @@ class LiveRouteTest {
     /** Each fetch returns the next CPU value, so every tick has new data. */
     private class Ticker : DataLoader {
         private var cpu = 10
-        override fun load(request: DataRequest): String = """{"cpu": ${cpu.also { cpu += 10 }}}"""
+        val loads = java.util.concurrent.atomic.AtomicInteger()
+        override fun load(request: DataRequest): String {
+            loads.incrementAndGet()
+            return """{"cpu": ${cpu.also { cpu += 10 }}}"""
+        }
     }
 
+    private val ticker = Ticker()
+
     private val screens = LiveScreens(
-        composeCast(dataLoader = Ticker()) {
+        composeCast(dataLoader = ticker) {
             screen("dash") {
                 live(everyMs = 100)
                 data("m", url = "https://example.com/metrics", cacheSeconds = 0)
@@ -69,6 +77,30 @@ class LiveRouteTest {
             assertTrue("= 0.1" in dumps[0] && "= 0.2" in dumps[1] && "= 0.3" in dumps[2], dumps.joinToString())
             assertEquals(1, frames.map(Documents::structure).toSet().size)
         }
+    }
+
+    @Test
+    fun `two viewers of one live screen share its upstream fetches (T-056)`() = test {
+        val ws = wsClient()
+        val received = coroutineScope {
+            List(2) {
+                async {
+                    var frames = 0
+                    ws.webSocket("/screens/dash/live") {
+                        withTimeout(5_000) {
+                            repeat(5) {
+                                incoming.receive() as Frame.Binary
+                                frames++
+                            }
+                        }
+                    }
+                    frames
+                }
+            }.map { it.await() }
+        }
+        assertEquals(listOf(5, 5), received)
+        // One shared loop: ~5 fetches for 5 ticks (+ one in flight, + a late joiner); one loop each would make ≥ 10.
+        assertTrue(ticker.loads.get() <= 8, "upstream fetches: ${ticker.loads.get()}")
     }
 
     @Test

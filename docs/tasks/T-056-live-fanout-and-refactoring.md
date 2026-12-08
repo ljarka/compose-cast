@@ -28,8 +28,8 @@ the largest multi-responsibility files (`VisualPages.kt`, `ComposeCastActivity.k
 
 ## Steps (files to touch)
 
-1. `server-app/.../LiveRoute.kt` + `LiveScreenHub.kt` + unit test verifying fan-out (2 clients →
-   1 upstream render per tick).
+1. ~~`server-app/.../LiveRoute.kt` + `LiveScreenHub.kt` + unit test verifying fan-out (2 clients →
+   1 upstream render per tick).~~ **Done** (2026-12-08): `LiveScreenHubTest`, route test in `LiveRouteTest`.
 2. `server-admin`: split every file in the list above into cohesive files (one commit per file;
    behaviour unchanged, `:server-admin:test` + `playwrightTest` green after each).
 3. `app-shell/.../ComposeCastActivity.kt`: extract navigation/back-stack state logic + unit tests.
