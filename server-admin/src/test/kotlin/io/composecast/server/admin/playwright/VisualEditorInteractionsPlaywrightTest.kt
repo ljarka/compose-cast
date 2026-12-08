@@ -318,6 +318,33 @@ class VisualEditorInteractionsPlaywrightTest {
         }
     }
 
+    @Test
+    fun `with the phone preview the tree column fits its Screen link and tools without cutting`() {
+        val host = AdminTestHost()
+        val screen = ScreenJson.encode(
+            ScreenDefinition(id = "narrow", title = "Narrow", components = listOf(Component.Text("Hello"))),
+        )
+        host.screens.publish("narrow", screen, by = "import")
+        AdminPlaywrightHarness(host, phoneRenderer = PhoneRenderer { PNG_1X1 }).use { env ->
+            env.newContext().use { context ->
+                val page = context.newPage()
+                env.loginAsAdmin(page)
+                // Owner 2026-12-08: at a common laptop width the Screen link was cut to "Scr…".
+                for (width in listOf(1280, 1440, 1000)) {
+                    page.setViewportSize(width, 900)
+                    page.navigate("/admin/screens/narrow/visual")
+                    val screenLink = page.locator(".tree-tools > a").first()
+                    val cut = screenLink.evaluate("a => a.scrollWidth > a.clientWidth") as Boolean
+                    assertTrue(!cut, "${width}px: the tree's Screen link is cut off")
+                    val toolsOverflow = page.locator(".tree-tools")
+                        .evaluate("t => t.scrollWidth > t.clientWidth") as Boolean
+                    val widths = page.locator(".tree-tools").evaluate("t => t.scrollWidth + '/' + t.clientWidth")
+                    assertTrue(!toolsOverflow, "${width}px: the tree tools row overflows its card ($widths px)")
+                }
+            }
+        }
+    }
+
     private companion object {
         val PNG_1X1: ByteArray = java.util.Base64.getDecoder().decode(
             "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=",

@@ -128,11 +128,12 @@
     .row > div { flex: 1 1 200px; }
     code { font: 14px ui-monospace, SFMono-Regular, Menlo, monospace; }
     /* minmax(0, …): long unbreakable text (a data source address) must not widen the form over the tree. */
-    .split { display: grid; grid-template-columns: minmax(240px, 1fr) minmax(0, 2fr); gap: 16px; align-items: start; }
+    .split { display: grid; grid-template-columns: minmax(340px, 1fr) minmax(0, 2fr); gap: 16px; align-items: start; }
     @media (max-width: 760px) { .split { grid-template-columns: 1fr; } }
     /* T-048: phone preview beside the editor; below it on narrower screens. */
     .wide.with-phone { max-width: 1440px; }
-    .split.with-phone { grid-template-columns: minmax(220px, 1fr) minmax(0, 2fr) minmax(220px, 300px); }
+    /* The tree column starts wide enough for its tools row (Screen + Collapse all + Expand all), owner 2026-12-08. */
+    .split.with-phone { grid-template-columns: minmax(340px, 1fr) minmax(0, 2fr) minmax(220px, 300px); }
     .phone { position: sticky; top: 16px; }
     /* Screens list thumbnails (the phone preview scaled down by the server). */
     td.thumb { width: 90px; padding: 8px 12px 8px 8px; }
@@ -180,7 +181,7 @@
     .phone-selected { position: absolute; pointer-events: none; border: 2px solid #FF2D9B; background: rgba(255, 45, 155, 0.10); border-radius: 4px; box-sizing: border-box; }
     .phone-hover { position: absolute; pointer-events: none; border: 2px solid var(--accent); background: rgba(56, 178, 172, 0.14); border-radius: 4px; box-sizing: border-box; }
     .phone-tip { position: absolute; pointer-events: none; padding: 2px 7px; border-radius: 4px; background: #1d1d1f; color: #fff; font: 11px/1.35 ui-monospace, SFMono-Regular, Menlo, monospace; white-space: nowrap; max-width: 92%; overflow: hidden; text-overflow: ellipsis; z-index: 2; box-shadow: 0 2px 6px rgba(0, 0, 0, .28); }
-    @media (max-width: 1100px) { .split.with-phone { grid-template-columns: minmax(240px, 1fr) minmax(0, 2fr); } .split.with-phone .phone { grid-column: 1 / -1; position: static; max-width: 320px; } }
+    @media (max-width: 1100px) { .split.with-phone { grid-template-columns: minmax(340px, 1fr) minmax(0, 2fr); } .split.with-phone .phone { grid-column: 1 / -1; position: static; max-width: 320px; } }
     @media (max-width: 760px) { .split.with-phone { grid-template-columns: 1fr; } }
     .tree a, .tree-list { display: block; padding: 4px 8px; border-radius: 4px; text-decoration: none; color: inherit;
                           white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -200,8 +201,8 @@
     .custom-uses li > a:first-child { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .tree .custom-uses a.edit-component { display: inline; padding: 2px 6px; font-size: 13px; color: var(--accent); }
     .tree-tools { display: flex; align-items: center; gap: 4px; }
-    .tree-tools > a { flex: 1; min-width: 0; }
-    button.tree-all { margin: 0; padding: 2px 6px; font-size: 12px; color: var(--muted); background: none; border: 0; cursor: pointer; }
+    .tree-tools > a { flex: 1 0 auto; }
+    button.tree-all { white-space: nowrap; margin: 0; padding: 2px 6px; font-size: 12px; color: var(--muted); background: none; border: 0; cursor: pointer; }
     button.tree-all:hover { color: var(--accent); }
     .tree-row { display: flex; align-items: center; }
     .tree-row[hidden] { display: none; }
