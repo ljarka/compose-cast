@@ -377,5 +377,3 @@ private fun ApplicationCall.publicServerUrl(): String? {
 }
 
 private suspend fun ApplicationCall.notFound() = respondText("No screen '$screenId'", status = HttpStatusCode.NotFound)
-
-private fun String.urlEncoded() = URLEncoder.encode(this, Charsets.UTF_8).replace("+", "%20")

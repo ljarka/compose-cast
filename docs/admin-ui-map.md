@@ -24,12 +24,12 @@ headings in `server-admin`.
 | `admin:visual.phone` | `visual.ftl` | `PhonePreview.kt`, `PreviewHighlight.kt` | Phone preview image with Light/Dark switch; `?node=` frames the selected component (preview only) |
 | `admin:visual.preview` | `visual.ftl` | `ScreenPages.kt` | "Preview on your phone" QR code card (`POST …/preview`) |
 | `admin:visual.tree` | `visual.ftl` | `VisualPages.kt` | Component tree (`nav.tree`): `.tree-row[data-node]` rows with ▾/▸ `.tree-toggle` (Alt+click = subtree), `.tree-all` Collapse all / Expand all; collapsed paths in `localStorage` |
-| `admin:visual.customComponents` | `visual.ftl` | `VisualPages.kt` (`customUses`) | Card under the tree: the custom components the screen uses (×count; click = select the first use, *Edit* = its designer / JSON editor) |
-| `admin:visual.errorList` | `visual.ftl` | `VisualPages.kt` (`errorTree`) | *On error* on the same card: the screen's `error` list (shown when a data source fails) and its components — moved out of the tree card; selecting it opens `admin:visual.panel.list` |
+| `admin:visual.customComponents` | `visual.ftl` | `VisualModel.kt` (`customUses`) | Card under the tree: the custom components the screen uses (×count; click = select the first use, *Edit* = its designer / JSON editor) |
+| `admin:visual.errorList` | `visual.ftl` | `VisualModel.kt` (`errorTree`) | *On error* on the same card: the screen's `error` list (shown when a data source fails) and its components — moved out of the tree card; selecting it opens `admin:visual.panel.list` |
 | `admin:visual.panel.screen` | `visual.ftl` | `VisualPages.kt` | Screen-level properties form (`?node=`) |
 | `admin:visual.screen-ai` | `visual.ftl` | `VisualPages.kt`, `screen-ai.js` | Screen-level AI chat: generate a validated component tree and undo the latest draft change |
 | `admin:visual.panel.component` | `visual.ftl` | `VisualPages.kt` | Selected component properties form + Duplicate/Delete menu; a custom one is titled `custom (<id>)` |
-| `admin:visual.panel.component.link` | `visual.ftl` | `VisualPages.kt` (`componentLink`) | "Edit component" link of a selected custom component → its designer (`/admin/components/<id>/design`) or JSON editor |
+| `admin:visual.panel.component.link` | `visual.ftl` | `VisualModel.kt` (`componentLink`) | "Edit component" link of a selected custom component → its designer (`/admin/components/<id>/design`) or JSON editor |
 | `admin:visual.panel.source` | `visual.ftl` | `VisualPages.kt` | Selected data source form (`?node=data.<name>`) |
 | `admin:visual.panel.value` | `visual.ftl` | `VisualPages.kt` | Selected screen value form (`?node=values.<name>`) |
 | `admin:visual.panel.new-source` | `visual.ftl` | `VisualPages.kt` | "Add data source" form (`?node=data.__new__`) |
@@ -57,8 +57,8 @@ headings in `server-admin`.
 | ID | Template | Handler | Description |
 |---|---|---|---|
 | `admin:components.header` | `components.ftl` | `ComponentPages.kt` | Components page header |
-| `admin:components.used` | `components.ftl` | `ComponentPages.kt` (`componentUses`) | *Used on screens* section: components a screen's draft or live JSON uses, with a Screens column linking to them (thumbnails, delete menu) |
-| `admin:components.unused` | `components.ftl` | `ComponentPages.kt` (`componentUses`) | *Not used* section: components no screen uses |
+| `admin:components.used` | `components.ftl` | `ComponentDefinitions.kt` (`componentUses`) | *Used on screens* section: components a screen's draft or live JSON uses, with a Screens column linking to them (thumbnails, delete menu) |
+| `admin:components.unused` | `components.ftl` | `ComponentDefinitions.kt` (`componentUses`) | *Not used* section: components no screen uses |
 | `admin:components.new` | `components.ftl` | `ComponentPages.kt` | "New component" creation form (`POST /admin/components`) |
 | `admin:component.header` | `component.ftl` | `ComponentPages.kt` | Component JSON editor header (`/admin/components/{id}`) |
 | `admin:component.preview` | `component.ftl` | `ComponentPages.kt` | Component phone preview card |
@@ -70,18 +70,18 @@ headings in `server-admin`.
 
 | ID | Template | Handler | Description |
 |---|---|---|---|
-| `admin:designer.header` | `designer.ftl` | `ComponentPages.kt`, `designer.js` | Designer page header (`{id} Designer`) |
+| `admin:designer.header` | `designer.ftl` | `ComponentDesignRoutes.kt`, `designer.js` | Designer page header (`{id} Designer`) |
 | `admin:designer.showParams` | `designer.ftl` | `designer.js` | *Show params* checkbox next to Layers: layers list their params, the canvas frames elements that use params (remembered in `localStorage`) |
 | `admin:designer.layers` | `designer.ftl` | `designer.js` | Layers list and reorder/duplicate/delete buttons |
 | `admin:designer.tabs` | `designer.ftl` | `designer.js` (`showPane`) | Design / Params tabs above the middle column (`#params` in the URL keeps Params on reload) |
-| `admin:designer.size` | `designer.ftl` | `ComponentPages.kt` (`SIZE_PRESETS`), `designer.js` (`renderSize`) | Design tab: Size presets + Design width, Height, Width: Fill / Wrap |
+| `admin:designer.size` | `designer.ftl` | `ComponentDefinitions.kt` (`SIZE_PRESETS`), `designer.js` (`renderSize`) | Design tab: Size presets + Design width, Height, Width: Fill / Wrap |
 | `admin:designer.component` | `designer.ftl` | `designer.js` (`renderComponent`) | Params tab: component Title and Description |
 | `admin:designer.params` | `designer.ftl` | `designer.js` (`renderComponent`) | Params heading with the usage pattern `{{params.name}}` and the params list: one card per param (name chip, Type, Default, Description, ✕), Add |
 | `admin:designer.code` | `designer.ftl` | `designer.js` | Designer Code card (`details#code-card`, collapsed like the screen editor's, open state in `localStorage` `composecast.componentCodeOpen`, `#code` opens it): JSON in the shared CodeMirror editor (`_json_editor.ftl`) & compiled Remote Compose tabs |
-| `admin:designer.ai` | `designer.ftl` | `ComponentPages.kt`, `component-ai.js` | AI Assistant chat card in the component Designer (with inspiration image upload) |
-| `admin:designer.history` | `designer.ftl` | `ComponentPages.kt` | Component history table in the designer (pending Draft + Revert, published revisions, Roll back, Remove) |
+| `admin:designer.ai` | `designer.ftl` | `ComponentDesignRoutes.kt`, `component-ai.js` | AI Assistant chat card in the component Designer (with inspiration image upload) |
+| `admin:designer.history` | `designer.ftl` | `ComponentDesignRoutes.kt` | Component history table in the designer (pending Draft + Revert, published revisions, Roll back, Remove) |
 | `admin:designer.properties` | `designer.ftl` | `designer.js` | Selected layer properties panel |
-| `admin:designer.phone` | `designer.ftl` | `ComponentPages.kt`, `designer.js` | "On the phone" live player render card |
+| `admin:designer.phone` | `designer.ftl` | `ComponentDesignRoutes.kt`, `designer.js` | "On the phone" live player render card |
 
 ## Templates (`/admin/templates`)
 

@@ -89,23 +89,23 @@ internal fun Route.componentPages(
         }
         route("/{id}") {
             get {
-                val stored = components.get(call.screenId) ?: return@get call.notFound()
-                val notice = NOTICES.entries.firstOrNull { it.key in call.request.queryParameters }?.value
+                val stored = components.get(call.screenId) ?: return@get call.componentNotFound()
+                val notice = COMPONENT_NOTICES.entries.firstOrNull { it.key in call.request.queryParameters }?.value
                 val json = stored.draftJson ?: stored.liveJson.orEmpty()
                 call.editor(
                     components,
                     stored,
                     json,
-                    check(stored.id, json, settings),
+                    checkComponent(stored.id, json, settings),
                     notice,
                     phoneRenderer != null,
                     hasAi = AiConfig.from(settings) != null,
                 )
             }
             post {
-                val stored = components.get(call.screenId) ?: return@post call.notFound()
+                val stored = components.get(call.screenId) ?: return@post call.componentNotFound()
                 val json = call.receiveParameters()["json"].orEmpty()
-                val checked = check(stored.id, json, settings)
+                val checked = checkComponent(stored.id, json, settings)
                 if (checked.problems.isNotEmpty()) {
                     call.response.status(HttpStatusCode.UnprocessableEntity)
                     return@post call.editor(components, stored, json, checked, null, phoneRenderer != null)
@@ -113,132 +113,10 @@ internal fun Route.componentPages(
                 components.saveDraft(stored.id, ComponentJson.encode(checked.definition!!))
                 call.seeOther("/admin/components/${stored.id.urlEncoded()}?saved")
             }
-            get("/design") {
-                val stored = components.get(call.screenId) ?: return@get call.notFound()
-                val notice = NOTICES.entries.firstOrNull { it.key in call.request.queryParameters }?.value.orEmpty()
-                val json = stored.draftJson ?: stored.liveJson.orEmpty()
-                val brand = settings[SettingsStore.BRAND]?.let { Json.decodeFromString(BrandConfig.serializer(), it) }
-                call.respondTemplate(
-                    "admin/designer.ftl",
-                    call.page(stored.id) + mapOf(
-                        "id" to stored.id,
-                        "json" to json.scriptSafe(),
-                        "brand" to brandColors(brand).scriptSafe(),
-                        "sizePresets" to SIZE_PRESETS.map { it.model },
-                        "status" to screenStatus(stored),
-                        "notice" to notice,
-                        "hasDraft" to (stored.draftJson != null && stored.liveJson != null),
-                        *timeFields("draftUpdatedAt", stored.updatedAt).toTypedArray(),
-                        "history" to historyRows(components, stored.id),
-                        "phoneImage" to (phoneRenderer != null),
-                        "hasAi" to (AiConfig.from(settings) != null),
-                    ),
-                )
-            }
-            post("/ai/chat") {
-                val stored = components.get(call.screenId) ?: return@post call.notFound()
-                val config = AiConfig.from(settings)
-                if (config == null) {
-                    val err = buildJsonObject {
-                        put(
-                            "error",
-                            "AI provider is not configured. Configure Ollama or OpenAI-compatible API in Settings.",
-                        )
-                    }
-                    return@post call.respondText(
-                        err.toString(),
-                        ContentType.Application.Json,
-                        HttpStatusCode.BadRequest,
-                    )
-                }
-                val req = try {
-                    Json { ignoreUnknownKeys = true }.decodeFromString(AiChatRequest.serializer(), call.receiveText())
-                } catch (e: Exception) {
-                    val err = buildJsonObject { put("error", "Invalid chat request: ${e.message}") }
-                    return@post call.respondText(
-                        err.toString(),
-                        ContentType.Application.Json,
-                        HttpStatusCode.BadRequest,
-                    )
-                }
-                if (req.messages.isEmpty()) {
-                    val err = buildJsonObject { put("error", "Message cannot be empty.") }
-                    return@post call.respondText(
-                        err.toString(),
-                        ContentType.Application.Json,
-                        HttpStatusCode.BadRequest,
-                    )
-                }
-                val invalidImage = req.messages.firstOrNull { m ->
-                    !m.imageBase64.isNullOrBlank() && (
-                        m.imageBase64.length > ComponentAiClient.MAX_IMAGE_BASE64_CHARS ||
-                            (m.imageMime != null && m.imageMime !in ComponentAiClient.ALLOWED_IMAGE_MIMES)
-                        )
-                }
-                if (invalidImage != null) {
-                    val err = buildJsonObject { put("error", "Image must be PNG, JPEG, or WebP and at most 5 MB.") }
-                    return@post call.respondText(
-                        err.toString(),
-                        ContentType.Application.Json,
-                        HttpStatusCode.BadRequest,
-                    )
-                }
-                val currentJson = req.currentJson.ifBlank { stored.draftJson ?: stored.liveJson.orEmpty() }
-                val brand = settings[SettingsStore.BRAND]?.let { Json.decodeFromString(BrandConfig.serializer(), it) }
-                val reply = try {
-                    withContext(Dispatchers.IO) {
-                        aiClient.chat(config, stored.id, currentJson, brandColors(brand), req.messages)
-                    }
-                } catch (e: Exception) {
-                    val err = buildJsonObject { put("error", e.message ?: "AI provider request failed.") }
-                    return@post call.respondText(
-                        err.toString(),
-                        ContentType.Application.Json,
-                        HttpStatusCode.BadGateway,
-                    )
-                }
-                val extracted = ComponentAiClient.extractJsonObject(reply)
-                val answer = if (extracted != null) {
-                    val checked = check(stored.id, extracted, settings)
-                    buildJsonObject {
-                        put("reply", reply)
-                        put(
-                            "json",
-                            checked.definition?.let(ComponentJson::encode) ?: extracted,
-                        )
-                        putJsonArray("problems") { checked.problems.forEach { add(JsonPrimitive(it)) } }
-                    }
-                } else {
-                    buildJsonObject {
-                        put("reply", reply)
-                        putJsonArray("problems") {}
-                    }
-                }
-                call.respondText(answer.toString(), ContentType.Application.Json, HttpStatusCode.OK)
-            }
-            // The designer saves the whole definition as JSON on every change (debounced) and gets
-            // the problems back; a valid one becomes the draft.
-            post("/design") {
-                val stored = components.get(call.screenId) ?: return@post call.notFound()
-                val checked = check(stored.id, call.receiveText(), settings)
-                if (checked.problems.isEmpty()) {
-                    components.saveDraft(stored.id, ComponentJson.encode(checked.definition!!))
-                }
-                val answer = buildJsonObject {
-                    put("saved", checked.problems.isEmpty())
-                    // The compiled RC JSON for the designer's "Remote Compose" tab.
-                    checked.definition?.let { put("body", it.body) }
-                    putJsonArray("problems") { checked.problems.forEach { add(JsonPrimitive(it)) } }
-                }
-                call.respondText(
-                    answer.toString(),
-                    ContentType.Application.Json,
-                    if (checked.problems.isEmpty()) HttpStatusCode.OK else HttpStatusCode.UnprocessableEntity,
-                )
-            }
+            componentDesignRoutes(components, settings, phoneRenderer, aiClient)
             post("/validate") {
                 val json = call.receiveParameters()["json"].orEmpty()
-                val checked = check(call.screenId, json, settings)
+                val checked = checkComponent(call.screenId, json, settings)
                 call.respondTemplate(
                     "admin/_problems.ftl",
                     mapOf(
@@ -248,10 +126,10 @@ internal fun Route.componentPages(
                 )
             }
             post("/publish") {
-                val stored = components.get(call.screenId) ?: return@post call.notFound()
+                val stored = components.get(call.screenId) ?: return@post call.componentNotFound()
                 val params = call.receiveParameters()
                 val json = params["json"] ?: stored.draftJson ?: stored.liveJson.orEmpty()
-                val checked = check(stored.id, json, settings)
+                val checked = checkComponent(stored.id, json, settings)
                 val failure = checked.definition?.let { definition ->
                     publishOrProblem {
                         publishing.publishComponent(stored.id, ComponentJson.encode(definition), call.adminUser.email)
@@ -273,10 +151,10 @@ internal fun Route.componentPages(
                 call.seeOther("/admin/components/${stored.id.urlEncoded()}$target?published")
             }
             post("/rollback") {
-                val stored = components.get(call.screenId) ?: return@post call.notFound()
+                val stored = components.get(call.screenId) ?: return@post call.componentNotFound()
                 val params = call.receiveParameters()
                 val revision = params["revision"]?.toIntOrNull()
-                    ?.let { components.revision(stored.id, it) } ?: return@post call.notFound()
+                    ?.let { components.revision(stored.id, it) } ?: return@post call.componentNotFound()
                 val failure = publishOrProblem {
                     publishing.rollbackComponent(stored.id, revision.id, call.adminUser.email)
                 }
@@ -296,7 +174,7 @@ internal fun Route.componentPages(
                 call.seeOther("/admin/components/${stored.id.urlEncoded()}$target?rolledback")
             }
             post("/draft/revert") {
-                val stored = components.get(call.screenId) ?: return@post call.notFound()
+                val stored = components.get(call.screenId) ?: return@post call.componentNotFound()
                 val params = call.receiveParameters()
                 if (stored.liveJson == null || stored.draftJson == null) {
                     call.response.status(HttpStatusCode.UnprocessableEntity)
@@ -317,7 +195,7 @@ internal fun Route.componentPages(
             get("/revisions/{revision}") {
                 val revision =
                     call.parameters["revision"]?.toIntOrNull()?.let { components.revision(call.screenId, it) }
-                        ?: return@get call.notFound()
+                        ?: return@get call.componentNotFound()
                 call.respondTemplate(
                     "admin/revision.ftl",
                     call.page("${revision.screenId} #${revision.id}") + mapOf(
@@ -331,10 +209,10 @@ internal fun Route.componentPages(
                 )
             }
             post("/revisions/{revision}/delete") {
-                val stored = components.get(call.screenId) ?: return@post call.notFound()
+                val stored = components.get(call.screenId) ?: return@post call.componentNotFound()
                 val params = call.receiveParameters()
                 val revId = call.parameters["revision"]?.toIntOrNull()
-                    ?.takeIf { components.revision(stored.id, it) != null } ?: return@post call.notFound()
+                    ?.takeIf { components.revision(stored.id, it) != null } ?: return@post call.componentNotFound()
                 if (components.history(stored.id).firstOrNull()?.id == revId) {
                     call.response.status(HttpStatusCode.UnprocessableEntity)
                     val json = stored.draftJson ?: stored.liveJson.orEmpty()
@@ -352,7 +230,7 @@ internal fun Route.componentPages(
                 call.seeOther("/admin/components/${stored.id.urlEncoded()}$target?revisionRemoved")
             }
             post("/delete") {
-                val stored = components.get(call.screenId) ?: return@post call.notFound()
+                val stored = components.get(call.screenId) ?: return@post call.componentNotFound()
                 val failure = if (stored.liveJson == null) {
                     components.delete(stored.id)
                     null
@@ -366,41 +244,7 @@ internal fun Route.componentPages(
                 }
                 call.seeOther("/admin/components")
             }
-            if (phoneRenderer != null) {
-                get("/phone.png") {
-                    val stored = components.get(call.screenId)
-                        ?: return@get call.respondBytes(ByteArray(0), ContentType.Text.Plain, HttpStatusCode.NotFound)
-                    val json = stored.draftJson ?: stored.liveJson.orEmpty()
-                    val dark = call.request.queryParameters["theme"] == "dark"
-                    val png = try {
-                        phoneRenderer.png(publishing.componentDocument(json), dark)
-                    } catch (e: Exception) {
-                        return@get call.respondBytes(
-                            placeholderSvg("No preview of this component", e.message.orEmpty(), dark).toByteArray(),
-                            ContentType.Image.SVG,
-                        )
-                    }
-                    call.respondBytes(png, ContentType.Image.PNG)
-                }
-                // The Components list: the component alone, cut from the phone image and scaled down.
-                get("/thumb.png") {
-                    val stored = components.get(call.screenId)
-                        ?: return@get call.respondBytes(ByteArray(0), ContentType.Text.Plain, HttpStatusCode.NotFound)
-                    val json = stored.draftJson ?: stored.liveJson.orEmpty()
-                    val dark = call.request.queryParameters["theme"] == "dark"
-                    val png = try {
-                        val document = withContext(Dispatchers.IO) { publishing.componentDocument(json) }
-                        if (call.notModified(previewEtag(document, dark, "component-thumb"))) return@get
-                        withContext(Dispatchers.IO) { componentThumbnail(phoneRenderer.png(document, dark)) }
-                    } catch (e: Exception) {
-                        return@get call.respondBytes(
-                            placeholderSvg("No preview of this component", e.message.orEmpty(), dark).toByteArray(),
-                            ContentType.Image.SVG,
-                        )
-                    }
-                    call.respondPreviewPng(png)
-                }
-            }
+            if (phoneRenderer != null) componentPreviewRoutes(components, publishing, phoneRenderer)
         }
     }
 }
@@ -412,134 +256,6 @@ internal val ComponentStoreKey = AttributeKey<ComponentStore>("composecast.compo
 internal fun ApplicationCall.customComponents(): Map<String, ComponentDefinition> =
     application.attributes.getOrNull(ComponentStoreKey)?.live().orEmpty()
         .mapNotNull { (id, json) -> ComponentJson.check(json).definition?.let { id to it } }.toMap()
-
-/** New component ids: safe in URLs and file names (`components/<id>.json`). */
-internal val COMPONENT_ID = Regex("[a-z0-9][a-z0-9_-]{0,63}")
-
-private val NOTICES = mapOf(
-    "saved" to "Draft saved (as formatted JSON). Screens still use the published version.",
-    "published" to "Published: screens use this version from their next render.",
-    "rolledback" to "Rolled back: screens use the chosen version. A pending draft was kept.",
-    "draftReverted" to "Draft reverted: showing the last published version.",
-    "revisionRemoved" to "Removed the revision from history.",
-)
-
-/** A valid first draft: a rounded box with a text param, to be replaced (by hand or by an LLM). */
-private fun starter(id: String) = ComponentDefinition(
-    id = id,
-    rcVersion = CustomComponents.RC_VERSION,
-    params = mapOf("title" to ComponentParam(default = "Hello", description = "the text in the box")),
-    body = Json.parseToJsonElement(
-        """{ "type": "box", "horizontalAlignment": "center", "verticalAlignment": "center",
-             "modifiers": [ { "fillMaxWidth": 1 }, { "height": 96 }, { "clip": 16 },
-                            { "background": "{{brand.primaryColor}}" } ],
-             "children": [ { "type": "text", "text": "{{params.title}}", "color": "#FFFFFF", "fontSize": 20 } ] }""",
-    ).jsonObject,
-)
-
-/**
- * A canvas size of the designer's Size buttons ([width] × [height] dp; the height is also the
- * height on the phone). [use] says what it suits. How wide the component is on screen is up to the
- * screen (it fills its place: the screen width, a grid cell, a row weight), not the component
- * (owner 2026-12-05: no "Width on screen").
- */
-internal data class SizePreset(val label: String, val icon: String, val width: Int, val height: Int, val use: String) {
-    val model: Map<String, Any>
-        get() = mapOf(
-            "label" to label,
-            "icon" to icon,
-            "width" to width,
-            "height" to height,
-            "hint" to "$width×$height dp · $use",
-        )
-}
-
-/** The designer's Size row, in this order; new components start on the first (owner 2026-12-05). */
-internal val SIZE_PRESETS = listOf(
-    SizePreset("Full", "▬", 360, 120, "a banner across the screen"),
-    SizePreset("Tall", "▭", 360, 220, "a large card across the screen"),
-    SizePreset("Half", "◧", 172, 120, "a tile, two side by side (grid of 2)"),
-    SizePreset("Square", "▢", 172, 172, "a square tile, two side by side"),
-    SizePreset("Vertical", "▮", 172, 260, "a tall tile, two side by side"),
-)
-
-/** A blank canvas of the first size preset, ready to draw on or fill with AI (T-057). */
-private fun starterDesign(id: String) = ComponentDefinition(
-    id = id,
-    rcVersion = CustomComponents.RC_VERSION,
-    design = SIZE_PRESETS.first().let {
-        ComponentDesign(width = it.width.toFloat(), height = it.height.toFloat())
-    },
-)
-
-/** `{{brand.<field>}}` values for the designer's preview (light + dark): the set brand, else the renderer's look. */
-internal fun brandColors(brand: BrandConfig?): String = buildJsonObject {
-    put("primaryColor", brand?.primaryColor ?: "#FF3B5BDB")
-    put("secondaryColor", brand?.secondaryColor ?: brand?.primaryColor ?: "#FF3B5BDB")
-    put("backgroundColor", brand?.backgroundColor ?: "#FFFFFFFF")
-    put("surfaceColor", brand?.surfaceColor ?: "#FFF4F4F6")
-    put("textColor", brand?.textColor ?: "#FF1D1D1F")
-    put("outlineColor", brand?.outlineColor ?: "#FFDCDCE0")
-    put(
-        "dark",
-        buildJsonObject {
-            val darkPrimary = brand?.darkPrimaryColor ?: brand?.primaryColor ?: "#FFD0BCFF"
-            put("primaryColor", darkPrimary)
-            put("secondaryColor", brand?.darkSecondaryColor ?: brand?.secondaryColor ?: darkPrimary)
-            put("backgroundColor", brand?.darkBackgroundColor ?: "#FF141218")
-            put("surfaceColor", brand?.darkSurfaceColor ?: "#FF211F26")
-            put("textColor", brand?.darkTextColor ?: "#FFE6E0E9")
-            put("outlineColor", brand?.darkOutlineColor ?: "#FF49454F")
-        },
-    )
-}.toString()
-
-/** JSON for a `<script type="application/json">`: `</` cannot end the script element early. */
-private fun String.scriptSafe() = replace("</", "<\\/")
-
-/**
- * [ComponentJson.check] + the id rule + [CustomComponents.check] (whitelist, trial parse) with the
- * live brand: what publishing would find, while typing.
- */
-internal fun checkComponent(id: String, json: String, settings: SettingsStore): ComponentJson.Checked =
-    check(id, json, settings)
-
-private fun check(id: String, json: String, settings: SettingsStore): ComponentJson.Checked {
-    val checked = ComponentJson.check(json)
-    val definition = checked.definition ?: return checked
-    if (definition.id != id) {
-        return ComponentJson.Checked(null, listOf("id: must be '$id' (to use another id, create a new component)"))
-    }
-    val brand = settings[SettingsStore.BRAND]?.let { Json.decodeFromString(BrandConfig.serializer(), it) }
-    val problems = CustomComponents.check(definition, brand)
-    return ComponentJson.Checked(definition.takeIf { problems.isEmpty() }, problems)
-}
-
-/**
- * The screens that use each component: a `{"type": "custom", "component": id}` node anywhere in a
- * screen's draft or live JSON. Read from the raw JSON, so a screen that does not validate still counts.
- */
-internal fun componentUses(screens: ScreenStore): Map<String, List<String>> {
-    val uses = sortedMapOf<String, MutableSet<String>>()
-    fun walk(e: JsonElement, screen: String) {
-        when (e) {
-            is JsonObject -> {
-                val type = (e["type"] as? JsonPrimitive)?.takeIf { it.isString }?.content
-                val component = (e["component"] as? JsonPrimitive)?.takeIf { it.isString }?.content
-                if (type == "custom" && component != null) uses.getOrPut(component) { sortedSetOf() } += screen
-                e.values.forEach { walk(it, screen) }
-            }
-            is JsonArray -> e.forEach { walk(it, screen) }
-            else -> Unit
-        }
-    }
-    screens.list().forEach { stored ->
-        listOfNotNull(stored.draftJson, stored.liveJson).forEach { json ->
-            runCatching { Json.parseToJsonElement(json) }.getOrNull()?.let { walk(it, stored.id) }
-        }
-    }
-    return uses.mapValues { it.value.toList() }
-}
 
 private suspend fun ApplicationCall.list(
     components: ComponentStore,
@@ -627,7 +343,5 @@ private fun usage(definition: ComponentDefinition): String {
     return Json { prettyPrint = true }.encodeToString(JsonObject.serializer(), use)
 }
 
-private suspend fun ApplicationCall.notFound() =
+internal suspend fun ApplicationCall.componentNotFound() =
     respondText("No component '$screenId'", status = HttpStatusCode.NotFound)
-
-private fun String.urlEncoded() = URLEncoder.encode(this, Charsets.UTF_8).replace("+", "%20")
