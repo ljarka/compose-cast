@@ -2,7 +2,8 @@
 # Smoke test of the preview renderer image (T-048); run via `./scripts/verify.sh --renderer`
 # (CI job `preview-renderer`). Needs JDK 21, the Android SDK and Docker.
 # Builds the renderer (installRenderer) and its linux/amd64 image, starts it, starts server-app on
-# examples/demo, and renders the demo `main` screen: the answer must be a 1078×2399 PNG
+# examples/demo, and renders the demo `main` screen: the answer must be a 1078×2762 PNG
+# (height tracks the demo main's content — T-066 showcase made it taller; update with main).
 # (Pixel 7 at 2.625x). Bytes that are not an RC document must get 400.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -48,7 +49,7 @@ curl -sf "http://127.0.0.1:$SERVER_PORT/screens/main" -o "$WORK/main.rc"
 code=$(curl -s -o "$WORK/main.png" -w '%{http_code}' --data-binary @"$WORK/main.rc" "http://127.0.0.1:$RENDERER_PORT/render")
 [[ "$code" == 200 ]] || { echo "render answered $code"; exit 1; }
 size=$(python3 -I -c 'import struct,sys; d=open(sys.argv[1],"rb").read(24); assert d[:8]==b"\x89PNG\r\n\x1a\n", "not a PNG"; print("%dx%d" % struct.unpack(">II", d[16:24]))' "$WORK/main.png")
-[[ "$size" == "1078x2399" ]] || { echo "unexpected PNG size $size"; exit 1; }
+[[ "$size" == "1078x2762" ]] || { echo "unexpected PNG size $size"; exit 1; }
 
 code=$(curl -s -o /dev/null -w '%{http_code}' --data-binary "not a document" "http://127.0.0.1:$RENDERER_PORT/render")
 [[ "$code" == 400 ]] || { echo "garbage answered $code, expected 400"; exit 1; }
