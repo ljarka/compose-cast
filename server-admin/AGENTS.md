@@ -72,7 +72,12 @@ only in admin mode (`COMPOSECAST_MODE=admin`); files mode has no `/admin`.
   fails to start without them then); ignored once any account exists. More users: `createUser`
   (UI/CLI later; deleting users is out of scope for the MVP).
 - Security headers on every `/admin` response: `Cache-Control: no-store`, `X-Frame-Options: DENY`,
-  `X-Content-Type-Options: nosniff`, `Referrer-Policy: same-origin`.
+  `X-Content-Type-Options: nosniff`, `Referrer-Policy: same-origin`. Exception (owner 2026-12-08):
+  rendered `…/thumb.png` previews get `ETag` (SHA-256 of compiled document + theme + variant,
+  `previewEtag`) + `private, no-cache`, and `If-None-Match` hits answer 304 before the renderer runs
+  (`PreviewCache.kt`: `notModified` / `respondPreviewPng`); error placeholders never get a tag and stay `no-store`.
+  List pages put the thumbnail URL in `data-base-src` (no `src`): the theme script sets the one
+  `?theme=` URL, so each thumbnail is requested once, not twice.
 - **Screens (A3):** validation = `ScreenJson.check` (the same `problems()` as file loading, each with
   its JSON path) + the id must stay the URL's id. Invalid edits are never saved (422, the text stays
   in the textarea); valid ones are stored re-encoded (`ScreenJson.encode`), so the editor shows

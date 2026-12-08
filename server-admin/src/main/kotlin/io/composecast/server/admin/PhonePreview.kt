@@ -188,26 +188,26 @@ internal fun Route.phonePreview(screens: ScreenStore, publishing: ScreenPublishi
         call.respondRcPlayerAsset()
     }
     get("/screens/{id}/thumb.png") {
-        val png = call.screenPng(screens, publishing, renderer) ?: return@get
+        val png = call.screenPng(screens, publishing, renderer, etagVariant = "thumb$THUMB_WIDTH") ?: return@get
         val thumb = try {
             withContext(Dispatchers.Default) { thumbnail(png, THUMB_WIDTH) }
         } catch (e: Exception) {
             return@get call.placeholder("No phone preview", e.message.orEmpty())
         }
-        call.respondBytes(thumb, ContentType.Image.PNG)
+        call.respondPreviewPng(thumb)
     }
     get("/templates/{template}/screens/{screen}/phone.png") {
         val png = call.templateScreenPng(renderer) ?: return@get
         call.respondBytes(png, ContentType.Image.PNG)
     }
     get("/templates/{template}/screens/{screen}/thumb.png") {
-        val png = call.templateScreenPng(renderer) ?: return@get
+        val png = call.templateScreenPng(renderer, etagVariant = "thumb$TEMPLATE_THUMB_WIDTH") ?: return@get
         val thumb = try {
             withContext(Dispatchers.Default) { thumbnail(png, TEMPLATE_THUMB_WIDTH) }
         } catch (e: Exception) {
             return@get call.placeholder("No phone preview", e.message.orEmpty())
         }
-        call.respondBytes(thumb, ContentType.Image.PNG)
+        call.respondPreviewPng(thumb)
     }
 }
 
@@ -230,7 +230,10 @@ private suspend fun ApplicationCall.respondScreenRc(screens: ScreenStore, publis
 }
 
 /** Renders a bundled template screen offline with its fixtures and brand into a phone PNG. */
-private suspend fun ApplicationCall.templateScreenPng(renderer: PhoneRenderer): ByteArray? {
+private suspend fun ApplicationCall.templateScreenPng(
+    renderer: PhoneRenderer,
+    etagVariant: String? = null,
+): ByteArray? {
     val template = AppTemplates[parameters["template"].orEmpty()] ?: run {
         respond404()
         return null
@@ -241,7 +244,9 @@ private suspend fun ApplicationCall.templateScreenPng(renderer: PhoneRenderer): 
     }
     val dark = request.queryParameters["theme"] == "dark"
     return try {
-        withContext(Dispatchers.IO) { renderer.png(templateDocument(template, screen), dark) }
+        val document = withContext(Dispatchers.IO) { templateDocument(template, screen) }
+        if (etagVariant != null && notModified(previewEtag(document, dark, etagVariant))) return null
+        withContext(Dispatchers.IO) { renderer.png(document, dark) }
     } catch (e: Exception) {
         log.warn("Template preview of '${template.id}/${screen.id}' failed: ${e.message}")
         placeholder("No phone preview", e.message.orEmpty(), dark)
@@ -324,6 +329,7 @@ private suspend fun ApplicationCall.screenPng(
     screens: ScreenStore,
     publishing: ScreenPublishing,
     renderer: PhoneRenderer,
+    etagVariant: String? = null,
 ): ByteArray? {
     val stored = screens.get(screenId) ?: run {
         respond404()
@@ -334,7 +340,9 @@ private suspend fun ApplicationCall.screenPng(
     val json = request.queryParameters["node"]?.let { PreviewHighlight.apply(saved, it) } ?: saved
     val dark = request.queryParameters["theme"] == "dark"
     return try {
-        withContext(Dispatchers.IO) { renderer.png(publishing.document(json), dark) }
+        val document = withContext(Dispatchers.IO) { publishing.document(json) }
+        if (etagVariant != null && notModified(previewEtag(document, dark, etagVariant))) return null
+        withContext(Dispatchers.IO) { renderer.png(document, dark) }
     } catch (e: PublishException) {
         placeholder("Cannot build this screen", e.message.orEmpty(), dark)
         null
@@ -441,6 +449,7 @@ private suspend fun ApplicationCall.respond404() =
     respondBytes(ByteArray(0), ContentType.Text.Plain, HttpStatusCode.NotFound)
 
 /** A phone-sized SVG with [title] and [detail]; text is XML-escaped and scripts are blocked (CSP). */
+
 private suspend fun ApplicationCall.placeholder(title: String, detail: String, dark: Boolean = false) {
     response.header("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'")
     respondBytes(placeholderSvg(title, detail, dark).toByteArray(), ContentType.Image.SVG)

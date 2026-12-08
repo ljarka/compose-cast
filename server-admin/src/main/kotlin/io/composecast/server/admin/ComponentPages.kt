@@ -389,16 +389,16 @@ internal fun Route.componentPages(
                     val json = stored.draftJson ?: stored.liveJson.orEmpty()
                     val dark = call.request.queryParameters["theme"] == "dark"
                     val png = try {
-                        withContext(Dispatchers.IO) {
-                            componentThumbnail(phoneRenderer.png(publishing.componentDocument(json), dark))
-                        }
+                        val document = withContext(Dispatchers.IO) { publishing.componentDocument(json) }
+                        if (call.notModified(previewEtag(document, dark, "component-thumb"))) return@get
+                        withContext(Dispatchers.IO) { componentThumbnail(phoneRenderer.png(document, dark)) }
                     } catch (e: Exception) {
                         return@get call.respondBytes(
                             placeholderSvg("No preview of this component", e.message.orEmpty(), dark).toByteArray(),
                             ContentType.Image.SVG,
                         )
                     }
-                    call.respondBytes(png, ContentType.Image.PNG)
+                    call.respondPreviewPng(png)
                 }
             }
         }

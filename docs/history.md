@@ -827,3 +827,9 @@ README roadmap's "Etap" numbers.
      granat language + create bar; `screens.png`, `visual-editor.png`, `component-designer.png`
      re-recorded and looked at. `data-binding.png` still blocked by the emulated renderer's external
      fetch (T-074).
+164. **Admin: tree column + cached previews** (2026-12-08, owner): the visual editor's tree column
+     starts at 340 px so its Screen link and Collapse/Expand all never cut to "Scr…" (Playwright
+     check at 1000/1280/1440 px with the phone column). Screens/Components/Templates thumbnails:
+     the global `no-store` made the browser fetch every thumbnail on every visit, and the `src` →
+     `?theme=` swap fetched each one twice. Now one request per thumbnail, `ETag` +
+     `private, no-cache`, and an unchanged screen answers 304 without calling the renderer.

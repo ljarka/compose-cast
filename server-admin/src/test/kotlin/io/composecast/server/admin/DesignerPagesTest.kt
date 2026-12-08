@@ -168,7 +168,7 @@ class DesignerPagesTest {
             ) { header(HttpHeaders.Cookie, cookie) }
             assertContains(
                 client.page(cookie, "/admin/components").bodyAsText(),
-                "src=\"/admin/components/card/thumb.png\"",
+                "data-base-src=\"/admin/components/card/thumb.png\"",
             )
             val thumb = client.page(cookie, "/admin/components/card/thumb.png")
             assertEquals(ContentType.Image.PNG, thumb.contentType())

@@ -270,21 +270,30 @@ private val RequireUser = createRouteScopedPlugin("AdminRequireUser", ::RequireU
     }
 }
 
-/** Admin pages are private and never framed (clickjacking) or cached. */
+/**
+ * Admin pages are private and never framed (clickjacking) or cached. Preview thumbnails
+ * (`…/thumb.png`) set their own ETag + `private, no-cache` ([respondPreviewPng]); anything else
+ * they answer (an error placeholder) still gets `no-store`.
+ */
 private val SecurityHeaders = createRouteScopedPlugin("AdminSecurityHeaders") {
     onCall { call ->
         val path = call.request.path()
         val isRcPlayer = path.startsWith("/admin/rc-player/")
         val isRcPlayerImmutable = isRcPlayer && !path.endsWith("/index.html")
-        call.response.header(
-            HttpHeaders.CacheControl,
-            if (isRcPlayerImmutable) "public, max-age=86400" else "no-store",
-        )
+        if (!path.endsWith("/thumb.png")) {
+            call.response.header(
+                HttpHeaders.CacheControl,
+                if (isRcPlayerImmutable) "public, max-age=86400" else "no-store",
+            )
+        }
         call.response.header("X-Frame-Options", if (isRcPlayer) "SAMEORIGIN" else "DENY")
         call.response.header("X-Content-Type-Options", "nosniff")
         call.response.header("Referrer-Policy", "same-origin")
     }
     onCallRespond { call, _ ->
+        if (call.response.headers[HttpHeaders.CacheControl] == null) {
+            call.response.header(HttpHeaders.CacheControl, "no-store")
+        }
         // Keep stricter route-specific CSP (e.g. SVG placeholder's default-src 'none').
         if (call.response.headers["Content-Security-Policy"] == null) {
             val isRcPlayer = call.request.path().startsWith("/admin/rc-player/")

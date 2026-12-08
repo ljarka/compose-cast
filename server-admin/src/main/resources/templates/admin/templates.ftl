@@ -81,7 +81,7 @@
           data-tpl-preview="/admin/templates/${t.id?url}/screens/${s.id?url}/phone.png"
           data-tpl-title="${t.name} — ${s.title} (${s.id})"
           title="Click to inspect full-size preview of ${s.id}">
-          <img data-theme-thumb="true" src="/admin/templates/${t.id?url}/screens/${s.id?url}/thumb.png" width="110" height="244" loading="lazy" alt="${t.name} ${s.id} preview">
+          <img data-theme-thumb="true" data-base-src="/admin/templates/${t.id?url}/screens/${s.id?url}/thumb.png" width="110" height="244" loading="lazy" alt="${t.name} ${s.id} preview">
           <span class="tpl-screen-label"><code>${s.id}</code><#if s.isHome> <span class="status status-live">home</span></#if></span>
         </button>
         <#else>

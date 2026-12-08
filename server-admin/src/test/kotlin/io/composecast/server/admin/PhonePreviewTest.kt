@@ -219,7 +219,10 @@ class PhonePreviewTest {
         host.run(phoneRenderer = { phonePng }) { client ->
             host.screens.publish("main", live, by = "import")
             val cookie = with(host) { client.loginAs(Role.VIEWER) }
-            assertContains(client.page(cookie, "/admin/screens").bodyAsText(), "src=\"/admin/screens/main/thumb.png\"")
+            assertContains(
+                client.page(cookie, "/admin/screens").bodyAsText(),
+                "data-base-src=\"/admin/screens/main/thumb.png\"",
+            )
 
             val thumb = client.page(cookie, "/admin/screens/main/thumb.png")
             assertEquals(ContentType.Image.PNG, thumb.contentType())
@@ -227,6 +230,48 @@ class PhonePreviewTest {
             assertEquals(THUMB_WIDTH, image.width)
             assertEquals(2399 * THUMB_WIDTH / 1078, image.height) // aspect kept
             assertEquals(HttpStatusCode.NotFound, client.page(cookie, "/admin/screens/nope/thumb.png").status)
+        }
+
+    @Test
+    fun `an unchanged thumbnail is a 304 without asking the renderer, a changed one renders again`() {
+        var renders = 0
+        host.run(phoneRenderer = {
+            renders++
+            phonePng
+        }) { client ->
+            host.screens.publish("main", live, by = "import")
+            val cookie = with(host) { client.loginAs(Role.VIEWER) }
+            suspend fun thumb(etag: String? = null) = client.get("/admin/screens/main/thumb.png?theme=light") {
+                header(HttpHeaders.Cookie, cookie)
+                etag?.let { header(HttpHeaders.IfNoneMatch, it) }
+            }
+
+            val first = thumb()
+            val etag = assertNotNull(first.headers[HttpHeaders.ETag])
+            assertEquals("private, no-cache", first.headers[HttpHeaders.CacheControl])
+            assertEquals(1, renders)
+
+            val again = thumb(etag)
+            assertEquals(HttpStatusCode.NotModified, again.status)
+            assertEquals(1, renders) // the browser's copy is current: no render
+
+            host.screens.saveDraft("main", draft)
+            val changed = thumb(etag)
+            assertEquals(HttpStatusCode.OK, changed.status)
+            assertTrue(changed.headers[HttpHeaders.ETag] != etag)
+            assertEquals(2, renders)
+        }
+    }
+
+    @Test
+    fun `an error placeholder is never cached by the browser`() =
+        host.run(phoneRenderer = { error("renderer down") }) { client ->
+            host.screens.publish("main", live, by = "import")
+            val cookie = with(host) { client.loginAs(Role.VIEWER) }
+            val thumb = client.page(cookie, "/admin/screens/main/thumb.png")
+            assertEquals(ContentType.Image.SVG, thumb.contentType())
+            assertEquals(null, thumb.headers[HttpHeaders.ETag])
+            assertEquals("no-store", thumb.headers[HttpHeaders.CacheControl])
         }
 
     @Test
