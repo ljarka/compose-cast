@@ -50,9 +50,9 @@
         <div class="screen-badges">
           <span class="status status-${s.status}">${s.status}</span>
           <#if s.isHome><span class="status status-live">home</span></#if>
-          <#if s.liveEveryMs gt 0><span class="live-badge" title="Live updates every ${s.liveEveryMs?c} ms"><span class="live-dot" style="animation-duration: ${s.liveEveryMs?c}ms"></span>live</span></#if>
+          <#if s.liveEveryMs gt 0><span class="live-badge" title="Live updates every ${s.liveEveryMs?c} ms"><span class="live-dot" style="animation-duration: ${s.liveEveryMs?c}ms"></span>${s.liveEveryMs?c} ms</span></#if>
         </div>
-        <p class="screen-meta"><#if s.publishedAt?has_content>Published <time datetime="${s.publishedAtIso}" title="${s.publishedAtExact}">${s.publishedAt}</time><br>by ${s.publishedBy}<#else>Never published</#if></p>
+        <p class="screen-meta"><#if s.publishedAt?has_content><#if s.status == "draft">Draft pending · live published <#else>Published </#if><time datetime="${s.publishedAtIso}" title="${s.publishedAtExact}">${s.publishedAt}</time><br>by ${s.publishedBy}<#else>Never published</#if></p>
       </div>
       <#if canEdit && !s.isHome>
         <details class="menu screen-menu">

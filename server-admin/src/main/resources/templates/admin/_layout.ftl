@@ -19,29 +19,42 @@
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='12 12 84 84'%3E%3Crect x='12' y='12' width='84' height='84' rx='20' fill='%23243447'/%3E%3Ccircle cx='54' cy='54' r='33' fill='%23fff'/%3E%3Ccircle cx='54' cy='54' r='30' fill='%23243447'/%3E%3Ccircle cx='54' cy='54' r='25' fill='none' stroke='%2338B2AC' stroke-width='2.6'/%3E%3Ccircle cx='54' cy='54' r='18' fill='none' stroke='%2329A8DF' stroke-width='3.2'/%3E%3Ccircle cx='54' cy='54' r='11' fill='none' stroke='%237AE5E0' stroke-width='3.6'/%3E%3Ccircle cx='54' cy='54' r='4.8' fill='%23fff'/%3E%3C/svg%3E">
   <script>(function(){try{var t=localStorage.getItem("composecast.adminTheme");if(t!=="dark"&&t!=="light")t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.dataset.theme=t;}catch(e){}})();</script>
   <style>
-    /* Accent = the logo's teal (owner 2026-12-06): deep teal on light (white text 5.2:1), bright teal on
-       dark with dark text on it (8:1); --on-accent is the text color on an accent background. */
-    :root { color-scheme: light; --fg: #1d1d1f; --bg: #f6f6f7; --card: #fff; --muted: #6b6b70;
-            --accent: #127a76; --on-accent: #fff; --error: #c92a2a; --line: #dcdce0; --phone-bg: #fff; }
-    :root[data-theme="dark"] { color-scheme: dark; --fg: #ececf0; --bg: #161618; --card: #232326; --muted: #9a9aa2;
-                               --accent: #45c4bc; --on-accent: #0b1f24; --error: #ff8787; --line: #3a3a3f; --phone-bg: #141218; }
+    /* Visual language „granat + piasek" (ADR 0043, supersedes the teal-accent note): warm sand / night
+       navy, granat accent (never a status colour), hairline borders, radii <= 6px, mono for data and
+       headings, sans for prose. --on-accent is the text color on an accent background. */
+    :root { color-scheme: light; --fg: #1c2430; --bg: #f2efe6; --card: #fbf9f3; --muted: #5d6470;
+            --accent: #23405e; --on-accent: #fbf9f3; --error: #b3372f; --line: #ddd6c4; --phone-bg: #fff;
+            --faint: #8b9099; --line-strong: #c4bba4; --surface-2: #e9e4d6; --accent-bg: #e2e8ef;
+            --ok: #2f7d4f; --warn: #9a6700;
+            --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+            --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    :root[data-theme="dark"] { color-scheme: dark; --fg: #e2e7ee; --bg: #10151d; --card: #171e28; --muted: #a0a9b6;
+                               --accent: #7ba3cc; --on-accent: #10151d; --error: #e5736a; --line: #2b3441; --phone-bg: #141218;
+                               --faint: #717a88; --line-strong: #3e4a5a; --surface-2: #1f2733; --accent-bg: #1c2a3a;
+                               --ok: #5fbf83; --warn: #d9a13c; }
     @media (prefers-color-scheme: dark) {
-      :root:not([data-theme="light"]) { color-scheme: dark; --fg: #ececf0; --bg: #161618; --card: #232326; --muted: #9a9aa2;
-                                        --accent: #45c4bc; --on-accent: #0b1f24; --error: #ff8787; --line: #3a3a3f; --phone-bg: #141218; }
+      :root:not([data-theme="light"]) { color-scheme: dark; --fg: #e2e7ee; --bg: #10151d; --card: #171e28; --muted: #a0a9b6;
+                                        --accent: #7ba3cc; --on-accent: #10151d; --error: #e5736a; --line: #2b3441; --phone-bg: #141218;
+                                        --faint: #717a88; --line-strong: #3e4a5a; --surface-2: #1f2733; --accent-bg: #1c2a3a;
+                                        --ok: #5fbf83; --warn: #d9a13c; }
     }
     * { box-sizing: border-box; }
-    body { margin: 0; font: 16px/1.5 system-ui, sans-serif; color: var(--fg); background: var(--bg); }
+    body { margin: 0; font: 15px/1.55 var(--sans); color: var(--fg); background: var(--bg); -webkit-font-smoothing: antialiased; }
+    h1 { font: 700 19px/1.2 var(--mono); letter-spacing: .07em; text-transform: uppercase; display: flex; align-items: center; gap: 10px; }
+    h1::before { content: ""; width: 10px; height: 10px; background: var(--accent); flex: none; }
+    h2 { font: 600 13px/1.4 var(--mono); letter-spacing: .06em; text-transform: uppercase; }
     header { display: flex; justify-content: space-between; align-items: center; gap: 16px;
              padding: 12px 16px; border-bottom: 1px solid var(--line); background: var(--card); }
     a { color: var(--accent); }
     main { max-width: 720px; margin: 32px auto; padding: 0 16px; }
-    .card { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 24px; }
-    label { display: block; margin: 12px 0 4px; font-weight: 600; }
-    input { width: 100%; padding: 8px 10px; font: inherit; color: inherit; background: var(--bg);
-            border: 1px solid var(--line); border-radius: 6px; }
-    button { margin-top: 16px; padding: 8px 16px; font: inherit; color: var(--on-accent); background: var(--accent);
-             border: 0; border-radius: 6px; cursor: pointer; }
-    header button { margin: 0; background: transparent; color: var(--accent); border: 1px solid var(--line); }
+    .card { background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 24px; }
+    label { display: block; margin: 12px 0 4px; font: 500 10px/1.4 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--faint); }
+    label.toggle, label.inline { font: 14px/1.5 var(--sans); letter-spacing: normal; text-transform: none; color: inherit; }
+    input { width: 100%; padding: 8px 10px; font: 14px var(--mono); color: inherit; background: var(--bg);
+            border: 1px solid var(--line-strong); border-radius: 4px; }
+    button { margin-top: 16px; padding: 9px 16px; font: 600 12px var(--mono); letter-spacing: .06em; text-transform: uppercase;
+             color: var(--on-accent); background: var(--accent); border: 0; border-radius: 4px; cursor: pointer; }
+    header button { margin: 0; background: transparent; color: var(--muted); border: 1px solid var(--line-strong); }
     .error { color: var(--error); font-weight: 600; }
     .muted { color: var(--muted); }
     nav a { margin-right: 16px; color: var(--accent); text-decoration: none; font-weight: 600; }
@@ -51,10 +64,10 @@
     .rail { position: sticky; top: 0; flex: 0 0 80px; min-height: calc(100vh - 58px); display: flex; flex-direction: column;
       gap: 4px; padding: 12px 6px; background: var(--card); border-right: 1px solid var(--line); box-sizing: border-box; }
     .rail a { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 2px 8px;
-      border-radius: 12px; color: var(--muted); font-size: 11px; font-weight: 600; text-decoration: none; text-align: center; }
-    .rail svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+      border-radius: 6px; color: var(--muted); font: 500 10px/1.2 var(--mono); letter-spacing: .08em; text-transform: uppercase; text-decoration: none; text-align: center; }
+    .rail svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
     .rail a:hover { background: var(--bg); color: var(--fg); }
-    .rail a[aria-current="page"] { color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); }
+    .rail a[aria-current="page"] { color: var(--accent); background: var(--accent-bg); }
     @media (max-width: 760px) {
       .shell { flex-direction: column; align-items: stretch; }
       .rail { position: static; flex-direction: row; justify-content: space-around; min-height: 0; border-right: 0; border-bottom: 1px solid var(--line); }
@@ -65,12 +78,12 @@
     th, td { text-align: left; padding: 10px 10px; border-bottom: 1px solid var(--line); }
     td a { color: var(--accent); text-decoration: none; }
     td a:hover { text-decoration: underline; }
-    .status { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 13px; font-weight: 600;
+    .status { display: inline-block; padding: 4px 8px; border-radius: 3px; font: 600 10px/1 var(--mono); letter-spacing: .09em; text-transform: uppercase;
               white-space: nowrap; background: color-mix(in srgb, currentColor 15%, transparent);
               border: 1px solid color-mix(in srgb, currentColor 28%, transparent); }
-    .status-published, .status-live { color: #2b8a3e; } .status-draft { color: #e67700; } .status-unpublished { color: var(--muted); }
-    :root[data-theme="dark"] .status-published, :root[data-theme="dark"] .status-live { color: #51cf66; }
-    :root[data-theme="dark"] .status-draft { color: #ffa94d; }
+    .status-published, .status-live { color: var(--ok); } .status-draft { color: var(--warn); } .status-unpublished { color: var(--muted); }
+    :root[data-theme="dark"] .status-published, :root[data-theme="dark"] .status-live { color: var(--ok); }
+    :root[data-theme="dark"] .status-draft { color: var(--warn); }
     table.components-table th { white-space: nowrap; font-size: 13px; color: var(--muted); font-weight: 600; }
     table.components-table th, table.components-table td { vertical-align: top; padding: 12px 10px; }
     table.components-table .col-id { white-space: nowrap; }
@@ -81,7 +94,7 @@
     table.components-table .col-published { white-space: nowrap; font-size: 13px; }
     table.components-table .col-actions { text-align: right; width: 40px; }
     .screen-pills { display: flex; flex-wrap: wrap; gap: 6px; }
-    .screen-pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 13px; line-height: 1.4;
+    .screen-pill { display: inline-block; padding: 2px 8px; border-radius: 3px; font: 12px/1.4 var(--mono);
                    color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent);
                    border: 1px solid color-mix(in srgb, var(--accent) 26%, transparent); text-decoration: none; white-space: nowrap; }
     .screen-pill:hover { background: color-mix(in srgb, var(--accent) 22%, transparent); text-decoration: none; }
@@ -92,8 +105,8 @@
                      background: color-mix(in srgb, var(--accent) 16%, transparent);
                      border: 1px solid color-mix(in srgb, var(--accent) 32%, transparent); }
     .author-name { overflow: hidden; text-overflow: ellipsis; max-width: 120px; }
-    .live-badge { display: inline-flex; align-items: center; gap: 5px; padding: 0 8px; border-radius: 999px;
-                  font-size: 13px; font-weight: 600; border: 1px solid var(--line); color: #e03131; vertical-align: middle; }
+    .live-badge { display: inline-flex; align-items: center; gap: 5px; padding: 3px 8px; border-radius: 3px;
+                  font: 600 10px/1 var(--mono); letter-spacing: .09em; text-transform: uppercase; border: 1px solid var(--line); color: var(--error); vertical-align: middle; }
     .live-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #e03131;
                 animation: live-pulse 1000ms ease-in-out infinite; }
     @keyframes live-pulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: .25; transform: scale(.75); } }
@@ -128,19 +141,20 @@
     /* Screens grid (owner 2026-11-26): rectangular cards, thumbnail left, texts stacked right. */
     .screen-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; margin-top: 16px; }
     .screen-card { position: relative; display: flex; gap: 16px; align-items: stretch; padding: 14px; background: var(--card);
-      border: 1px solid var(--line); border-radius: 14px; transition: box-shadow .15s ease, border-color .15s ease; }
-    .screen-card:hover { border-color: var(--accent); box-shadow: 0 4px 16px rgba(0, 0, 0, .08); }
+      border: 1px solid var(--line); border-radius: 6px; transition: border-color .15s ease; cursor: grab; }
+    .screen-card:hover { border-color: var(--accent); }
     .screen-card.no-thumb { min-height: 0; }
     .screen-grid[data-sortable] .screen-card { cursor: grab; }
     .screen-grid[data-sortable] .screen-card.dragging { opacity: .45; cursor: grabbing; }
     .screen-thumb img { display: block; width: 90px; height: auto; aspect-ratio: 1078 / 2399; border: 4px solid #1d1d1f;
       border-radius: 14px; background: var(--phone-bg); object-fit: cover; }
     .screen-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; padding-right: 28px; }
-    .screen-title { font-size: 17px; font-weight: 700; color: var(--fg); text-decoration: none; overflow-wrap: anywhere; }
+    .screen-title { font-size: 16px; font-weight: 600; color: var(--fg); text-decoration: none; overflow-wrap: anywhere; }
     .screen-title::after { content: ""; position: absolute; inset: 0; border-radius: 14px; } /* the whole card is the link */
     .screen-id { color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
     .screen-badges { display: flex; flex-wrap: wrap; gap: 6px; }
-    .screen-meta { margin: auto 0 0; color: var(--muted); font-size: 13px; line-height: 1.4; }
+    .screen-meta { margin: auto 0 0; color: var(--muted); font-size: 12px; line-height: 1.5; }
+    .screen-meta time { font-family: inherit; }
     details.menu.screen-menu { position: absolute; top: 10px; right: 10px; z-index: 1; }
     /* Components: the component alone, landscape, no phone frame. */
     td.thumb-wide { width: 220px; }
@@ -249,11 +263,11 @@
     .card-title { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; min-width: 0; }
     .component-link { font-size: 14px; white-space: nowrap; }
     .btn-link { display: inline-block; padding: 6px 14px; font-size: 14px; font-weight: 600; color: var(--on-accent);
-                background: var(--accent); border-radius: 6px; text-decoration: none; white-space: nowrap; }
+                background: var(--accent); border-radius: 4px; text-decoration: none; white-space: nowrap; }
     .btn-link:hover { opacity: .9; }
     .item-list { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
     .item-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 14px;
-                border: 1px solid var(--line); border-radius: 8px; background: var(--bg); text-decoration: none;
+                border: 1px solid var(--line); border-radius: 6px; background: var(--bg); text-decoration: none;
                 color: inherit; transition: border-color .15s ease; }
     .item-row:hover { border-color: var(--accent); }
     .item-main { display: flex; align-items: center; gap: 10px; min-width: 0; }
@@ -264,10 +278,10 @@
     .item-chevron { color: var(--muted); font-size: 18px; line-height: 1; flex-shrink: 0; }
     .action-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; margin: 16px 0 20px; }
     .action-card { display: flex; align-items: flex-start; gap: 14px; padding: 16px 18px; background: var(--card);
-                   border: 1px solid var(--line); border-radius: 10px; text-decoration: none; color: inherit;
-                   transition: border-color .15s ease, transform .15s ease, box-shadow .15s ease; }
-    .action-card:hover { border-color: var(--accent); transform: translateY(-1px); box-shadow: 0 4px 14px rgba(0,0,0,.06); }
-    .action-icon { flex: 0 0 38px; height: 38px; border-radius: 11px; display: flex; align-items: center; justify-content: center; }
+                   border: 1px solid var(--line); border-radius: 6px; text-decoration: none; color: inherit;
+                   transition: border-color .15s ease; }
+    .action-card:hover { border-color: var(--accent); }
+    .action-icon { flex: 0 0 38px; height: 38px; border-radius: 6px; display: flex; align-items: center; justify-content: center; }
     .action-icon svg { display: block; }
     header .brand { display: inline-flex; align-items: center; gap: 10px; }
     header .brand .cc-logo { display: block; flex: 0 0 auto; }
@@ -276,7 +290,7 @@
     .action-desc { font-size: 13px; color: var(--muted); margin-top: 3px; line-height: 1.4; }
     .action-arrow { color: var(--accent); font-size: 16px; transition: transform .15s ease; }
     .action-card:hover .action-arrow { transform: translateX(3px); }
-    .debug-badge { display: inline-block; margin-left: 8px; padding: 1px 7px; border-radius: 999px; font-size: 11px;
+    .debug-badge { display: inline-block; margin-left: 8px; padding: 2px 7px; border-radius: 3px; font: 600 10px/1.4 var(--mono);
                    font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--accent);
                    background: color-mix(in srgb, var(--accent) 12%, transparent); vertical-align: middle; }
     button.ui-id-btn { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px;
@@ -294,6 +308,7 @@
     button.theme-toggle { margin: 0; padding: 5px 10px; background: var(--bg); color: var(--fg);
                           border: 1px solid var(--line); border-radius: 6px; font-size: 14px; line-height: 1.2; }
     button.theme-toggle:hover { border-color: var(--accent); }
+    button.theme-toggle svg, .preview-theme button.chip svg { display: block; }
     .preview-theme { display: inline-flex; gap: 4px; margin-bottom: 8px; }
     .preview-theme button.chip, .preview-controls button.chip { font-size: 13px; padding: 3px 9px; margin: 0; }
     .preview-theme button.chip.preview-theme-toggle { font-size: 15px; padding: 3px 10px; line-height: 1.2; }
@@ -368,7 +383,7 @@
 <header>
   <strong class="brand"><@logo/>compose-cast admin<#if debugMode!false><span class="debug-badge">debug</span></#if></strong>
   <div class="header-actions">
-    <button type="button" id="theme-toggle" class="theme-toggle" aria-label="Toggle dark/light mode" title="Switch admin theme">🌙</button>
+    <button type="button" id="theme-toggle" class="theme-toggle" aria-label="Toggle dark/light mode" title="Switch admin theme"></button>
     <form method="post" action="/admin/logout" style="margin: 0">
       <span class="muted">${user.email} (${role})</span>
       <button type="submit">Log out</button>
@@ -412,6 +427,8 @@
 </#if>
 <script>
   (function () {
+    const THEME_MOON = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5Z"/></svg>';
+    const THEME_SUN = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></svg>';
     function currentAdminTheme() {
       return document.documentElement.dataset.theme === "dark" ? "dark" : "light";
     }
@@ -451,7 +468,7 @@
       group.dataset.theme = dark ? "dark" : "light";
       const toggleBtn = group.querySelector("button[data-preview-toggle]");
       if (toggleBtn) {
-        toggleBtn.textContent = dark ? "☀" : "🌙";
+        toggleBtn.innerHTML = dark ? THEME_SUN : THEME_MOON;
         toggleBtn.dataset.previewMode = dark ? "light" : "dark";
         toggleBtn.title = dark ? "Switch preview to light mode" : "Switch preview to dark mode";
         toggleBtn.setAttribute("aria-label", toggleBtn.title);
@@ -472,7 +489,7 @@
     function updateToggleButton() {
       if (!toggle) return;
       const dark = currentAdminTheme() === "dark";
-      toggle.textContent = dark ? "☀" : "🌙";
+      toggle.innerHTML = dark ? THEME_SUN : THEME_MOON;
       toggle.title = dark ? "Switch admin to light mode" : "Switch admin to dark mode";
       toggle.setAttribute("aria-label", toggle.title);
     }

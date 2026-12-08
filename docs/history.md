@@ -801,3 +801,14 @@ README roadmap's "Etap" numbers.
      instead of fixed coordinates; goldens re-recorded and looked at; new
      `app-template/maestro/showcase.yaml` verified on the emulator (all 8 showcase screens, captions,
      back navigation).
+161. **T-074 Admin visual language „granat + piasek", phase 2a** (2026-12-08,
+     [ADR 0043](decisions/0043-admin-granat-visual-language.md), owner request): `/admin` restyled to
+     the shared ink-&-signal language (warm sand / night navy, granat accent superseding the
+     teal-accent note, hairline + radii ≤ 6 px, mono for data/headings/badges/labels, semantic
+     status colours, inline-SVG theme toggle); `screens.ftl` auto-refresh badge shows its interval
+     and draft meta reads „Draft pending · live published …". IA / class names / `admin:…` IDs /
+     HTMX unchanged. Blind-reviewed mockup (Claude Code + Antigravity) before implementing; their
+     craft findings fixed. `:server-admin:test` + `playwrightTest` green; `screens.png` +
+     `visual-editor.png` re-recorded and looked at. `data-binding.png` / `component-designer.png`
+     pending: the emulated preview-renderer hangs on the `data` screen's `phone.png` (external
+     fetch under amd64 emulation) — retry in phase 2b.

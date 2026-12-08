@@ -11,8 +11,9 @@ is exactly `ready` (there is at most one), read its file and do exactly that.** 
 | [T-073 Unified pointer input PoC + global flag (reverted)](T-073-unified-pointer-input.md) | quality | done (`606dc98`) |
 | [T-068 Mixed apps: a two-way bridge between native code and server-driven screens](T-068-mixed-apps-native-bridge.md) | Roadmap I2 | done (`2969929`) |
 | [T-066 Remote Compose showcase: gallery + capability matrix](T-066-remote-compose-showcase.md) | Roadmap S1 | done (`d0f4486`) |
+| [T-074 Admin visual language „granat + piasek" (owner-driven)](T-074-admin-granat-redesign.md) | owner request 2026-12-08 | ready (phase 2a done; 2b = remaining pages + re-record) |
 | [T-065 First real integration: an existing Android app embeds `sdk-android`](T-065-first-real-integration.md) | Roadmap I3 | needs design detail (owner: which app and which screen) |
-| [T-056 Live screen fan-out and refactoring of largest files](T-056-live-fanout-and-refactoring.md) | quality | ready |
+| [T-056 Live screen fan-out and refactoring of largest files](T-056-live-fanout-and-refactoring.md) | quality | queued (after T-074) |
 | [T-064 Gradle 10 readiness: detekt 2.x and no deprecated Kotlin DSL](T-064-gradle-10-readiness.md) | quality | queued (after T-056) |
 | [T-063 Admin assets: no inline JS/CSS, strict CSP, no CDN at runtime](T-063-admin-assets-csp-no-cdn.md) | quality | queued (after T-064); starts with an ADR amending 0012/0037 |
 | [T-018 Canvas: progress, charts, gradients](T-018-canvas-charts.md) | Roadmap S3 | queued (after T-063) |

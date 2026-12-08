@@ -50,7 +50,12 @@ class AdminReadmeScreenshots {
     private fun shot(page: Page, url: String, file: Path, prepare: () -> Unit = {}) {
         page.navigate(url)
         prepare()
-        page.waitForLoadState(LoadState.NETWORKIDLE)
+        // The emulated (linux/amd64 on Apple silicon) renderer can need >30 s for the first phone PNG,
+        // which keeps the network busy; give NETWORKIDLE the same budget as the image wait below.
+        page.waitForLoadState(
+            LoadState.NETWORKIDLE,
+            Page.WaitForLoadStateOptions().setTimeout(180_000.0),
+        )
         // Phone frames load their PNG from the renderer (emulated on Apple silicon: slow) after the
         // page; wait until every image in the viewport is drawn (lazy ones below it never load).
         page.waitForFunction(
