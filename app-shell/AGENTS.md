@@ -10,7 +10,9 @@ contain no Kotlin. For SDK details read `sdk-android/AGENTS.md`.
 
 | File | Purpose |
 |---|---|
-| `ComposeCastActivity.kt` | Launcher activity; reads config from resources; `ComposeCastApp` composable: Material 3 frame around the SDK's `ComposeCastFlow` + `rememberComposeCastNavigator` (T-060) — home screen from `/brand`, draft preview links, title (+ "Preview · …" for `PreviewIds`), no refresh button on live screens, Material loading/error slots, snackbars; frame color scheme, status bar style |
+| `ComposeCastActivity.kt` | Launcher activity: reads config from resources, `ShellLaunch` → server + linked screen, `onNewIntent` (connect links, `OpenRequest.next`), status bar style, client per server (`key(url)`) |
+| `ComposeCastApp.kt` | `ComposeCastApp` composable: Material 3 frame around the SDK's `ComposeCastFlow` + `rememberComposeCastNavigator` (T-060) — home screen from `/brand`, draft preview links, title, no refresh button on live screens, Material loading/`ErrorState` slots, snackbars, Preview settings; `frameColorScheme` |
+| `ShellState.kt` | T-056: the shell's decisions without Android/Compose — `ShellLaunch.of` (configured server, or Preview link / stored server; a link's screen not reopened after rotation), `OpenRequest` (+ `next`, `shouldOpen`), `reloadChecksHome`, `frameTitle` (T-043 + "Preview · …" for `PreviewIds`), `errorText`, `unreachableHint`; tested by `ShellStateTest` (JVM) |
 | `PreviewConnection.kt` | Preview app (T-045): `PreviewLink.parse` (`composecast://connect?url=…[&screen=…]`), `PreviewLink.normalize` (typed address; no scheme = https), `PreviewServerStore` (SharedPreferences) |
 | `ConnectScreen.kt` | Preview app without a server: how to connect + address field |
 | `AndroidManifest.xml` | `INTERNET`, application label/icon/theme/`networkSecurityConfig`, the launcher activity (`singleTop`), the `ConnectLink` alias (`composecast://connect`, enabled only by `@bool/composecast_preview`) — merged into every app |

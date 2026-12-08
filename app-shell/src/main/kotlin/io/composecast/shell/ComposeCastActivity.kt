@@ -83,14 +83,16 @@ class ComposeCastActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        serverUrl = if (preview) {
-            // After a rotation the intent is the same link again: its screen is already on the back stack.
-            val link = PreviewLink.parse(intent.viewData())
-            if (savedInstanceState == null) link?.screen?.let { openRequest = OpenRequest(it, 0) }
-            link?.serverUrl?.also { previewStore.serverUrl = it } ?: previewStore.serverUrl
-        } else {
-            getString(R.string.composecast_server_url)
-        }
+        val launch = ShellLaunch.of(
+            preview = preview,
+            link = if (preview) PreviewLink.parse(intent.viewData()) else null,
+            restored = savedInstanceState != null,
+            storedServer = if (preview) previewStore.serverUrl else null,
+            configuredServer = getString(R.string.composecast_server_url),
+        )
+        launch.rememberServer?.let { previewStore.serverUrl = it }
+        openRequest = launch.openRequest
+        serverUrl = launch.serverUrl
         lastServerUrl = serverUrl
         // Status bar sits on the top app bar (frame primary color): light or dark icons to match.
         val statusBar = framePrimary.let {
@@ -118,11 +120,7 @@ class ComposeCastActivity : ComponentActivity() {
                         ComposeCastApp(
                             client = client,
                             serverUrl = url,
-                            unreachableHint = if (preview) {
-                                "Check the server address (Change server)."
-                            } else {
-                                "Check app.serverUrl in compose-cast.properties."
-                            },
+                            unreachableHint = unreachableHint(preview),
                             onChangeServer = if (preview) ({ connect(null) }) else null,
                             openRequest = openRequest,
                             onOpenUrl = { link ->
@@ -147,7 +145,7 @@ class ComposeCastActivity : ComponentActivity() {
         if (!preview) return
         val link = PreviewLink.parse(intent.viewData()) ?: return
         connect(link.serverUrl)
-        link.screen?.let { openRequest = OpenRequest(it, (openRequest?.seq ?: 0) + 1) }
+        link.screen?.let { openRequest = OpenRequest.next(openRequest, it) }
     }
 
     /** Preview app: remember [url] (null = forget it and show the connect screen). */
@@ -158,230 +156,4 @@ class ComposeCastActivity : ComponentActivity() {
     }
 
     private fun Intent?.viewData(): String? = this?.takeIf { it.action == Intent.ACTION_VIEW }?.dataString
-}
-
-/** Open [screen] on top of the back stack; a new [seq] = a new request (the same draft scanned twice). */
-private data class OpenRequest(val screen: String, val seq: Int)
-
-/**
- * Colors of the native frame around the server documents (top app bar, loading/error states) from
- * `app.frame.*`. Content colors are the server's brand, rendered into the documents.
- */
-private fun frameColorScheme(primary: Color, background: Color, darkTheme: Boolean): ColorScheme = if (darkTheme) {
-    val darkBg = Color(0xFF141218)
-    darkColorScheme(
-        primary = primary,
-        onPrimary = contentColorFor(primary),
-        background = darkBg,
-        onBackground = Color(0xFFE6E0E9),
-        surface = Color(0xFF211F26),
-        onSurface = Color(0xFFE6E0E9),
-    )
-} else {
-    lightColorScheme(
-        primary = primary,
-        onPrimary = contentColorFor(primary),
-        background = background,
-        onBackground = contentColorFor(background),
-        surface = background,
-        onSurface = contentColorFor(background),
-    )
-}
-
-/** Black or white, whichever reads better on [color]. */
-private fun contentColorFor(color: Color): Color = if (color.luminance() > 0.5f) Color.Black else Color.White
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun ComposeCastApp(
-    client: ComposeCastClient,
-    serverUrl: String,
-    unreachableHint: String,
-    onChangeServer: (() -> Unit)?,
-    openRequest: OpenRequest?,
-    onOpenUrl: (String) -> Boolean,
-) {
-    // The back stack, its saving, system Back, fetching, live screens and action defaults live in
-    // sdk-android's public API (T-060, ADR 0035); the shell adds the frame around it.
-    val navigator = rememberComposeCastNavigator(startScreen = null)
-    var homeScreen by rememberSaveable { mutableStateOf<String?>(null) }
-    val scope = rememberCoroutineScope()
-    suspend fun brandHome() =
-        runCatching { client.getBrand().homeScreen }.getOrNull()?.takeIf { it.isNotBlank() } ?: "main"
-    LaunchedEffect(Unit) {
-        if (navigator.current == null) {
-            val start = brandHome()
-            homeScreen = start
-            navigator.replaceRoot(start)
-        }
-    }
-
-    // Refresh, Retry and `reload:`: at the home screen the server may have a new home (admin
-    // publish), so it is looked up again first.
-    fun reload() {
-        val current = navigator.current
-        if (navigator.backStack.size == 1 && current != null && current.screen == homeScreen) {
-            scope.launch {
-                val latest = brandHome()
-                if (latest != current.screen) {
-                    homeScreen = latest
-                    navigator.replaceRoot(latest)
-                } else {
-                    navigator.reload()
-                }
-            }
-        } else {
-            navigator.reload()
-        }
-    }
-
-    // A linked screen (draft preview) opens on top; rememberSaveable: not again after a rotation.
-    var handledRequest by rememberSaveable { mutableIntStateOf(-1) }
-    LaunchedEffect(openRequest, homeScreen) {
-        if (homeScreen == null) return@LaunchedEffect
-        val request = openRequest ?: return@LaunchedEffect
-        if (request.seq == handledRequest) return@LaunchedEffect
-        handledRequest = request.seq
-        navigator.navigate(request.screen)
-    }
-    val snackbar = remember { SnackbarHostState() }
-
-    var showSettings by rememberSaveable { mutableStateOf(false) }
-    if (showSettings && onChangeServer != null) {
-        PreviewSettingsScreen(
-            serverUrl = serverUrl,
-            onBack = { showSettings = false },
-            onChangeServer = onChangeServer,
-        )
-        return
-    }
-    var state by remember { mutableStateOf<ComposeCastUiState>(ComposeCastUiState.Loading) }
-    val ready = (state as? ComposeCastUiState.Ready)?.screen
-    var lastTitle by rememberSaveable { mutableStateOf("") }
-    LaunchedEffect(ready) { ready?.title?.let { lastTitle = it } }
-
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    titleContentColor = MaterialTheme.colorScheme.onPrimary,
-                    actionIconContentColor = MaterialTheme.colorScheme.onPrimary,
-                ),
-                title = {
-                    val title = ready?.title
-                        ?: if (state is ComposeCastUiState.Error) {
-                            lastTitle.ifEmpty { stringResource(R.string.app_name) }
-                        } else {
-                            lastTitle
-                        }
-                    // A draft preview (ADR 0030) must not be mistaken for the published screen.
-                    val isPreview = navigator.current?.screen?.let(PreviewIds::isPreview) == true
-                    Text(
-                        if (isPreview) {
-                            listOf("Preview", title).filter {
-                                it.isNotBlank()
-                            }.joinToString(" · ")
-                        } else {
-                            title
-                        },
-                    )
-                },
-                actions = {
-                    // Live screens update themselves (T-047): no refresh button.
-                    if (ready?.liveEveryMs == null) {
-                        IconButton(onClick = ::reload) {
-                            Icon(painterResource(R.drawable.ic_refresh), contentDescription = "Refresh")
-                        }
-                    }
-                    if (onChangeServer != null) {
-                        IconButton(onClick = { showSettings = true }) {
-                            Icon(painterResource(R.drawable.ic_settings), contentDescription = "Settings")
-                        }
-                    }
-                },
-            )
-        },
-        snackbarHost = { SnackbarHost(snackbar) },
-        containerColor = MaterialTheme.colorScheme.background,
-    ) { padding ->
-        ComposeCastFlow(
-            client = client,
-            navigator = navigator,
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding),
-            onAction = { action ->
-                when (action) {
-                    Action.Reload -> reload().let { true }
-                    is Action.Track -> true // analytics hook
-                    is Action.Custom -> true.also {
-                        scope.launch { snackbar.showSnackbar("Custom: ${action.payload}") }
-                    }
-                    else -> false // Navigate, OpenUrl: the flow's defaults; Toggle/Show/Hide run on the device
-                }
-            },
-            onOpenUrl = { url ->
-                if (!onOpenUrl(url)) scope.launch { snackbar.showSnackbar("No app can open $url") }
-            },
-            onStateChanged = { state = it },
-            loading = { CircularProgressIndicator() },
-            error = { error, _ ->
-                Column(
-                    modifier = Modifier.padding(16.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(16.dp),
-                ) {
-                    Text(
-                        text = when (error) {
-                            is ComposeCastError.UpgradeRequired -> "Please update the app to continue."
-                            // The server answered (e.g. 404 unknown screen): not a connectivity problem.
-                            is ComposeCastError.Http ->
-                                "Server error ${error.statusCode} for screen '${navigator.current?.screen}'."
-                            is ComposeCastError.Network ->
-                                "Cannot reach $serverUrl.\n$unreachableHint\n\n${error.message}"
-                        },
-                        textAlign = TextAlign.Center,
-                    )
-                    Button(onClick = ::reload) { Text("Retry") }
-                }
-            },
-        )
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun PreviewSettingsScreen(serverUrl: String, onBack: () -> Unit, onChangeServer: () -> Unit) {
-    BackHandler(onBack = onBack)
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    titleContentColor = MaterialTheme.colorScheme.onPrimary,
-                    navigationIconContentColor = MaterialTheme.colorScheme.onPrimary,
-                ),
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = "Back")
-                    }
-                },
-                title = { Text("Settings") },
-            )
-        },
-        containerColor = MaterialTheme.colorScheme.background,
-    ) { padding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .padding(24.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            Text("Connected server", style = MaterialTheme.typography.labelLarge)
-            Text(serverUrl, style = MaterialTheme.typography.bodyLarge)
-            Button(onClick = onChangeServer) { Text("Change server") }
-        }
-    }
 }
