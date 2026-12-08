@@ -19,7 +19,6 @@ import io.ktor.server.routing.get
 import io.ktor.server.routing.post
 import io.ktor.server.routing.route
 import java.net.URLEncoder
-
 /**
  * Screens in the admin panel (T-007 A3, A4): the list, the JSON editor with validation while typing
  * (HTMX → `validate`), drafts, publish, history and rollback. Only valid screens are saved, as
@@ -255,14 +254,6 @@ private val NOTICES = mapOf(
     "draftReverted" to "Draft reverted: showing the last published version.",
 )
 
-/** Runs a publish; its failure becomes a message for the editor (null = success). */
-internal inline fun publishOrProblem(publish: () -> Unit): String? = try {
-    publish()
-    null
-} catch (e: PublishException) {
-    "Not published, nothing changed: ${e.message}"
-}
-
 private fun rows(screens: ScreenStore, settings: SettingsStore): List<Map<String, Any>> {
     val home = settings[SettingsStore.HOME_SCREEN]?.takeIf { it.isNotBlank() } ?: "main"
     return ordered(screens.list(), settings[SettingsStore.SCREEN_ORDER]).map { stored ->
@@ -281,29 +272,8 @@ private fun rows(screens: ScreenStore, settings: SettingsStore): List<Map<String
     }
 }
 
-/** [all] in the admin's saved order (ids, one per line); the rest (new screens) after, by id. */
-internal fun ordered(all: List<ScreenStore.StoredScreen>, order: String?): List<ScreenStore.StoredScreen> {
-    val position = order.orEmpty().lines().filter { it.isNotBlank() }.withIndex().associate { (i, id) -> id to i }
-    return all.sortedWith(compareBy({ position[it.id] ?: Int.MAX_VALUE }, { it.id }))
-}
-
 /** New screen ids: safe in URLs and file names (`<id>.json`, ADR 0011). */
 private val ID = Regex("[a-z0-9][a-z0-9_-]{0,63}")
-
-/** `published` (no pending edit), `draft` (published + pending edit), `unpublished` (only a draft). */
-internal fun screenStatus(screen: ScreenStore.StoredScreen) = when {
-    screen.liveJson == null -> "unpublished"
-    screen.draftJson != null -> "draft"
-    else -> "published"
-}
-
-internal fun historyRows(screens: ScreenStore, id: String) = screens.history(id).map {
-    mapOf(
-        "revision" to it.id,
-        *timeFields("publishedAt", it.publishedAt).toTypedArray(),
-        "publishedBy" to it.publishedBy,
-    )
-}
 
 /** [ScreenJson.check] plus the rule that a screen keeps its id (the URL and the stored row). */
 private fun problems(id: String, json: String): ScreenJson.Checked {
@@ -358,9 +328,6 @@ private suspend fun ApplicationCall.editor(
         ),
     )
 }
-
-/** The `{id}` path segment (not `parameters`, which also holds the query). */
-internal val ApplicationCall.screenId: String get() = (this as RoutingCall).pathParameters["id"].orEmpty()
 
 /** Host header characters of a hostname, IPv4/IPv6 address and port. */
 private val HOST = Regex("[A-Za-z0-9.\\-:\\[\\]]{1,255}")

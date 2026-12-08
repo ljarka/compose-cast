@@ -100,7 +100,7 @@ private fun MutableList<Map<String, Any>>.emitModifierSections(
         emitGroupStart(
             path = "modifier.padding",
             label = "Spacing & Padding",
-            help = HELP["padding"].orEmpty(),
+            help = FIELD_HELP["padding"].orEmpty(),
             open = FormSchema.filledIn(pad.fields, ctx.value),
             grid = "grid-2",
         )
@@ -151,7 +151,7 @@ private fun MutableList<Map<String, Any>>.emitModifierSections(
         emitGroupStart(
             path = "modifier.visibility",
             label = "Visibility & Animation",
-            help = HELP["visibility"].orEmpty(),
+            help = FIELD_HELP["visibility"].orEmpty(),
             open = FormSchema.filledIn(vis.fields, ctx.value),
         )
         vis.fields.forEach { emitField(it, ctx) }
@@ -241,7 +241,7 @@ private fun MutableList<Map<String, Any>>.emitInlineVariant(
         mapOf(
             "path" to field.path,
             "label" to field.label,
-            "help" to (field.help ?: HELP[field.key] ?: ""),
+            "help" to (field.help ?: FIELD_HELP[field.key] ?: ""),
             "optional" to field.optional,
             "input" to "inline-variant",
             "value" to type,
@@ -255,7 +255,7 @@ private fun MutableList<Map<String, Any>>.emitField(field: FormSchema.Field, ctx
     val base = mapOf(
         "path" to field.path,
         "label" to field.label,
-        "help" to (field.help ?: HELP[field.key] ?: ""),
+        "help" to (field.help ?: FIELD_HELP[field.key] ?: ""),
         "optional" to field.optional,
     )
     when (val kind = field.kind) {
@@ -326,26 +326,3 @@ private fun MutableList<Map<String, Any>>.emitField(field: FormSchema.Field, ctx
         }
     }
 }
-
-/** Short help by field name; the rest is self-explaining or in docs/screen-json-format.md. */
-private val HELP = mapOf(
-    "padding" to "dp on each side",
-    "width" to "dp, fill or wrap",
-    "height" to "dp, fill or wrap",
-    "weight" to "share of the free space in a row/column",
-    "spacing" to "dp between children",
-    "cornerRadius" to "dp",
-    "url" to "https://… (may use {{bindings}})",
-    "text" to "may use {{bindings}}",
-    "items" to "pick a list of the data, or type a path (e.g. meteo.daily.time) or {\"name\": \"path\", …}",
-    "params" to "JSON object, e.g. {\"id\": \"{{item.id}}\"}",
-    "data" to "JSON: data sources by name (docs/screen-json-format.md)",
-    "lookups" to "JSON: value tables for the lookup filter",
-    "values" to "JSON: on-device values by name, e.g. {\"volume\": {\"default\": \"40\", \"min\": 0, \"max\": 100}}",
-    "controls" to "screen value updated by this slider (declare in Screen → Values)",
-    "visibility" to "show/hide this component on-device when another element triggers toggle/show/hide",
-    "target" to "visibility id of the component(s) to toggle, show, or hide",
-    "transition" to "enter/exit animation (fade, slideTop, slideBottom, slideLeft, slideRight, none)",
-    "durationMs" to "animation duration in milliseconds",
-    "fillFraction" to "0–1 of the parent's width",
-)

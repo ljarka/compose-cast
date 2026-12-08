@@ -54,7 +54,7 @@ internal object FormSchema {
         data object JsonValue : Kind
     }
 
-    /** [help] and [input] override the defaults by key (`VisualPages.HELP`, input type from the kind). */
+    /** [help] and [input] override the defaults by key (`FIELD_HELP` in FormHelp.kt, input type from the kind). */
     data class Field(
         val key: String,
         val path: String,
