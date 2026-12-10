@@ -98,7 +98,7 @@ history — do not edit by hand (`check-docs.sh` fails when it is stale). Detail
 | Etap 2 — Foundations ✅ | 6/6 |
 | Etap 3 — iOS spike: dropped | 0/0 |
 | Etap 4 — Data sources (APIs) — ADR 0008 | 4/4 |
-| Etap 5 — Components for real apps | 19/25 |
+| Etap 5 — Components for real apps | 20/26 |
 | Etap 6 — Distribution: server on a VPS, apps in their own repositories | 6/7 |
 | Etap 7 — App shells & SDKs | 8/12 |
 | Etap 8 — Admin panel MVP | 14/18 |
@@ -113,9 +113,9 @@ history — do not edit by hand (`check-docs.sh` fails when it is stale). Detail
 
 ## Recent work (docs/history.md)
 
+- Ripple on touch down
 - T-056 done: largest files split + shell logic tested
 - T-056 step 1: live screen fan-out
 - Admin: tree column + cached previews
 - T-074 compact create bar + README refresh
 - T-074 phase 2b sweep
-- T-074 Admin visual language „granat + piasek", phase 2a

@@ -18,6 +18,7 @@ import androidx.compose.remote.creation.dsl.height
 import androidx.compose.remote.creation.dsl.onClick
 import androidx.compose.remote.creation.dsl.padding
 import androidx.compose.remote.creation.dsl.remoteNamedPlatformBitmap
+import androidx.compose.remote.creation.dsl.ripple
 import androidx.compose.remote.creation.dsl.width
 import io.composecast.protocol.ActionCodec
 import io.composecast.protocol.ButtonVariant
@@ -93,6 +94,7 @@ internal fun RcScope.renderExpandable(env: RenderEnv, node: Component.Expandable
                 .fillMaxWidth()
                 .clip(RcShape.roundedCorner(BUTTON_RADIUS, BUTTON_RADIUS, BUTTON_RADIUS, BUTTON_RADIUS))
                 .background(env.theme.surface)
+                .ripple()
                 .onClick { setValue(state, nextState) }
                 .padding(14f),
             vertical = RcVerticalPositioning.Center,
@@ -118,6 +120,7 @@ internal fun RcScope.renderExpandable(env: RenderEnv, node: Component.Expandable
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .ripple()
                     .onClick { setValue(state, nextState) }
                     .padding(14f),
                 vertical = RcVerticalPositioning.Center,

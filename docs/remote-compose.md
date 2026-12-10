@@ -546,6 +546,27 @@ all goldens.
     repaints without a second `setDocument` and `HostNamedActionOperation` carries the updated value
     back to `addActionCallback` (`HostBridgeTest`). Named variables must be declared at document
     level (`global { }`, behavior 18). The T-068 SDK bridge (`ComposeCastHostState`) hides all of this.
+27. **Ripple: the click's ripple starts after the click; `Modifier.ripple()` is drawn in the wrong
+    place** (verified on alpha25 published sources jar + owner's phone, InPost screen, 2026-12-10).
+    `ClickModifierOperation` draws its own ripple (fixed `rgba(250,250,250,180)` → transparent,
+    1 s, clipped to the component rect) only from `onClick`, i.e. on touch **up**, after the
+    actions ran: a click that navigates replaces the screen first, so no feedback is ever visible
+    (Compose's `clickable` shows the press on touch down). `Modifier.ripple()` (opcode 229,
+    `RippleModifierOperation`, RC JSON `"ripple"`) starts on touch down, but with the default
+    `FEATURE_TOUCH_VERSION = FIX_TOUCH_EVENT` `Component.onTouchDown` already passes
+    component-local `(lx, ly)`, and `RippleModifierOperation.onTouchDown` subtracts
+    `getLocationInWindow` **again**: the circle's centre is shifted up/left by the component's
+    position in the document. Near the top-left it looks slightly off; lower down it lies outside
+    the component and only a sliver (or nothing) shows (phone recordings: tile at ~250 px → centre
+    on the top edge; tile at ~760 px → sliver). `androidx-main` only skips the second subtraction
+    under `COMPOSITIONAL_MEASURE` (alpha26 default); the unified pointer path
+    (`RippleModifierOperation2`, local coordinates, grows 300 ms / holds / fades 300 ms) needs
+    `FEATURE_UNIFIED_POINTER_INPUT`, reverted in T-073. **Owner decision (2026-12-10): emit
+    `ripple()` anyway** (every click: `applyAction`, expandable, designer tap areas) — touch-down
+    feedback, misplaced until alpha26. `androidx-main` (alpha26-dev, 2026-12-10) still starts the
+    click ripple on up (b/585818680 open), so `ripple()` stays needed; with the compositional
+    default (our header sets no measure version) it lands under the finger — re-check on the phone
+    at the alpha26 upgrade. Non-navigating clicks then show two ripples (down + after the click).
 
 ## RC JSON (`RemoteComposeJsonParser`) — spike for custom components (verified alpha23, 2026-11-26)
 

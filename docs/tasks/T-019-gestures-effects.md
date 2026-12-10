@@ -16,8 +16,9 @@ RC alpha23: `Modifier.onLongClick`, `onDoubleClick`, `onTouchDown/Up/Cancel`, `r
 ## Design
 
 - `modifier.longPressAction`, `modifier.doubleTapAction` (same `Action` type as `action`).
-- `modifier.ripple: true` — default **on** for anything with an action (check the look on the View
-  player first; buttons today have no press feedback).
+- Ripple: **done 2026-12-10** — `ripple()` on every click, always on (no model field yet; an opt-out
+  `modifier.ripple: false` can come here). Misplaced on alpha25 (remote-compose.md behavior 27),
+  owner accepted until alpha26.
 - `modifier.haptic: "click" | "longPress" | …` (map to the `RcHaptic` constants that exist) fired
   with the action.
 - `modifier.alpha`, `rotation` (deg), `scale`, `translate {x, y}` (dp), `offset {x, y}`, `zIndex`.

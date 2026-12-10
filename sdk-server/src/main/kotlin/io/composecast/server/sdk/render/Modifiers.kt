@@ -23,6 +23,7 @@ import androidx.compose.remote.creation.dsl.horizontalScroll
 import androidx.compose.remote.creation.dsl.onClick
 import androidx.compose.remote.creation.dsl.padding
 import androidx.compose.remote.creation.dsl.rcColor
+import androidx.compose.remote.creation.dsl.ripple
 import androidx.compose.remote.creation.dsl.semantics
 import androidx.compose.remote.creation.dsl.verticalCollapsiblePriority
 import androidx.compose.remote.creation.dsl.verticalScroll
@@ -151,26 +152,30 @@ internal fun RcScope.boxModel(
     return r
 }
 
-/** Applies [action] as a click handler: on-device RC state mutations stay local, others call the host. */
+/**
+ * Applies [action] as a click handler: on-device RC state mutations stay local, others call the host.
+ * Every click gets `ripple()` first: like Compose's clickable it shows on touch down, while the
+ * click's own ripple starts only after the click (RC alpha25), too late when the action navigates.
+ */
 internal fun Modifier.applyAction(env: RenderEnv, action: Action): Modifier = when (action) {
     is Action.Toggle -> env.visibility[action.target]?.let { v ->
-        onClick { setValue(v.state, v.toggled) }
+        ripple().onClick { setValue(v.state, v.toggled) }
     } ?: this
     is Action.Show -> env.visibility[action.target]?.let { v ->
-        onClick { setValue(v.state, RcComponent.Visibility.VISIBLE) }
+        ripple().onClick { setValue(v.state, RcComponent.Visibility.VISIBLE) }
     } ?: this
     is Action.Event -> {
         val encoded = ActionCodec.encode(action)
         when (val value = action.value?.let { resolveEventValue(env, it) }) {
-            is RcFloat -> onClick { hostAction(encoded, value) }
-            is RcText -> onClick { hostAction(encoded, value) }
-            else -> onClick { hostAction(encoded) }
+            is RcFloat -> ripple().onClick { hostAction(encoded, value) }
+            is RcText -> ripple().onClick { hostAction(encoded, value) }
+            else -> ripple().onClick { hostAction(encoded) }
         }
     }
     is Action.Hide -> env.visibility[action.target]?.let { v ->
-        onClick { setValue(v.state, RcComponent.Visibility.GONE) }
+        ripple().onClick { setValue(v.state, RcComponent.Visibility.GONE) }
     } ?: this
-    else -> onClick { hostAction(ActionCodec.encode(action)) }
+    else -> ripple().onClick { hostAction(ActionCodec.encode(action)) }
 }
 
 /** Accessibility semantics (T-016): hidden → cleared; otherwise description, state, role, clickable. */

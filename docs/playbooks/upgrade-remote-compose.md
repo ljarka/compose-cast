@@ -40,7 +40,11 @@ Upgrade RC **alone**, never together with other dependencies.
 4. **Screenshots** — `./gradlew :compat-tests:verifyRoborazziDebug`. On a diff, open
    `compat-tests/build/outputs/roborazzi/*_compare.png` and decide: did RC content change, or only the
    Material3 frame? Fix the renderer; re-record only for intended changes.
-5. **Device** — [verify-on-emulator.md](verify-on-emulator.md).
+5. **Device** — [verify-on-emulator.md](verify-on-emulator.md). **Ripple** (remote-compose.md
+   behavior 27, misplaced on alpha25): hold a press on a tile low on a screen (owner's `inpost`) and
+   record it (`adb shell screenrecord`); the circle must start under the finger. Also check
+   `grep -n -A8 'boolean onTouchDown' …/modifiers/RippleModifierOperation.java` and whether
+   `ClickModifierOperation` still starts its ripple in `onClick` (b/585818680: two ripples).
 6. **Docs** — ADR 0004 table (new column), `docs/screen-json-format.md` → Custom components (whitelist, RC JSON rules), `docs/remote-compose.md` (current version, re-verified
    facts), `docs/history.md`, version in root `AGENTS.md`, README status line and the README's Remote Compose badge.
 7. `./scripts/verify.sh`.

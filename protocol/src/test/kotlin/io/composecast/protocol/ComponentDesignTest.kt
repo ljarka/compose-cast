@@ -92,6 +92,10 @@ class ComponentDesignTest {
         // (RC clicks cover a component's whole bounds, padding included).
         assertEquals("navigate:main", layers[3].children.single().children.single().clickName())
         assertEquals("back", layers[4].children.single().children.single().clickName())
+        // Press feedback on touch down (the click's own ripple only starts after the click).
+        val tap = layers[3].children.single().children.single()
+        val keys = tap["modifiers"]!!.jsonArray.map { it.jsonObject.keys.single() }
+        assertTrue(keys.indexOf("ripple") in 0 until keys.indexOf("onClick"), "ripple before onClick: $keys")
     }
 
     @Test

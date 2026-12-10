@@ -298,6 +298,10 @@ public data class ComponentDesign(
                                 putJsonArray("modifiers") {
                                     add(obj("fillMaxWidth", JsonPrimitive(1)))
                                     add(obj("height", JsonPrimitive(e.h)))
+                                    // Press feedback on touch down, like Compose's clickable:
+                                    // the click's own ripple starts only after the click (RC
+                                    // alpha25, docs/remote-compose.md), too late for navigation.
+                                    add(obj("ripple", JsonPrimitive(true)))
                                     add(
                                         obj(
                                             "onClick",

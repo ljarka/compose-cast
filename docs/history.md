@@ -843,3 +843,11 @@ README roadmap's "Etap" numbers.
      + `ScreenAiProposals`; `ScreenModel`, `FormHelp`; one shared `urlEncoded`). `app-shell` —
      `ShellState.kt` (launch/links, reload-at-home, title, error text) + `ShellStateTest`, composables in
      `ComposeCastApp.kt`. Emulator (Maestro `smoke`, `live` through the new hub) green. Next: T-064.
+167. **Ripple on touch down** (2026-12-10, owner's `inpost` screen on the phone): no press feedback
+     on tiles that navigate — RC's click ripple starts only after the click (on up), and the screen
+     is replaced first. Every click now gets `Modifier.ripple()` first (`applyAction`, expandable,
+     designer tap areas as RC JSON `{"ripple": true}`), which starts on touch down like Compose's
+     `clickable`. Phone recordings showed an alpha25 bug: the ripple subtracts the component's
+     position twice, so its centre is shifted up/left by the component's position (only a sliver
+     on lower tiles); owner kept it anyway until alpha26, whose compositional default fixes it
+     (remote-compose.md behavior 27; upgrade playbook step 5).
