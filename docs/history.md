@@ -851,3 +851,7 @@ README roadmap's "Etap" numbers.
      position twice, so its centre is shifted up/left by the component's position (only a sliver
      on lower tiles); owner kept it anyway until alpha26, whose compositional default fixes it
      (remote-compose.md behavior 27; upgrade playbook step 5).
+168. **Logo removed from App Settings** (2026-12-10, owner: compose-cast is for Android developers,
+     who set their app's icon themselves): the upload, `GET /admin/settings/logo` and
+     `AppKeys.LOGO` are gone; the logo was only stored, never shown outside the settings page
+     ([ADR 0045](decisions/0045-no-logo-in-admin-settings.md)).

@@ -32,7 +32,7 @@ live screens and dashboards, templates, in-panel phone preview, custom component
 | A2 | Admin login: users (bcrypt), sessions, roles, first admin from `COMPOSECAST_ADMIN_EMAIL`/`_PASSWORD` | `/admin` redirects to login; the env admin logs in; a viewer cannot edit |
 | A3 | Screen list + JSON editor with live `problems()` validation, save as draft | Editing a screen shows errors with JSON paths while typing; a draft does not change what apps see |
 | A4 | Publish + history + rollback | Publish makes the draft live within one request (no restart); every publish is a history entry; rollback restores a previous version |
-| A5 | App Settings page: app name, applicationId, server URL, brand colors, logo | Brand edits change `/brand` and the rendered screens after save |
+| A5 | App Settings page: app name, applicationId, server URL, brand colors (no logo: ADR 0045) | Brand edits change `/brand` and the rendered screens after save |
 
 ### B. See it on a phone
 

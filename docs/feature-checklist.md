@@ -132,7 +132,7 @@ Android only ([ADR 0022](decisions/0022-android-only.md), owner 2026-11-16).
 - [x] Phone frame in the editor without a device: the real player under Robolectric draws each saved draft (optional `preview-renderer` service, [ADR 0032](decisions/0032-phone-preview-rendered-by-robolectric.md)) — T-048
 - [ ] Publish (screen goes live); change history per screen (who published, when); one-click rollback
 - [ ] **App Settings page:** app name, `applicationId`, server URL, `BrandConfig` (primary colour,
-  background colour, logo upload)
+  background colour; logo upload removed — developers set the icon in their app, ADR 0045)
 
 ### Etap 9 — White-label app export + TV shows milestone (deferred / dropped by [ADR 0040](decisions/0040-developers-first-and-remote-compose-showcase.md))
 

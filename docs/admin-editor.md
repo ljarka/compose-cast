@@ -195,7 +195,7 @@ New screen, forms and palette operations, byte-identical). `FormSchemaTest` (all
 `examples/demo` → form values → back unchanged). `VisualPagesTest` (tree, selected form, save one
 node, path-named errors keep the input, screen fields, action type switch, viewers disabled, every
 node of every demo screen opens and saves unchanged). `SettingsPagesTest` (save brand +
-app keys + logo, remove logo, field-named errors keep the input, failed rebuild saves nothing,
+app keys, no logo field (ADR 0045), field-named errors keep the input, failed rebuild saves nothing,
 admin-only). The host's fake `publishing`
 writes straight to the store (`failWith` simulates a build failure).
 

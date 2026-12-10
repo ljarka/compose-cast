@@ -2,6 +2,11 @@
 
 Status: later (ADR 0040: no-code export deferred; design kept) · Roadmap: Etap 9 · Depends on: T-007 (admin panel + App Settings), T-011 (`compose-cast.properties`), SDK distribution (below) · Module: gradle-plugins, server-admin
 
+## Scope note (2026-12-10)
+
+ADR 0045 removed the logo from App Settings: the icon is no longer stored in the admin. Every
+logo/`app-icon.png` step below is obsolete; the app repository keeps its own icon.
+
 ## Scope note (2026-11-16)
 
 Since T-024, an app repository is the `io.composecast.app` plugin, `compose-cast.properties` and an

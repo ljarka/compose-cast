@@ -113,9 +113,9 @@ history — do not edit by hand (`check-docs.sh` fails when it is stale). Detail
 
 ## Recent work (docs/history.md)
 
+- Logo removed from App Settings
 - Ripple on touch down
 - T-056 done: largest files split + shell logic tested
 - T-056 step 1: live screen fan-out
 - Admin: tree column + cached previews
 - T-074 compact create bar + README refresh
-- T-074 phase 2b sweep

@@ -8,23 +8,16 @@ import io.ktor.client.request.forms.submitFormWithBinaryData
 import io.ktor.client.request.get
 import io.ktor.client.request.header
 import io.ktor.client.statement.bodyAsText
-import io.ktor.client.statement.readRawBytes
-import io.ktor.http.Headers
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import kotlinx.serialization.json.Json
-import java.awt.image.BufferedImage
-import java.io.ByteArrayOutputStream
-import java.util.Base64
-import javax.imageio.ImageIO
 import kotlin.test.Test
 import kotlin.test.assertContains
-import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 
-/** T-007 A5: app settings, brand colors, logo. */
+/** T-007 A5: app settings and brand colors (no logo, ADR 0045). */
 class SettingsPagesTest {
     private val host = AdminTestHost()
     private val settings = host.settings
@@ -41,35 +34,17 @@ class SettingsPagesTest {
         "outlineColor" to "",
     )
 
-    private fun png(width: Int, height: Int) = ByteArrayOutputStream().also {
-        ImageIO.write(BufferedImage(width, height, BufferedImage.TYPE_INT_RGB), "png", it)
-    }.toByteArray()
-
-    private suspend fun HttpClient.save(cookie: String, fields: Map<String, String>, logo: ByteArray? = null) =
-        submitFormWithBinaryData(
-            "/admin/settings",
-            formData {
-                fields.forEach { (k, v) -> append(k, v) }
-                if (logo != null) {
-                    append(
-                        "logo",
-                        logo,
-                        Headers.build {
-                            append(HttpHeaders.ContentType, "image/png")
-                            append(HttpHeaders.ContentDisposition, "filename=\"logo.png\"")
-                        },
-                    )
-                }
-            },
-        ) { header(HttpHeaders.Cookie, cookie) }
+    private suspend fun HttpClient.save(cookie: String, fields: Map<String, String>) = submitFormWithBinaryData(
+        "/admin/settings",
+        formData { fields.forEach { (k, v) -> append(k, v) } },
+    ) { header(HttpHeaders.Cookie, cookie) }
 
     private fun brand() = Json.decodeFromString(BrandConfig.serializer(), settings[SettingsStore.BRAND]!!)
 
     @Test
     fun `an admin saves the brand and the app settings`() = host.run { client ->
         val cookie = with(host) { client.loginAs(Role.ADMIN) }
-        val logo = png(64, 64)
-        val saved = client.save(cookie, valid, logo)
+        val saved = client.save(cookie, valid)
         assertEquals(HttpStatusCode.SeeOther, saved.status)
         assertEquals("/admin/settings?saved", saved.headers[HttpHeaders.Location])
 
@@ -77,22 +52,14 @@ class SettingsPagesTest {
         assertEquals("Acme", settings[AppKeys.NAME])
         assertEquals("com.acme.app", settings[AppKeys.APPLICATION_ID])
         assertEquals("https://app.acme.com", settings[AppKeys.SERVER_URL], "trailing slash dropped")
-        assertContentEquals(logo, Base64.getDecoder().decode(settings[AppKeys.LOGO]))
 
         val page = client.get("/admin/settings?saved") { header(HttpHeaders.Cookie, cookie) }.bodyAsText()
         assertContains(page, "Saved.")
         assertContains(page, "value=\"#FF101010\"")
-        val served = client.get("/admin/settings/logo") { header(HttpHeaders.Cookie, cookie) }
-        assertEquals("image/png", served.headers[HttpHeaders.ContentType])
-        assertContentEquals(logo, served.readRawBytes())
-
-        client.save(cookie, valid + ("removeLogo" to "on"))
-        assertEquals("", settings[AppKeys.LOGO])
+        assertFalse("name=\"logo\"" in page, "no logo upload: developers set the icon in their app")
         assertEquals(
             HttpStatusCode.NotFound,
-            client.get("/admin/settings/logo") {
-                header(HttpHeaders.Cookie, cookie)
-            }.status,
+            client.get("/admin/settings/logo") { header(HttpHeaders.Cookie, cookie) }.status,
         )
     }
 
@@ -108,7 +75,6 @@ class SettingsPagesTest {
                     "applicationId" to "acme",
                     "serverUrl" to "ftp://x",
                 ),
-            logo = png(64, 32),
         )
         assertEquals(HttpStatusCode.UnprocessableEntity, response.status)
         val body = response.bodyAsText()
@@ -117,16 +83,12 @@ class SettingsPagesTest {
             "outlineColor:",
             "applicationId:",
             "serverUrl:",
-            "logo: must be square",
         ).forEach {
             assertContains(body, it)
         }
         assertContains(body, "value=\"red\"", message = "the entered values stay in the form")
         assertNull(settings[SettingsStore.BRAND])
         assertNull(settings[AppKeys.APPLICATION_ID])
-
-        val notImage = client.save(cookie, valid, logo = "not an image".toByteArray())
-        assertContains(notImage.bodyAsText(), "logo: must be a PNG or JPEG image")
     }
 
     @Test

@@ -49,14 +49,6 @@
     </div>
     <p class="muted">Optional dark-mode overrides. Empty fields use built-in dark defaults automatically when the phone is in dark mode.</p>
 
-    <h2>Logo<@layout.uid "admin:settings.logo"/></h2>
-    <#if hasLogo><p><img src="/admin/settings/logo" alt="Current logo" width="96" height="96" style="border-radius: 12px; border: 1px solid var(--line)"></p></#if>
-    <#if isAdmin>
-      <input type="file" name="logo" accept="image/png,image/jpeg">
-      <p class="muted">Square PNG or JPEG, at most 1 MB, 432 px or more recommended (launcher icon).</p>
-      <#if hasLogo><label style="font-weight: normal"><input type="checkbox" name="removeLogo" style="width: auto"> Remove the logo</label></#if>
-    </#if>
-
     <h2>AI Assistant<@layout.uid "admin:settings.ai"/></h2>
     <div class="row">
       <div style="flex: 0 1 200px">

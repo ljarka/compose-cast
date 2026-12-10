@@ -107,6 +107,5 @@ headings in `server-admin`.
 | `admin:settings.app` | `settings.ftl` | `SettingsPages.kt` | App name, applicationId, server URL fields |
 | `admin:settings.brand` | `settings.ftl` | `SettingsPages.kt` | Brand color inputs (primary, secondary, background, surface, text, outline) |
 | `admin:settings.brandDark` | `settings.ftl` | `SettingsPages.kt` | Optional dark-mode brand color overrides |
-| `admin:settings.logo` | `settings.ftl` | `SettingsPages.kt` | App launcher logo upload & removal |
 | `admin:settings.ai` | `settings.ftl` | `SettingsPages.kt` | AI Assistant provider configuration (Ollama or OpenAI-compatible URL, model, optional API key) |
 | `admin:settings.developer` | `settings.ftl` | `SettingsPages.kt` | Debug mode toggle (enables/hides AI reference ID copy buttons) |

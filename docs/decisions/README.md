@@ -50,6 +50,7 @@ one (never silently contradict an accepted ADR).
 | [0042](0042-mixed-apps-host-variables-and-events.md) | Mixed apps: host variables and typed app events | Accepted |
 | [0043](0043-admin-granat-visual-language.md) | Admin visual language: „granat + piasek" (ink & signal); supersedes the teal-accent note | Accepted |
 | [0044](0044-admin-compact-create-bar.md) | Admin Screens: compact create bar replaces the two action-cards (amends 0043) | Accepted |
+| [0045](0045-no-logo-in-admin-settings.md) | No logo in the admin's App Settings: developers own their app's icon (amends 0016) | Accepted |
 
 ## Template
 
