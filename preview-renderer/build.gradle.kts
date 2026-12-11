@@ -34,7 +34,7 @@ android {
 }
 
 /** The Android runtime Robolectric loads for `@Config(sdk = [35])`, bundled for offline mode. */
-val androidAll: Configuration by configurations.creating {
+val androidAll: Configuration = configurations.create("androidAll") {
     isTransitive = false
 }
 
@@ -55,7 +55,7 @@ dependencies {
 /** The unit-test runtime classpath: compiled test classes, R, AAR classes, AGP's test config dir. */
 val testClasspath = files(provider { tasks.named<Test>("testDebugUnitTest").get().classpath })
 
-val installRenderer by tasks.registering {
+val installRenderer = tasks.register("installRenderer") {
     group = "distribution"
     description = "Copies a runnable renderer (classpath, Android config, android-all) to build/renderer."
     // The files test_config.properties points at (manifest, resource apk, assets).
