@@ -5,7 +5,7 @@ history — do not edit by hand (`check-docs.sh` fails when it is stale). Detail
 
 ## Next
 
-- **[T-064 Gradle 10 readiness: detekt 2.x and no deprecated Kotlin DSL](tasks/T-064-gradle-10-readiness.md)** (quality) — the `ready` task.
+- **[T-063 Admin assets: no inline JS/CSS, strict CSP, no CDN at runtime](tasks/T-063-admin-assets-csp-no-cdn.md)** (quality) — the `ready` task.
 
 ## Task queue (priority order)
 
@@ -19,8 +19,8 @@ history — do not edit by hand (`check-docs.sh` fails when it is stale). Detail
 | [T-074 Admin visual language „granat + piasek" (owner-driven)](tasks/T-074-admin-granat-redesign.md) | owner request 2026-12-08 | done (`c404fd7`; `data-binding.png` → T-075) |
 | [T-065 First real integration: an existing Android app embeds `sdk-android`](tasks/T-065-first-real-integration.md) | Roadmap I3 | needs design detail (owner: which app and which screen) |
 | [T-056 Live screen fan-out and refactoring of largest files](tasks/T-056-live-fanout-and-refactoring.md) | quality | done (`d62e6cc`) |
-| [T-064 Gradle 10 readiness: detekt 2.x and no deprecated Kotlin DSL](tasks/T-064-gradle-10-readiness.md) | quality | ready |
-| [T-063 Admin assets: no inline JS/CSS, strict CSP, no CDN at runtime](tasks/T-063-admin-assets-csp-no-cdn.md) | quality | queued (after T-064); starts with an ADR amending 0012/0037 |
+| [T-064 Gradle 10 readiness: detekt 2.x and no deprecated Kotlin DSL](tasks/T-064-gradle-10-readiness.md) | quality | blocked: detekt 2.x stable for Kotlin 2.4 (checked 2026-12-11; DSL part done `2e07fcc`) |
+| [T-063 Admin assets: no inline JS/CSS, strict CSP, no CDN at runtime](tasks/T-063-admin-assets-csp-no-cdn.md) | quality | ready (T-064 blocked); starts with an ADR amending 0012/0037 |
 | [T-018 Canvas: progress, charts, gradients](tasks/T-018-canvas-charts.md) | Roadmap S3 | queued (after T-063) |
 | [T-017 Stateful components (tabs, toggles, visibility)](tasks/T-017-stateful-components.md) | Roadmap S4 | queued (after T-018) |
 | [T-020 Dynamic values (clock, light/dark, conditions)](tasks/T-020-dynamic-values.md) | Roadmap S5 | queued (after T-017) |
@@ -112,12 +112,13 @@ history — do not edit by hand (`check-docs.sh` fails when it is stale). Detail
 ## Waiting for a decision or design
 
 - [T-065 First real integration: an existing Android app embeds `sdk-android`](tasks/T-065-first-real-integration.md): needs design detail (owner: which app and which screen)
+- [T-064 Gradle 10 readiness: detekt 2.x and no deprecated Kotlin DSL](tasks/T-064-gradle-10-readiness.md): blocked: detekt 2.x stable for Kotlin 2.4 (checked 2026-12-11; DSL part done `2e07fcc`)
 
 ## Recent work (docs/history.md)
 
+- T-064 Gradle 10 readiness, partly
 - Kobento review
 - Logo removed from App Settings
 - Ripple on touch down
 - T-056 done: largest files split + shell logic tested
 - T-056 step 1: live screen fan-out
-- Admin: tree column + cached previews

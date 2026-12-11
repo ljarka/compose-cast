@@ -862,3 +862,8 @@ README roadmap's "Etap" numbers.
      queued as `later`: T-076 (headless `remote-core` layout check of every document, as their
      `java-layout.sh` does) and T-077 (host values panel in the admin phone preview, as their
      playground's `createHostApi` panel does).
+170. **T-064 Gradle 10 readiness, partly** (2026-12-11): `preview-renderer` no longer uses the
+     deprecated `by configurations.creating` / `by tasks.registering` (`2e07fcc`). The remaining
+     warning comes from detekt 1.23.8 itself (`ReportingExtension.file`). No stable detekt 2.x
+     exists yet (only `2.0.0-alpha.8`, built for Kotlin 2.5.0), so T-064 is blocked and T-063
+     is `ready`.

@@ -1,6 +1,6 @@
 # T-064 — Gradle 10 readiness: detekt 2.x and no deprecated Kotlin DSL
 
-Status: ready · Roadmap: quality · Depends on: — · Module: root build, preview-renderer
+Status: blocked: detekt 2.x stable for Kotlin 2.4 (checked 2026-12-11) · Roadmap: quality · Depends on: — · Module: root build, preview-renderer
 
 ## Goal
 
@@ -61,3 +61,17 @@ documents the build, the T-055 note in `config/detekt/detekt.yml` header, `docs/
 ## Out of scope
 
 Gradle configuration cache (separate item in the feature checklist), upgrading Gradle itself.
+
+## Result so far (2026-12-11)
+
+- (2) and (3) done in `2e07fcc`: `configurations.create("androidAll")` and
+  `tasks.register("installRenderer")`. `installRenderer` and `RendererTest` are green.
+  `./gradlew help --warning-mode all` now prints only the detekt warning (1).
+- (1) **blocked:** checked on 2026-12-11. The Gradle Plugin Portal (`dev.detekt`) and Maven Central
+  (`dev.detekt:detekt-cli`) have only `2.0.0-alpha.0` … `2.0.0-alpha.8`, and the latest stable
+  GitHub release is still `v1.23.8` (2025-02-21). `2.0.0-alpha.8` (2026-12-11) is built against
+  Kotlin 2.5.0, Gradle 9.9.4 and AGP 9.5.3 (release notes); we're on Kotlin 2.4.21. No alpha in
+  the build.
+- **Unblock when:** a stable `dev.detekt` 2.x is released that supports our Kotlin version (or we
+  move to that Kotlin). Then do step 2 of the Design as written. Check with
+  `gh api repos/detekt/detekt/releases/latest --jq .tag_name`.
