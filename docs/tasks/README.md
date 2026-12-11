@@ -24,6 +24,8 @@ is exactly `ready` (there is at most one), read its file and do exactly that.** 
 | [T-022 Advanced RC features (templates/nested docs, drag, sensors, 3D)](T-022-advanced-rc-features.md) | Roadmap S8 | queued (after T-021) |
 | [T-045 Generic Preview app + draft preview](T-045-preview-app.md) | Roadmap B | waiting for the owner — B1 Preview app + `/connect`, B2 draft preview done; B3 needs a fresh VPS + signing secrets (T-029 goes on meanwhile) |
 | [T-075 Admin screenshots with the renderer on the host](T-075-admin-screenshots-host-renderer.md) | quality (split from T-074) | later (re-records `data-binding.png`; no arm64 image upstream) |
+| [T-076 Headless document check: lay out every rendered document with `remote-core`](T-076-headless-document-check.md) | quality (Kobento review 2026-12-11) | later (owner picks the slot; spike first) |
+| [T-077 Preview playground: host values and theme in the admin phone preview](T-077-preview-playground-host-values.md) | G4 / I2 follow-up (Kobento review 2026-12-11) | later (owner picks the slot) |
 | [T-057 Component designer (draw on an artboard)](T-057-component-designer.md) | Roadmap G6 | later (frozen by ADR 0040: the current designer stays; multi-select, Bézier pen, images only on demand) |
 | [T-010 Settings export (properties + icon)](T-010-app-export.md) | Etap 9 | later (ADR 0040: no-code export deferred; design kept) |
 | [T-027 Images loaded by the SDK (lists)](T-027-sdk-loaded-images.md) | Etap 5 | later (when a real integration needs long image lists) |

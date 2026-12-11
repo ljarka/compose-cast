@@ -855,3 +855,10 @@ README roadmap's "Etap" numbers.
      who set their app's icon themselves): the upload, `GET /admin/settings/logo` and
      `AppKeys.LOGO` are gone; the logo was only stored, never shown outside the settings page
      ([ADR 0045](decisions/0045-no-logo-in-admin-settings.md)).
+169. **Kobento review** (2026-12-11, owner asked what to borrow from github.com/kobento): it is
+     the renamed `camaelon/remotecompose-experiments` (C++/TS engines, inspector, `json2rc`, MCU
+     players, hosted MCP). From the source: the C++ engine still doesn't paint `LAYOUT_IMAGE`, and the TS
+     player does (remote-compose.md → Community players). No code or dependency taken; two ideas
+     queued as `later`: T-076 (headless `remote-core` layout check of every document, as their
+     `java-layout.sh` does) and T-077 (host values panel in the admin phone preview, as their
+     playground's `createHostApi` panel does).
