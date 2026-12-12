@@ -33,6 +33,7 @@ internal object Palette {
         "expandable" to """{"title": "Section", "content": [{"type": "text", "text": "Shown when opened"}]}""",
         "repeat" to """{"items": "items", "template": [{"type": "text", "text": "{{item}}"}]}""",
         "gauge" to """{"value": "42", "label": "42%"}""",
+        "progress" to """{"value": "62"}""",
         "sparkline" to """{"values": "3, 5, 4, 7, 6, 9"}""",
         "kpi" to """{"value": "1,284", "label": "Key figure"}""",
         "slider" to """{"controls": "value"}""",
@@ -46,7 +47,7 @@ internal object Palette {
         "Content" to listOf("text", "image", "icon", "button", "divider", "spacer"),
         "Layout" to listOf("column", "row", "box", "card", "grid", "flow", "fitBox", "expandable"),
         "Data" to listOf("repeat"),
-        "Dashboard" to listOf("gauge", "sparkline", "kpi", "slider"),
+        "Dashboard" to listOf("gauge", "progress", "sparkline", "kpi", "slider"),
     )
 
     /** Palette type of custom component [id] (T-049): `custom:<id>`. */

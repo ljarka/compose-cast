@@ -162,6 +162,17 @@
     },
     {
       "type": "button",
+      "label": "Charts",
+      "action": {
+        "type": "navigate",
+        "screen": "charts"
+      }
+    },
+    {
+      "type": "spacer"
+    },
+    {
+      "type": "button",
       "label": "Live",
       "action": {
         "type": "navigate",

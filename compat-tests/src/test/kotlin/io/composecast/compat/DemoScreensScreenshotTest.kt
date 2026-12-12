@@ -90,6 +90,15 @@ class DemoScreensScreenshotTest {
     @Config(sdk = [35], qualifiers = RobolectricDeviceQualifiers.MediumTablet)
     fun dashboardTablet() = capture("dashboard", file = "dashboard-tablet")
 
+    /** Charts and indicators on an RC canvas (T-018): progress bars, bar/area charts, rating. */
+    @Test
+    fun charts() = capture("charts")
+
+    /** The same charts on a tablet width: they scale with the component width. */
+    @Test
+    @Config(sdk = [35], qualifiers = RobolectricDeviceQualifiers.MediumTablet)
+    fun chartsTablet() = capture("charts", file = "charts-tablet")
+
     /** Interactive on-device sliders driving gauges, KPIs and text with no server round-trip. */
     @Test
     fun interactive() = capture("interactive")

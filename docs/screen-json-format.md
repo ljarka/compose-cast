@@ -103,6 +103,19 @@ Drawn on a Remote Compose canvas; meant for (live) dashboards. Values are **stri
   numbers. Vertical range `min`..`max`, or the values' own range when not given.
 - `kpi`: small `label`, big bold `value`, small `caption` (empty ones are not shown); full width.
 
+### Charts and indicators (T-018)
+
+Drawn on a Remote Compose canvas, sized from the component's width, so they scale with the screen.
+
+```json
+{ "type": "progress", "value": "{{upload.percent}}", "min": 0, "max": 100, "color": "#6200EE",
+  "trackColor": "#D0C8DC", "height": 8 }
+```
+- `progress`: horizontal bar filled to `value` within `min`..`max` (defaults 0..100; clamped),
+  full width × `height` dp, rounded. `value` follows the `gauge` rules (one number after binding,
+  animates on live screens); 0 draws only the track. For a ring, use `gauge`. Colors default to
+  the brand primary / outline color.
+
 ### On-device screen values & sliders
 
 Reactive numeric values that live on the phone (no server round-trip): declared in screen-level

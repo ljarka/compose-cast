@@ -1,0 +1,76 @@
+{
+  "id": "charts",
+  "title": "Charts",
+  "padding": 16,
+  "components": [
+    {
+      "type": "text",
+      "text": "RC primitives: Canvas drawRoundRect + clipRect, sized by componentWidth(); values animate on live screens.",
+      "style": "caption"
+    },
+    {
+      "type": "spacer"
+    },
+    {
+      "type": "text",
+      "text": "Progress",
+      "style": "h2"
+    },
+    {
+      "type": "spacer",
+      "height": 12
+    },
+    {
+      "type": "card",
+      "children": [
+        {
+          "type": "text",
+          "text": "Upload 62%"
+        },
+        {
+          "type": "spacer"
+        },
+        {
+          "type": "progress",
+          "value": "62"
+        },
+        {
+          "type": "spacer",
+          "height": 16
+        },
+        {
+          "type": "text",
+          "text": "Storage 7.4 of 8 GB"
+        },
+        {
+          "type": "spacer"
+        },
+        {
+          "type": "progress",
+          "value": "7.4",
+          "max": 8.0,
+          "color": "#E8590C",
+          "height": 12
+        },
+        {
+          "type": "spacer",
+          "height": 16
+        },
+        {
+          "type": "text",
+          "text": "Onboarding 1 of 5"
+        },
+        {
+          "type": "spacer"
+        },
+        {
+          "type": "progress",
+          "value": "1",
+          "max": 5.0,
+          "color": "{{brand.secondaryColor}}",
+          "height": 4
+        }
+      ]
+    }
+  ]
+}

@@ -98,6 +98,19 @@ public open class ComponentsBuilder internal constructor(private val context: St
         components += Component.Gauge(value, min, max, label, color, trackColor, size, thickness, modifier)
     }
 
+    /** Bar filled to [value] (a number or a `{{binding}}`) between [min] and [max] (T-018). */
+    public fun progress(
+        value: String,
+        min: Float = 0f,
+        max: Float = 100f,
+        color: String? = null,
+        trackColor: String? = null,
+        height: Int = 8,
+        modifier: Modifier = Modifier.NONE,
+    ) {
+        components += Component.Progress(value, min, max, color, trackColor, height, modifier)
+    }
+
     /** Line through [values] (`"3, 5, 2"` or a `{{binding}}` to a JSON array of numbers) (T-047). */
     public fun sparkline(
         values: String,

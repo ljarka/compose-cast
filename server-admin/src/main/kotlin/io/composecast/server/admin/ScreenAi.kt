@@ -92,6 +92,7 @@ internal object ScreenAi {
         - expandable: title, content, expanded.
         - repeat: items is a data source name or object of data-path arrays; optional "as", limit, template, empty.
         - gauge: value and optional min, max, label, color, trackColor, size, thickness.
+        - progress: a horizontal bar; value and optional min, max (default 0..100), color, trackColor, height. Use gauge for a ring.
         - sparkline: values and optional min, max, color, height, thickness.
         - kpi: value, label, caption, color. slider: controls (an existing screen value), step, color, trackColor.
         - custom: component (an available or newly created custom component id), args (object of string values for its params).

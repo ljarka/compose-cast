@@ -39,6 +39,8 @@ internal fun RegistryBuilder.mainScreen() {
         spacer(8)
         button("Host bridge", Action.Navigate("host"))
         spacer(8)
+        button("Charts", Action.Navigate("charts"))
+        spacer(8)
         button("Live", Action.Navigate("live"))
     }
 }

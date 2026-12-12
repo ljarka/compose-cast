@@ -213,6 +213,23 @@ public sealed interface Component {
         override val modifier: Modifier = Modifier.NONE,
     ) : Component
 
+    /**
+     * A horizontal bar filled to [value] between [min] and [max], drawn on an RC canvas (T-018):
+     * full width and [height] dp high, rounded. [value] is a number or a binding; it animates to a
+     * new value on live screens, like [Gauge] (the ring form).
+     */
+    @Serializable
+    @SerialName("progress")
+    public data class Progress(
+        val value: String,
+        val min: Float = 0f,
+        val max: Float = 100f,
+        val color: String? = null,
+        val trackColor: String? = null,
+        val height: Int = 8,
+        override val modifier: Modifier = Modifier.NONE,
+    ) : Component
+
     /** A key figure: small [label], big [value], optional [caption] below (T-047). All bindable. */
     @Serializable
     @SerialName("kpi")
@@ -262,6 +279,7 @@ public sealed interface Component {
         is Expandable -> listOf("title" to title)
         is Gauge -> listOf("value" to value, "label" to label)
         is Sparkline -> listOf("values" to values)
+        is Progress -> listOf("value" to value)
         is Kpi -> listOf("value" to value, "label" to label, "caption" to caption)
         is Custom -> args.map { (k, v) -> "args.$k" to v }
         is Divider, is Card, is Spacer, is Repeat, is Column, is Row, is Box, is FitBox, is Flow, is Grid,
@@ -286,7 +304,7 @@ public sealed interface Component {
         is Expandable -> listOf("content" to content)
         is Repeat -> listOf("template" to template, "empty" to empty)
         is Text, is Image, is Icon, is Divider, is Button, is Spacer, is Gauge, is Sparkline, is Kpi,
-        is Slider, is Custom,
+        is Progress, is Slider, is Custom,
         -> emptyList()
     }
 

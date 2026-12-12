@@ -228,6 +228,9 @@ internal class BoundScreen(val definition: ScreenDefinition, private val fetcher
                 modifier = bindModifier(c.modifier, roots),
             ),
         )
+        is Component.Progress -> listOf(
+            c.copy(value = render(c.value, roots), modifier = bindModifier(c.modifier, roots)),
+        )
         is Component.Sparkline -> listOf(
             c.copy(values = render(c.values, roots), modifier = bindModifier(c.modifier, roots)),
         )
