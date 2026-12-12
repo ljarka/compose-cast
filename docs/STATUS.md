@@ -5,7 +5,7 @@ history — do not edit by hand (`check-docs.sh` fails when it is stale). Detail
 
 ## Next
 
-- **[T-018 Canvas: progress, charts, gradients](tasks/T-018-canvas-charts.md)** (Roadmap S3) — the `ready` task.
+- No `ready` task: specify one.
 
 ## Task queue (priority order)
 
@@ -20,7 +20,7 @@ history — do not edit by hand (`check-docs.sh` fails when it is stale). Detail
 | [T-065 First real integration: an existing Android app embeds `sdk-android`](tasks/T-065-first-real-integration.md) | Roadmap I3 | needs design detail (owner: which app and which screen) |
 | [T-056 Live screen fan-out and refactoring of largest files](tasks/T-056-live-fanout-and-refactoring.md) | quality | done (`d62e6cc`) |
 | [T-064 Gradle 10 readiness: detekt 2.x and no deprecated Kotlin DSL](tasks/T-064-gradle-10-readiness.md) | quality | blocked: detekt 2.x stable for Kotlin 2.4 (checked 2026-12-11; DSL part done `2e07fcc`) |
-| [T-018 Canvas: progress, charts, gradients](tasks/T-018-canvas-charts.md) | Roadmap S3 | ready |
+| [T-018 Canvas: progress bar, bar/area charts, rating, gradient backgrounds](tasks/T-018-canvas-charts.md) | Roadmap S3 | in progress (narrowed 2026-12-12) |
 | [T-017 Stateful components (tabs, toggles, visibility)](tasks/T-017-stateful-components.md) | Roadmap S4 | queued (after T-018) |
 | [T-020 Dynamic values (clock, light/dark, conditions)](tasks/T-020-dynamic-values.md) | Roadmap S5 | queued (after T-017) |
 | [T-019 Gestures and visual effects](tasks/T-019-gestures-effects.md) | Roadmap S6 | queued (after T-020) |
