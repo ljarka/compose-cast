@@ -1,6 +1,6 @@
 # T-079 — Create and publish screens from the phone: AI chat in the Preview app (A2UI for the chat)
 
-Status: in progress (step 1 spike done: go, see `docs/a2ui.md`) · Roadmap: showcase (ADR 0040) · Depends on: T-062 (done), T-045 B1/B2 (done) · Module: server-admin, app-shell, new `app-authoring`, gradle-plugins, docs
+Status: in progress (step 1 spike done: go, see `docs/a2ui.md`) · Roadmap: showcase (ADR 0040) · Depends on: T-062 (done), T-045 B1/B2 (done) · Module: server-admin, server-store, app-shell, new `app-authoring`, gradle-plugins, docs
 
 ## Goal
 
@@ -49,6 +49,7 @@ The panel is cookie + HTML form based; the phone needs JSON with a bearer token:
 | `POST /admin/api/mobile/logout` | revokes the token |
 | `GET /admin/api/mobile/screens` | ids, titles, draft/live state |
 | `POST /admin/api/mobile/screens` | create an empty screen (id, title) |
+| `GET /admin/api/mobile/screens/{id}/chat` | the stored conversation for this screen (turns with their A2UI messages), to resume on any device |
 | `POST /admin/api/mobile/screens/{id}/chat` | one AI turn (reuses `ScreenAiPages` logic, no HTML) → `{reply, previewId, problems, a2ui: [...]}` |
 | `POST /admin/api/mobile/screens/{id}/undo` | the ADR 0036 guarded undo |
 | `POST /admin/api/mobile/screens/{id}/publish` | publish the current draft |
@@ -58,7 +59,10 @@ The panel is cookie + HTML form based; the phone needs JSON with a bearer token:
   ADR 0036 JSON plus an optional `suggestions: [string]`; the server turns suggestions, undo and
   the publish confirm into A2UI component messages from a tiny fixed catalog. Deterministic,
   testable, no hallucinated UI.
-- Chat history: kept on the phone (like `sessionStorage` in `screen-ai.js`) and sent with each turn.
+- Chat history: **stored on the server** (owner 2026-12-12), new `server-store` table
+  `screen_chat_turns` (screen id, user id, role user/agent, text, preview id, A2UI JSON, created at).
+  One conversation per screen and user; the server sends the model the stored turns, so the phone
+  sends only the new message. Survives reinstall and another phone; deleting a screen deletes its turns.
 
 ### Android
 
@@ -114,3 +118,16 @@ The panel is cookie + HTML form based; the phone needs JSON with a bearer token:
   Cost: `material3-a2ui` pulls Compose 1.13 alpha + Material3 1.5 alpha into the app that includes
   it, so only the Preview app gets it and the Preview app's RC screens are re-checked on the
   emulator (Maestro) in step 3. Server writes the v0.9 JSON itself (AAR-only artifacts).
+
+## Owner answers, round 2 (2026-12-12)
+
+5. Compose alpha from `material3-a2ui` in the Preview app: accepted (owner did not see a problem).
+   The risk is only that the Preview app plays RC screens on a newer Compose than branded apps;
+   step 3 re-checks the RC screens in the Preview app on the emulator.
+6. **The conversation itself shows UI.** It is a message list; every agent message is text plus an
+   inline A2UI surface (cards, chips, buttons). The draft appears **inline in the conversation** as a
+   card holding the RC preview (`ComposeCastScreen` with the preview id), tap → full screen. No fixed
+   split between preview and chat. The RC card is our own composable placed in the message list next
+   to the A2UI surface (screens still never travel as A2UI, ADR 0047).
+7. Chat history **on the server** (see Design → Server).
+
