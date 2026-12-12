@@ -96,6 +96,7 @@ internal fun ComposeCastApp(
     onChangeServer: (() -> Unit)?,
     openRequest: OpenRequest?,
     onOpenUrl: (String) -> Boolean,
+    extension: ShellExtension? = null,
 ) {
     // The back stack, its saving, system Back, fetching, live screens and action defaults live in
     // sdk-android's public API (T-060, ADR 0035); the shell adds the frame around it.
@@ -141,6 +142,12 @@ internal fun ComposeCastApp(
     }
     val snackbar = remember { SnackbarHostState() }
 
+    var showExtension by rememberSaveable { mutableStateOf(false) }
+    if (showExtension && extension != null) {
+        extension.Content(serverUrl = serverUrl, client = client, onClose = { showExtension = false })
+        return
+    }
+
     var showSettings by rememberSaveable { mutableStateOf(false) }
     if (showSettings && onChangeServer != null) {
         PreviewSettingsScreen(
@@ -175,17 +182,13 @@ internal fun ComposeCastApp(
                     )
                 },
                 actions = {
-                    // Live screens update themselves (T-047): no refresh button.
-                    if (ready?.liveEveryMs == null) {
-                        IconButton(onClick = ::reload) {
-                            Icon(painterResource(R.drawable.ic_refresh), contentDescription = "Refresh")
-                        }
-                    }
-                    if (onChangeServer != null) {
-                        IconButton(onClick = { showSettings = true }) {
-                            Icon(painterResource(R.drawable.ic_settings), contentDescription = "Settings")
-                        }
-                    }
+                    FrameActions(
+                        // Live screens update themselves (T-047): no refresh button.
+                        onRefresh = if (ready?.liveEveryMs == null) ::reload else null,
+                        extension = extension,
+                        onOpenExtension = { showExtension = true },
+                        onOpenSettings = if (onChangeServer != null) ({ showSettings = true }) else null,
+                    )
                 },
             )
         },
@@ -217,6 +220,31 @@ internal fun ComposeCastApp(
                 ErrorState(errorText(error, navigator.current?.screen, serverUrl, unreachableHint), onRetry = ::reload)
             },
         )
+    }
+}
+
+/** The top app bar's icons: Refresh, the Preview app's extension (T-079), Settings; null = not shown. */
+@Composable
+private fun FrameActions(
+    onRefresh: (() -> Unit)?,
+    extension: ShellExtension?,
+    onOpenExtension: () -> Unit,
+    onOpenSettings: (() -> Unit)?,
+) {
+    if (onRefresh != null) {
+        IconButton(onClick = onRefresh) {
+            Icon(painterResource(R.drawable.ic_refresh), contentDescription = "Refresh")
+        }
+    }
+    if (extension != null) {
+        IconButton(onClick = onOpenExtension) {
+            Icon(painterResource(extension.icon), contentDescription = extension.label)
+        }
+    }
+    if (onOpenSettings != null) {
+        IconButton(onClick = onOpenSettings) {
+            Icon(painterResource(R.drawable.ic_settings), contentDescription = "Settings")
+        }
     }
 }
 

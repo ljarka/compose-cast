@@ -1,0 +1,50 @@
+# T-079: the authoring chat end to end — sign in, new screen, one AI turn (draft shown as a Remote
+# Compose preview), a suggestion chip, publish. Needs the server in admin mode with an AI provider
+# (a fake one is fine: the flow checks the app, not the model) and COMPOSECAST_ADMIN_ALLOW_HTTP=true.
+#   maestro test -e SERVER=http://10.0.2.2:8095 -e EMAIL=… -e PASSWORD=… -e SCREEN=events \
+#     -e REPLY="Here is an events screen." -e DARKER="Made the header darker." app-preview/maestro/authoring.yaml
+appId: io.composecast.preview
+---
+- launchApp:
+    clearState: true             # no stored server or sign-in
+- openLink: composecast://connect?url=${SERVER}
+- tapOn: "Create screens with AI"
+- tapOn: "E-mail"
+- inputText: ${EMAIL}
+- tapOn: "Password"
+- inputText: ${PASSWORD}
+- hideKeyboard
+- tapOn: "Sign in"
+- tapOn: "New screen"
+- tapOn: "Id (a–z, 0–9, - and _)"
+- inputText: ${SCREEN}
+- tapOn: "Create"
+- tapOn: "Describe a change"
+- inputText: "Make an events screen"
+- tapOn: "Send"
+- extendedWaitUntil:             # the newest turn ends with its A2UI controls
+    visible: "Publish"
+    timeout: 30000
+- takeScreenshot: authoring-1-turn
+- scrollUntilVisible:
+    element: ${REPLY}
+    direction: UP
+- scrollUntilVisible:
+    element: "Darker header"
+    direction: DOWN
+- tapOn: "Darker header"          # an A2UI suggestion: sent as the next message
+- extendedWaitUntil:
+    visible: "Undo"
+    timeout: 30000
+- scrollUntilVisible:
+    element: ${DARKER}
+    direction: UP
+- scrollUntilVisible:
+    element: "Publish"
+    direction: DOWN
+- takeScreenshot: authoring-2-suggestion
+- tapOn: "Publish"
+- extendedWaitUntil:
+    visible: "Published: apps get this version from their next request."
+    timeout: 15000
+- takeScreenshot: authoring-3-published

@@ -43,6 +43,12 @@ apk="$APP/build/outputs/apk/debug/$(basename "$APP")-debug.apk"
 [[ -f "$apk" ]] || apk=$(find "$APP/build/outputs/apk/debug" -name '*.apk' | head -1)
 [[ -f "$apk" ]] || { echo "No APK built"; exit 1; }
 
+# T-079 (ADR 0047): the authoring chat and A2UI (with the alpha Compose it pulls in) are for the
+# Preview app only (app.preview=true); a branded app must contain none of it.
+if unzip -p "$apk" 'classes*.dex' | LC_ALL=C grep -aqE 'Landroidx/a2ui/|Lio/composecast/authoring/'; then
+  echo "The branded app contains A2UI or app-authoring classes (only app.preview=true may)"; exit 1
+fi
+
 if [[ "${1:-}" == "--install" ]]; then
   "${sdk}/platform-tools/adb" install -r "$apk"
 fi

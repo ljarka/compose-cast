@@ -25,6 +25,7 @@ class ScreenChatStore(private val database: StoreDatabase, private val clock: Cl
         val undo: String? = null,
         val undone: Boolean = false,
         val createdAt: Instant,
+        val screenJson: String? = null,
     )
 
     /** Appends a turn and returns it with its id and time. */
@@ -36,6 +37,7 @@ class ScreenChatStore(private val database: StoreDatabase, private val clock: Cl
         suggestions: String? = null,
         problems: String? = null,
         undo: String? = null,
+        screenJson: String? = null,
     ): Turn {
         val now = Instant.now(clock)
         val id = database.tx {
@@ -47,10 +49,11 @@ class ScreenChatStore(private val database: StoreDatabase, private val clock: Cl
                 it[ScreenChatTurns.suggestions] = suggestions
                 it[ScreenChatTurns.problems] = problems
                 it[ScreenChatTurns.undo] = undo
+                it[ScreenChatTurns.screenJson] = screenJson
                 it[createdAt] = now.toString()
             } get ScreenChatTurns.id
         }
-        return Turn(id, screenId, userId, role, content, suggestions, problems, undo, false, now)
+        return Turn(id, screenId, userId, role, content, suggestions, problems, undo, false, now, screenJson)
     }
 
     /** The conversation of [userId] about [screenId], oldest first. */
@@ -59,6 +62,16 @@ class ScreenChatStore(private val database: StoreDatabase, private val clock: Cl
             .where { (ScreenChatTurns.screenId eq screenId) and (ScreenChatTurns.userId eq userId) }
             .orderBy(ScreenChatTurns.id)
             .map(::turn)
+    }
+
+    /** Turn [id] of [userId]'s conversation about [screenId], or null. */
+    fun turn(screenId: String, userId: Int, id: Int): Turn? = database.tx {
+        ScreenChatTurns.selectAll()
+            .where {
+                (ScreenChatTurns.id eq id) and (ScreenChatTurns.screenId eq screenId) and
+                    (ScreenChatTurns.userId eq userId)
+            }
+            .singleOrNull()?.let(::turn)
     }
 
     /** Marks turn [id] as undone; returns false when there is no such turn. */
@@ -77,5 +90,6 @@ class ScreenChatStore(private val database: StoreDatabase, private val clock: Cl
         undo = row[ScreenChatTurns.undo],
         undone = row[ScreenChatTurns.undone],
         createdAt = Instant.parse(row[ScreenChatTurns.createdAt]),
+        screenJson = row[ScreenChatTurns.screenJson],
     )
 }

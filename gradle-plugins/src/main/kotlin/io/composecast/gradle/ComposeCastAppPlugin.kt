@@ -30,6 +30,8 @@ class ComposeCastAppPlugin : Plugin<Project> {
         project.extensions.configure(ApplicationExtension::class.java) { android ->
             if (android.namespace == null) android.namespace = config.applicationId
             android.compileSdk = COMPILE_SDK
+            // A2UI alpha03 (app-authoring, Preview app only) needs Android 37.1 APIs to compile against.
+            if (config.preview) android.compileSdkMinor = PREVIEW_COMPILE_SDK_MINOR
             android.defaultConfig.apply {
                 applicationId = config.applicationId
                 minSdk = MIN_SDK
@@ -144,10 +146,20 @@ class ComposeCastAppPlugin : Plugin<Project> {
             ?.let { project.dependencies.project(mapOf("path" to ":app-shell")) }
             ?: "io.composecast:app-shell:$pluginVersion"
         project.dependencies.add("implementation", shell)
+
+        // T-079 (ADR 0047): the authoring chat, only in the Preview app. It brings A2UI and the alpha
+        // Compose it needs; branded apps never get either (verify-app-repository.sh checks the dex).
+        if (config.preview) {
+            val authoring: Any = project.rootProject.findProject(":app-authoring")
+                ?.let { project.dependencies.project(mapOf("path" to ":app-authoring")) }
+                ?: "io.composecast:app-authoring:$pluginVersion"
+            project.dependencies.add("implementation", authoring)
+        }
     }
 
     private companion object {
         const val COMPILE_SDK = 37
+        const val PREVIEW_COMPILE_SDK_MINOR = 1
         const val MIN_SDK = 26
         const val TARGET_SDK = 36
 

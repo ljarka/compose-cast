@@ -14,6 +14,11 @@ phone before their own app exists (T-045, [ADR 0024](../decisions/0024-generic-p
    scanning it opens that draft on top of `main` (back returns). **Change server** in the top
    bar goes back to the connect screen; the address can also be typed there
    (`https://app.example.com`, or `http://192.168.1.10:8080` on a local network).
+3. **Create screens from the phone** (T-079): the chat icon in the top bar → sign in with an admin
+   panel account (editor or admin; over plain http only with `COMPOSECAST_ADMIN_ALLOW_HTTP=true`)
+   → pick a screen or **New screen** → describe it. Each answer shows the screen it made (a real
+   RC document), suggestions, and **Undo** / **Publish**. The server needs an AI provider in
+   Settings. The conversation is kept on the server per screen and account.
 
 ## Release signing (owner, once)
 
@@ -40,6 +45,9 @@ Version: `versionName` = the release tag without `v`, `versionCode` = the workfl
 adb shell pm clear io.composecast.preview                       # forget the server
 adb shell am start -a android.intent.action.VIEW -d "composecast://connect?url=http%3A%2F%2F10.0.2.2%3A8080"
 maestro test -e SERVER=http://10.0.2.2:8080 app-preview/maestro/connect.yaml   # through Chrome
+# authoring chat (T-079): admin mode + an AI provider (a fake one is fine, app-authoring/AGENTS.md#tests)
+maestro test -e SERVER=http://10.0.2.2:8095 -e EMAIL=… -e PASSWORD=… -e SCREEN=<new id> \
+  -e REPLY="<first AI reply>" -e DARKER="<reply to 'Darker header'>" app-preview/maestro/authoring.yaml
 ```
 
 - Port 8080 on the host may be taken (e.g. a Docker server): run the server on another `PORT` and

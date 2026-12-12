@@ -5,6 +5,7 @@ import io.composecast.server.store.ScreenChatStore
 import io.composecast.server.store.ScreenStore
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.ApplicationCall
+import io.ktor.server.response.respondBytes
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -52,6 +53,7 @@ internal suspend fun ApplicationCall.chatTurn(deps: MobileApi) {
                 outcome.reply,
                 suggestions = jsonList(screenSuggestions(outcome.reply)),
                 undo = Json.encodeToString(ScreenAiUndoRequest.serializer(), outcome.undo),
+                screenJson = outcome.savedJson,
             )
         }
     }
@@ -146,13 +148,23 @@ internal fun ApplicationCall.chatState(deps: MobileApi, stored: ScreenStore.Stor
                 add(
                     turnJson(
                         turn,
-                        ChatA2ui.controls(
-                            turnId = turn.id,
-                            screenId = stored.id,
-                            suggestions = if (turn.id == lastAgent?.id) list(turn.suggestions) else emptyList(),
-                            canUndo = current,
-                            canPublish = current && stored.draftJson != null,
-                        ),
+                        if (turn.role != ROLE_AGENT) {
+                            emptyList() // user messages and events: drawn by the app itself
+                        } else {
+                            ChatA2ui.surface(
+                                ChatA2ui.AgentTurn(
+                                    turnId = turn.id,
+                                    screenId = stored.id,
+                                    text = displayText(turn),
+                                    problems = list(turn.problems),
+                                    undone = turn.undone,
+                                    hasPreview = turn.screenJson != null,
+                                    suggestions = if (turn.id == lastAgent?.id) list(turn.suggestions) else emptyList(),
+                                    canUndo = current,
+                                    canPublish = current && stored.draftJson != null,
+                                ),
+                            )
+                        },
                     ),
                 )
             }
@@ -166,6 +178,8 @@ private fun turnJson(turn: ScreenChatStore.Turn, controls: List<JsonObject>) = b
     put("text", displayText(turn))
     putJsonArray("problems") { list(turn.problems).forEach { add(JsonPrimitive(it)) } }
     put("undone", turn.undone)
+    // The app fetches it from `…/turns/{id}/document`: each AI turn shows its own version (owner 2026-12-12).
+    put("hasPreview", turn.screenJson != null)
     put("createdAt", turn.createdAt.toString())
     put("a2ui", ChatA2ui.array(controls))
 }
@@ -200,4 +214,21 @@ private fun failureCode(status: HttpStatusCode) = when (status) {
     HttpStatusCode.BadGateway -> "ai_failed"
     HttpStatusCode.UnprocessableEntity -> "invalid"
     else -> "bad_request"
+}
+
+/**
+ * The Remote Compose document of the screen as turn `{turn}` saved it (T-079): its preview in the
+ * chat, rendered like for an app (live brand, real data) by [ScreenPublishing.document]; nothing saved.
+ */
+internal suspend fun ApplicationCall.turnDocument(deps: MobileApi) {
+    val turnId = (this as io.ktor.server.routing.RoutingCall).pathParameters["turn"]?.toIntOrNull()
+        ?: return error(HttpStatusCode.NotFound, "not_found", "No such turn.")
+    val json = deps.chat.turn(screenId, adminUser.id, turnId)?.screenJson
+        ?: return error(HttpStatusCode.NotFound, "not_found", "This turn has no screen.")
+    val bytes = try {
+        deps.publishing.document(json)
+    } catch (e: PublishException) {
+        return error(HttpStatusCode.UnprocessableEntity, "invalid", "No preview: ${e.message}")
+    }
+    respondBytes(bytes, io.ktor.http.ContentType.Application.OctetStream)
 }

@@ -1,6 +1,6 @@
 # T-079 — Create and publish screens from the phone: AI chat in the Preview app (A2UI for the chat)
 
-Status: in progress (step 1 spike go, step 2 server API done; next: step 3 `app-authoring`) · Roadmap: showcase (ADR 0040) · Depends on: T-062 (done), T-045 B1/B2 (done) · Module: server-admin, server-store, app-shell, new `app-authoring`, gradle-plugins, docs
+Status: done · Roadmap: showcase (ADR 0040) · Depends on: T-062 (done), T-045 B1/B2 (done) · Module: server-admin, server-store, app-shell, new `app-authoring`, gradle-plugins, app-preview, docs
 
 ## Goal
 
@@ -80,11 +80,11 @@ The panel is cookie + HTML form based; the phone needs JSON with a bearer token:
    `material3-a2ui`'s basic catalog is enough for chips/buttons/cards. Go/no-go recorded here.
 2. ✅ (2026-12-12) Server mobile API + tests (`MobileApiTest`: login/limit/roles/chat with a fake AI provider/
    publish/undo; `SecretLeakTest`-style check that tokens never appear in logs).
-3. `app-authoring` module + plugin wiring + `app-shell` app-bar hook; check that a branded build
+3. ✅ `app-authoring` module + plugin wiring + `app-shell` app-bar hook; check that a branded build
    (`app-template`) has **no** A2UI classes (dex check in `verify-app-repository.sh`).
-4. Maestro flow `app-preview/maestro/authoring.yaml`: login → new screen → one prompt (fake AI on
+4. ✅ Maestro flow `app-preview/maestro/authoring.yaml`: login → new screen → one prompt (fake AI on
    the test server) → draft visible → Publish → screen live.
-5. Docs: `app-authoring/AGENTS.md`, `server-admin/AGENTS.md`, preview playbook, feature
+5. ✅ Docs: `app-authoring/AGENTS.md`, `server-admin/AGENTS.md`, preview playbook, feature
    checklist, history, README screenshot of the chat.
 
 ## Acceptance criteria
@@ -138,15 +138,18 @@ The panel is cookie + HTML form based; the phone needs JSON with a bearer token:
   Invalid model answers stay in the conversation with their `problems`; failures store nothing (the
   app keeps the typed text). Details: [mobile-api.md](../mobile-api.md).
 
-## Next: step 3 (`app-authoring`), how to start
+## Steps 3–5 as built (2026-12-12)
 
-- New Android library module `app-authoring` (`AGENTS.md`, ADR 0023): Retrofit-free `HttpURLConnection`
-  or Ktor client like `sdk-android` does (check which it uses), kotlinx-serialization for the API JSON.
-- Token per server URL in encrypted storage; `Authorization: Bearer`; on 401 back to the login form;
-  on `https_required` show the server's message.
-- Chat screen = `LazyColumn` of turns: user bubble, agent bubble (`text`, `problems`), then
-  `A2uiSurface` for the turn's `a2ui` (one `A2uiMessageProcessor`, feed each message with
-  `processInput`), then for the newest applied turn a card with `ComposeCastScreen(previewId)` (tap →
-  full screen). Route `outboundEvents` by event name (above).
-- Plugin wiring only for `app.preview=true`; dex check that `app-template` has no `androidx.a2ui`.
-
+- `app-shell` got a generic hook, `ShellExtension` (manifest meta-data, icon in the top app bar);
+  `app-authoring` is the one extension, added by the plugin only for `app.preview=true`.
+- On the emulator the owner asked for the chat "like opencode", **every agent message with its own
+  version of the screen** ("not screenshots") and more A2UI: [ADR 0048](../decisions/0048-agent-turns-as-a2ui-surfaces.md)
+  — each agent turn is one A2UI surface in the catalog `urn:composecast:a2ui:chat:v1` (basic + our
+  `ScreenPreview`, which plays the turn's RC document from `…/turns/{turn}/document`; schema v5
+  stores each turn's screen).
+- New facts (A2UI needs compileSdk 37.1; duplicate `createSurface` throws; own catalogs): `docs/a2ui.md`.
+- Verified on the emulator (API 37, fake Ollama provider): `maestro … authoring.yaml` passes — sign
+  in, new screen, AI turn with its RC preview, a suggestion → second version, Publish → `live`; the
+  history shows both versions. Branded apps: dex check in `verify-app-repository.sh`.
+- Not done (ideas, not needed for the acceptance criteria): images in the chat (the server API takes
+  only text), streaming answers, a cache for rendered turn documents.

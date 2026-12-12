@@ -1,0 +1,209 @@
+package io.composecast.authoring
+
+import io.ktor.client.engine.mock.MockEngine
+import io.ktor.client.engine.mock.MockRequestHandleScope
+import io.ktor.client.engine.mock.respond
+import io.ktor.client.request.HttpRequestData
+import io.ktor.client.request.HttpResponseData
+import io.ktor.http.HttpHeaders
+import io.ktor.http.HttpMethod
+import io.ktor.http.HttpStatusCode
+import io.ktor.http.content.TextContent
+import io.ktor.http.headersOf
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.runBlocking
+import org.junit.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+/** T-079: the authoring client and its state, against a fake server (`docs/mobile-api.md`). */
+class AuthoringControllerTest {
+    private val server = "https://cast.example.com"
+    private val requests = mutableListOf<HttpRequestData>()
+    private val answers = mutableMapOf<String, Pair<HttpStatusCode, String>>()
+
+    private val engine = MockEngine { request ->
+        requests += request
+        val (status, body) = answers["${request.method.value} ${request.url.encodedPath}"]
+            ?: (HttpStatusCode.NotFound to """{"error":"No route","code":"not_found"}""")
+        json(status, body)
+    }
+
+    private fun MockRequestHandleScope.json(status: HttpStatusCode, body: String): HttpResponseData =
+        respond(body, status, headersOf(HttpHeaders.ContentType, "application/json"))
+
+    private fun answer(method: HttpMethod, path: String, body: String, status: HttpStatusCode = HttpStatusCode.OK) {
+        answers["${method.value} /admin/api/mobile$path"] = status to body
+    }
+
+    private val store = object : SessionStore {
+        val saved = mutableMapOf<String, Session>()
+
+        override fun get(serverUrl: String) = saved[serverUrl]
+
+        override fun put(serverUrl: String, session: Session) {
+            saved[serverUrl] = session
+        }
+
+        override fun clear(serverUrl: String) {
+            saved.remove(serverUrl)
+        }
+    }
+
+    private val job = SupervisorJob()
+    private val api = AuthoringApi("$server/", engine)
+
+    private fun controller() = AuthoringController(server, api, store, CoroutineScope(job + Dispatchers.Unconfined))
+
+    private fun settle() = runBlocking { job.children.forEach { it.join() } }
+
+    private val chatState = """
+        {"screenId":"events","title":"Events","status":"unpublished","previewId":"__preview-1",
+         "turns":[{"id":1,"role":"user","text":"hi"},
+                  {"id":2,"role":"agent","text":"Done","a2ui":[{"version":"v0.9","createSurface":{"surfaceId":"turn-2","catalogId":"x"}}],
+                   "futureField":true}]}
+    """.trimIndent()
+
+    @Test
+    fun `signing in keeps the token per server and sends it as a bearer`() {
+        answer(
+            HttpMethod.Post,
+            "/login",
+            """{"token":"t0k","email":"e@x.com","role":"editor","expiresAt":"2026-12-19T00:00:00Z"}""",
+        )
+        answer(
+            HttpMethod.Get,
+            "/screens",
+            """{"screens":[{"id":"main","title":"Home","status":"published","home":true}]}""",
+        )
+        val controller = controller()
+        controller.login(" e@x.com ", "secret password")
+        settle()
+
+        assertEquals(Session("t0k", "e@x.com"), store.saved[server])
+        assertEquals(listOf("main"), controller.screens?.map { it.id })
+        val login = requests.first()
+        assertEquals("""{"email":"e@x.com","password":"secret password"}""", (login.body as TextContent).text)
+        assertNull(login.headers[HttpHeaders.Authorization])
+        assertEquals("Bearer t0k", requests.last().headers[HttpHeaders.Authorization])
+        assertEquals("$server/admin/api/mobile/screens", requests.last().url.toString())
+    }
+
+    @Test
+    fun `a stored session is used, and an expired token goes back to the login form`() {
+        store.put(server, Session("old", "e@x.com"))
+        answer(
+            HttpMethod.Get,
+            "/screens",
+            """{"error":"Sign in again.","code":"unauthorized"}""",
+            HttpStatusCode.Unauthorized,
+        )
+        val controller = controller()
+        assertEquals("e@x.com", controller.session?.email)
+        controller.loadScreens()
+        settle()
+
+        assertEquals("Bearer old", requests.single().headers[HttpHeaders.Authorization])
+        assertNull(controller.session)
+        assertNull(store.saved[server])
+        assertEquals("Sign in again.", controller.error)
+    }
+
+    @Test
+    fun `the server's message is shown, e g HTTPS required`() {
+        answer(
+            HttpMethod.Post,
+            "/login",
+            """{"error":"This server needs HTTPS to sign in.","code":"https_required"}""",
+            HttpStatusCode.BadRequest,
+        )
+        val controller = controller()
+        controller.login("e@x.com", "pw")
+        settle()
+        assertEquals("This server needs HTTPS to sign in.", controller.error)
+        assertNull(controller.session)
+        assertFalse(controller.busy)
+    }
+
+    @Test
+    fun `a chat answer replaces the conversation, a failed one keeps the text`() {
+        store.put(server, Session("t", "e@x.com"))
+        answer(HttpMethod.Get, "/screens/events/chat", chatState)
+        answer(
+            HttpMethod.Post,
+            "/screens/events/chat",
+            """{"error":"AI provider failed","code":"ai_failed"}""",
+            HttpStatusCode.BadGateway,
+        )
+        val controller = controller()
+        controller.open("events")
+        settle()
+        assertEquals("__preview-1", controller.chat?.previewId)
+        assertEquals(1, controller.chat?.turns?.last()?.a2ui?.size, "unknown fields are ignored")
+
+        controller.send("make it darker")
+        settle()
+        assertEquals("make it darker", controller.unsent)
+        assertEquals("AI provider failed", controller.error)
+        assertEquals(2, controller.chat?.turns?.size, "the conversation stays")
+        assertEquals("""{"message":"make it darker"}""", (requests.last().body as TextContent).text)
+    }
+
+    @Test
+    fun `A2UI taps become calls`() {
+        store.put(server, Session("t", "e@x.com"))
+        answer(HttpMethod.Get, "/screens/events/chat", chatState)
+        answer(HttpMethod.Post, "/screens/events/undo", chatState)
+        answer(HttpMethod.Post, "/screens/events/publish", chatState.replace("unpublished", "published"))
+        answer(HttpMethod.Post, "/screens/events/chat", chatState)
+        val controller = controller()
+        controller.open("events")
+        settle()
+
+        controller.onEvent(ChatEvent.of("undo", emptyMap())!!)
+        settle()
+        controller.onEvent(ChatEvent.of("publish", mapOf("screenId" to "events"))!!)
+        settle()
+        assertEquals("published", controller.chat?.status)
+        controller.onEvent(ChatEvent.of("suggest", mapOf("text" to "Darker header"))!!)
+        settle()
+        assertEquals(
+            listOf("/undo", "/publish", "/chat"),
+            requests.drop(1).map { it.url.encodedPath.substringAfterLast("/events") },
+        )
+        assertEquals("""{"message":"Darker header"}""", (requests.last().body as TextContent).text)
+    }
+
+    @Test
+    fun `unknown or incomplete events are ignored`() {
+        assertNull(ChatEvent.of("dance", emptyMap()))
+        assertNull(ChatEvent.of("suggest", emptyMap()))
+        assertNull(ChatEvent.of("suggest", mapOf("text" to " ")))
+        assertEquals(ChatEvent.Undo, ChatEvent.of("undo", mapOf("x" to 1)))
+    }
+
+    @Test
+    fun `an unreachable server is a network error`() {
+        val failing = AuthoringApi(server, MockEngine { throw java.io.IOException("refused") })
+        val error = runCatching { runBlocking { failing.screens() } }.exceptionOrNull() as AuthoringException
+        assertEquals("network", error.code)
+        assertTrue("refused" in error.message.orEmpty())
+    }
+
+    @Test
+    fun `signing out revokes the token on the server and forgets it`() {
+        store.put(server, Session("t", "e@x.com"))
+        answers["POST /admin/api/mobile/logout"] = HttpStatusCode.NoContent to ""
+        val controller = controller()
+        controller.logout()
+        settle()
+        assertEquals("Bearer t", requests.single().headers[HttpHeaders.Authorization])
+        assertNull(controller.session)
+        assertNull(store.saved[server])
+        assertNull(api.token)
+    }
+}

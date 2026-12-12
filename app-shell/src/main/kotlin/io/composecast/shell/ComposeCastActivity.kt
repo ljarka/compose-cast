@@ -73,6 +73,9 @@ class ComposeCastActivity : ComponentActivity() {
     private val preview by lazy { resources.getBoolean(R.bool.composecast_preview) }
     private val previewStore by lazy { PreviewServerStore(this) }
 
+    /** T-079: only the Preview app gets an extension (the authoring chat); branded apps never look. */
+    private val extension by lazy { if (preview) ShellExtensions.load(this) else null }
+
     /** The server: `app.serverUrl`, or in the Preview app the linked/typed one (null = not chosen yet). */
     private var serverUrl by mutableStateOf<String?>(null)
     private var lastServerUrl by mutableStateOf<String?>(null)
@@ -122,6 +125,7 @@ class ComposeCastActivity : ComponentActivity() {
                             serverUrl = url,
                             unreachableHint = unreachableHint(preview),
                             onChangeServer = if (preview) ({ connect(null) }) else null,
+                            extension = extension,
                             openRequest = openRequest,
                             onOpenUrl = { link ->
                                 // false = no app can open it (would otherwise crash with ActivityNotFoundException).

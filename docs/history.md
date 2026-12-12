@@ -874,7 +874,7 @@ README roadmap's "Etap" numbers.
      ([ADR 0046](decisions/0046-vendored-admin-assets.md), amends 0012/0037). Exception: the
      interactive Wasm preview proxy still fetches its player server-side. `AdminVendorAssetsTest`
      + Playwright "panel works with the internet cut off". Inline JS → files and a strict
-     `script-src` moved to T-078 (`later`). Next `ready`: T-018.
+     `script-src` moved to T-078 (`later`). Next: T-018 (resumes).
 172. **T-079 planned: phone authoring chat with A2UI** (2026-12-12, owner's idea): the Preview app
      gets a chat (editor login, AI turns save drafts shown as RC, explicit Publish). A2UI is used
      only for the chat controls; screens stay Remote Compose
@@ -892,3 +892,11 @@ README roadmap's "Etap" numbers.
      undo, explicit publish. A2UI v0.9 controls built by the server (`ChatA2ui.kt`: suggestions,
      Undo, Publish). The AI turn and undo moved out of `ScreenAiPages` into `ScreenAiTurn.kt`, shared
      by the panel and the phone. Next: step 3 (`app-authoring` in the Preview app).
+175. **T-079 done: create and publish screens from the phone** (2026-12-12): new module
+     `app-authoring` (Preview app only, via a new `app-shell` hook `ShellExtension`): sign in, screen
+     list, chat. Owner on the emulator: "like opencode", every agent message with its own version of
+     the screen, not screenshots, more A2UI → [ADR 0048](decisions/0048-agent-turns-as-a2ui-surfaces.md):
+     each agent turn is an A2UI surface in our catalog `urn:composecast:a2ui:chat:v1` with
+     `ScreenPreview` playing that turn's Remote Compose document (`…/turns/{turn}/document`, schema v5).
+     A2UI needs compileSdk 37.1 (plugin sets it for previews); branded apps' dex checked for A2UI.
+     Maestro `app-preview/maestro/authoring.yaml` passes on the emulator. Next: T-018 (resumes).

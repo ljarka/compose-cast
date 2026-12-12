@@ -68,10 +68,29 @@ class StoreDatabase private constructor(private val database: Database) {
             SchemaUtils.create(ScreenChatTurns) // T-079: phone authoring chat
             exec("PRAGMA user_version = 4", explicitStatementType = StatementType.UPDATE)
         }
+        if (current < 5) {
+            // T-079: each chat turn keeps its screen (a preview per turn). A table created by v4 in
+            // this same run already has the column.
+            val hasScreenJson =
+                exec("PRAGMA table_info(screen_chat_turns)", explicitStatementType = StatementType.SELECT) { rs ->
+                    var found = false
+                    while (rs.next()) {
+                        if (rs.getString("name") == "screen_json") found = true
+                    }
+                    found
+                } ?: false
+            if (!hasScreenJson) {
+                exec(
+                    "ALTER TABLE screen_chat_turns ADD COLUMN screen_json TEXT",
+                    explicitStatementType = StatementType.UPDATE,
+                )
+            }
+            exec("PRAGMA user_version = 5", explicitStatementType = StatementType.UPDATE)
+        }
     }
 
     companion object {
-        const val SCHEMA_VERSION: Int = 4
+        const val SCHEMA_VERSION: Int = 5
 
         fun open(file: Path): StoreDatabase {
             file.toAbsolutePath().parent?.createDirectories()

@@ -127,6 +127,7 @@ Android only ([ADR 0022](decisions/0022-android-only.md), owner 2026-11-16).
 - [x] JSON code editor (CodeMirror 5, ADR 0037): bracket matching, folding, search, Format, Select/Copy block, path breadcrumb ↔ tree
 - [x] Works on a server without internet: HTMX + CodeMirror vendored in the jar, no CDN in the CSP — T-063 ([ADR 0046](decisions/0046-vendored-admin-assets.md)); strict `script-src` without `unsafe-inline` — T-078 (later)
 - [x] AI screen assistant (optional, configured provider): describe a screen → validated layout draft in the visual editor; preserves data-source configuration — T-062 ([ADR 0036](decisions/0036-ai-screen-authoring.md))
+- [x] Create screens from the phone (T-079, ADR 0047/0048): the Preview app's chat icon → sign in → chat with the screen AI; every agent turn is an A2UI surface with its own version of the screen as a Remote Compose document; suggestions, Undo, Publish (`app-authoring`, Maestro `authoring.yaml`)
 - [x] Phone authoring API (server side of T-079): `/admin/api/mobile` login with a bearer token (editors), screens, AI chat with server-side history, A2UI controls (suggestions, Undo, Publish), guarded undo, explicit publish — the Preview app's chat UI is T-079 step 3
 - [ ] AI suggestions to restyle the app brand and propose a `BrandConfig` palette — remaining T-033
 - [x] Preview on a device: temporary `__preview-…` screen + QR code ([ADR 0013](decisions/0013-admin-preview.md), [0027](decisions/0027-draft-preview-ids.md)) in the generic Preview app (T-045);

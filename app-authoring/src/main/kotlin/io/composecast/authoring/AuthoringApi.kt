@@ -1,0 +1,196 @@
+package io.composecast.authoring
+
+import io.ktor.client.HttpClient
+import io.ktor.client.engine.HttpClientEngine
+import io.ktor.client.engine.okhttp.OkHttp
+import io.ktor.client.plugins.HttpTimeout
+import io.ktor.client.request.header
+import io.ktor.client.request.request
+import io.ktor.client.request.setBody
+import io.ktor.client.statement.HttpResponse
+import io.ktor.client.statement.bodyAsText
+import io.ktor.client.statement.readRawBytes
+import io.ktor.http.ContentType
+import io.ktor.http.HttpHeaders
+import io.ktor.http.HttpMethod
+import io.ktor.http.content.TextContent
+import io.ktor.http.isSuccess
+import kotlinx.coroutines.CancellationException
+import kotlinx.serialization.KSerializer
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.builtins.serializer
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+import java.io.Closeable
+
+/** A successful sign-in (T-079): the bearer token for [serverUrl]'s `/admin/api/mobile`. */
+@Serializable
+internal data class LoginResult(val token: String, val email: String, val role: String, val expiresAt: String)
+
+@Serializable
+internal data class ScreenEntry(val id: String, val title: String, val status: String, val home: Boolean = false)
+
+@Serializable
+internal data class ScreensResponse(val screens: List<ScreenEntry>)
+
+/** One message of the conversation; [a2ui] = the A2UI v0.9 messages of its controls (agent turns). */
+@Serializable
+internal data class Turn(
+    val id: Int,
+    val role: String,
+    val text: String,
+    val problems: List<String> = emptyList(),
+    val undone: Boolean = false,
+    val createdAt: String = "",
+    /** The turn saved a screen: [AuthoringApi.document] plays it (the A2UI `ScreenPreview`). */
+    val hasPreview: Boolean = false,
+    val a2ui: List<JsonObject> = emptyList(),
+)
+
+/** The whole conversation about one screen, as every chat endpoint answers it (`docs/mobile-api.md`). */
+@Serializable
+internal data class ChatState(
+    val screenId: String,
+    val title: String,
+    val status: String,
+    val previewId: String? = null,
+    val previewError: String? = null,
+    val turns: List<Turn> = emptyList(),
+)
+
+@Serializable
+private data class ErrorBody(val error: String = "", val code: String = "")
+
+/** A refused or failed call: [code] as the server names it (`docs/mobile-api.md`), `network` when unreachable. */
+internal class AuthoringException(val status: Int, val code: String, message: String, cause: Throwable? = null) :
+    Exception(message, cause) {
+    val signedOut: Boolean get() = status == UNAUTHORIZED && code == "unauthorized"
+
+    companion object {
+        const val UNAUTHORIZED = 401
+    }
+}
+
+/**
+ * The phone authoring API of one server (T-079): JSON over Ktor, `Authorization: Bearer [token]`.
+ * No content negotiation plugin: kotlinx-serialization by hand keeps the dependencies small.
+ */
+internal class AuthoringApi(serverUrl: String, engine: HttpClientEngine? = null) : Closeable {
+    private val base = serverUrl.trimEnd('/') + "/admin/api/mobile"
+    private val http = if (engine != null) HttpClient(engine) { timeouts() } else HttpClient(OkHttp) { timeouts() }
+
+    /** Set after [login] (or from the token store); sent with every call. */
+    @Volatile
+    var token: String? = null
+
+    suspend fun login(email: String, password: String): LoginResult = call(
+        HttpMethod.Post,
+        "/login",
+        LoginResult.serializer(),
+        buildJsonObject {
+            put("email", email)
+            put("password", password)
+        },
+    ).also { token = it.token }
+
+    /** Revokes the token on the server; a failure is ignored (the phone forgets it anyway). */
+    suspend fun logout() {
+        runCatching { call(HttpMethod.Post, "/logout", Unit.serializer(), expectBody = false) }
+        token = null
+    }
+
+    suspend fun screens(): List<ScreenEntry> = call(HttpMethod.Get, "/screens", ScreensResponse.serializer()).screens
+
+    suspend fun createScreen(id: String, title: String): ScreenEntry = call(
+        HttpMethod.Post,
+        "/screens",
+        ScreenEntry.serializer(),
+        buildJsonObject {
+            put("id", id)
+            put("title", title)
+        },
+    )
+
+    suspend fun chat(screenId: String): ChatState =
+        call(HttpMethod.Get, "/screens/$screenId/chat", ChatState.serializer())
+
+    suspend fun send(screenId: String, message: String): ChatState = call(
+        HttpMethod.Post,
+        "/screens/$screenId/chat",
+        ChatState.serializer(),
+        buildJsonObject { put("message", message) },
+    )
+
+    suspend fun undo(screenId: String): ChatState =
+        call(HttpMethod.Post, "/screens/$screenId/undo", ChatState.serializer())
+
+    suspend fun publish(screenId: String): ChatState =
+        call(HttpMethod.Post, "/screens/$screenId/publish", ChatState.serializer())
+
+    /** The Remote Compose document of the screen as turn [turnId] saved it (its preview in the chat). */
+    suspend fun document(screenId: String, turnId: Int): ByteArray {
+        val response = send(HttpMethod.Get, "/screens/$screenId/turns/$turnId/document", body = null)
+        return response.readRawBytes()
+    }
+
+    override fun close() = http.close()
+
+    private suspend fun <T> call(
+        method: HttpMethod,
+        path: String,
+        serializer: KSerializer<T>,
+        body: JsonObject? = null,
+        expectBody: Boolean = true,
+    ): T {
+        val response = send(method, path, body)
+        val text = response.bodyAsText()
+        @Suppress("UNCHECKED_CAST")
+        if (!expectBody) return Unit as T
+        return try {
+            ApiJson.decodeFromString(serializer, text)
+        } catch (e: Exception) {
+            throw AuthoringException(response.status.value, "bad_response", "Unexpected answer from the server.", e)
+        }
+    }
+
+    /** One request; a failure status or an unreachable server becomes an [AuthoringException]. */
+    private suspend fun send(method: HttpMethod, path: String, body: JsonObject?): HttpResponse {
+        val response = try {
+            http.request(base + path) {
+                this.method = method
+                token?.let { header(HttpHeaders.Authorization, "Bearer $it") }
+                body?.let { setBody(TextContent(it.toString(), ContentType.Application.Json)) }
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            throw AuthoringException(0, "network", "Cannot reach the server: ${e.message ?: e::class.simpleName}", e)
+        }
+        if (!response.status.isSuccess()) {
+            val text = response.bodyAsText()
+            val error = runCatching { Json.decodeFromString(ErrorBody.serializer(), text) }.getOrNull()
+            throw AuthoringException(
+                response.status.value,
+                error?.code?.ifEmpty { null } ?: "http_${response.status.value}",
+                error?.error?.ifEmpty { null } ?: "The server answered ${response.status.value}.",
+            )
+        }
+        return response
+    }
+
+    private fun io.ktor.client.HttpClientConfig<*>.timeouts() {
+        install(HttpTimeout) {
+            // One AI turn can take a while (a local Ollama model, image generation).
+            requestTimeoutMillis = AI_TIMEOUT_MS
+            connectTimeoutMillis = CONNECT_TIMEOUT_MS
+        }
+    }
+
+    private companion object {
+        const val AI_TIMEOUT_MS = 180_000L
+        const val CONNECT_TIMEOUT_MS = 15_000L
+        val ApiJson = Json { ignoreUnknownKeys = true }
+    }
+}

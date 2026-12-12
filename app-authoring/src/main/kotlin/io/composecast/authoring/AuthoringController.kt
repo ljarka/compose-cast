@@ -1,0 +1,153 @@
+package io.composecast.authoring
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
+
+/** A tap in a turn's A2UI controls, by the event names `ChatA2ui` on the server sends (`docs/mobile-api.md`). */
+internal sealed interface ChatEvent {
+    data class Suggest(val text: String) : ChatEvent
+
+    data object Undo : ChatEvent
+
+    data object Publish : ChatEvent
+
+    companion object {
+        /** Null for an event this app does not know (a newer server): ignored. */
+        fun of(name: String, context: Map<String, Any?>): ChatEvent? = when (name) {
+            "suggest" -> (context["text"] as? String)?.takeIf { it.isNotBlank() }?.let(::Suggest)
+            "undo" -> Undo
+            "publish" -> Publish
+            else -> null
+        }
+    }
+}
+
+/** Remembers the sign-in of a server (the app: [TokenStore]; tests: a map). */
+internal interface SessionStore {
+    fun get(serverUrl: String): Session?
+
+    fun put(serverUrl: String, session: Session)
+
+    fun clear(serverUrl: String)
+}
+
+/**
+ * The authoring chat's state and actions for one server (T-079), without Android views: login,
+ * screen list, one screen's conversation. Compose reads the `by mutableStateOf` fields; [scope]
+ * runs the calls. A 401 `unauthorized` (expired or revoked token) goes back to the login form.
+ */
+internal class AuthoringController(
+    private val serverUrl: String,
+    private val api: AuthoringApi,
+    private val sessions: SessionStore,
+    private val scope: CoroutineScope,
+) {
+    var session by mutableStateOf(sessions.get(serverUrl).also { api.token = it?.token })
+        private set
+    var screens by mutableStateOf<List<ScreenEntry>?>(null)
+        private set
+    var chat by mutableStateOf<ChatState?>(null)
+        private set
+
+    /** A call is running (spinner, buttons disabled). */
+    var busy by mutableStateOf(false)
+        private set
+
+    /** The last failure, for a message; cleared by the next action. */
+    var error by mutableStateOf<String?>(null)
+        private set
+
+    /** The text of a message the server did not take (failure): kept for the input field. */
+    var unsent by mutableStateOf<String?>(null)
+        private set
+
+    fun login(email: String, password: String) = run {
+        val result = api.login(email.trim(), password)
+        session = Session(result.token, result.email).also { sessions.put(serverUrl, it) }
+        screens = api.screens()
+    }
+
+    fun logout() = run {
+        api.logout()
+        signedOut()
+    }
+
+    fun loadScreens() = run { screens = api.screens() }
+
+    fun createScreen(id: String, title: String) = run {
+        val created = api.createScreen(id.trim(), title.trim())
+        screens = api.screens()
+        chat = api.chat(created.id)
+    }
+
+    fun open(screenId: String) = run { chat = api.chat(screenId) }
+
+    fun closeChat() {
+        chat = null
+        documents.clear()
+        error = null
+        loadScreens()
+    }
+
+    fun send(message: String) {
+        val screen = chat?.screenId ?: return
+        if (message.isBlank()) return
+        unsent = null
+        run(onFailure = { unsent = message }) { chat = api.send(screen, message.trim()) }
+    }
+
+    fun onEvent(event: ChatEvent) {
+        val screen = chat?.screenId ?: return
+        when (event) {
+            is ChatEvent.Suggest -> send(event.text)
+            ChatEvent.Undo -> run { chat = api.undo(screen) }
+            ChatEvent.Publish -> run { chat = api.publish(screen) }
+        }
+    }
+
+    /** Turn documents already fetched (a turn's screen never changes): scrolling back costs nothing. */
+    private val documents = mutableMapOf<Pair<String, Int>, ByteArray>()
+
+    /** The RC document of [turnId]'s screen; null (and [error]) when it cannot be loaded. */
+    suspend fun document(screenId: String, turnId: Int): ByteArray? {
+        documents[screenId to turnId]?.let { return it }
+        return try {
+            api.document(screenId, turnId).also { documents[screenId to turnId] = it }
+        } catch (e: AuthoringException) {
+            if (e.signedOut) signedOut()
+            null
+        }
+    }
+
+    fun dismissError() {
+        error = null
+    }
+
+    private fun signedOut() {
+        sessions.clear(serverUrl)
+        api.token = null
+        session = null
+        screens = null
+        chat = null
+    }
+
+    private fun run(onFailure: () -> Unit = {}, block: suspend () -> Unit) {
+        if (busy) return
+        busy = true
+        error = null
+        scope.launch {
+            try {
+                block()
+            } catch (e: AuthoringException) {
+                onFailure()
+                if (e.signedOut) signedOut()
+                error = e.message
+            } finally {
+                busy = false
+            }
+        }
+    }
+}

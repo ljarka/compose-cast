@@ -37,6 +37,9 @@ to the root project). The resource names are the contract with `app-shell` (see 
 
 - **Shell dependency:** `project(":app-shell")` when the build has that project (this repository),
   else `io.composecast:app-shell:<plugin version>` (version from a generated `plugin.properties`).
+- **Authoring chat (T-079, ADR 0047/0048):** with `app.preview=true` the plugin also adds
+  `app-authoring` (same project-or-artifact rule) and sets `compileSdkMinor = 1` (A2UI alpha03
+  needs Android 37.1 APIs). Branded apps get neither; `verify-app-repository.sh` checks their dex.
   Plugin and shell are always released together in one version.
 - **Kotlin:** compiled with the catalog's Kotlin but `apiVersion`/`languageVersion` 2.0, because
   the plugin runs on Gradle's embedded (older) Kotlin stdlib. JVM 17 bytecode (AGP 9 minimum).

@@ -16,6 +16,8 @@ sqlite-jdbc = "3.54.1.0"
 bcrypt = "0.10.2"
 qrcodegen = "1.8.0"
 playwright = "1.65.1"
+# A2UI (T-079, ADR 0047): only app-authoring (the Preview app's chat). Facts: docs/a2ui.md.
+a2ui = "1.0.0-alpha03"
 
 [libraries]
 exposed-core = { module = "org.jetbrains.exposed:exposed-core", version.ref = "exposed" }
@@ -59,6 +61,11 @@ compose-ui-tooling-preview = { module = "androidx.compose.ui:ui-tooling-preview"
 compose-ui-tooling = { module = "androidx.compose.ui:ui-tooling" }
 compose-ui-test-junit4 = { module = "androidx.compose.ui:ui-test-junit4" }
 compose-ui-test-manifest = { module = "androidx.compose.ui:ui-test-manifest" }
+a2ui-model = { module = "androidx.a2ui:a2ui-model", version.ref = "a2ui" }
+a2ui-compose-runtime = { module = "androidx.a2ui.compose:compose-runtime", version.ref = "a2ui" }
+a2ui-compose-ui = { module = "androidx.a2ui.compose:compose-ui", version.ref = "a2ui" }
+# Not in the Compose BOM; pulls Compose 1.13 alpha + Material3 1.5 alpha into the app (docs/a2ui.md).
+compose-material3-a2ui = { module = "androidx.compose.material3:material3-a2ui", version.ref = "a2ui" }
 activity-compose = { module = "androidx.activity:activity-compose", version = "1.13.0" }
 lifecycle-runtime-compose = { module = "androidx.lifecycle:lifecycle-runtime-compose", version = "2.9.4" }
 robolectric = { module = "org.robolectric:robolectric", version.ref = "robolectric" }

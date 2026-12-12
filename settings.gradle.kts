@@ -35,6 +35,7 @@ if (providers.gradleProperty("composecast.serverOnly").orNull != "true") {
     include(":app-shell")
     include(":app-template")
     include(":app-preview")
+    include(":app-authoring")
     include(":compat-tests")
     include(":preview-renderer")
 }

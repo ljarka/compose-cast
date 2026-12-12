@@ -53,6 +53,7 @@ Do not load the whole project: root `AGENTS.md` → task → the modules in its 
 | `app-shell` | The Android app itself (activity, back stack, states, action routing), configured via resources | done |
 | `app-template` | Demo app built like an app repository: `io.composecast.app` + `compose-cast.properties` | done |
 | `app-preview` | The generic compose-cast Preview app (`app.preview=true`): any server via `/connect` link or typed (T-045) | in progress |
+| `app-authoring` | The Preview app's AI authoring chat (T-079): sign in, chat, every version as RC, publish; the only A2UI user (ADR 0047/0048) | in progress |
 | `gradle-plugins` (included build) | `io.composecast.app` Gradle plugin: properties → branded app + shell | done |
 | `compat-tests` | Screenshot tests server → player; goldens = README images | done |
 | `preview-renderer` | Optional service: RC document → PNG with the real player under Robolectric, the admin's phone frame (T-048, ADR 0032; linux/amd64) | done |

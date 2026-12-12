@@ -105,6 +105,9 @@ internal object ScreenChatTurns : Table("screen_chat_turns") {
     /** JSON object: what the guarded undo (ADR 0036) needs; null = the turn changed nothing. */
     val undo = text("undo").nullable()
     val undone = bool("undone").default(false)
+
+    /** The screen JSON this turn saved as the draft (its own preview in the chat); null = none. */
+    val screenJson = text("screen_json").nullable()
     val createdAt = varchar("created_at", 40)
     override val primaryKey = PrimaryKey(id)
 

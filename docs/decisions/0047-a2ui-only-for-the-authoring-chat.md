@@ -1,6 +1,6 @@
 # 0047 — A2UI only for the authoring chat in the Preview app; screens stay Remote Compose
 
-- Status: Accepted (owner, 2026-12-12)
+- Status: Accepted (owner, 2026-12-12); scope widened by [0048](0048-agent-turns-as-a2ui-surfaces.md): whole agent turns, not only the controls
 - Date: 2026-12-12
 - Related: [0001](0001-remote-compose-wire-format.md), [0022](0022-android-only.md), [0036](0036-ai-screen-authoring.md), [0040](0040-developers-first-and-remote-compose-showcase.md), [0041](0041-experimental-ios-preview-via-rc-players.md), T-079
 

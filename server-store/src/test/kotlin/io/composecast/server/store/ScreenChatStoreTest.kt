@@ -51,4 +51,33 @@ class ScreenChatStoreTest {
         assertTrue(users.delete(user.id))
         assertEquals(emptyList(), chat.turns("news", user.id))
     }
+
+    @Test
+    fun `a v4 database gets the screen_json column`() {
+        val v4 = Files.createTempDirectory("composecast-chat-v4").resolve("compose-cast.db")
+        StoreDatabase.open(v4) // v5 everywhere, then turned back into a v4 chat table
+        java.sql.DriverManager.getConnection("jdbc:sqlite:$v4").use { conn ->
+            conn.createStatement().use {
+                it.execute("DROP TABLE screen_chat_turns")
+                it.execute(
+                    "CREATE TABLE screen_chat_turns (id INTEGER PRIMARY KEY AUTOINCREMENT, " +
+                        "screen_id VARCHAR(128) NOT NULL, user_id INT NOT NULL, role VARCHAR(16) NOT NULL, " +
+                        "content TEXT NOT NULL, suggestions TEXT NULL, problems TEXT NULL, undo TEXT NULL, " +
+                        "undone BOOLEAN DEFAULT 0 NOT NULL, created_at VARCHAR(40) NOT NULL)",
+                )
+                it.execute(
+                    "INSERT INTO screen_chat_turns (screen_id, user_id, role, content, created_at) " +
+                        "VALUES ('s', 1, 'user', 'old', '$now')",
+                )
+                it.execute("PRAGMA user_version = 4")
+            }
+        }
+        val migrated = StoreDatabase.open(v4)
+        assertEquals(StoreDatabase.SCHEMA_VERSION, migrated.schemaVersion())
+        val store = ScreenChatStore(migrated)
+        assertEquals(listOf("old"), store.turns("s", 1).map { it.content })
+        val turn = store.append("s", 1, "agent", "new", screenJson = "{}")
+        assertEquals("{}", store.turn("s", 1, turn.id)?.screenJson)
+        assertEquals(null, store.turn("s", 2, turn.id), "another user's turn")
+    }
 }

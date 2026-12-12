@@ -76,6 +76,9 @@ for f in gradle:
         fail("R6", "AGENTS.md → Environment (Compose via BOM)", rel(f),
              "uses Compose libraries without platform(libs.compose.bom)", "add platform(libs.compose.bom) to the same configuration")
 for n, line in enumerate(catalog.splitlines(), 1):
+    # material3-a2ui is not in the BOM (ADR 0047, docs/a2ui.md): its version comes from `a2ui`.
+    if "material3-a2ui" in line:
+        continue
     if re.search(r'module\s*=\s*"androidx\.compose\.(ui|runtime|foundation|material3|animation)[^"]*"', line) and "version" in line:
         fail("R6", "AGENTS.md → Environment (Compose via BOM)", f"gradle/libs.versions.toml:{n}",
              "Compose library with an explicit version", "drop the version; the BOM provides it")

@@ -20,6 +20,7 @@ All bodies are JSON. Every route except `login` and `logout` needs `Authorizatio
 | `POST /admin/api/mobile/screens/{id}/chat` | `{message}` (≤ 4000 chars) | chat state after one AI turn |
 | `POST /admin/api/mobile/screens/{id}/undo` | – | chat state after undoing the newest AI change |
 | `POST /admin/api/mobile/screens/{id}/publish` | – | chat state after publishing the draft |
+| `GET /admin/api/mobile/screens/{id}/turns/{turn}/document` | – | the Remote Compose document of the screen as that turn saved it (`application/octet-stream`, rendered by `ScreenPublishing.document`: live brand, real data); 404 for another user's turn or a turn without a screen |
 
 **Chat state** = the whole conversation of the signed-in user about the screen, so the app just
 re-renders it after every call:
@@ -29,13 +30,16 @@ re-renders it after every call:
  "previewId": "__preview-…", "previewError": null,
  "turns": [
    {"id": 1, "role": "user",  "text": "Make an events screen", "problems": [], "undone": false, "createdAt": "…", "a2ui": []},
-   {"id": 2, "role": "agent", "text": "Here you go.", "problems": [], "undone": false, "createdAt": "…", "a2ui": [ …A2UI v0.9 messages… ]},
+   {"id": 2, "role": "agent", "text": "Here you go.", "problems": [], "undone": false, "hasPreview": true, "createdAt": "…", "a2ui": [ …A2UI v0.9 messages… ]},
    {"id": 3, "role": "event", "text": "Published: apps get this version from their next request.", …}
  ]}
 ```
 
 - `previewId`: a draft preview (ADR 0027, one per user and screen, ADR 0030) of the draft, else the
-  live version; the app shows it with `ComposeCastScreen`. Null with `previewError` when it cannot render.
+  live version: the screen **as it is now**, shown before the first agent turn. Null with
+  `previewError` when it cannot render.
+- `hasPreview`: the turn saved a screen; its own version is `…/turns/{id}/document` (the A2UI
+  `ScreenPreview` below). So the history shows every version, each as a real RC document.
 - `text` of an agent turn is the model's prose without its fenced JSON (like `screen-ai.js`).
 - `problems`: the model's answer was not a valid screen; nothing was saved.
 
@@ -45,16 +49,23 @@ sign in again), `not_found`, `exists` (409), `invalid_id` (422), `empty` / `too_
 `ai_not_configured` (400), `ai_failed` (502), `conflict` (409, the screen changed meanwhile),
 `nothing_to_undo` / `nothing_to_publish` (409), `publish_failed` / `invalid` (422).
 
-## A2UI controls (what the app answers)
+## A2UI: every agent turn is a surface ([ADR 0048](decisions/0048-agent-turns-as-a2ui-surfaces.md))
 
 Built by the server (`ChatA2ui`), never by the model: deterministic and tested. Format facts in
-[a2ui.md](a2ui.md). One surface per agent turn, id `turn-<turn id>`, rebuilt on every answer:
+[a2ui.md](a2ui.md). One surface per agent turn, id `turn-<turn id>`, rebuilt on every answer, in the
+compose-cast catalog **`urn:composecast:a2ui:chat:v1`** = the A2UI basic catalog plus
+`ScreenPreview`. User messages and events have no surface (`a2ui: []`): the app draws them.
 
-| Button | Shown | Event (`action.event`) | The app does |
-|---|---|---|---|
-| Suggestion (≤ 3) | on the last agent turn | `suggest`, context `{text}` | sends `text` as the next message |
-| Undo | on the turn whose change is still the draft | `undo` | `POST …/undo` |
-| Publish (primary, in a card "Publish “id” to every app?") | same, while there is a draft | `publish`, context `{screenId}` | `POST …/publish` |
+Root `Column` of a surface, top to bottom:
+
+| Component | When | What the app does |
+|---|---|---|
+| `Text` `reply` | always | the model's prose (no fenced JSON) |
+| `Text` `problem-<n>` (caption) | the answer was not a valid screen | – |
+| `Text` `undone` (caption) | the turn was undone | – |
+| `ScreenPreview` `preview`, property `turn` | the turn saved a screen | plays `…/turns/{turn}/document` with the RC player |
+| Suggestion `Button`s (≤ 3) | last agent turn | event `suggest`, context `{text}` → sends `text` as the next message |
+| `Card`: "Publish “id” to every app?" + Undo (`undo`) + Publish (`publish`, context `{screenId}`) | the turn whose change is still the draft | `POST …/undo`, `POST …/publish` |
 
 The card is the confirmation: the user's tap on Publish is the explicit act (ADR 0036: the AI never publishes).
 
@@ -78,6 +89,8 @@ The card is the confirmation: the user's tap on Publish is the explicit act (ADR
 - **Invalid answers stay, failures don't:** an answer with `problems` is stored (the model can fix it
   next turn, like the editor chat); a failure (no AI configured, provider error, conflict) stores
   nothing and the app keeps the typed text.
+- **Each turn keeps its screen** (`screen_chat_turns.screen_json`): its document is rendered on
+  request, so old turns show the version they made even after later changes or a publish.
 - **Undo** is ADR 0036's guarded undo: only the newest AI change, only while the draft is still what
   the AI saved, and not after a publish. The snapshot it needs is stored with the turn.
 - **Suggestions**: the model may add `"suggestions"` to its JSON; the server keeps ≤ 3, each ≤ 60

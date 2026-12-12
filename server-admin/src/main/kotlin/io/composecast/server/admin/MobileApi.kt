@@ -71,6 +71,7 @@ internal fun Route.mobileApi(deps: MobileApi) = route("/api/mobile") {
                 post("/chat") { call.chatTurn(deps) }
                 post("/undo") { call.undoTurn(deps) }
                 post("/publish") { call.publishDraft(deps) }
+                get("/turns/{turn}/document") { call.turnDocument(deps) }
             }
         }
     }

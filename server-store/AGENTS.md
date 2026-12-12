@@ -13,7 +13,7 @@ mode** (`COMPOSECAST_MODE=admin`, wired in `server-app`); files mode never opens
 | `ScreenStore.kt` | `list`, `get`, `live()` (what apps are served), `saveDraft`, `discardDraft`, `publish`, `publishAll` (one transaction: first-start import), `history`, `revision`, `rollback` (= publish an old revision again; keeps a pending draft); `ComponentStore` = the same over the component tables (T-049, never parses JSON either) |
 | `UserStore.kt` | Admin accounts + sessions (A2): `list`, `findById`, `findByEmail`, `create`, `createIfNone` (atomic first-admin bootstrap), `updateRole`, `updatePassword` (revokes other sessions), `delete` (last-admin guard), `createSession` (records `last_login_at`), `sessionUser` (deletes an expired one), `deleteSession`, `deleteExpiredSessions`; stores bcrypt hashes and session-id hashes made by `server-admin` |
 | `SettingsStore.kt` | `settings[key]` get/set; `BRAND` = the brand as `brand.json` text, `HOME_SCREEN` = screen id served for `main`, `SCREEN_ORDER` = admin order of the Screens list (ids, one per line) |
-| `ScreenChatStore.kt` | T-079: `screen_chat_turns` (screen id, user id, role `user`/`agent`/`event`, content, suggestions/problems JSON arrays, guarded-undo JSON, undone, created_at): `append`, `turns(screen, user)` oldest first, `markUndone`; no foreign keys, `ScreenStore.delete` (screens only, via `DocumentTables.chatTurns`) and `UserStore.delete` remove the turns in their transaction |
+| `ScreenChatStore.kt` | T-079: `screen_chat_turns` (screen id, user id, role `user`/`agent`/`event`, content, suggestions/problems JSON arrays, guarded-undo JSON, undone, created_at, `screen_json` = the screen the turn saved, v5): `append`, `turns(screen, user)` oldest first, `turn(screen, user, id)`, `markUndone`; no foreign keys, `ScreenStore.delete` (screens only, via `DocumentTables.chatTurns`) and `UserStore.delete` remove the turns in their transaction |
 | `MediaStore.kt` | `MediaStore` over `media_assets` (id, content_type, data blob, prompt, created_at): `save`, `get`, `delete` for AI-generated images served at `/media/{id}` |
 
 ## Decisions
@@ -27,7 +27,7 @@ mode** (`COMPOSECAST_MODE=admin`, wired in `server-app`); files mode never opens
 - Exposed 1.x packages are `org.jetbrains.exposed.v1.core` / `.v1.jdbc` (`eq`, `and` are top-level
   functions; `SchemaUtils.create` = `CREATE TABLE IF NOT EXISTS`). Verified in the 1.6.1 sources
   jar, 2026-11-23. SQLite does not enforce `varchar` lengths; Exposed checks them before writing.
-- Schema changes (T-053): tracked via `PRAGMA user_version` (`SCHEMA_VERSION = 4`; v2 adds `users.last_login_at`, v3 adds `media_assets`, v4 adds `screen_chat_turns`). Opening a DB
+- Schema changes (T-053): tracked via `PRAGMA user_version` (`SCHEMA_VERSION = 5`; v2 adds `users.last_login_at`, v3 adds `media_assets`, v4 adds `screen_chat_turns`, v5 its `screen_json`). Opening a DB
   with a newer version fails fast; pre-versioned (`0`) DBs migrate cleanly in one transaction.
 - Feature modules (forms, analytics, …) define their own Exposed `Table`s and call
   `createTables()` / `tx {}` (Exposed is an `api` dependency for that).

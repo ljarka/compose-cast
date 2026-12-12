@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- T-079: app-shell finds the authoring chat through this meta-data (ShellExtensions.load). -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <meta-data
+            android:name="io.composecast.shell.EXTENSION"
+            android:value="io.composecast.authoring.AuthoringExtension" />
+    </application>
+</manifest>

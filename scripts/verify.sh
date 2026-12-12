@@ -70,6 +70,7 @@ gradle :sdk-android:assembleDebug :sdk-android:lintDebug :sdk-android:testDebugU
   :app-shell:assembleDebug :app-shell:lintDebug \
   :app-shell:testDebugUnitTest :app-template:assembleDebug :app-template:lintDebug \
   :app-preview:assembleDebug :app-preview:lintDebug :app-preview:assembleRelease \
+  :app-authoring:lintDebug :app-authoring:testDebugUnitTest \
   :preview-renderer:testDebugUnitTest  # Preview: http allowed in release (T-045); phone preview renderer (T-048)
 gradle -p gradle-plugins test   # included build: io.composecast.app plugin unit tests (T-044)
 

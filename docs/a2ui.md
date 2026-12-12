@@ -70,7 +70,28 @@ We only need the static form.
   formatDate/Number/Currency/String, pluralize, regex, required, email, length, and/or/not, openUrl).
   Theme: `primaryColor`, `iconUrl`, `agentDisplayName`.
 
+## Verified while building `app-authoring` (2026-12-12, alpha03)
+
+- **compileSdk 37.1:** every A2UI AAR's metadata requires compiling against Android 37.1
+  (`checkDebugAarMetadata` fails on 37.0). AGP 9.5: `compileSdkMinor = 1` (platform `android-37.1`).
+- **`materialA2uiBasicCatalogV1(image, video, audioPlayer, functions, …)`:** the first four have no
+  default; `MaterialA2uiBasicCatalogV1Defaults.image/video/audioPlayer { renderer }` and
+  `A2uiBasicCatalogV1.Functions(context)` build them.
+- **Own catalog:** `A2uiCatalog(catalogId, components, functions, themeSchema)` (compose-ui). An
+  `A2uiCatalog`'s `components` and `functions` are public `List`s, so a catalog = basic catalog's
+  lists + own `A2uiComponent`s (`name`, `description`, `properties`, `A2uiComponentScope.Content`;
+  read a property with `properties[A2uiProperty.string("turn")]`). Catalogs are matched by **plain
+  string equality** of `catalogId` (+ a few built-in aliases, `A2uiCoreSurfaceActor`): any id works.
+- **A second `createSurface` with the same surface id throws** ("Surface '…' already exists"): a
+  client that gets the whole conversation again needs a fresh `A2uiMessageProcessor` (or `deleteSurface` first).
+- The inbound queue is `Channel.UNLIMITED`: messages may be fed before `collectMessages()` runs.
+- `A2uiClientEventMessage.type` is the action's `event.name`; `context` is the literal map from the
+  server (`A2uiActionHandler`).
+- On the emulator (T-079): Text, Column, Row, Card, Button (`default`, `borderless`, `primary`) render
+  as Material 3 with the app's theme; a custom component sits in the flow like any other.
+
 ## What this means for T-079
 
-The basic catalog already has everything the chat needs (Text, Row/Column, Card, Button); no custom
-components. Go — with the Compose-alpha check above.
+The basic catalog has everything the controls need (Text, Row/Column, Card, Button). Since ADR 0048
+the chat adds one own component, `ScreenPreview` (a turn's screen as a Remote Compose document), in
+the catalog `urn:composecast:a2ui:chat:v1`. Go — with the Compose-alpha check above.

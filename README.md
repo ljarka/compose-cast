@@ -339,7 +339,17 @@ Cleartext HTTP is allowed only in debug builds and only for local addresses.
 Three Android integration paths, from no code to full control:
 
 1. **Preview app** — the generic [Preview app](app-preview) connects to any compose-cast server
-   (typed address or `composecast://connect` link); for trying screens, not for shipping.
+   (typed address or `composecast://connect` link); for trying screens, not for shipping. Its chat
+   icon creates screens **from the phone**: sign in with an admin account, describe the screen, see
+   every version as a real Remote Compose document in the chat, tap Publish. The chat itself is
+   [A2UI](docs/a2ui.md) built by the server ([app-authoring](app-authoring)):
+
+   <table>
+     <tr>
+       <td align="center" width="50%"><img src="docs/images/preview/authoring-chat.png" width="260" alt="Authoring chat: the AI's answer, the screen it made as a Remote Compose preview, suggestions and a Publish card"><br>One AI turn: text, its screen (RC), suggestions, Publish</td>
+       <td align="center" width="50%"><img src="docs/images/preview/authoring-history.png" width="260" alt="Chat history with two versions of the screen, one per AI turn"><br>The history keeps every version</td>
+     </tr>
+   </table>
 2. **Zero-code branded app** — one Gradle plugin and one properties file (below).
 3. **Android SDK** — embed server-driven screens in your own Compose app:
    **[SDK guide](docs/guides/android-sdk.md)** (`ComposeCastView`, `ComposeCastFlow`,

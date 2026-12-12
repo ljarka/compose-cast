@@ -181,7 +181,11 @@ class MobileApiTest {
             assertEquals(HttpStatusCode.Unauthorized, client.call(method, relative, "forged").status, "$method $path")
             val asViewer = client.call(method, relative, viewer).status
             if (method == HttpMethod.Get) {
-                assertEquals(HttpStatusCode.OK, asViewer, "$method $path as a viewer")
+                // Signed in, so let in (a made-up turn id may still be 404).
+                assertTrue(
+                    asViewer != HttpStatusCode.Unauthorized && asViewer != HttpStatusCode.Forbidden,
+                    "$method $path as a viewer: $asViewer",
+                )
             } else {
                 assertEquals(HttpStatusCode.Forbidden, asViewer, "$method $path as a viewer")
             }
@@ -237,8 +241,30 @@ class MobileApiTest {
             val a2ui = turns[1]["a2ui"]!!.jsonArray.map { it.jsonObject }
             assertEquals("v0.9", a2ui[0]["version"]!!.jsonPrimitive.content)
             assertEquals(
-                ChatA2ui.BASIC_CATALOG,
+                ChatA2ui.CHAT_CATALOG,
                 a2ui[0]["createSurface"]!!.jsonObject["catalogId"]!!.jsonPrimitive.content,
+            )
+            val components = a2ui[1]["updateComponents"]!!.jsonObject["components"]!!.jsonArray.map { it.jsonObject }
+            val reply = components.single { it["id"]!!.jsonPrimitive.content == "reply" }
+            assertEquals("Here you go.", reply["text"]!!.jsonPrimitive.content)
+            val preview = components.single { it["component"]!!.jsonPrimitive.content == ChatA2ui.SCREEN_PREVIEW }
+            val turnId = preview["turn"]!!.jsonPrimitive.content
+            assertEquals(turns[1]["id"]!!.jsonPrimitive.content, turnId)
+
+            // The turn's own screen as a Remote Compose document (the fake publishing echoes the JSON).
+            val document = client.call(HttpMethod.Get, "/screens/events/turns/$turnId/document", token)
+            assertEquals(HttpStatusCode.OK, document.status)
+            assertContains(document.bodyAsText(), "Concert")
+            val userTurn = turns[0]["id"]!!.jsonPrimitive.content
+            assertEquals(
+                HttpStatusCode.NotFound,
+                client.call(HttpMethod.Get, "/screens/events/turns/$userTurn/document", token).status,
+            )
+            val other = client.signIn(email = "other@example.com")
+            assertEquals(
+                HttpStatusCode.NotFound,
+                client.call(HttpMethod.Get, "/screens/events/turns/$turnId/document", other).status,
+                "only your own turns",
             )
             val events = events(a2ui)
             assertEquals(listOf("suggest", "suggest", "undo", "publish"), events.map { it.first })
@@ -420,8 +446,20 @@ class MobileApiTest {
     }
 
     @Test
-    fun `A2UI controls reference only components they define, root first`() {
-        val messages = ChatA2ui.controls(7, "events", listOf("Darker"), canUndo = true, canPublish = true)
+    fun `A2UI surfaces reference only components they define, root first`() {
+        val messages = ChatA2ui.surface(
+            ChatA2ui.AgentTurn(
+                7,
+                "events",
+                "Done",
+                problems = listOf("x"),
+                undone = true,
+                hasPreview = true,
+                suggestions = listOf("Darker"),
+                canUndo = true,
+                canPublish = true,
+            ),
+        )
         assertEquals("turn-7", messages[0]["createSurface"]!!.jsonObject["surfaceId"]!!.jsonPrimitive.content)
         val components = messages[1]["updateComponents"]!!.jsonObject["components"]!!.jsonArray.map { it.jsonObject }
         assertEquals("root", components.first()["id"]!!.jsonPrimitive.content)
@@ -433,7 +471,9 @@ class MobileApiTest {
             refs.forEach { assertTrue(it in ids, "${c["id"]} references unknown $it") }
             if (c["component"]!!.jsonPrimitive.content == "Button") assertNotNull(c["action"])
         }
-        assertEquals(emptyList(), ChatA2ui.controls(8, "events", emptyList(), canUndo = false, canPublish = false))
+        val plain = ChatA2ui.surface(ChatA2ui.AgentTurn(8, "events", "Only text"))
+        val plainComponents = plain[1]["updateComponents"]!!.jsonObject["components"]!!.jsonArray
+        assertEquals(listOf("root", "reply"), plainComponents.map { it.jsonObject["id"]!!.jsonPrimitive.content })
     }
 
     /** (event name, context) of every Button in a turn's A2UI messages, in order. */
