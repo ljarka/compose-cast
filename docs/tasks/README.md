@@ -15,7 +15,8 @@ is exactly `ready` (there is at most one), read its file and do exactly that.** 
 | [T-065 First real integration: an existing Android app embeds `sdk-android`](T-065-first-real-integration.md) | Roadmap I3 | needs design detail (owner: which app and which screen) |
 | [T-056 Live screen fan-out and refactoring of largest files](T-056-live-fanout-and-refactoring.md) | quality | done (`d62e6cc`) |
 | [T-064 Gradle 10 readiness: detekt 2.x and no deprecated Kotlin DSL](T-064-gradle-10-readiness.md) | quality | blocked: detekt 2.x stable for Kotlin 2.4 (checked 2026-12-11; DSL part done `2e07fcc`) |
-| [T-018 Canvas: progress bar, bar/area charts, rating, gradient backgrounds](T-018-canvas-charts.md) | Roadmap S3 | in progress (narrowed 2026-12-12) |
+| [T-079 Create and publish screens from the phone: AI chat in the Preview app (A2UI for the chat)](T-079-phone-authoring-chat.md) | showcase (owner idea 2026-12-12) | ready (owner 2026-12-12: before T-018) |
+| [T-018 Canvas: progress bar, bar/area charts, rating, gradient backgrounds](T-018-canvas-charts.md) | Roadmap S3 | in progress, paused for T-079 (step 1 progress bar done `2ee3475`) |
 | [T-017 Stateful components (tabs, toggles, visibility)](T-017-stateful-components.md) | Roadmap S4 | queued (after T-018) |
 | [T-020 Dynamic values (clock, light/dark, conditions)](T-020-dynamic-values.md) | Roadmap S5 | queued (after T-017) |
 | [T-019 Gestures and visual effects](T-019-gestures-effects.md) | Roadmap S6 | queued (after T-020) |
@@ -35,7 +36,7 @@ is exactly `ready` (there is at most one), read its file and do exactly that.** 
 Rows are in priority order, mirroring [specs/roadmap.md](../../specs/roadmap.md) (owner 2026-12-06,
 [ADR 0040](../decisions/0040-developers-first-and-remote-compose-showcase.md): developers first + Remote
 Compose showcase): SDK guide (T-061) → mixed apps, native ↔ screen bridge (T-068) → showcase gallery (T-066) → community players spike (T-067) →
-quality (T-056, T-064 blocked, T-063 done) → RC catalog track (T-018 → T-017 → T-020 → T-019 → T-021 → T-022).
+quality (T-056, T-064 blocked, T-063 done) → T-079 phone authoring chat (owner 2026-12-12) → RC catalog track (T-018 → T-017 → T-020 → T-019 → T-021 → T-022).
 T-065 (first real integration) starts as soon as the owner picks the app; it then goes first.
 `later` rows come back only when a real integration needs them.
 Reorder the roadmap first, then this table. Statuses `later` and `dropped` are never picked

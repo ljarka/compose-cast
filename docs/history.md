@@ -875,3 +875,9 @@ README roadmap's "Etap" numbers.
      interactive Wasm preview proxy still fetches its player server-side. `AdminVendorAssetsTest`
      + Playwright "panel works with the internet cut off". Inline JS → files and a strict
      `script-src` moved to T-078 (`later`). Next `ready`: T-018.
+172. **T-079 planned: phone authoring chat with A2UI** (2026-12-12, owner's idea): the Preview app
+     gets a chat (editor login, AI turns save drafts shown as RC, explicit Publish). A2UI is used
+     only for the chat controls; screens stay Remote Compose
+     ([ADR 0047](decisions/0047-a2ui-only-for-the-authoring-chat.md)). Owner: before T-018
+     (paused after its step 1), Preview app only, editors only, http login only with
+     `COMPOSECAST_ADMIN_ALLOW_HTTP`. Next `ready`: T-079.

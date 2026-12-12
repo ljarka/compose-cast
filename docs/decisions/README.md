@@ -52,6 +52,7 @@ one (never silently contradict an accepted ADR).
 | [0044](0044-admin-compact-create-bar.md) | Admin Screens: compact create bar replaces the two action-cards (amends 0043) | Accepted |
 | [0045](0045-no-logo-in-admin-settings.md) | No logo in the admin's App Settings: developers own their app's icon (amends 0016) | Accepted |
 | [0046](0046-vendored-admin-assets.md) | Admin assets vendored: HTMX and CodeMirror served by the panel, no CDN (amends 0012, 0037) | Accepted |
+| [0047](0047-a2ui-only-for-the-authoring-chat.md) | A2UI only for the authoring chat in the Preview app; screens stay Remote Compose | Accepted |
 
 ## Template
 
