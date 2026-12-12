@@ -1,6 +1,6 @@
 # T-063 — Admin assets: HTMX and CodeMirror vendored, no CDN at runtime
 
-Status: done (2026-12-12) · Roadmap: quality · Depends on: — · Module: server-admin
+Status: done (`7401a32`, 2026-12-12) · Roadmap: quality · Depends on: — · Module: server-admin
 
 **Split by the owner on 2026-12-12.** This task now covers only the cheap part with a direct effect,
 the CDN. Moving inline JS/CSS into files and a CSP without `'unsafe-inline'` for scripts went to

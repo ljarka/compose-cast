@@ -38,7 +38,7 @@ history — do not edit by hand (`check-docs.sh` fails when it is stale). Detail
 | [T-034 Forms and submit](tasks/T-034-forms-submit.md) | Etap 10 | later (when a real integration needs forms; needs T-021) |
 | Task | Roadmap | Status |
 | --- | --- | --- |
-| [T-063 Admin assets: HTMX and CodeMirror vendored, no CDN at runtime](tasks/T-063-admin-assets-csp-no-cdn.md) | quality | done (commit: see history 171) |
+| [T-063 Admin assets: HTMX and CodeMirror vendored, no CDN at runtime](tasks/T-063-admin-assets-csp-no-cdn.md) | quality | done (`7401a32`) |
 | [T-001 Typed actions](tasks/T-001-typed-actions.md) | Etap 2 | done (`8c8dabb`) |
 | [T-002 Serializable screen model + JSON screens](tasks/T-002-screen-model-json.md) | Etap 2 | done (`8e3e935`) |
 | [T-003 Per-request rendering, route params, ETag](tasks/T-003-per-request-rendering.md) | Etap 2 | done (`d2c4de6`) |

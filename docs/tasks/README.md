@@ -61,7 +61,7 @@ Finished tasks stay here for the commit hash and their file (the design record);
 
 | Task | Roadmap | Status |
 |---|---|---|
-| [T-063 Admin assets: HTMX and CodeMirror vendored, no CDN at runtime](T-063-admin-assets-csp-no-cdn.md) | quality | done (commit: see history 171) |
+| [T-063 Admin assets: HTMX and CodeMirror vendored, no CDN at runtime](T-063-admin-assets-csp-no-cdn.md) | quality | done (`7401a32`) |
 | [T-001 Typed actions](T-001-typed-actions.md) | Etap 2 | done (`8c8dabb`) |
 | [T-002 Serializable screen model + JSON screens](T-002-screen-model-json.md) | Etap 2 | done (`8e3e935`) |
 | [T-003 Per-request rendering, route params, ETag](T-003-per-request-rendering.md) | Etap 2 | done (`d2c4de6`) |
