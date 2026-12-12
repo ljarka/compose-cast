@@ -14,6 +14,7 @@ import io.composecast.server.sdk.ScreenParameterException
 import io.composecast.server.sdk.UnsupportedClientVersionException
 import io.composecast.server.store.ComponentStore
 import io.composecast.server.store.MediaStore
+import io.composecast.server.store.ScreenChatStore
 import io.composecast.server.store.ScreenStore
 import io.composecast.server.store.SettingsStore
 import io.composecast.server.store.UserStore
@@ -133,6 +134,7 @@ fun main() {
                         .filter(String::isNotEmpty)
                         .toSet(),
                     pruneExpiredSessions = userStore::deleteExpiredSessions,
+                    chat = ScreenChatStore(database),
                 )
             }
         }
@@ -160,6 +162,8 @@ class AdminPanelConfig(
     val pruneExpiredSessions: (() -> Int)? = null,
     /** CIDRs allowed to supply X-Forwarded-For for the admin login limiter. */
     val trustedProxyCidrs: Set<String> = emptySet(),
+    /** T-079: history of the phone authoring chat; null = no `/admin/api/mobile`. */
+    val chat: ScreenChatStore? = null,
 )
 
 fun Application.module(
@@ -208,6 +212,7 @@ fun Application.module(
             it.components,
             it.media,
             it.trustedProxyCidrs,
+            it.chat,
         )
         it.media?.let { mediaStore ->
             routing {

@@ -3,7 +3,10 @@ package io.composecast.server.admin
 import io.composecast.protocol.ComponentDefinition
 import io.composecast.server.sdk.CustomComponents
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
@@ -57,6 +60,8 @@ internal object ScreenAi {
         Return concise guidance in the user's language and ALWAYS include the complete result as one
         fenced JSON object with these fields:
         $responseShape
+        You may add "suggestions": up to 3 short follow-up requests (each under 40 characters, in the
+        user's language) the user could send next, e.g. ["Darker header","Add a search field"].
         Do not return an id, data, params, live settings, lookups, values, error state, or any other
         screen configuration. The server will preserve those fields unchanged and validate the merged screen.
         Keep the screen title relevant and create a useful, visually coherent component tree and layout.
@@ -203,4 +208,22 @@ internal object ScreenAi {
             "- ${def.id} (\"${def.title}\"$desc): $params"
         }
     }
+}
+
+/** At most this many suggestion chips per turn (T-079). */
+internal const val MAX_SUGGESTIONS = 3
+private const val MAX_SUGGESTION_LENGTH = 60
+
+/**
+ * The optional `suggestions` of a screen AI reply (T-079): trimmed, non-blank, short, distinct,
+ * at most [MAX_SUGGESTIONS]. Anything else in the reply is ignored; a malformed list is empty.
+ */
+internal fun screenSuggestions(reply: String): List<String> {
+    val json = ComponentAiClient.extractJsonObject(reply) ?: return emptyList()
+    val obj = runCatching { Json.parseToJsonElement(json) }.getOrNull() as? JsonObject ?: return emptyList()
+    val list = obj["suggestions"] as? JsonArray ?: return emptyList()
+    return list.mapNotNull { (it as? JsonPrimitive)?.takeIf { p -> p.isString }?.content?.trim() }
+        .filter { it.isNotEmpty() && it.length <= MAX_SUGGESTION_LENGTH }
+        .distinct()
+        .take(MAX_SUGGESTIONS)
 }

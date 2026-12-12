@@ -30,11 +30,16 @@ internal class DocumentHistory(name: String, idColumn: String) : Table(name) {
 }
 
 /** A document table with its history. */
-internal class DocumentTables(val documents: Documents, val history: DocumentHistory)
+internal class DocumentTables(
+    val documents: Documents,
+    val history: DocumentHistory,
+    /** Screens only (T-079): chat turns deleted with the screen. */
+    val chatTurns: ScreenChatTurns? = null,
+)
 
 internal val Screens = Documents("screens")
 internal val ScreenHistory = DocumentHistory("screen_history", "screen_id")
-internal val ScreenTables = DocumentTables(Screens, ScreenHistory)
+internal val ScreenTables = DocumentTables(Screens, ScreenHistory, ScreenChatTurns)
 
 internal val Components = Documents("components")
 internal val ComponentHistory = DocumentHistory("component_history", "component_id")
@@ -74,4 +79,36 @@ internal object MediaAssets : Table("media_assets") {
     val prompt = text("prompt")
     val createdAt = varchar("created_at", 40)
     override val primaryKey = PrimaryKey(id)
+}
+
+/**
+ * The phone authoring chat (T-079): one conversation per screen and user, kept on the server so it
+ * survives a reinstall or another phone. `content` is what the model sees (a user's text or the
+ * model's raw reply); the JSON columns hold string arrays / the guarded-undo snapshot, never parsed here.
+ * No foreign keys: [ScreenStore.delete] and [UserStore.delete] remove the turns in their transaction.
+ */
+internal object ScreenChatTurns : Table("screen_chat_turns") {
+    val id = integer("id").autoIncrement()
+    val screenId = varchar("screen_id", 128)
+    val userId = integer("user_id")
+
+    /** `user` | `agent` | `event` (e.g. a publish); interpreted by `server-admin`. */
+    val role = varchar("role", 16)
+    val content = text("content")
+
+    /** JSON array of strings: next-step ideas the model offered. */
+    val suggestions = text("suggestions").nullable()
+
+    /** JSON array of strings: why nothing was saved. */
+    val problems = text("problems").nullable()
+
+    /** JSON object: what the guarded undo (ADR 0036) needs; null = the turn changed nothing. */
+    val undo = text("undo").nullable()
+    val undone = bool("undone").default(false)
+    val createdAt = varchar("created_at", 40)
+    override val primaryKey = PrimaryKey(id)
+
+    init {
+        index(false, screenId, userId)
+    }
 }

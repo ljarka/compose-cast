@@ -1,0 +1,450 @@
+package io.composecast.server.admin
+
+import io.composecast.protocol.ScreenDefinition
+import io.composecast.protocol.ScreenJson
+import io.composecast.server.store.ScreenChatStore
+import io.ktor.client.HttpClient
+import io.ktor.client.request.get
+import io.ktor.client.request.header
+import io.ktor.client.request.post
+import io.ktor.client.request.request
+import io.ktor.client.request.setBody
+import io.ktor.client.statement.HttpResponse
+import io.ktor.client.statement.bodyAsText
+import io.ktor.http.ContentType
+import io.ktor.http.HttpHeaders
+import io.ktor.http.HttpMethod
+import io.ktor.http.HttpStatusCode
+import io.ktor.http.contentType
+import io.ktor.server.routing.getAllRoutes
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.put
+import java.time.Instant
+import kotlin.io.path.exists
+import kotlin.io.path.readBytes
+import kotlin.test.Test
+import kotlin.test.assertContains
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+/** T-079: the phone authoring chat's JSON API (login, screens, chat with a fake AI, undo, publish). */
+class MobileApiTest {
+    private val host = AdminTestHost()
+    private val api = AdminPanelTest.MOBILE_API
+
+    /** The model's answers, in order; every request body it got. */
+    private val replies = ArrayDeque<String>()
+    private val sentToModel = mutableListOf<String>()
+    private val ai = ComponentAiClient(
+        AiHttpTransport { _, _, body ->
+            sentToModel += body
+            200 to
+                buildJsonObject { put("message", buildJsonObject { put("content", replies.removeFirst()) }) }.toString()
+        },
+    )
+
+    private fun configureAi() {
+        host.settings[AppKeys.AI_PROVIDER] = "ollama"
+        host.settings[AppKeys.AI_BASE_URL] = "http://ai.example.com"
+        host.settings[AppKeys.AI_MODEL] = "test-model"
+    }
+
+    private fun reply(text: String, suggestions: String = "") =
+        "Here you go.\n```json\n{\"title\":\"Events\",$suggestions\"components\":[{\"type\":\"text\",\"text\":\"$text\"}]}\n```"
+
+    private fun json(response: String) = Json.parseToJsonElement(response).jsonObject
+
+    private suspend fun HttpClient.signIn(role: Role = Role.EDITOR, email: String = "${role.id}@example.com"): String {
+        host.auth.createUser(email, host.password, role)
+        val response = post("$api/login") { jsonBody("""{"email":"$email","password":"${host.password}"}""") }
+        assertEquals(HttpStatusCode.OK, response.status, response.bodyAsText())
+        return json(response.bodyAsText())["token"]!!.jsonPrimitive.content
+    }
+
+    private fun io.ktor.client.request.HttpRequestBuilder.jsonBody(body: String) {
+        contentType(ContentType.Application.Json)
+        setBody(body)
+    }
+
+    private suspend fun HttpClient.call(
+        method: HttpMethod,
+        path: String,
+        token: String?,
+        body: String? = null,
+    ): HttpResponse = request("$api$path") {
+        this.method = method
+        token?.let { header(HttpHeaders.Authorization, "Bearer $it") }
+        body?.let { jsonBody(it) }
+    }
+
+    private suspend fun HttpClient.chat(token: String, message: String, screen: String = "events") =
+        call(HttpMethod.Post, "/screens/$screen/chat", token, """{"message":"$message"}""")
+
+    private fun seedScreen(id: String = "events") =
+        host.screens.saveDraft(id, ScreenJson.encode(ScreenDefinition(id = id, title = "Events")))
+
+    @Test
+    fun `an editor signs in with a token, a wrong password never says which part was wrong`() = host.run { client ->
+        val token = client.signIn()
+        val login = host.auth.user(token)
+        assertEquals(Role.EDITOR, login?.role)
+
+        val wrongPassword = client.post("$api/login") {
+            jsonBody("""{"email":"editor@example.com","password":"wrong password!"}""")
+        }
+        val unknownEmail = client.post("$api/login") {
+            jsonBody("""{"email":"nobody@example.com","password":"${host.password}"}""")
+        }
+        assertEquals(HttpStatusCode.Unauthorized, wrongPassword.status)
+        assertEquals(wrongPassword.bodyAsText(), unknownEmail.bodyAsText())
+
+        val response = client.post("$api/login") {
+            jsonBody("""{"email":"editor@example.com","password":"${host.password}"}""")
+        }
+        val body = json(response.bodyAsText())
+        assertEquals("editor", body["role"]!!.jsonPrimitive.content)
+        assertTrue(Instant.parse(body["expiresAt"]!!.jsonPrimitive.content).isAfter(Instant.now()))
+    }
+
+    @Test
+    fun `a viewer gets no token`() = host.run { client ->
+        host.auth.createUser("viewer@example.com", host.password, Role.VIEWER)
+        val response = client.post("$api/login") {
+            jsonBody("""{"email":"viewer@example.com","password":"${host.password}"}""")
+        }
+        assertEquals(HttpStatusCode.Forbidden, response.status)
+        val body = json(response.bodyAsText())
+        assertEquals("needs_editor", body["code"]!!.jsonPrimitive.content)
+        assertNull(body["token"])
+    }
+
+    @Test
+    fun `failed logins are rate limited`() = host.run { client ->
+        val statuses = (1..12).map {
+            client.post("$api/login") { jsonBody("""{"email":"x@example.com","password":"wrong password!"}""") }.status
+        }
+        assertEquals(HttpStatusCode.TooManyRequests, statuses.last())
+    }
+
+    @Test
+    fun `plain http from another host needs COMPOSECAST_ADMIN_ALLOW_HTTP`() {
+        host.auth.createUser("editor@example.com", host.password, Role.EDITOR)
+        val token = host.auth.login("editor@example.com", host.password)!!.token
+        host.run { client ->
+            val login = client.post("$api/login") {
+                header(HttpHeaders.Host, "cast.example.com")
+                jsonBody("""{"email":"editor@example.com","password":"${host.password}"}""")
+            }
+            assertEquals(HttpStatusCode.BadRequest, login.status)
+            assertEquals("https_required", json(login.bodyAsText())["code"]!!.jsonPrimitive.content)
+            val screens = client.get("$api/screens") {
+                header(HttpHeaders.Host, "cast.example.com")
+                header(HttpHeaders.Authorization, "Bearer $token")
+            }
+            assertEquals(HttpStatusCode.BadRequest, screens.status)
+            val viaProxy = client.get("$api/screens") {
+                header(HttpHeaders.Host, "cast.example.com")
+                header("X-Forwarded-Proto", "https")
+                header(HttpHeaders.Authorization, "Bearer $token")
+            }
+            assertEquals(HttpStatusCode.OK, viaProxy.status)
+        }
+        host.run(allowHttp = true) { client ->
+            val screens = client.get("$api/screens") {
+                header(HttpHeaders.Host, "cast.example.com")
+                header(HttpHeaders.Authorization, "Bearer $token")
+            }
+            assertEquals(HttpStatusCode.OK, screens.status)
+        }
+    }
+
+    /** Like `AdminPanelTest`'s walk over the cookie routes: every phone route needs a token, mutating ones an editor. */
+    @Test
+    fun `every phone route needs a token, and mutating ones an editor`() = host.run { client ->
+        seedScreen()
+        host.auth.createUser("viewer@example.com", host.password, Role.VIEWER)
+        val viewer = host.auth.login("viewer@example.com", host.password)!!.token // e.g. demoted after signing in
+        val routes = host.root.getAllRoutes().mapNotNull { AdminPanelTest.methodAndPath(it) }
+            .filter { (_, path) -> path.startsWith(api) && path !in setOf("$api/login", "$api/logout") }
+        assertTrue(routes.size >= 6, "found: $routes")
+        for ((method, path) in routes) {
+            val relative = path.removePrefix(api).replace("/x/", "/events/")
+            assertEquals(HttpStatusCode.Unauthorized, client.call(method, relative, null).status, "$method $path")
+            assertEquals(HttpStatusCode.Unauthorized, client.call(method, relative, "forged").status, "$method $path")
+            val asViewer = client.call(method, relative, viewer).status
+            if (method == HttpMethod.Get) {
+                assertEquals(HttpStatusCode.OK, asViewer, "$method $path as a viewer")
+            } else {
+                assertEquals(HttpStatusCode.Forbidden, asViewer, "$method $path as a viewer")
+            }
+        }
+    }
+
+    @Test
+    fun `screens are listed and created`() = host.run { client ->
+        host.screens.publish("main", ScreenJson.encode(ScreenDefinition(id = "main", title = "Home")), "import")
+        val token = client.signIn()
+
+        val created = client.call(HttpMethod.Post, "/screens", token, """{"id":"events","title":"Upcoming events"}""")
+        assertEquals(HttpStatusCode.Created, created.status, created.bodyAsText())
+        assertEquals("unpublished", json(created.bodyAsText())["status"]!!.jsonPrimitive.content)
+        assertEquals(
+            HttpStatusCode.Conflict,
+            client.call(HttpMethod.Post, "/screens", token, """{"id":"events"}""").status,
+        )
+        assertEquals(
+            HttpStatusCode.UnprocessableEntity,
+            client.call(HttpMethod.Post, "/screens", token, """{"id":"Bad Id"}""").status,
+        )
+
+        val list = json(client.call(HttpMethod.Get, "/screens", token).bodyAsText())["screens"]!!.jsonArray
+        assertEquals(listOf("events", "main"), list.map { it.jsonObject["id"]!!.jsonPrimitive.content })
+        val main = list.single { it.jsonObject["id"]!!.jsonPrimitive.content == "main" }.jsonObject
+        assertEquals("Home", main["title"]!!.jsonPrimitive.content)
+        assertEquals("true", main["home"]!!.jsonPrimitive.content)
+    }
+
+    @Test
+    fun `a chat turn saves a draft, shows it as a preview and offers A2UI controls`() {
+        configureAi()
+        seedScreen()
+        replies += reply("Concert", """"suggestions":["Darker header","Add a date"],""")
+        host.run(aiClient = ai) { client ->
+            val token = client.signIn()
+            val response = client.chat(token, "Make an events screen")
+            assertEquals(HttpStatusCode.OK, response.status, response.bodyAsText())
+            val state = json(response.bodyAsText())
+
+            assertContains(host.screens.get("events")!!.draftJson!!, "Concert")
+            assertNull(host.screens.get("events")!!.liveJson, "the AI never publishes")
+            assertEquals("__preview-test1", state["previewId"]!!.jsonPrimitive.content)
+            assertContains(host.previews.last(), "Concert")
+
+            val turns = state["turns"]!!.jsonArray.map { it.jsonObject }
+            assertEquals(listOf("user", "agent"), turns.map { it["role"]!!.jsonPrimitive.content })
+            assertEquals("Make an events screen", turns[0]["text"]!!.jsonPrimitive.content)
+            assertEquals("Here you go.", turns[1]["text"]!!.jsonPrimitive.content, "no fenced JSON in the chat")
+            assertTrue(turns[0]["a2ui"]!!.jsonArray.isEmpty())
+
+            val a2ui = turns[1]["a2ui"]!!.jsonArray.map { it.jsonObject }
+            assertEquals("v0.9", a2ui[0]["version"]!!.jsonPrimitive.content)
+            assertEquals(
+                ChatA2ui.BASIC_CATALOG,
+                a2ui[0]["createSurface"]!!.jsonObject["catalogId"]!!.jsonPrimitive.content,
+            )
+            val events = events(a2ui)
+            assertEquals(listOf("suggest", "suggest", "undo", "publish"), events.map { it.first })
+            assertEquals("Darker header", events[0].second["text"])
+            assertEquals("events", events[3].second["screenId"])
+        }
+    }
+
+    @Test
+    fun `the conversation is kept on the server and sent to the model`() {
+        configureAi()
+        seedScreen()
+        replies += reply("One")
+        replies += reply("Two")
+        host.run(aiClient = ai) { client ->
+            val token = client.signIn()
+            client.chat(token, "first request")
+            val state = json(client.chat(token, "second request").bodyAsText())
+
+            assertContains(sentToModel[1], "first request")
+            assertContains(sentToModel[1], "Here you go.")
+            assertContains(sentToModel[1], "second request")
+            val turns = state["turns"]!!.jsonArray.map { it.jsonObject }
+            assertEquals(4, turns.size)
+            assertTrue(
+                events(
+                    turns[1]["a2ui"]!!.jsonArray.map {
+                        it.jsonObject
+                    },
+                ).isEmpty(),
+                "old turns lose their controls",
+            )
+            assertEquals(
+                listOf("undo", "publish"),
+                events(
+                    turns[3]["a2ui"]!!.jsonArray.map {
+                        it.jsonObject
+                    },
+                ).map { it.first },
+            )
+
+            // Another phone of the same user resumes it; another editor has their own.
+            val again = json(client.call(HttpMethod.Get, "/screens/events/chat", token).bodyAsText())
+            assertEquals(4, again["turns"]!!.jsonArray.size)
+            val other = client.signIn(email = "other@example.com")
+            assertEquals(
+                0,
+                json(client.call(HttpMethod.Get, "/screens/events/chat", other).bodyAsText())["turns"]!!.jsonArray.size,
+            )
+        }
+    }
+
+    @Test
+    fun `an invalid answer is kept with its problems and saves nothing`() {
+        configureAi()
+        seedScreen()
+        replies += "Sorry, no JSON this time."
+        host.run(aiClient = ai) { client ->
+            val token = client.signIn()
+            val before = host.screens.get("events")!!.draftJson
+            val state = json(client.chat(token, "make it").bodyAsText())
+            assertEquals(before, host.screens.get("events")!!.draftJson)
+            val agent = state["turns"]!!.jsonArray.last().jsonObject
+            assertTrue(agent["problems"]!!.jsonArray.isNotEmpty())
+            assertEquals(emptyList(), events(agent["a2ui"]!!.jsonArray.map { it.jsonObject }))
+        }
+    }
+
+    @Test
+    fun `undo puts the screen back and leaves the exchange out of the model history`() {
+        configureAi()
+        seedScreen()
+        val before = host.screens.get("events")!!.draftJson
+        replies += reply("Wrong")
+        replies += reply("Right")
+        host.run(aiClient = ai) { client ->
+            val token = client.signIn()
+            client.chat(token, "wrong idea")
+            val undone = client.call(HttpMethod.Post, "/screens/events/undo", token)
+            assertEquals(HttpStatusCode.OK, undone.status, undone.bodyAsText())
+            assertEquals(before, host.screens.get("events")!!.draftJson)
+            val agent = json(undone.bodyAsText())["turns"]!!.jsonArray.last().jsonObject
+            assertEquals("true", agent["undone"]!!.jsonPrimitive.content)
+            assertEquals(HttpStatusCode.Conflict, client.call(HttpMethod.Post, "/screens/events/undo", token).status)
+
+            client.chat(token, "right idea")
+            assertFalse("wrong idea" in sentToModel[1], "undone exchanges are not sent again")
+        }
+    }
+
+    @Test
+    fun `publish is an explicit call and ends the undo`() {
+        configureAi()
+        seedScreen()
+        replies += reply("Live now")
+        host.run(aiClient = ai) { client ->
+            val token = client.signIn()
+            client.chat(token, "make it")
+            val published = client.call(HttpMethod.Post, "/screens/events/publish", token)
+            assertEquals(HttpStatusCode.OK, published.status, published.bodyAsText())
+            val state = json(published.bodyAsText())
+            assertContains(host.screens.get("events")!!.liveJson!!, "Live now")
+            assertEquals("published", state["status"]!!.jsonPrimitive.content)
+            val turns = state["turns"]!!.jsonArray.map { it.jsonObject }
+            assertEquals("event", turns.last()["role"]!!.jsonPrimitive.content)
+            assertTrue(
+                turns.all {
+                    events(it["a2ui"]!!.jsonArray.map { m -> m.jsonObject }).none { e ->
+                        e.first !=
+                            "suggest"
+                    }
+                },
+            )
+            assertEquals(HttpStatusCode.Conflict, client.call(HttpMethod.Post, "/screens/events/undo", token).status)
+            assertEquals(HttpStatusCode.Conflict, client.call(HttpMethod.Post, "/screens/events/publish", token).status)
+
+            host.failWith = "unset secret"
+            host.screens.saveDraft("events", host.screens.get("events")!!.liveJson!!)
+            val failed = client.call(HttpMethod.Post, "/screens/events/publish", token)
+            assertEquals(HttpStatusCode.UnprocessableEntity, failed.status)
+            assertContains(failed.bodyAsText(), "unset secret")
+        }
+    }
+
+    @Test
+    fun `without an AI provider nothing is stored`() {
+        seedScreen()
+        host.run(aiClient = ai) { client ->
+            val token = client.signIn()
+            val response = client.chat(token, "hello")
+            assertEquals(HttpStatusCode.BadRequest, response.status)
+            assertEquals("ai_not_configured", json(response.bodyAsText())["code"]!!.jsonPrimitive.content)
+            assertEquals(emptyList(), host.chat.turns("events", host.auth.findByEmail("editor@example.com")!!.id))
+            assertEquals(HttpStatusCode.NotFound, client.chat(token, "hello", screen = "nope").status)
+        }
+    }
+
+    @Test
+    fun `logout revokes the token, and the token is never stored or echoed`() {
+        configureAi()
+        seedScreen()
+        replies += reply("Hi")
+        host.run(aiClient = ai) { client ->
+            val token = client.signIn()
+            val state = client.chat(token, "make it").bodyAsText()
+            assertFalse(token in state)
+            assertFalse(token in sentToModel.joinToString())
+            // SQLite in WAL mode: fresh rows may still be in the `-wal` file.
+            val database = listOf(host.databaseFile, host.databaseFile.resolveSibling("compose-cast.db-wal"))
+                .filter { it.exists() }
+                .joinToString { it.readBytes().decodeToString() }
+            assertFalse(token in database, "only the token's hash is stored")
+
+            assertEquals(HttpStatusCode.NoContent, client.call(HttpMethod.Post, "/logout", token).status)
+            assertEquals(HttpStatusCode.Unauthorized, client.call(HttpMethod.Get, "/screens", token).status)
+            assertContains(host.stoppedPreviews, "user:${host.auth.findByEmail("editor@example.com")!!.id}")
+        }
+    }
+
+    @Test
+    fun `model history drops events and undone exchanges and starts with the user`() {
+        fun turn(id: Int, role: String, content: String, undone: Boolean = false) =
+            ScreenChatStore.Turn(id, "s", 1, role, content, undone = undone, createdAt = Instant.EPOCH)
+        val history = modelHistory(
+            listOf(
+                turn(1, "user", "a"),
+                turn(2, "agent", "A"),
+                turn(3, "user", "b"),
+                turn(4, "agent", "B", undone = true),
+                turn(5, "event", "published"),
+                turn(6, "user", "c"),
+            ),
+        )
+        assertEquals(listOf("user:a", "assistant:A", "user:c"), history.map { "${it.role}:${it.content}" })
+        val long = (1..30).flatMap { listOf(turn(it * 2, "user", "u$it"), turn(it * 2 + 1, "agent", "a$it")) }
+        val trimmed = modelHistory(long)
+        assertTrue(trimmed.size <= MAX_CHAT_HISTORY)
+        assertEquals("user", trimmed.first().role)
+    }
+
+    @Test
+    fun `A2UI controls reference only components they define, root first`() {
+        val messages = ChatA2ui.controls(7, "events", listOf("Darker"), canUndo = true, canPublish = true)
+        assertEquals("turn-7", messages[0]["createSurface"]!!.jsonObject["surfaceId"]!!.jsonPrimitive.content)
+        val components = messages[1]["updateComponents"]!!.jsonObject["components"]!!.jsonArray.map { it.jsonObject }
+        assertEquals("root", components.first()["id"]!!.jsonPrimitive.content)
+        val ids = components.map { it["id"]!!.jsonPrimitive.content }.toSet()
+        assertEquals(ids.size, components.size, "unique ids")
+        components.forEach { c ->
+            val refs = (c["children"]?.jsonArray?.map { it.jsonPrimitive.content } ?: emptyList()) +
+                listOfNotNull(c["child"]?.jsonPrimitive?.content)
+            refs.forEach { assertTrue(it in ids, "${c["id"]} references unknown $it") }
+            if (c["component"]!!.jsonPrimitive.content == "Button") assertNotNull(c["action"])
+        }
+        assertEquals(emptyList(), ChatA2ui.controls(8, "events", emptyList(), canUndo = false, canPublish = false))
+    }
+
+    /** (event name, context) of every Button in a turn's A2UI messages, in order. */
+    private fun events(messages: List<JsonObject>): List<Pair<String, Map<String, String>>> = messages
+        .mapNotNull { it["updateComponents"]?.jsonObject?.get("components")?.jsonArray }
+        .flatten()
+        .map { it.jsonObject }
+        .filter { it["component"]!!.jsonPrimitive.content == "Button" }
+        .map { button ->
+            val event = button["action"]!!.jsonObject["event"]!!.jsonObject
+            event["name"]!!.jsonPrimitive.content to
+                (event["context"]?.jsonObject?.mapValues { it.value.jsonPrimitive.content } ?: emptyMap())
+        }
+}

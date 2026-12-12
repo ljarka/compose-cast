@@ -1,6 +1,6 @@
 # T-079 — Create and publish screens from the phone: AI chat in the Preview app (A2UI for the chat)
 
-Status: in progress (step 1 spike done: go, see `docs/a2ui.md`) · Roadmap: showcase (ADR 0040) · Depends on: T-062 (done), T-045 B1/B2 (done) · Module: server-admin, server-store, app-shell, new `app-authoring`, gradle-plugins, docs
+Status: in progress (step 1 spike go, step 2 server API done; next: step 3 `app-authoring`) · Roadmap: showcase (ADR 0040) · Depends on: T-062 (done), T-045 B1/B2 (done) · Module: server-admin, server-store, app-shell, new `app-authoring`, gradle-plugins, docs
 
 ## Goal
 
@@ -78,7 +78,7 @@ The panel is cookie + HTML form based; the phone needs JSON with a bearer token:
 1. **Spike (time-box ½ day):** read the `androidx.a2ui` sources jar (current alpha). Record in a new
    `docs/a2ui.md`: message format, catalog API, actions, `compileSdk`/`minSdk`, size. Decide whether
    `material3-a2ui`'s basic catalog is enough for chips/buttons/cards. Go/no-go recorded here.
-2. Server mobile API + tests (`MobileApiTest`: login/limit/roles/chat with a fake AI provider/
+2. ✅ (2026-12-12) Server mobile API + tests (`MobileApiTest`: login/limit/roles/chat with a fake AI provider/
    publish/undo; `SecretLeakTest`-style check that tokens never appear in logs).
 3. `app-authoring` module + plugin wiring + `app-shell` app-bar hook; check that a branded build
    (`app-template`) has **no** A2UI classes (dex check in `verify-app-repository.sh`).
@@ -130,4 +130,23 @@ The panel is cookie + HTML form based; the phone needs JSON with a bearer token:
    split between preview and chat. The RC card is our own composable placed in the message list next
    to the A2UI surface (screens still never travel as A2UI, ADR 0047).
 7. Chat history **on the server** (see Design → Server).
+- **Step 2 (server API) as built:** viewers are refused at login (403 `needs_editor`, no token).
+  Every chat endpoint answers with the whole conversation (turns + A2UI + `previewId`), so the app
+  just re-renders it. A2UI event names for step 3: `suggest` (context `text` → send as the next
+  message), `undo` → `POST …/undo`, `publish` (context `screenId`) → `POST …/publish`. The publish
+  confirm is the card itself (text "Publish “id” to every app?" + the Publish button), no second dialog.
+  Invalid model answers stay in the conversation with their `problems`; failures store nothing (the
+  app keeps the typed text). Details: [mobile-api.md](../mobile-api.md).
+
+## Next: step 3 (`app-authoring`), how to start
+
+- New Android library module `app-authoring` (`AGENTS.md`, ADR 0023): Retrofit-free `HttpURLConnection`
+  or Ktor client like `sdk-android` does (check which it uses), kotlinx-serialization for the API JSON.
+- Token per server URL in encrypted storage; `Authorization: Bearer`; on 401 back to the login form;
+  on `https_required` show the server's message.
+- Chat screen = `LazyColumn` of turns: user bubble, agent bubble (`text`, `problems`), then
+  `A2uiSurface` for the turn's `a2ui` (one `A2uiMessageProcessor`, feed each message with
+  `processInput`), then for the newest applied turn a card with `ComposeCastScreen(previewId)` (tap →
+  full screen). Route `outboundEvents` by event name (above).
+- Plugin wiring only for `app.preview=true`; dex check that `app-template` has no `androidx.a2ui`.
 

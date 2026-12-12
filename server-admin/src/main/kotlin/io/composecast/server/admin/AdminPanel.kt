@@ -6,6 +6,7 @@ import freemarker.template.Configuration
 import freemarker.template.TemplateExceptionHandler
 import io.composecast.server.store.ComponentStore
 import io.composecast.server.store.MediaStore
+import io.composecast.server.store.ScreenChatStore
 import io.composecast.server.store.ScreenStore
 import io.composecast.server.store.SettingsStore
 import io.ktor.http.HttpHeaders
@@ -63,6 +64,7 @@ fun Application.adminPanel(
     components: ComponentStore? = null,
     media: MediaStore? = null,
     trustedProxyCidrs: Set<String> = emptySet(),
+    chat: ScreenChatStore? = null,
 ) {
     install(FreeMarker) { adminFreeMarker() }
     routing {
@@ -76,7 +78,7 @@ fun Application.adminPanel(
             phoneRenderer = phoneRenderer,
             components = components,
             rateLimiter = LoginRateLimiter(trustedProxyCidrs = trustedProxyCidrs),
-            ai = AdminAiSupport(media = media),
+            ai = AdminAiSupport(media = media, chatHistory = chat),
         )
     }
 }
@@ -100,6 +102,8 @@ internal data class AdminAiSupport(
     val chat: ComponentAiClient = ComponentAiClient(),
     val image: ImageAiClient = ImageAiClient(),
     val media: MediaStore? = null,
+    /** T-079: history of the phone authoring chat; null = no `/admin/api/mobile`. */
+    val chatHistory: ScreenChatStore? = null,
 )
 
 /** [extra] adds routes behind the login (tests use it to check the role policy on mutating routes). */
@@ -170,6 +174,11 @@ internal fun Route.adminRoutes(
             call.sessions.set(AdminSession(login.token))
             call.seeOther("/admin")
         }
+        // T-079: the phone authoring chat (JSON + bearer token), only with a chat store.
+        ai.chatHistory?.let {
+            mobileApi(MobileApi(auth, screens, settings, publishing, it, ai.chat, rateLimiter, allowHttp))
+        }
+
         post("/logout") {
             call.sessions.get<AdminSession>()?.let { session ->
                 auth.user(session.token)?.let { publishing.stopPreviews(it.previewOwner) } // T-032
@@ -238,8 +247,8 @@ internal val AdminUser.previewOwner: String get() = "user:$id"
 /** The user of the current request inside [loggedIn]. */
 internal val ApplicationCall.adminUser: AdminUser get() = attributes[AdminUserKey]
 
-private val AdminUserKey = AttributeKey<AdminUser>("composecast.adminUser")
-private val SAFE_METHODS = setOf(HttpMethod.Get, HttpMethod.Head, HttpMethod.Options)
+internal val AdminUserKey = AttributeKey<AdminUser>("composecast.adminUser")
+internal val SAFE_METHODS = setOf(HttpMethod.Get, HttpMethod.Head, HttpMethod.Options)
 
 /**
  * Routes that need a session: without one GET redirects to the login page and anything else is 401;
@@ -333,7 +342,7 @@ private fun ApplicationCall.currentUser(auth: AdminAuth): AdminUser? =
  * fail: say why instead. `X-Forwarded-Proto` comes from the HTTPS proxy (Caddy, profile `https`);
  * a forged one only makes the browser drop the cookie.
  */
-private fun ApplicationCall.insecureTransportError(allowHttp: Boolean): String? {
+internal fun ApplicationCall.insecureTransportError(allowHttp: Boolean): String? {
     val https = request.origin.scheme == "https" ||
         request.headers["X-Forwarded-Proto"]?.substringBefore(',')?.trim() == "https"
     val loopback = request.host() in setOf("localhost", "127.0.0.1", "::1", "[::1]")

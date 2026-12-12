@@ -27,6 +27,7 @@ open class ScreenStore internal constructor(
 
     private val documents = tables.documents
     private val history = tables.history
+    private val chatTurns = tables.chatTurns
 
     data class StoredScreen(
         val id: String,
@@ -53,9 +54,10 @@ open class ScreenStore internal constructor(
     fun get(id: String): StoredScreen? =
         database.tx { documents.selectAll().where { documents.id eq id }.singleOrNull()?.let(::screen) }
 
-    /** Removes [id] and its history; returns true when a row was deleted. */
+    /** Removes [id], its history and (screens) its chat turns; returns true when a row was deleted. */
     fun delete(id: String): Boolean = database.tx {
         history.deleteWhere { history.screenId eq id }
+        chatTurns?.let { turns -> turns.deleteWhere { turns.screenId eq id } }
         documents.deleteWhere { documents.id eq id } > 0
     }
 

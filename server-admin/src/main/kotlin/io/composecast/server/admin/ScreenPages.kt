@@ -46,7 +46,9 @@ internal fun Route.screenPages(screens: ScreenStore, settings: SettingsStore, pu
             val id = form["id"].orEmpty().trim()
             val title = form["title"].orEmpty().trim().ifEmpty { id }
             val error = when {
-                !ID.matches(id) -> "The id may use a–z, 0–9, '-' and '_' (at most 64, starting with a letter or digit)."
+                !SCREEN_ID.matches(
+                    id,
+                ) -> "The id may use a–z, 0–9, '-' and '_' (at most 64, starting with a letter or digit)."
                 screens.get(id) != null -> "A screen '$id' already exists."
                 else -> null
             }
@@ -273,7 +275,7 @@ private fun rows(screens: ScreenStore, settings: SettingsStore): List<Map<String
 }
 
 /** New screen ids: safe in URLs and file names (`<id>.json`, ADR 0011). */
-private val ID = Regex("[a-z0-9][a-z0-9_-]{0,63}")
+internal val SCREEN_ID = Regex("[a-z0-9][a-z0-9_-]{0,63}")
 
 /** [ScreenJson.check] plus the rule that a screen keeps its id (the URL and the stored row). */
 private fun problems(id: String, json: String): ScreenJson.Checked {

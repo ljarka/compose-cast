@@ -105,7 +105,7 @@ history — do not edit by hand (`check-docs.sh` fails when it is stale). Detail
 | Etap 5 — Components for real apps | 20/26 |
 | Etap 6 — Distribution: server on a VPS, apps in their own repositories | 6/7 |
 | Etap 7 — App shells & SDKs | 8/12 |
-| Etap 8 — Admin panel MVP | 15/19 |
+| Etap 8 — Admin panel MVP | 16/20 |
 | Etap 9 — White-label app export + TV shows milestone (deferred / dropped by ADR 0040) | 1/6 |
 | Etap 10 — Interactivity (DivKit core) | 1/8 |
 | Etap 11 — Release 0.1.0-alpha | 0/2 |
@@ -118,9 +118,9 @@ history — do not edit by hand (`check-docs.sh` fails when it is stale). Detail
 
 ## Recent work (docs/history.md)
 
+- T-079 step 2: phone authoring API
 - T-079 step 1: A2UI spike → go
 - T-079 planned: phone authoring chat with A2UI
 - T-063 split; admin assets vendored
 - T-064 Gradle 10 readiness, partly
 - Kobento review
-- Logo removed from App Settings

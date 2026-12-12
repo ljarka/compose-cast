@@ -2,6 +2,7 @@ package io.composecast.server.admin
 
 import io.composecast.server.store.ComponentStore
 import io.composecast.server.store.MediaStore
+import io.composecast.server.store.ScreenChatStore
 import io.composecast.server.store.ScreenStore
 import io.composecast.server.store.SettingsStore
 import io.composecast.server.store.StoreDatabase
@@ -25,12 +26,14 @@ import kotlin.test.assertEquals
 
 /** A temp database and the admin routes on the Ktor test host (no real port, no browser). */
 internal class AdminTestHost {
-    private val database = StoreDatabase.open(Files.createTempDirectory("composecast-admin").resolve("compose-cast.db"))
+    val databaseFile = Files.createTempDirectory("composecast-admin").resolve("compose-cast.db")
+    private val database = StoreDatabase.open(databaseFile)
     val auth = AdminAuth(UserStore(database), bcryptCost = 4) // the minimum: fast tests
     val screens = ScreenStore(database)
     val settings = SettingsStore(database)
     val components = ComponentStore(database)
     val media = MediaStore(database)
+    val chat = ScreenChatStore(database)
     val password = "correct horse battery"
 
     /** Publishes straight into [screens]; set [failWith] to make the next publishes fail. */
@@ -166,6 +169,7 @@ internal class AdminTestHost {
                         chat = aiClient,
                         image = imageAiClient,
                         media = media.takeIf { withMedia },
+                        chatHistory = chat,
                     ),
                     rateLimiter = LoginRateLimiter(trustedProxyCidrs = trustedProxyCidrs),
                     extra = extra,

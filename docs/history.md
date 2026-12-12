@@ -885,3 +885,10 @@ README roadmap's "Etap" numbers.
      facts in [a2ui.md](a2ui.md) (artifacts, v0.9 wire format, client API, `ChildList` shape). The
      basic Material catalog is enough; cost: Compose 1.13 alpha in the Preview app only. Next: step 2
      (server mobile API).
+174. **T-079 step 2: phone authoring API** (2026-12-12): `/admin/api/mobile` in `server-admin`
+     (`MobileApi.kt`, `MobileChat.kt`): login → bearer token (same `sessions` row and rules as the
+     panel; viewers refused), screens list/create, AI chat with history stored on the server
+     (`server-store` `screen_chat_turns`, schema v4, one conversation per screen and user), guarded
+     undo, explicit publish. A2UI v0.9 controls built by the server (`ChatA2ui.kt`: suggestions,
+     Undo, Publish). The AI turn and undo moved out of `ScreenAiPages` into `ScreenAiTurn.kt`, shared
+     by the panel and the phone. Next: step 3 (`app-authoring` in the Preview app).

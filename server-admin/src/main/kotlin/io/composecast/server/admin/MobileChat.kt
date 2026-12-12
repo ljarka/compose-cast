@@ -1,0 +1,203 @@
+package io.composecast.server.admin
+
+import io.composecast.protocol.ScreenJson
+import io.composecast.server.store.ScreenChatStore
+import io.composecast.server.store.ScreenStore
+import io.ktor.http.HttpStatusCode
+import io.ktor.server.application.ApplicationCall
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonArray
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonArray
+
+// T-079: the phone chat's turns, undo and publish (routes in `MobileApi.kt`).
+
+internal suspend fun ApplicationCall.chatTurn(deps: MobileApi) {
+    val stored = deps.screens.get(screenId) ?: return noScreen()
+    val message = (decode(ChatRequest.serializer()) ?: return).message.trim()
+    if (message.isEmpty()) return error(HttpStatusCode.BadRequest, "empty", "Message cannot be empty.")
+    if (message.length > MAX_CHAT_MESSAGE) {
+        return error(HttpStatusCode.BadRequest, "too_long", "A message may have at most $MAX_CHAT_MESSAGE characters.")
+    }
+    if (AiConfig.from(deps.settings) == null) {
+        return error(HttpStatusCode.BadRequest, "ai_not_configured", ScreenAiOutcome.notConfigured.message)
+    }
+    val user = adminUser
+    val history = modelHistory(deps.chat.turns(stored.id, user.id))
+    val outcome = screenAiTurn(
+        deps.screens,
+        deps.settings,
+        deps.publishing,
+        deps.aiClient,
+        history + AiChatMessage("user", message),
+        expectedJson = null,
+    )
+    when (outcome) {
+        // Nothing asked or saved: the phone keeps the text in the input field.
+        is ScreenAiOutcome.Failure -> return error(outcome.status, failureCode(outcome.status), outcome.message)
+        is ScreenAiOutcome.Invalid -> {
+            deps.chat.append(stored.id, user.id, ROLE_USER, message)
+            deps.chat.append(stored.id, user.id, ROLE_AGENT, outcome.reply, problems = jsonList(outcome.problems))
+        }
+        is ScreenAiOutcome.Applied -> {
+            deps.chat.append(stored.id, user.id, ROLE_USER, message)
+            deps.chat.append(
+                stored.id,
+                user.id,
+                ROLE_AGENT,
+                outcome.reply,
+                suggestions = jsonList(screenSuggestions(outcome.reply)),
+                undo = Json.encodeToString(ScreenAiUndoRequest.serializer(), outcome.undo),
+            )
+        }
+    }
+    respondJson(chatState(deps, deps.screens.get(stored.id) ?: stored))
+}
+
+internal suspend fun ApplicationCall.undoTurn(deps: MobileApi) {
+    val stored = deps.screens.get(screenId) ?: return noScreen()
+    val turns = deps.chat.turns(stored.id, adminUser.id)
+    val turn = undoableTurn(turns)
+        ?: return error(HttpStatusCode.Conflict, "nothing_to_undo", "There is no AI change to undo.")
+    val req = Json.decodeFromString(ScreenAiUndoRequest.serializer(), turn.undo!!)
+    when (val outcome = undoScreenAiChange(deps.screens, deps.publishing, req)) {
+        is ScreenAiUndoOutcome.Failure ->
+            return error(outcome.failure.status, failureCode(outcome.failure.status), outcome.failure.message)
+        is ScreenAiUndoOutcome.Restored -> deps.chat.markUndone(turn.id)
+    }
+    respondJson(chatState(deps, deps.screens.get(stored.id) ?: stored))
+}
+
+internal suspend fun ApplicationCall.publishDraft(deps: MobileApi) {
+    val stored = deps.screens.get(screenId) ?: return noScreen()
+    val draft = stored.draftJson
+        ?: return error(HttpStatusCode.Conflict, "nothing_to_publish", "There is no draft to publish.")
+    val screen = ScreenJson.check(draft).screen?.takeIf { it.id == stored.id }
+        ?: return error(HttpStatusCode.UnprocessableEntity, "invalid", "The draft is not a valid screen.")
+    val failure = publishOrProblem { deps.publishing.publish(stored.id, ScreenJson.encode(screen), adminUser.email) }
+    if (failure != null) return error(HttpStatusCode.UnprocessableEntity, "publish_failed", failure)
+    draftUndoHistory.clear(stored.id)
+    deps.chat.append(stored.id, adminUser.id, ROLE_EVENT, EVENT_PUBLISHED)
+    respondJson(chatState(deps, deps.screens.get(stored.id) ?: stored))
+}
+
+private const val ROLE_USER = "user"
+private const val ROLE_AGENT = "agent"
+private const val ROLE_EVENT = "event"
+private const val EVENT_PUBLISHED = "published"
+
+/**
+ * The stored turns as the model's history: events and undone exchanges (the agent turn and the user
+ * message before it) left out, newest [MAX_CHAT_HISTORY] kept, starting with a user message.
+ */
+internal fun modelHistory(turns: List<ScreenChatStore.Turn>): List<AiChatMessage> {
+    val kept = mutableListOf<ScreenChatStore.Turn>()
+    turns.forEach { turn ->
+        when {
+            turn.role == ROLE_AGENT && turn.undone -> if (kept.lastOrNull()?.role ==
+                ROLE_USER
+            ) {
+                kept.removeAt(kept.lastIndex)
+            }
+            turn.role == ROLE_USER || turn.role == ROLE_AGENT -> kept += turn
+        }
+    }
+    return kept.map { AiChatMessage(if (it.role == ROLE_USER) "user" else "assistant", it.content) }
+        .takeLast(MAX_CHAT_HISTORY)
+        .dropWhile { it.role != "user" }
+}
+
+/** The newest AI change that is still the draft: not undone, nothing published since. */
+private fun undoableTurn(turns: List<ScreenChatStore.Turn>): ScreenChatStore.Turn? {
+    val last = turns.lastOrNull { it.undo != null || (it.role == ROLE_EVENT && it.content == EVENT_PUBLISHED) }
+    return last?.takeIf { it.undo != null && !it.undone }
+}
+
+/**
+ * The whole conversation of the signed-in user about [stored], with A2UI controls per agent turn and
+ * a draft preview id (`__preview-…`, ADR 0027/0030) for the app's `ComposeCastScreen`.
+ */
+internal fun ApplicationCall.chatState(deps: MobileApi, stored: ScreenStore.StoredScreen): JsonObject {
+    val user = adminUser
+    val turns = deps.chat.turns(stored.id, user.id)
+    val undoable = undoableTurn(turns)
+    val lastAgent = turns.lastOrNull { it.role == ROLE_AGENT }
+    val json = stored.draftJson ?: stored.liveJson.orEmpty()
+    val (previewId, previewError) = ScreenJson.check(json).screen?.let { screen ->
+        try {
+            deps.publishing.preview(ScreenJson.encode(screen), user.previewOwner) to null
+        } catch (e: PublishException) {
+            null to "No preview: ${e.message}"
+        }
+    } ?: (null to "The screen is not valid.")
+    return buildJsonObject {
+        put("screenId", stored.id)
+        put("title", screenTitle(stored))
+        put("status", screenStatus(stored))
+        put("previewId", previewId)
+        put("previewError", previewError)
+        putJsonArray("turns") {
+            turns.forEach { turn ->
+                val current = turn.id == undoable?.id
+                add(
+                    turnJson(
+                        turn,
+                        ChatA2ui.controls(
+                            turnId = turn.id,
+                            screenId = stored.id,
+                            suggestions = if (turn.id == lastAgent?.id) list(turn.suggestions) else emptyList(),
+                            canUndo = current,
+                            canPublish = current && stored.draftJson != null,
+                        ),
+                    ),
+                )
+            }
+        }
+    }
+}
+
+private fun turnJson(turn: ScreenChatStore.Turn, controls: List<JsonObject>) = buildJsonObject {
+    put("id", turn.id)
+    put("role", turn.role)
+    put("text", displayText(turn))
+    putJsonArray("problems") { list(turn.problems).forEach { add(JsonPrimitive(it)) } }
+    put("undone", turn.undone)
+    put("createdAt", turn.createdAt.toString())
+    put("a2ui", ChatA2ui.array(controls))
+}
+
+private val FENCED_JSON = Regex("```(?:json)?\\s*\\n[\\s\\S]*?```", RegexOption.IGNORE_CASE)
+
+/** What the chat shows: the model's prose without its fenced JSON (like `screen-ai.js`). */
+private fun displayText(turn: ScreenChatStore.Turn): String = when (turn.role) {
+    ROLE_AGENT -> FENCED_JSON.replace(turn.content, "").trim().ifEmpty {
+        if (turn.problems == null) "Screen draft updated." else "Nothing was saved."
+    }
+    ROLE_EVENT -> if (turn.content ==
+        EVENT_PUBLISHED
+    ) {
+        "Published: apps get this version from their next request."
+    } else {
+        turn.content
+    }
+    else -> turn.content
+}
+
+private fun jsonList(items: List<String>): String? =
+    items.takeIf { it.isNotEmpty() }?.let { buildJsonArray { it.forEach { s -> add(JsonPrimitive(s)) } }.toString() }
+
+private fun list(json: String?): List<String> = json?.let {
+    runCatching { Json.parseToJsonElement(it).jsonArray.mapNotNull { e -> (e as? JsonPrimitive)?.content } }.getOrNull()
+}.orEmpty()
+
+private fun failureCode(status: HttpStatusCode) = when (status) {
+    HttpStatusCode.NotFound -> "not_found"
+    HttpStatusCode.Conflict -> "conflict"
+    HttpStatusCode.BadGateway -> "ai_failed"
+    HttpStatusCode.UnprocessableEntity -> "invalid"
+    else -> "bad_request"
+}

@@ -79,6 +79,7 @@ class UserStore(private val database: StoreDatabase, private val clock: Clock = 
             throw LastAdminException("Cannot remove the last admin.")
         }
         Sessions.deleteWhere { Sessions.userId eq userId }
+        ScreenChatTurns.deleteWhere { ScreenChatTurns.userId eq userId }
         Users.deleteWhere { Users.id eq userId } > 0
     }
 

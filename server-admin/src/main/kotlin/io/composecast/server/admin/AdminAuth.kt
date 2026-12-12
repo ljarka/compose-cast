@@ -6,6 +6,7 @@ import java.security.MessageDigest
 import java.security.SecureRandom
 import java.time.Clock
 import java.time.Duration
+import java.time.Instant
 import java.util.Base64
 import java.util.HexFormat
 
@@ -19,8 +20,8 @@ class AdminAuth(
     val sessionTtl: Duration = Duration.ofDays(7),
     private val bcryptCost: Int = 12,
 ) {
-    /** A successful login: [token] goes into the session cookie. */
-    data class Login(val token: String, val user: AdminUser)
+    /** A successful login: [token] goes into the session cookie (or the phone's `Authorization`, T-079). */
+    data class Login(val token: String, val user: AdminUser, val expiresAt: Instant)
 
     /** Compared against when the email is unknown, so a wrong email costs as much time as a wrong password. */
     private val dummyHash by lazy { hash("not a password of anyone") }
@@ -70,8 +71,9 @@ class AdminAuth(
         if (stored == null || !verified) return null
         val user = adminUser(stored) ?: return null
         val token = ByteArray(32).also(random::nextBytes).let(Base64.getUrlEncoder().withoutPadding()::encodeToString)
-        users.createSession(sessionId(token), user.id, clock.instant().plus(sessionTtl))
-        return Login(token, user)
+        val expiresAt = clock.instant().plus(sessionTtl)
+        users.createSession(sessionId(token), user.id, expiresAt)
+        return Login(token, user, expiresAt.truncatedTo(java.time.temporal.ChronoUnit.SECONDS))
     }
 
     /** The user of a valid session token, or null (unknown, expired, logged out). */
