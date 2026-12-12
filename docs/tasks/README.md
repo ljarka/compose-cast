@@ -15,8 +15,7 @@ is exactly `ready` (there is at most one), read its file and do exactly that.** 
 | [T-065 First real integration: an existing Android app embeds `sdk-android`](T-065-first-real-integration.md) | Roadmap I3 | needs design detail (owner: which app and which screen) |
 | [T-056 Live screen fan-out and refactoring of largest files](T-056-live-fanout-and-refactoring.md) | quality | done (`d62e6cc`) |
 | [T-064 Gradle 10 readiness: detekt 2.x and no deprecated Kotlin DSL](T-064-gradle-10-readiness.md) | quality | blocked: detekt 2.x stable for Kotlin 2.4 (checked 2026-12-11; DSL part done `2e07fcc`) |
-| [T-063 Admin assets: no inline JS/CSS, strict CSP, no CDN at runtime](T-063-admin-assets-csp-no-cdn.md) | quality | ready (T-064 blocked); starts with an ADR amending 0012/0037 |
-| [T-018 Canvas: progress, charts, gradients](T-018-canvas-charts.md) | Roadmap S3 | queued (after T-063) |
+| [T-018 Canvas: progress, charts, gradients](T-018-canvas-charts.md) | Roadmap S3 | ready |
 | [T-017 Stateful components (tabs, toggles, visibility)](T-017-stateful-components.md) | Roadmap S4 | queued (after T-018) |
 | [T-020 Dynamic values (clock, light/dark, conditions)](T-020-dynamic-values.md) | Roadmap S5 | queued (after T-017) |
 | [T-019 Gestures and visual effects](T-019-gestures-effects.md) | Roadmap S6 | queued (after T-020) |
@@ -24,6 +23,7 @@ is exactly `ready` (there is at most one), read its file and do exactly that.** 
 | [T-022 Advanced RC features (templates/nested docs, drag, sensors, 3D)](T-022-advanced-rc-features.md) | Roadmap S8 | queued (after T-021) |
 | [T-045 Generic Preview app + draft preview](T-045-preview-app.md) | Roadmap B | waiting for the owner — B1 Preview app + `/connect`, B2 draft preview done; B3 needs a fresh VPS + signing secrets (T-029 goes on meanwhile) |
 | [T-075 Admin screenshots with the renderer on the host](T-075-admin-screenshots-host-renderer.md) | quality (split from T-074) | later (re-records `data-binding.png`; no arm64 image upstream) |
+| [T-078 Admin: inline JS/CSS into files, CSP without `unsafe-inline` for scripts](T-078-admin-inline-js-strict-csp.md) | quality (split from T-063) | later (when outside teams use the panel or a security review asks) |
 | [T-076 Headless document check: lay out every rendered document with `remote-core`](T-076-headless-document-check.md) | quality (Kobento review 2026-12-11) | later (owner picks the slot; spike first) |
 | [T-077 Preview playground: host values and theme in the admin phone preview](T-077-preview-playground-host-values.md) | G4 / I2 follow-up (Kobento review 2026-12-11) | later (owner picks the slot) |
 | [T-057 Component designer (draw on an artboard)](T-057-component-designer.md) | Roadmap G6 | later (frozen by ADR 0040: the current designer stays; multi-select, Bézier pen, images only on demand) |
@@ -35,7 +35,7 @@ is exactly `ready` (there is at most one), read its file and do exactly that.** 
 Rows are in priority order, mirroring [specs/roadmap.md](../../specs/roadmap.md) (owner 2026-12-06,
 [ADR 0040](../decisions/0040-developers-first-and-remote-compose-showcase.md): developers first + Remote
 Compose showcase): SDK guide (T-061) → mixed apps, native ↔ screen bridge (T-068) → showcase gallery (T-066) → community players spike (T-067) →
-quality (T-056, T-064, T-063) → RC catalog track (T-018 → T-017 → T-020 → T-019 → T-021 → T-022).
+quality (T-056, T-064 blocked, T-063 done) → RC catalog track (T-018 → T-017 → T-020 → T-019 → T-021 → T-022).
 T-065 (first real integration) starts as soon as the owner picks the app; it then goes first.
 `later` rows come back only when a real integration needs them.
 Reorder the roadmap first, then this table. Statuses `later` and `dropped` are never picked
@@ -61,6 +61,7 @@ Finished tasks stay here for the commit hash and their file (the design record);
 
 | Task | Roadmap | Status |
 |---|---|---|
+| [T-063 Admin assets: HTMX and CodeMirror vendored, no CDN at runtime](T-063-admin-assets-csp-no-cdn.md) | quality | done (commit: see history 171) |
 | [T-001 Typed actions](T-001-typed-actions.md) | Etap 2 | done (`8c8dabb`) |
 | [T-002 Serializable screen model + JSON screens](T-002-screen-model-json.md) | Etap 2 | done (`8e3e935`) |
 | [T-003 Per-request rendering, route params, ETag](T-003-per-request-rendering.md) | Etap 2 | done (`d2c4de6`) |

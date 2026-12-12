@@ -867,3 +867,11 @@ README roadmap's "Etap" numbers.
      warning comes from detekt 1.23.8 itself (`ReportingExtension.file`). No stable detekt 2.x
      exists yet (only `2.0.0-alpha.8`, built for Kotlin 2.5.0), so T-064 is blocked and T-063
      is `ready`.
+171. **T-063 split; admin assets vendored** (2026-12-12, owner: keep only the cheap part with a
+     direct effect): HTMX 2.0.11 and CodeMirror 5.65.21 (16 files, each matching the templates' SRI
+     hash) are in `server-admin/.../admin-assets/vendor/` and served at `/admin/assets/vendor/**`
+     with an immutable cache; `unpkg.com` is gone from the CSP
+     ([ADR 0046](decisions/0046-vendored-admin-assets.md), amends 0012/0037). Exception: the
+     interactive Wasm preview proxy still fetches its player server-side. `AdminVendorAssetsTest`
+     + Playwright "panel works with the internet cut off". Inline JS → files and a strict
+     `script-src` moved to T-078 (`later`). Next `ready`: T-018.

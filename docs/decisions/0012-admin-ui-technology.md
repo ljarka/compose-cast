@@ -25,7 +25,8 @@ rollback list. HTMX covers all of this with very little code.
 **Server-rendered Freemarker templates + HTMX** served by the `admin-server` Ktor module.
 
 - Ktor plugin: `io.ktor:ktor-server-freemarker`.
-- HTMX loaded from CDN (`unpkg.com/htmx.org`) with an integrity hash; no npm.
+- HTMX loaded from CDN (`unpkg.com/htmx.org`) with an integrity hash; no npm. *(Amended by
+  [0046](0046-vendored-admin-assets.md): vendored in the jar, served at `/admin/assets/vendor/`.)*
 - Styling: minimal inline CSS or a single `admin.css` static file; no Tailwind build step.
 - The component palette (text, image, button, spacer) rendered as clickable cards that append a
   JSON block to the editor textarea via `hx-swap`.

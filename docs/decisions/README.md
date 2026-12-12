@@ -42,7 +42,7 @@ one (never silently contradict an accepted ADR).
 | [0034](0034-component-designer.md) | Component designer: draw components on an artboard, compiled to RC JSON (amends 0033, 0012/0028) | Accepted |
 | [0035](0035-android-sdk-public-api.md) | Three-tier Android mobile architecture: public SDK, shell, zero-code apps (amends 0017, 0018) | Accepted |
 | [0036](0036-ai-screen-authoring.md) | AI screen authoring preserves server-owned configuration | Accepted |
-| [0037](0037-json-code-editor-codemirror.md) | JSON code editor: CodeMirror 5 from the CDN over the existing textarea | Accepted |
+| [0037](0037-json-code-editor-codemirror.md) | JSON code editor: CodeMirror 5 from the CDN over the existing textarea | Accepted (amended by 0046: vendored) |
 | [0038](0038-weather-app-not-a-milestone.md) | The weather app is no longer a milestone (amends 0017) | Accepted |
 | [0039](0039-no-screen-kts-scripting.md) | No `.screen.kts` scripting: the `server-scripting` module is removed | Accepted |
 | [0040](0040-developers-first-and-remote-compose-showcase.md) | Developers first, and a showcase of Remote Compose (mission change) | Accepted |
@@ -51,6 +51,7 @@ one (never silently contradict an accepted ADR).
 | [0043](0043-admin-granat-visual-language.md) | Admin visual language: „granat + piasek" (ink & signal); supersedes the teal-accent note | Accepted |
 | [0044](0044-admin-compact-create-bar.md) | Admin Screens: compact create bar replaces the two action-cards (amends 0043) | Accepted |
 | [0045](0045-no-logo-in-admin-settings.md) | No logo in the admin's App Settings: developers own their app's icon (amends 0016) | Accepted |
+| [0046](0046-vendored-admin-assets.md) | Admin assets vendored: HTMX and CodeMirror served by the panel, no CDN (amends 0012, 0037) | Accepted |
 
 ## Template
 

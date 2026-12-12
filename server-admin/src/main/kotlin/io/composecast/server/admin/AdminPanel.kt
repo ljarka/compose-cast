@@ -17,6 +17,7 @@ import io.ktor.server.application.createRouteScopedPlugin
 import io.ktor.server.application.install
 import io.ktor.server.freemarker.FreeMarker
 import io.ktor.server.freemarker.respondTemplate
+import io.ktor.server.http.content.staticResources
 import io.ktor.server.plugins.origin
 import io.ktor.server.request.host
 import io.ktor.server.request.httpMethod
@@ -133,6 +134,10 @@ internal fun Route.adminRoutes(
                 cookie.extensions["SameSite"] = "Strict"
             }
         }
+
+        // Vendored third-party scripts and styles (HTMX, CodeMirror), served by the panel itself so
+        // it works without internet access (ADR 0046). Public: open-source files, no user data.
+        staticResources("/assets/vendor", "admin-assets/vendor")
 
         get("/login") {
             if (call.currentUser(auth) != null) return@get call.seeOther("/admin")
@@ -280,10 +285,16 @@ private val SecurityHeaders = createRouteScopedPlugin("AdminSecurityHeaders") {
         val path = call.request.path()
         val isRcPlayer = path.startsWith("/admin/rc-player/")
         val isRcPlayerImmutable = isRcPlayer && !path.endsWith("/index.html")
+        // Vendored assets carry their version in the path (`vendor/htmx-2.0.11/…`), so they never change.
+        val isVendorAsset = path.startsWith("/admin/assets/vendor/")
         if (!path.endsWith("/thumb.png")) {
             call.response.header(
                 HttpHeaders.CacheControl,
-                if (isRcPlayerImmutable) "public, max-age=86400" else "no-store",
+                when {
+                    isVendorAsset -> "public, max-age=31536000, immutable"
+                    isRcPlayerImmutable -> "public, max-age=86400"
+                    else -> "no-store"
+                },
             )
         }
         call.response.header("X-Frame-Options", if (isRcPlayer) "SAMEORIGIN" else "DENY")
@@ -305,8 +316,8 @@ private val SecurityHeaders = createRouteScopedPlugin("AdminSecurityHeaders") {
                         "font-src 'self' blob: data: https://fonts.gstatic.com; " +
                         "frame-ancestors 'self'"
                 } else {
-                    "default-src 'self'; script-src 'self' 'unsafe-inline' https://unpkg.com; " +
-                        "style-src 'self' 'unsafe-inline' https://unpkg.com; img-src 'self' data:; " +
+                    "default-src 'self'; script-src 'self' 'unsafe-inline'; " +
+                        "style-src 'self' 'unsafe-inline'; img-src 'self' data:; " +
                         "frame-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
                 },
             )

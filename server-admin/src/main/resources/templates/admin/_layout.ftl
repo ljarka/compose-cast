@@ -371,7 +371,7 @@
       background-size: 8px 8px; background-position: 0 0, 4px 4px; }
     .cc-token-swatch > span { display: block; width: 100%; height: 100%; border-radius: 3px; }
   </style>
-  <#if htmx><script src="https://unpkg.com/htmx.org@2.0.11/dist/htmx.min.js" integrity="sha384-2OatzQy1H+Zd/IIrjr1TcuDGqLXeHhbooAyJY1KdQMKnr4LZ22k31GBLdYKHmVjg" crossorigin="anonymous"></script></#if>
+  <#if htmx><script src="/admin/assets/vendor/htmx-2.0.11/htmx.min.js" integrity="sha384-2OatzQy1H+Zd/IIrjr1TcuDGqLXeHhbooAyJY1KdQMKnr4LZ22k31GBLdYKHmVjg"></script></#if>
 </head>
 <body>
 <#if user?has_content>

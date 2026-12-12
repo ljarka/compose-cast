@@ -1,23 +1,23 @@
-<#-- JSON code editor (ADR 0037): CodeMirror 5 from the CDN with integrity hashes, enhancing every
+<#-- JSON code editor (ADR 0037): CodeMirror 5, vendored in the jar (ADR 0046) with integrity hashes, enhancing every
      <textarea data-code="json">. The textarea stays the source of truth for forms, HTMX and scripts:
      its `value` property reads/writes the editor, edits are mirrored into it and fire `input`.
-     Without the CDN the plain textarea keeps working. -->
-<#assign cm = "https://unpkg.com/codemirror@5.65.21/">
-<link rel="stylesheet" href="${cm}lib/codemirror.css" integrity="sha384-bsaAhvdduZPAwUb7RRLRvDgtEtOsggrgjkr/EjPO1i/vdoi+DmdLaG79UOt6M5hD" crossorigin="anonymous">
-<link rel="stylesheet" href="${cm}addon/fold/foldgutter.css" integrity="sha384-gW0T7WIPsj+5+b/qOsKxiwxdUCfZsjfGtzACaGGLdwEHq/pZ4aS5daCrQznA4Y8H" crossorigin="anonymous">
-<link rel="stylesheet" href="${cm}addon/dialog/dialog.css" integrity="sha384-md19vSE9P4AgqWc2VTrqi+l5aPSvW1m6Fojz+kEpMvFCgZfSY7TB8vcUp6o6ncKU" crossorigin="anonymous">
-<script src="${cm}lib/codemirror.js" integrity="sha384-YbR2n4zUtdAz2YuqQsJFpjrgTl5SPEm0NG+y8/y3R63tAWTA3O7TOyIWyYYcqUqU" crossorigin="anonymous"></script>
-<script src="${cm}mode/javascript/javascript.js" integrity="sha384-UEBcG5Bts/NmkO8UcF+Jq5qLb7Z1SVsz66bvds73oF8/I6p33YGu3l9bgAs27nNj" crossorigin="anonymous"></script>
-<script src="${cm}addon/edit/matchbrackets.js" integrity="sha384-BR0XTjTC3KMLHwZITuYVfySwKtsCtaKjnWj5Rk0rSQRWxnq1kO82+K8EKFmw/sW5" crossorigin="anonymous"></script>
-<script src="${cm}addon/edit/closebrackets.js" integrity="sha384-pF/JiVjqZ1pMXmw6/3YCvu7PgYNcVJTxusZ7AuvTvSFR9iw74b85dWF5WYXeQ5t5" crossorigin="anonymous"></script>
-<script src="${cm}addon/fold/foldcode.js" integrity="sha384-CuXFmAVUOt4I7Pd2lbA7N/01JQ8nPHBjG3RD8XQEA7GliZKXWgHCKoGdgdYV23JU" crossorigin="anonymous"></script>
-<script src="${cm}addon/fold/foldgutter.js" integrity="sha384-RGh7YF44e45iAIqueURleEQC7RHvpzMUdpU+fqiIsbOOJdgupIf+287BbM1za4vJ" crossorigin="anonymous"></script>
-<script src="${cm}addon/fold/brace-fold.js" integrity="sha384-Gk9oy57aJ1GhL9olRThY4/vt43s3ITCd6Z8IW0fG1YMs41LbcmCQOmmvIhk17m7p" crossorigin="anonymous"></script>
-<script src="${cm}addon/dialog/dialog.js" integrity="sha384-FV8vL89nnU1VWPuHBUuUYCYWH8ozli0A7PAY8C7CJd4oRDnQZ80UNPQjXcRp6mfq" crossorigin="anonymous"></script>
-<script src="${cm}addon/search/searchcursor.js" integrity="sha384-Fb0JQymUnTS6/ObRqQC2jFewjRP/5GdhVYdNSrgR5LhWLaTDi2OPvCRqoJlRGrDm" crossorigin="anonymous"></script>
-<script src="${cm}addon/search/search.js" integrity="sha384-YOqVmw4q7LIontAg+aAO3ue2A9YlY53lFxQyY4JnsmE1/Wdv4NEvyMa04z7nffwb" crossorigin="anonymous"></script>
-<script src="${cm}addon/search/jump-to-line.js" integrity="sha384-qU9pfFaYcEkul+GsCYBPyiV4+N4xbAzYE/AjabTWGi44x+I3pC7J9SvmTMElGRMD" crossorigin="anonymous"></script>
-<script src="${cm}addon/selection/active-line.js" integrity="sha384-QhD10EHRrst6CIOzeEBXQhUT95YVJN1EV8uX2Jb5S3+qw/ozbvUE5Zn5uILnZg96" crossorigin="anonymous"></script>
+     If the scripts fail to load, the plain textarea keeps working. -->
+<#assign cm = "/admin/assets/vendor/codemirror-5.65.21/">
+<link rel="stylesheet" href="${cm}lib/codemirror.css" integrity="sha384-bsaAhvdduZPAwUb7RRLRvDgtEtOsggrgjkr/EjPO1i/vdoi+DmdLaG79UOt6M5hD">
+<link rel="stylesheet" href="${cm}addon/fold/foldgutter.css" integrity="sha384-gW0T7WIPsj+5+b/qOsKxiwxdUCfZsjfGtzACaGGLdwEHq/pZ4aS5daCrQznA4Y8H">
+<link rel="stylesheet" href="${cm}addon/dialog/dialog.css" integrity="sha384-md19vSE9P4AgqWc2VTrqi+l5aPSvW1m6Fojz+kEpMvFCgZfSY7TB8vcUp6o6ncKU">
+<script src="${cm}lib/codemirror.js" integrity="sha384-YbR2n4zUtdAz2YuqQsJFpjrgTl5SPEm0NG+y8/y3R63tAWTA3O7TOyIWyYYcqUqU"></script>
+<script src="${cm}mode/javascript/javascript.js" integrity="sha384-UEBcG5Bts/NmkO8UcF+Jq5qLb7Z1SVsz66bvds73oF8/I6p33YGu3l9bgAs27nNj"></script>
+<script src="${cm}addon/edit/matchbrackets.js" integrity="sha384-BR0XTjTC3KMLHwZITuYVfySwKtsCtaKjnWj5Rk0rSQRWxnq1kO82+K8EKFmw/sW5"></script>
+<script src="${cm}addon/edit/closebrackets.js" integrity="sha384-pF/JiVjqZ1pMXmw6/3YCvu7PgYNcVJTxusZ7AuvTvSFR9iw74b85dWF5WYXeQ5t5"></script>
+<script src="${cm}addon/fold/foldcode.js" integrity="sha384-CuXFmAVUOt4I7Pd2lbA7N/01JQ8nPHBjG3RD8XQEA7GliZKXWgHCKoGdgdYV23JU"></script>
+<script src="${cm}addon/fold/foldgutter.js" integrity="sha384-RGh7YF44e45iAIqueURleEQC7RHvpzMUdpU+fqiIsbOOJdgupIf+287BbM1za4vJ"></script>
+<script src="${cm}addon/fold/brace-fold.js" integrity="sha384-Gk9oy57aJ1GhL9olRThY4/vt43s3ITCd6Z8IW0fG1YMs41LbcmCQOmmvIhk17m7p"></script>
+<script src="${cm}addon/dialog/dialog.js" integrity="sha384-FV8vL89nnU1VWPuHBUuUYCYWH8ozli0A7PAY8C7CJd4oRDnQZ80UNPQjXcRp6mfq"></script>
+<script src="${cm}addon/search/searchcursor.js" integrity="sha384-Fb0JQymUnTS6/ObRqQC2jFewjRP/5GdhVYdNSrgR5LhWLaTDi2OPvCRqoJlRGrDm"></script>
+<script src="${cm}addon/search/search.js" integrity="sha384-YOqVmw4q7LIontAg+aAO3ue2A9YlY53lFxQyY4JnsmE1/Wdv4NEvyMa04z7nffwb"></script>
+<script src="${cm}addon/search/jump-to-line.js" integrity="sha384-qU9pfFaYcEkul+GsCYBPyiV4+N4xbAzYE/AjabTWGi44x+I3pC7J9SvmTMElGRMD"></script>
+<script src="${cm}addon/selection/active-line.js" integrity="sha384-QhD10EHRrst6CIOzeEBXQhUT95YVJN1EV8uX2Jb5S3+qw/ozbvUE5Zn5uILnZg96"></script>
 <style>
   :root { --cm-key: #1c5fb8; --cm-str: #2b8a3e; --cm-num: #c2255c; --cm-atom: #862e9c; --cm-match: rgba(18,122,118,.22);
           --cm-active: rgba(18,122,118,.06); --cm-sel: rgba(18,122,118,.20); }

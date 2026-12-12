@@ -47,6 +47,7 @@ only in admin mode (`COMPOSECAST_MODE=admin`); files mode has no `/admin`.
 | `ScreenPublishing.kt` | `ScreenPublishing` (publish, rollback, publishBrand, preview(json, owner) + updatePreview + stopPreviews — T-032, ADR 0030: one live preview per user and screen, every draft save updates it, logout stops it; `document(json)` → RC bytes for the phone frame, T-048; T-049 `publishComponent`/`rollbackComponent`/`deleteComponent`/`componentDocument` with defaults that refuse; implemented by `server-app`, which owns `LiveScreens`), `PublishException` (nothing changed) |
 | `AdminAuth.kt` | Accounts and sessions: `bootstrapAdmin`, `createUser`, `login` → token, `user(token)`, `logout`; bcrypt (`at.favre.lib:bcrypt`) |
 | `Role.kt` | `Role` (`viewer` < `editor` < `admin`, `canEdit`), `AdminUser` |
+| `resources/admin-assets/vendor/` | Vendored HTMX 2.0.11 and CodeMirror 5.65.21 (same paths as on unpkg, + `LICENSE`), served at `/admin/assets/vendor/**` (`staticResources`, public, immutable cache); bytes must match the templates' `integrity` hashes (`AdminVendorAssetsTest`). Upgrade steps in ADR 0046 |
 | `resources/templates/admin/*.ftl` | `_layout.ftl` (`<@layout.page title user role htmx>`: page, header with nav + logout and the compose-cast logo (`logo`, `brandIcon` macros), inline CSS light/dark in the „granat + piasek" language (ADR 0043): accent `--accent` is granat `#23405e` / `#7ba3cc` (not the logo teal), text on it `--on-accent`, never hard-code `#fff` on the accent, mono for data/headings/badges/labels, hairline borders + radii ≤ 6 px, HTMX 2.0.11 with SRI), `login.ftl`, `screens.ftl`, `screen.ftl` (editor + history), `revision.ftl`, `settings.ftl`, `_fields.ftl` (field picker fragment), `_lists.ftl` (a repeat's Items options, `GET …/visual/lists`), `visual.ftl` + `_form.ftl` (visual editor; groups are `<details>`, closed unless filled; tree levels collapsible client-side, state in `localStorage`), `_problems.ftl` (validation result; also the HTMX fragment), `_json_editor.ftl` (`<@layout.jsonEditor/>`: CodeMirror 5 over `textarea[data-code=json]`, ADR 0037) |
 
 ## Rules for new routes (A3–A5)
@@ -57,12 +58,15 @@ only in admin mode (`COMPOSECAST_MODE=admin`); files mode has no `/admin`.
   checks every mutating route, so a new route is covered without a new test.
 - Admin-only actions (users, settings) check `call.adminUser.role == Role.ADMIN` themselves.
 - Templates: `${…}` is HTML-escaped everywhere (`outputFormat = HTMLOutputFormat`); never use `?no_esc`
-  on user data; use `?url` in URLs. HTMX 2.0.11 from unpkg with an `integrity` hash (ADR 0012; same
-  hash from jsdelivr, 2026-11-23) — load it only on pages that need it (`htmx=true`); no npm.
+  on user data; use `?url` in URLs. HTMX 2.0.11 vendored with an `integrity` hash (ADR 0012, 0046) — load it only on pages that need it (`htmx=true`); no npm.
 - POST handlers answer with 303 (`seeOther`) so reloads don't resubmit.
 
 ## Decisions
 
+- **No CDN at runtime** ([ADR 0046](../docs/decisions/0046-vendored-admin-assets.md)): third-party
+  scripts/styles are vendored under `admin-assets/vendor/`; the CSP names no external host. Only
+  `RcPlayerProxy.kt` (interactive Wasm preview, ~23 MB) fetches from unpkg, on the server, cached.
+  Playwright `panel works with the internet cut off` guards it. Inline JS + `'unsafe-inline'` remain (T-078).
 - **Sessions:** the cookie `composecast_admin` holds a random 256-bit token; the `sessions` table
   stores its SHA-256 (a copied database logs nobody in). TTL 7 days, not sliding; logout deletes the
   row; expired rows are deleted on lookup.

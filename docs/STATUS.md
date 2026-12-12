@@ -5,7 +5,7 @@ history — do not edit by hand (`check-docs.sh` fails when it is stale). Detail
 
 ## Next
 
-- **[T-063 Admin assets: no inline JS/CSS, strict CSP, no CDN at runtime](tasks/T-063-admin-assets-csp-no-cdn.md)** (quality) — the `ready` task.
+- **[T-018 Canvas: progress, charts, gradients](tasks/T-018-canvas-charts.md)** (Roadmap S3) — the `ready` task.
 
 ## Task queue (priority order)
 
@@ -20,8 +20,7 @@ history — do not edit by hand (`check-docs.sh` fails when it is stale). Detail
 | [T-065 First real integration: an existing Android app embeds `sdk-android`](tasks/T-065-first-real-integration.md) | Roadmap I3 | needs design detail (owner: which app and which screen) |
 | [T-056 Live screen fan-out and refactoring of largest files](tasks/T-056-live-fanout-and-refactoring.md) | quality | done (`d62e6cc`) |
 | [T-064 Gradle 10 readiness: detekt 2.x and no deprecated Kotlin DSL](tasks/T-064-gradle-10-readiness.md) | quality | blocked: detekt 2.x stable for Kotlin 2.4 (checked 2026-12-11; DSL part done `2e07fcc`) |
-| [T-063 Admin assets: no inline JS/CSS, strict CSP, no CDN at runtime](tasks/T-063-admin-assets-csp-no-cdn.md) | quality | ready (T-064 blocked); starts with an ADR amending 0012/0037 |
-| [T-018 Canvas: progress, charts, gradients](tasks/T-018-canvas-charts.md) | Roadmap S3 | queued (after T-063) |
+| [T-018 Canvas: progress, charts, gradients](tasks/T-018-canvas-charts.md) | Roadmap S3 | ready |
 | [T-017 Stateful components (tabs, toggles, visibility)](tasks/T-017-stateful-components.md) | Roadmap S4 | queued (after T-018) |
 | [T-020 Dynamic values (clock, light/dark, conditions)](tasks/T-020-dynamic-values.md) | Roadmap S5 | queued (after T-017) |
 | [T-019 Gestures and visual effects](tasks/T-019-gestures-effects.md) | Roadmap S6 | queued (after T-020) |
@@ -29,6 +28,7 @@ history — do not edit by hand (`check-docs.sh` fails when it is stale). Detail
 | [T-022 Advanced RC features (templates/nested docs, drag, sensors, 3D)](tasks/T-022-advanced-rc-features.md) | Roadmap S8 | queued (after T-021) |
 | [T-045 Generic Preview app + draft preview](tasks/T-045-preview-app.md) | Roadmap B | waiting for the owner — B1 Preview app + `/connect`, B2 draft preview done; B3 needs a fresh VPS + signing secrets (T-029 goes on meanwhile) |
 | [T-075 Admin screenshots with the renderer on the host](tasks/T-075-admin-screenshots-host-renderer.md) | quality (split from T-074) | later (re-records `data-binding.png`; no arm64 image upstream) |
+| [T-078 Admin: inline JS/CSS into files, CSP without `unsafe-inline` for scripts](tasks/T-078-admin-inline-js-strict-csp.md) | quality (split from T-063) | later (when outside teams use the panel or a security review asks) |
 | [T-076 Headless document check: lay out every rendered document with `remote-core`](tasks/T-076-headless-document-check.md) | quality (Kobento review 2026-12-11) | later (owner picks the slot; spike first) |
 | [T-077 Preview playground: host values and theme in the admin phone preview](tasks/T-077-preview-playground-host-values.md) | G4 / I2 follow-up (Kobento review 2026-12-11) | later (owner picks the slot) |
 | [T-057 Component designer (draw on an artboard)](tasks/T-057-component-designer.md) | Roadmap G6 | later (frozen by ADR 0040: the current designer stays; multi-select, Bézier pen, images only on demand) |
@@ -38,6 +38,7 @@ history — do not edit by hand (`check-docs.sh` fails when it is stale). Detail
 | [T-034 Forms and submit](tasks/T-034-forms-submit.md) | Etap 10 | later (when a real integration needs forms; needs T-021) |
 | Task | Roadmap | Status |
 | --- | --- | --- |
+| [T-063 Admin assets: HTMX and CodeMirror vendored, no CDN at runtime](tasks/T-063-admin-assets-csp-no-cdn.md) | quality | done (commit: see history 171) |
 | [T-001 Typed actions](tasks/T-001-typed-actions.md) | Etap 2 | done (`8c8dabb`) |
 | [T-002 Serializable screen model + JSON screens](tasks/T-002-screen-model-json.md) | Etap 2 | done (`8e3e935`) |
 | [T-003 Per-request rendering, route params, ETag](tasks/T-003-per-request-rendering.md) | Etap 2 | done (`d2c4de6`) |
@@ -103,7 +104,7 @@ history — do not edit by hand (`check-docs.sh` fails when it is stale). Detail
 | Etap 5 — Components for real apps | 20/26 |
 | Etap 6 — Distribution: server on a VPS, apps in their own repositories | 6/7 |
 | Etap 7 — App shells & SDKs | 8/12 |
-| Etap 8 — Admin panel MVP | 14/18 |
+| Etap 8 — Admin panel MVP | 15/19 |
 | Etap 9 — White-label app export + TV shows milestone (deferred / dropped by ADR 0040) | 1/6 |
 | Etap 10 — Interactivity (DivKit core) | 1/8 |
 | Etap 11 — Release 0.1.0-alpha | 0/2 |
@@ -116,9 +117,9 @@ history — do not edit by hand (`check-docs.sh` fails when it is stale). Detail
 
 ## Recent work (docs/history.md)
 
+- T-063 split; admin assets vendored
 - T-064 Gradle 10 readiness, partly
 - Kobento review
 - Logo removed from App Settings
 - Ripple on touch down
 - T-056 done: largest files split + shell logic tested
-- T-056 step 1: live screen fan-out

@@ -160,7 +160,7 @@ How the screen-building parts of the admin panel (`server-admin`) work and why. 
   headers. Global `Ctrl+Z`/`Cmd+Z` and `Ctrl+Shift+Z`/`Cmd+Shift+Z`/`Ctrl+Y` work outside form
   inputs and CodeMirror; Delete buttons in the `⋯` menu prompt for confirmation (`data-confirm`).
 - **JSON code editor ([ADR 0037](decisions/0037-json-code-editor-codemirror.md)):** every
-  `<textarea data-code="json">` + `<@layout.jsonEditor/>` becomes CodeMirror 5 (CDN, SRI). The
+  `<textarea data-code="json">` + `<@layout.jsonEditor/>` becomes CodeMirror 5 (vendored, SRI; ADR 0046). The
   textarea stays the form field: its `value` property is redirected to the editor and edits fire
   `input`, so HTMX validation, autosave (`jsonTextarea.value = saved`) and the AI scripts work
   unchanged. The breadcrumb, Select block and fold labels come from `indexJson` (offsets of every
@@ -202,7 +202,7 @@ writes straight to the store (`failWith` simulates a build failure).
 ## Looking at a page
 
 No browser tool needed (2026-11-23): run admin mode, fetch the page with the
-session cookie and let headless Chrome draw it (the CSS is inline; HTMX loads from the CDN):
+session cookie and let headless Chrome draw it (the CSS is inline; HTMX is served by the panel):
 
 ```bash
 curl -s -b jar "localhost:8095/admin/screens/main/visual?node=components.0" > page.html

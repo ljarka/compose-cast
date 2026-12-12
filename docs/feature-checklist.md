@@ -125,6 +125,7 @@ Android only ([ADR 0022](decisions/0022-android-only.md), owner 2026-11-16).
 - [x] Screens list reordered by drag and drop (admin display order)
 - [x] Screen padding as a screen field (Screen form), default 0: documents reach the edges
 - [x] JSON code editor (CodeMirror 5, ADR 0037): bracket matching, folding, search, Format, Select/Copy block, path breadcrumb ↔ tree
+- [x] Works on a server without internet: HTMX + CodeMirror vendored in the jar, no CDN in the CSP — T-063 ([ADR 0046](decisions/0046-vendored-admin-assets.md)); strict `script-src` without `unsafe-inline` — T-078 (later)
 - [x] AI screen assistant (optional, configured provider): describe a screen → validated layout draft in the visual editor; preserves data-source configuration — T-062 ([ADR 0036](decisions/0036-ai-screen-authoring.md))
 - [ ] AI suggestions to restyle the app brand and propose a `BrandConfig` palette — remaining T-033
 - [x] Preview on a device: temporary `__preview-…` screen + QR code ([ADR 0013](decisions/0013-admin-preview.md), [0027](decisions/0027-draft-preview-ids.md)) in the generic Preview app (T-045);

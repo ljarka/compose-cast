@@ -39,6 +39,33 @@ class AdminPanelPlaywrightTest {
     }
 
     @Test
+    fun `panel works with the internet cut off (vendored HTMX and CodeMirror, ADR 0046)`() {
+        AdminPlaywrightHarness().use { env ->
+            env.newContext().use { context ->
+                val external = mutableListOf<String>()
+                context.route({ url -> !url.startsWith(env.baseUrl) }) { route ->
+                    external += route.request().url()
+                    route.abort()
+                }
+                val page = context.newPage()
+                env.loginAsAdmin(page)
+                page.navigate("/admin/screens")
+                page.fill("#id", "offline")
+                page.fill("#title", "Offline")
+                page.click("form[action='/admin/screens'] button[type=submit]")
+                page.waitForURL("**/admin/screens/offline**")
+
+                page.navigate("/admin/screens/offline")
+                assertEquals(true, page.evaluate("() => typeof window.htmx === 'object'"), "HTMX loaded")
+                page.click("#code-card > summary")
+                assertThat(page.locator(".cm-json .CodeMirror")).isVisible()
+                assertThat(page.locator(".cm-json .CodeMirror-foldgutter").first()).isVisible()
+                assertTrue(external.isEmpty(), "no request leaves the server: $external")
+            }
+        }
+    }
+
+    @Test
     fun `create screen save draft and publish`() {
         AdminPlaywrightHarness().use { env ->
             env.newContext().use { context ->

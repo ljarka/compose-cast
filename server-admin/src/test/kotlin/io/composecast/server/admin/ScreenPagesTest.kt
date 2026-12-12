@@ -156,7 +156,7 @@ class ScreenPagesTest {
     fun `the editor loads HTMX for editors only and viewers get a read-only page`() = host.run { client ->
         screens.publish("main", homeJson, by = "import")
         val editor = client.page(with(host) { client.loginAs(Role.EDITOR) }, "/admin/screens/main").bodyAsText()
-        assertContains(editor, "htmx.org@2.0.11")
+        assertContains(editor, "/admin/assets/vendor/htmx-2.0.11/htmx.min.js")
         assertContains(editor, "integrity=\"sha384-")
         assertContains(editor, "hx-post=\"/admin/screens/main/validate\"")
         assertContains(editor, "Save draft")

@@ -1,6 +1,6 @@
 # 0037 — JSON code editor: CodeMirror 5 from the CDN over the existing textarea
 
-- Status: Accepted (owner asked for it, 2026-12-03)
+- Status: Accepted (owner asked for it, 2026-12-03); amended by [0046](0046-vendored-admin-assets.md): the files are vendored in the jar, not loaded from unpkg
 - Date: 2026-12-03
 - Related: [0012](0012-admin-ui-technology.md), [0028](0028-visual-editor-htmx-server-state.md)
 
