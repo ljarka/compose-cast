@@ -1,6 +1,6 @@
 # T-079 — Create and publish screens from the phone: AI chat in the Preview app (A2UI for the chat)
 
-Status: ready (owner 2026-12-12: before T-018) · Roadmap: showcase (ADR 0040) · Depends on: T-062 (done), T-045 B1/B2 (done) · Module: server-admin, app-shell, new `app-authoring`, gradle-plugins, docs
+Status: in progress (step 1 spike done: go, see `docs/a2ui.md`) · Roadmap: showcase (ADR 0040) · Depends on: T-062 (done), T-045 B1/B2 (done) · Module: server-admin, app-shell, new `app-authoring`, gradle-plugins, docs
 
 ## Goal
 
@@ -109,3 +109,8 @@ The panel is cookie + HTML form based; the phone needs JSON with a bearer token:
   for screens (ADR 0001), WYSIWYG draft preview, iOS preview keeps working (ADR 0041).
 - Server builds the A2UI messages, the model doesn't (deterministic, testable). Alternative: let the
   model emit A2UI — rejected for now, can be tried later behind the same API.
+- **Spike (step 1) go/no-go: go** (2026-12-12, A2UI `1.0.0-alpha03`, facts in [a2ui.md](../a2ui.md)).
+  The basic catalog (`material3-a2ui`) covers chips, cards and buttons; no custom components.
+  Cost: `material3-a2ui` pulls Compose 1.13 alpha + Material3 1.5 alpha into the app that includes
+  it, so only the Preview app gets it and the Preview app's RC screens are re-checked on the
+  emulator (Maestro) in step 3. Server writes the v0.9 JSON itself (AAR-only artifacts).

@@ -34,6 +34,7 @@ This file is the index. Keep it short (< 150 lines); details live where the tabl
 | **Android SDK integration guide** (3 levels, headers/auth, live, dark mode, errors, R8) | [docs/guides/android-sdk.md](docs/guides/android-sdk.md) |
 | Admin UI reference IDs (`admin:…` debug mode map) | [docs/admin-ui-map.md](docs/admin-ui-map.md) |
 | How Remote Compose actually behaves (per version) | [docs/remote-compose.md](docs/remote-compose.md) |
+| A2UI facts for the authoring chat (T-079, per version) | [docs/a2ui.md](docs/a2ui.md) |
 | New RC release? (watch it: alpha, semantics change) | `./scripts/check-rc-release.sh`, [release notes](https://developer.android.com/jetpack/androidx/releases/compose-remote), [upgrade playbook](docs/playbooks/upgrade-remote-compose.md) |
 | What was done when | [docs/history.md](docs/history.md) |
 | A module's scope, files, decisions | `<module>/AGENTS.md` |

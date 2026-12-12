@@ -881,3 +881,7 @@ README roadmap's "Etap" numbers.
      ([ADR 0047](decisions/0047-a2ui-only-for-the-authoring-chat.md)). Owner: before T-018
      (paused after its step 1), Preview app only, editors only, http login only with
      `COMPOSECAST_ADMIN_ALLOW_HTTP`. Next `ready`: T-079.
+173. **T-079 step 1: A2UI spike → go** (2026-12-12): sources of `androidx.a2ui` `1.0.0-alpha03` read,
+     facts in [a2ui.md](a2ui.md) (artifacts, v0.9 wire format, client API, `ChildList` shape). The
+     basic Material catalog is enough; cost: Compose 1.13 alpha in the Preview app only. Next: step 2
+     (server mobile API).
