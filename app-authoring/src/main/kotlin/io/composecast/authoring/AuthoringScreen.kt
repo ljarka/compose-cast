@@ -196,6 +196,26 @@ private fun ScreenList(controller: AuthoringController, modifier: Modifier) {
                 ListItem(
                     headlineContent = { Text(screen.title) },
                     supportingContent = { Text("${screen.id} · ${statusText(screen.status)}") },
+                    trailingContent = when {
+                        screen.home -> (
+                            {
+                                Text(
+                                    "Home",
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = MaterialTheme.colorScheme.primary,
+                                )
+                            }
+                            )
+                        screen.status != "unpublished" -> (
+                            {
+                                TextButton(
+                                    onClick = { controller.setHome(screen.id) },
+                                    enabled = !controller.busy,
+                                ) { Text("Set home") }
+                            }
+                            )
+                        else -> null
+                    },
                     modifier = Modifier.clickable { controller.open(screen.id) },
                 )
             }

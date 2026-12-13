@@ -89,6 +89,8 @@ internal class AuthoringController(
 
     fun loadScreens() = run { screens = api.screens() }
 
+    fun setHome(screenId: String) = run { screens = api.setHome(screenId) }
+
     fun createScreen(id: String, title: String) = run {
         val created = api.createScreen(id.trim(), title.trim())
         screens = api.screens()

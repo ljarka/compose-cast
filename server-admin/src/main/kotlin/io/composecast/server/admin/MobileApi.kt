@@ -70,6 +70,7 @@ internal fun Route.mobileApi(deps: MobileApi) = route("/api/mobile") {
                 post("/chat") { call.chatTurn(deps) }
                 post("/undo") { call.undoTurn(deps) }
                 post("/publish") { call.publishDraft(deps) }
+                post("/home") { call.setHome(deps) }
                 get("/turns/{turn}/document") { call.turnDocument(deps) }
             }
         }
@@ -152,6 +153,13 @@ private suspend fun ApplicationCall.createScreen(deps: MobileApi) {
     deps.screens.saveDraft(id, ScreenJson.encode(ScreenDefinition(id = id, title = req.title.trim().ifEmpty { id })))
     val home = deps.settings[SettingsStore.HOME_SCREEN]?.takeIf { it.isNotBlank() } ?: "main"
     respondJson(screenEntry(deps.screens.get(id)!!, home), HttpStatusCode.Created)
+}
+
+private suspend fun ApplicationCall.setHome(deps: MobileApi) {
+    val stored = deps.screens.get(screenId) ?: return noScreen()
+    val failure = publishOrProblem { deps.publishing.setHome(stored.id) }
+    if (failure != null) return error(HttpStatusCode.UnprocessableEntity, "not_published", failure)
+    respondJson(screenList(deps))
 }
 
 /**

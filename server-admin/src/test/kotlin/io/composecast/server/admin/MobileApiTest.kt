@@ -537,6 +537,31 @@ class MobileApiTest {
     }
 
     @Test
+    fun `setHome switches the home screen for published screens and rejects unpublished or unknown ones`() =
+        host.run { client ->
+            val token = client.signIn()
+            host.screens.publish("main", ScreenJson.encode(ScreenDefinition(id = "main", title = "Main")), "admin")
+            host.screens.publish("news", ScreenJson.encode(ScreenDefinition(id = "news", title = "News")), "admin")
+            seedScreen("draft-only")
+
+            val missing = client.call(HttpMethod.Post, "/screens/missing/home", token)
+            assertEquals(HttpStatusCode.NotFound, missing.status)
+            assertEquals("not_found", json(missing.bodyAsText())["code"]!!.jsonPrimitive.content)
+
+            val unpublished = client.call(HttpMethod.Post, "/screens/draft-only/home", token)
+            assertEquals(HttpStatusCode.UnprocessableEntity, unpublished.status)
+            assertEquals("not_published", json(unpublished.bodyAsText())["code"]!!.jsonPrimitive.content)
+
+            val ok = client.call(HttpMethod.Post, "/screens/news/home", token)
+            assertEquals(HttpStatusCode.OK, ok.status, ok.bodyAsText())
+            val screens = json(ok.bodyAsText())["screens"]!!.jsonArray.map { it.jsonObject }
+            val byId = screens.associateBy { it["id"]!!.jsonPrimitive.content }
+            assertEquals(true, byId["news"]!!["home"]!!.jsonPrimitive.content.toBoolean())
+            assertEquals(false, byId["main"]!!["home"]!!.jsonPrimitive.content.toBoolean())
+            assertEquals("news", host.settings[io.composecast.server.store.SettingsStore.HOME_SCREEN])
+        }
+
+    @Test
     fun `clarifyingQuestions drops malformed entries and ignores replies with components`() {
         val withComponents = """```json
             {"title":"T","components":[],"questions":[{"id":"a","label":"L","kind":"text"}]}

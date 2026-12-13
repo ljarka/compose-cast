@@ -262,4 +262,20 @@ class AuthoringControllerTest {
         assertNull(store.saved[server])
         assertNull(api.token)
     }
+
+    @Test
+    fun `setHome updates the screen list with the new home screen`() {
+        store.put(server, Session("t", "e@x.com"))
+        answer(
+            HttpMethod.Post,
+            "/screens/news/home",
+            """{"screens":[{"id":"main","title":"Main","status":"published","home":false},""" +
+                """{"id":"news","title":"News","status":"published","home":true}]}""",
+        )
+        val controller = controller()
+        controller.setHome("news")
+        settle()
+        assertEquals(listOf("main" to false, "news" to true), controller.screens?.map { it.id to it.home })
+        assertNull(controller.error)
+    }
 }

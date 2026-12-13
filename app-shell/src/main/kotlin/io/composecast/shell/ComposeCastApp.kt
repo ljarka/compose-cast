@@ -49,6 +49,9 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import io.composecast.android.ComposeCastClient
 import io.composecast.android.ComposeCastConfig
 import io.composecast.android.ComposeCastError
@@ -103,34 +106,11 @@ internal fun ComposeCastApp(
     val navigator = rememberComposeCastNavigator(startScreen = null)
     var homeScreen by rememberSaveable { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
-    suspend fun brandHome() =
-        runCatching { client.getBrand().homeScreen }.getOrNull()?.takeIf { it.isNotBlank() } ?: "main"
-    LaunchedEffect(Unit) {
-        if (navigator.current == null) {
-            val start = brandHome()
-            homeScreen = start
-            navigator.replaceRoot(start)
-        }
+    val syncHome: (Boolean) -> Unit = { reloadIfSame ->
+        scope.launch { homeScreen = syncHomeScreen(client, navigator, homeScreen, reloadIfSame) }
     }
-
-    // Refresh, Retry and `reload:`: at the home screen the server may have a new home (admin
-    // publish), so it is looked up again first.
-    fun reload() {
-        val current = navigator.current
-        if (current != null && reloadChecksHome(navigator.backStack.size, current.screen, homeScreen)) {
-            scope.launch {
-                val latest = brandHome()
-                if (latest != current.screen) {
-                    homeScreen = latest
-                    navigator.replaceRoot(latest)
-                } else {
-                    navigator.reload()
-                }
-            }
-        } else {
-            navigator.reload()
-        }
-    }
+    LaunchedEffect(Unit) { syncHome(false) }
+    OnResumeEffect { if (navigator.current != null) syncHome(false) }
 
     // A linked screen (draft preview) opens on top; rememberSaveable: not again after a rotation.
     var handledRequest by rememberSaveable { mutableIntStateOf(-1) }
@@ -144,7 +124,7 @@ internal fun ComposeCastApp(
 
     var showExtension by rememberSaveable { mutableStateOf(false) }
     if (showExtension && extension != null) {
-        extension.Content(serverUrl = serverUrl, client = client, onClose = { showExtension = false })
+        extension.Content(serverUrl, client) { showExtension = false.also { syncHome(false) } }
         return
     }
 
@@ -184,7 +164,7 @@ internal fun ComposeCastApp(
                 actions = {
                     FrameActions(
                         // Live screens update themselves (T-047): no refresh button.
-                        onRefresh = if (ready?.liveEveryMs == null) ::reload else null,
+                        onRefresh = if (ready?.liveEveryMs == null) ({ syncHome(true) }) else null,
                         extension = extension,
                         onOpenExtension = { showExtension = true },
                         onOpenSettings = if (onChangeServer != null) ({ showSettings = true }) else null,
@@ -203,7 +183,7 @@ internal fun ComposeCastApp(
                 .padding(padding),
             onAction = { action ->
                 when (action) {
-                    Action.Reload -> reload().let { true }
+                    Action.Reload -> syncHome(true).let { true }
                     is Action.Track -> true // analytics hook
                     is Action.Custom -> true.also {
                         scope.launch { snackbar.showSnackbar("Custom: ${action.payload}") }
@@ -217,11 +197,55 @@ internal fun ComposeCastApp(
             onStateChanged = { state = it },
             loading = { CircularProgressIndicator() },
             error = { error, _ ->
-                ErrorState(errorText(error, navigator.current?.screen, serverUrl, unreachableHint), onRetry = ::reload)
+                ErrorState(errorText(error, navigator.current?.screen, serverUrl, unreachableHint)) { syncHome(true) }
             },
         )
     }
 }
+
+/** Runs [onResume] whenever the host lifecycle enters `ON_RESUME`. */
+@Composable
+private fun OnResumeEffect(onResume: () -> Unit) {
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) onResume()
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+}
+
+/**
+ * Re-checks `/brand` when starting, returning from background/chat, or refreshing at the home
+ * screen. A failed `/brand` keeps the current home screen instead of falling back to `"main"`.
+ */
+private suspend fun syncHomeScreen(
+    client: ComposeCastClient,
+    navigator: io.composecast.android.ComposeCastNavigator,
+    homeScreen: String?,
+    reloadIfSame: Boolean,
+): String? {
+    val current = navigator.current
+    if (current == null) {
+        val start = fetchHome(client) ?: "main"
+        navigator.replaceRoot(start)
+        return start
+    }
+    if (reloadChecksHome(navigator.backStack.size, current.screen, homeScreen)) {
+        val fetched = fetchHome(client)
+        if (fetched != null && fetched != current.screen) {
+            navigator.replaceRoot(fetched)
+            return fetched
+        }
+    }
+    if (reloadIfSame) navigator.reload()
+    return homeScreen
+}
+
+private suspend fun fetchHome(client: ComposeCastClient): String? = runCatching {
+    client.getBrand().homeScreen?.takeIf { it.isNotBlank() } ?: "main"
+}.getOrNull()
 
 /** The top app bar's icons: Refresh, the Preview app's extension (T-079), Settings; null = not shown. */
 @Composable

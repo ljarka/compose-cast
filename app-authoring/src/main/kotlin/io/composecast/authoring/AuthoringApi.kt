@@ -129,6 +129,9 @@ internal class AuthoringApi(serverUrl: String, engine: HttpClientEngine? = null)
     suspend fun publish(screenId: String): ChatState =
         call(HttpMethod.Post, "/screens/$screenId/publish", ChatState.serializer())
 
+    suspend fun setHome(screenId: String): List<ScreenEntry> =
+        call(HttpMethod.Post, "/screens/$screenId/home", ScreensResponse.serializer()).screens
+
     /** The Remote Compose document of the screen as turn [turnId] saved it (its preview in the chat). */
     suspend fun document(screenId: String, turnId: Int): ByteArray {
         val response = send(HttpMethod.Get, "/screens/$screenId/turns/$turnId/document", body = null)
