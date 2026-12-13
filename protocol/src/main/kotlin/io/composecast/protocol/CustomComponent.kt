@@ -94,7 +94,8 @@ public data class ComponentDefinition(
         )
 
         /** `{{<root>.<name>}}` placeholders in [body]. */
-        private val PLACEHOLDER = Regex("""\{\{\s*([A-Za-z]+)\.([A-Za-z_][A-Za-z0-9_]*)\s*}}""")
+        // Android's ICU regex engine requires escaping literal `}` (JVM accepts unescaped `}}`).
+        private val PLACEHOLDER = Regex("""\{\{\s*([A-Za-z]+)\.([A-Za-z_][A-Za-z0-9_]*)\s*\}\}""")
 
         public fun placeholders(text: String): Sequence<Pair<String, String>> =
             PLACEHOLDER.findAll(text).map { it.groupValues[1] to it.groupValues[2] }

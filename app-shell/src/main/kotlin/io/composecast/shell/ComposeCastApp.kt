@@ -5,6 +5,7 @@ import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.net.Uri
 import android.os.Bundle
+import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
@@ -245,6 +246,8 @@ private suspend fun syncHomeScreen(
 
 private suspend fun fetchHome(client: ComposeCastClient): String? = runCatching {
     client.getBrand().homeScreen?.takeIf { it.isNotBlank() } ?: "main"
+}.onFailure { e ->
+    Log.w("ComposeCast", "Failed to fetch /brand for home screen", e)
 }.getOrNull()
 
 /** The top app bar's icons: Refresh, the Preview app's extension (T-079), Settings; null = not shown. */

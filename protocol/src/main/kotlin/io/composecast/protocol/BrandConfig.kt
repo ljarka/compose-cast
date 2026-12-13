@@ -59,7 +59,8 @@ public data class BrandConfig(
     }
 
     public companion object {
-        private val BRAND_TOKEN = Regex("""^\{\{brand\.([a-zA-Z]+)}}$""")
+        // Android's ICU regex engine requires escaping literal `}` (JVM accepts unescaped `}}`).
+        private val BRAND_TOKEN = Regex("""^\{\{brand\.([a-zA-Z]+)\}\}$""")
 
         /**
          * If [value] is a `{{brand.<field>}}` color token (T-071), returns `<field>` (e.g.
