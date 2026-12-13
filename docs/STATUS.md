@@ -118,9 +118,9 @@ history — do not edit by hand (`check-docs.sh` fails when it is stale). Detail
 
 ## Recent work (docs/history.md)
 
+- T-079 review hardening + full A2UI lifecycle & clarifying questions
 - T-079 done: create and publish screens from the phone
 - T-079 step 2: phone authoring API
 - T-079 step 1: A2UI spike → go
 - T-079 planned: phone authoring chat with A2UI
 - T-063 split; admin assets vendored
-- T-064 Gradle 10 readiness, partly

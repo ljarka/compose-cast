@@ -24,6 +24,10 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import kotlinx.coroutines.launch
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonObject
 
 /** The compose-cast chat catalog's id; the server's `ChatA2ui.CHAT_CATALOG` (`docs/mobile-api.md`). */
 internal const val CHAT_CATALOG = "urn:composecast:a2ui:chat:v1"
@@ -74,11 +78,12 @@ private fun rememberChatCatalog(renderPreview: @Composable (turnId: Int, Modifie
 }
 
 /**
- * The A2UI surfaces of a conversation's agent turns (T-079, ADR 0047), by surface id (`turn-<id>`).
+ * The A2UI surfaces of a conversation's agent turns (T-079, ADR 0047/0048), by surface id (`turn-<id>`).
  *
- * Every chat answer is the whole conversation, and A2UI refuses a second `createSurface` with the
- * same id (`A2uiCoreSurfaceActor`, alpha03), so each [state] gets a fresh processor fed with all
- * turns' messages. Taps come back as [ChatEvent]s. Facts: `docs/a2ui.md`.
+ * One long-lived [A2uiMessageProcessor] per open screen: new turns receive `createSurface` (+ optional
+ * `updateDataModel`) + `updateComponents`; turns whose controls changed (e.g. suggestions or
+ * Undo/Publish removed after the next turn) receive only `updateComponents` so existing surfaces
+ * update in place without tearing down `ScreenPreview`. Facts: `docs/a2ui.md`.
  */
 @Composable
 internal fun rememberChatSurfaces(
@@ -87,7 +92,9 @@ internal fun rememberChatSurfaces(
     renderPreview: @Composable (turnId: Int, Modifier) -> Unit,
 ): Map<String, A2uiSurfaceModel> {
     val catalog = rememberChatCatalog(renderPreview)
-    val processor = remember(state) { A2uiMessageProcessor(catalogs = listOf(catalog)) }
+    val processor = remember(state.screenId) { A2uiMessageProcessor(catalogs = listOf(catalog)) }
+    val created = remember(processor) { mutableSetOf<String>() }
+    val lastPayloads = remember(processor) { mutableMapOf<String, List<JsonObject>>() }
     val currentOnEvent by rememberUpdatedState(onEvent)
     LaunchedEffect(processor) {
         launch { processor.collectMessages() }
@@ -97,10 +104,35 @@ internal fun rememberChatSurfaces(
                 ChatEvent.of(event.type, event.context)?.let(currentOnEvent)
             }
         }
+    }
+    LaunchedEffect(processor, state) {
         // Parse errors become A2uiClientErrorMessages on outboundEvents, never exceptions.
         val parser = A2uiMessageParser()
-        state.turns.forEach { turn -> turn.a2ui.forEach { processor.processInput(parser, it.toString()) } }
+        val activeIds = mutableSetOf<String>()
+        state.turns.forEach { turn ->
+            if (turn.a2ui.isEmpty()) return@forEach
+            val surfaceId = "turn-${turn.id}"
+            activeIds += surfaceId
+            if (lastPayloads[surfaceId] == turn.a2ui) return@forEach
+            val isNew = created.add(surfaceId)
+            turn.a2ui.forEach { message ->
+                if (isNew || ("createSurface" !in message && "updateDataModel" !in message)) {
+                    processor.processInput(parser, message.toString())
+                }
+            }
+            lastPayloads[surfaceId] = turn.a2ui
+        }
+        (created - activeIds).forEach { surfaceId ->
+            processor.processInput(parser, deleteSurfaceJson(surfaceId))
+            created -= surfaceId
+            lastPayloads -= surfaceId
+        }
     }
     val surfaces by processor.activeSurfaces.collectAsState()
     return surfaces.associateBy { it.id }
 }
+
+private fun deleteSurfaceJson(surfaceId: String): String = buildJsonObject {
+    put("version", "v0.9")
+    putJsonObject("deleteSurface") { put("surfaceId", surfaceId) }
+}.toString()

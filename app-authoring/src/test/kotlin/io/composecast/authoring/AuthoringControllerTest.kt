@@ -183,7 +183,63 @@ class AuthoringControllerTest {
         assertNull(ChatEvent.of("dance", emptyMap()))
         assertNull(ChatEvent.of("suggest", emptyMap()))
         assertNull(ChatEvent.of("suggest", mapOf("text" to " ")))
+        assertNull(ChatEvent.of("answer", mapOf("Style" to emptyList<String>(), "Notes" to "  ")))
         assertEquals(ChatEvent.Undo, ChatEvent.of("undo", mapOf("x" to 1)))
+    }
+
+    @Test
+    fun `answer event formats selected choices and text and sends them as a message`() {
+        val event = ChatEvent.of(
+            "answer",
+            linkedMapOf("Layout style" to listOf("Cards", "Grid"), "Notes" to "  Dark blue  "),
+        )
+        assertEquals(ChatEvent.Answer("Layout style: Cards, Grid\nNotes: Dark blue"), event)
+
+        store.put(server, Session("t", "e@x.com"))
+        answer(HttpMethod.Get, "/screens/events/chat", chatState)
+        answer(HttpMethod.Post, "/screens/events/chat", chatState)
+        val controller = controller()
+        controller.open("events")
+        settle()
+        controller.onEvent(event!!)
+        settle()
+        assertEquals(
+            """{"message":"Layout style: Cards, Grid\nNotes: Dark blue"}""",
+            (requests.last().body as TextContent).text,
+        )
+    }
+
+    @Test
+    fun `error JSON with extra fields keeps code and message`() {
+        answers["GET /admin/api/mobile/screens"] =
+            HttpStatusCode.Unauthorized to """{"error":"Token expired","code":"unauthorized","extra":123}"""
+        val error = runCatching { runBlocking { api.screens() } }.exceptionOrNull() as AuthoringException
+        assertEquals("unauthorized", error.code)
+        assertEquals("Token expired", error.message)
+        assertTrue(error.signedOut)
+    }
+
+    @Test
+    fun `document failure reports error and signing out clears cached documents`() {
+        store.put(server, Session("t", "e@x.com"))
+        answers["GET /admin/api/mobile/screens/events/turns/2/document"] = HttpStatusCode.OK to "bytes"
+        answers["GET /admin/api/mobile/screens/events/turns/3/document"] =
+            HttpStatusCode.UnprocessableEntity to """{"error":"No preview","code":"invalid"}"""
+        answers["POST /admin/api/mobile/logout"] = HttpStatusCode.NoContent to ""
+        val controller = controller()
+
+        assertEquals("bytes", runBlocking { controller.document("events", 2) }?.decodeToString())
+        assertEquals(1, requests.size)
+        assertEquals("bytes", runBlocking { controller.document("events", 2) }?.decodeToString())
+        assertEquals(1, requests.size, "cached document is not fetched twice")
+
+        assertNull(runBlocking { controller.document("events", 3) })
+        assertEquals("No preview", controller.error)
+
+        controller.logout()
+        settle()
+        assertEquals("bytes", runBlocking { controller.document("events", 2) }?.decodeToString())
+        assertEquals(4, requests.size, "signing out clears cached documents")
     }
 
     @Test

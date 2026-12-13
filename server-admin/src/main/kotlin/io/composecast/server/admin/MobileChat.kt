@@ -6,6 +6,8 @@ import io.composecast.server.store.ScreenStore
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.ApplicationCall
 import io.ktor.server.response.respondBytes
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -36,10 +38,15 @@ internal suspend fun ApplicationCall.chatTurn(deps: MobileApi) {
         deps.aiClient,
         history + AiChatMessage("user", message),
         expectedJson = null,
+        canAskQuestions = true,
     )
     when (outcome) {
         // Nothing asked or saved: the phone keeps the text in the input field.
         is ScreenAiOutcome.Failure -> return error(outcome.status, failureCode(outcome.status), outcome.message)
+        is ScreenAiOutcome.Question -> {
+            deps.chat.append(stored.id, user.id, ROLE_USER, message)
+            deps.chat.append(stored.id, user.id, ROLE_AGENT, outcome.reply)
+        }
         is ScreenAiOutcome.Invalid -> {
             deps.chat.append(stored.id, user.id, ROLE_USER, message)
             deps.chat.append(stored.id, user.id, ROLE_AGENT, outcome.reply, problems = jsonList(outcome.problems))
@@ -127,6 +134,7 @@ internal fun ApplicationCall.chatState(deps: MobileApi, stored: ScreenStore.Stor
     val user = adminUser
     val turns = deps.chat.turns(stored.id, user.id)
     val undoable = undoableTurn(turns)
+    val lastTurn = turns.lastOrNull()
     val lastAgent = turns.lastOrNull { it.role == ROLE_AGENT }
     val json = stored.draftJson ?: stored.liveJson.orEmpty()
     val (previewId, previewError) = ScreenJson.check(json).screen?.let { screen ->
@@ -160,6 +168,13 @@ internal fun ApplicationCall.chatState(deps: MobileApi, stored: ScreenStore.Stor
                                     undone = turn.undone,
                                     hasPreview = turn.screenJson != null,
                                     suggestions = if (turn.id == lastAgent?.id) list(turn.suggestions) else emptyList(),
+                                    questions = if (
+                                        turn.id == lastTurn?.id && turn.screenJson == null && turn.problems == null
+                                    ) {
+                                        clarifyingQuestions(turn.content)
+                                    } else {
+                                        emptyList()
+                                    },
                                     canUndo = current,
                                     canPublish = current && stored.draftJson != null,
                                 ),
@@ -189,7 +204,12 @@ private val FENCED_JSON = Regex("```(?:json)?\\s*\\n[\\s\\S]*?```", RegexOption.
 /** What the chat shows: the model's prose without its fenced JSON (like `screen-ai.js`). */
 private fun displayText(turn: ScreenChatStore.Turn): String = when (turn.role) {
     ROLE_AGENT -> FENCED_JSON.replace(turn.content, "").trim().ifEmpty {
-        if (turn.problems == null) "Screen draft updated." else "Nothing was saved."
+        when {
+            turn.problems != null -> "Nothing was saved."
+            turn.screenJson == null && clarifyingQuestions(turn.content).isNotEmpty() ->
+                "A few quick questions before I design the screen:"
+            else -> "Screen draft updated."
+        }
     }
     ROLE_EVENT -> if (turn.content ==
         EVENT_PUBLISHED
@@ -226,7 +246,7 @@ internal suspend fun ApplicationCall.turnDocument(deps: MobileApi) {
     val json = deps.chat.turn(screenId, adminUser.id, turnId)?.screenJson
         ?: return error(HttpStatusCode.NotFound, "not_found", "This turn has no screen.")
     val bytes = try {
-        deps.publishing.document(json)
+        withContext(Dispatchers.IO) { deps.publishing.document(json) }
     } catch (e: PublishException) {
         return error(HttpStatusCode.UnprocessableEntity, "invalid", "No preview: ${e.message}")
     }

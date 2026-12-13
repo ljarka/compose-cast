@@ -33,11 +33,13 @@ internal object ScreenAi {
         customComponents: Map<String, ComponentDefinition>,
         canCreateCustomComponents: Boolean,
         canGenerateImages: Boolean = false,
+        canAskQuestions: Boolean = false,
         brandColorsJson: String,
     ): String {
         val existingComponentsSummary = formatExistingComponents(customComponents)
         val newComponentsSection = if (canCreateCustomComponents) newComponentsGuide() else ""
         val newImagesSection = if (canGenerateImages) newImagesGuide() else ""
+        val questionsSection = if (canAskQuestions) questionsGuide() else ""
         val extraFields = buildList {
             if (canCreateCustomComponents) add(""""newComponents":[...optional...]""")
             if (canGenerateImages) add(""""newImages":[...optional...]""")
@@ -128,6 +130,7 @@ internal object ScreenAi {
         modifier.
         $newComponentsSection
         $newImagesSection
+        $questionsSection
         """.trimIndent()
     }
 
@@ -193,6 +196,17 @@ internal object ScreenAi {
         ${ComponentAiClient.DESIGN_SCHEMA_GUIDE}
     """.trimIndent()
 
+    private fun questionsGuide(): String = """
+        Clarifying questions (optional):
+        If the user's request is too vague and 1–3 quick choices would avoid guessing, you MAY reply
+        with short prose plus a fenced JSON object with "questions" INSTEAD of "title"/"components":
+        {"questions":[{"id":"layout","label":"Layout style","options":["Cards","Compact list"],"multiple":false},{"id":"notes","label":"Key details","kind":"text"}]}
+        Rules: at most $MAX_QUESTIONS questions; each "id" matches [a-z0-9_-]; each "label" is short
+        and in the user's language; choice questions have 2–$MAX_QUESTION_OPTIONS short "options"
+        (optional "multiple": true); free-text questions use "kind": "text". Ask only when genuinely
+        needed — once the user answers, return the complete screen JSON.
+    """.trimIndent()
+
     private fun formatExistingComponents(customComponents: Map<String, ComponentDefinition>): String {
         if (customComponents.isEmpty()) return "(none)"
         return customComponents.toSortedMap().values.joinToString("\n") { def ->
@@ -213,6 +227,53 @@ internal object ScreenAi {
 /** At most this many suggestion chips per turn (T-079). */
 internal const val MAX_SUGGESTIONS = 3
 private const val MAX_SUGGESTION_LENGTH = 60
+
+/** Limits for clarifying questions rendered as A2UI `ChoicePicker` / `TextField` (T-079). */
+internal const val MAX_QUESTIONS = 3
+internal const val MAX_QUESTION_OPTIONS = 6
+private const val MAX_QUESTION_LABEL = 80
+private const val MAX_QUESTION_OPTION_LENGTH = 40
+private val QUESTION_ID = Regex("^[a-z0-9][a-z0-9_-]{0,31}$")
+
+/** One clarifying question the phone authoring AI can ask via A2UI (`ChoicePicker` or `TextField`). */
+internal data class ClarifyingQuestion(
+    val id: String,
+    val label: String,
+    val options: List<String> = emptyList(),
+    val multiple: Boolean = false,
+) {
+    val isChoice: Boolean get() = options.isNotEmpty()
+}
+
+/**
+ * Clarifying questions from a screen AI reply (T-079): returned only when the reply's fenced JSON
+ * carries `"questions"` and no `"components"` array. Malformed entries are dropped.
+ */
+internal fun clarifyingQuestions(reply: String): List<ClarifyingQuestion> {
+    val json = ComponentAiClient.extractJsonObject(reply) ?: return emptyList()
+    val obj = runCatching { Json.parseToJsonElement(json) }.getOrNull() as? JsonObject ?: return emptyList()
+    if (obj["components"] != null) return emptyList()
+    val list = obj["questions"] as? JsonArray ?: return emptyList()
+    val seenIds = mutableSetOf<String>()
+    return list.mapNotNull { item ->
+        val q = item as? JsonObject ?: return@mapNotNull null
+        val id = (q["id"] as? JsonPrimitive)?.takeIf { it.isString }?.content?.trim().orEmpty()
+        val label = (q["label"] as? JsonPrimitive)?.takeIf { it.isString }?.content?.trim().orEmpty()
+        if (!QUESTION_ID.matches(id) || label.isEmpty() || label.length > MAX_QUESTION_LABEL) return@mapNotNull null
+        if (!seenIds.add(id)) return@mapNotNull null
+        val options = (q["options"] as? JsonArray)?.mapNotNull { opt ->
+            (opt as? JsonPrimitive)?.takeIf { it.isString }?.content?.trim()
+                ?.takeIf { it.isNotEmpty() && it.length <= MAX_QUESTION_OPTION_LENGTH }
+        }?.distinct()?.take(MAX_QUESTION_OPTIONS).orEmpty()
+        val multiple = (q["multiple"] as? JsonPrimitive)?.takeIf { !it.isString }?.content == "true"
+        val kind = (q["kind"] as? JsonPrimitive)?.takeIf { it.isString }?.content?.trim()
+        when {
+            options.size >= 2 -> ClarifyingQuestion(id = id, label = label, options = options, multiple = multiple)
+            kind == "text" -> ClarifyingQuestion(id = id, label = label)
+            else -> null
+        }
+    }.take(MAX_QUESTIONS)
+}
 
 /**
  * The optional `suggestions` of a screen AI reply (T-079): trimmed, non-blank, short, distinct,

@@ -39,8 +39,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -58,9 +58,6 @@ import androidx.compose.ui.unit.dp
 import io.composecast.android.ComposeCastClient
 import io.composecast.android.ComposeCastScreen
 import io.composecast.android.ComposeCastView
-import io.composecast.android.ScreenDocument
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 
 /**
  * The authoring chat (T-079): sign in → screens → chat about one screen, with its draft shown as a
@@ -323,14 +320,13 @@ private fun FullPreview(
         val modifier = Modifier.fillMaxSize().padding(padding)
         when (target) {
             is PreviewTarget.OfTurn -> {
-                val document by produceState<ScreenDocument?>(null, target) {
-                    val bytes = controller.document(chat.screenId, target.turnId) ?: return@produceState
-                    value = withContext(Dispatchers.Default) {
-                        ScreenDocument.fromBytes("${chat.screenId}#${target.turnId}", chat.title, bytes)
-                    }
+                var attempt by remember(target) { mutableIntStateOf(0) }
+                when (val state = rememberTurnDocument(chat.screenId, target.turnId, chat.title, attempt, controller)) {
+                    TurnDocumentState.Loading ->
+                        Box(modifier, contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+                    is TurnDocumentState.Ready -> ComposeCastScreen(state.document, modifier)
+                    TurnDocumentState.Failed -> PreviewFailed(modifier, onRetry = { attempt++ })
                 }
-                document?.let { ComposeCastScreen(it, modifier) }
-                    ?: Box(modifier, contentAlignment = Alignment.Center) { CircularProgressIndicator() }
             }
             PreviewTarget.Current -> chat.previewId?.let { previewId ->
                 ComposeCastView(

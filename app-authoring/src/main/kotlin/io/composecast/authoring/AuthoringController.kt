@@ -10,18 +10,30 @@ import kotlinx.coroutines.launch
 internal sealed interface ChatEvent {
     data class Suggest(val text: String) : ChatEvent
 
+    data class Answer(val text: String) : ChatEvent
+
     data object Undo : ChatEvent
 
     data object Publish : ChatEvent
 
     companion object {
-        /** Null for an event this app does not know (a newer server): ignored. */
+        /** Null for an event this app does not know (a newer server) or an empty answer: ignored. */
         fun of(name: String, context: Map<String, Any?>): ChatEvent? = when (name) {
             "suggest" -> (context["text"] as? String)?.takeIf { it.isNotBlank() }?.let(::Suggest)
+            "answer" -> formatAnswers(context)?.let(::Answer)
             "undo" -> Undo
             "publish" -> Publish
             else -> null
         }
+
+        private fun formatAnswers(context: Map<String, Any?>): String? = context.entries.mapNotNull { (label, raw) ->
+            val value = when (raw) {
+                is List<*> -> raw.mapNotNull { (it as? String)?.trim()?.takeIf(String::isNotEmpty) }.joinToString(", ")
+                is String -> raw.trim()
+                else -> ""
+            }
+            if (label.isBlank() || value.isEmpty()) null else "$label: $value"
+        }.takeIf { it.isNotEmpty() }?.joinToString("\n")
     }
 }
 
@@ -103,6 +115,7 @@ internal class AuthoringController(
         val screen = chat?.screenId ?: return
         when (event) {
             is ChatEvent.Suggest -> send(event.text)
+            is ChatEvent.Answer -> send(event.text)
             ChatEvent.Undo -> run { chat = api.undo(screen) }
             ChatEvent.Publish -> run { chat = api.publish(screen) }
         }
@@ -118,6 +131,7 @@ internal class AuthoringController(
             api.document(screenId, turnId).also { documents[screenId to turnId] = it }
         } catch (e: AuthoringException) {
             if (e.signedOut) signedOut()
+            error = e.message
             null
         }
     }
@@ -128,6 +142,7 @@ internal class AuthoringController(
 
     private fun signedOut() {
         sessions.clear(serverUrl)
+        documents.clear()
         api.token = null
         session = null
         screens = null

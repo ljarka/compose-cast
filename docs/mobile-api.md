@@ -64,6 +64,7 @@ Root `Column` of a surface, top to bottom:
 | `Text` `problem-<n>` (caption) | the answer was not a valid screen | – |
 | `Text` `undone` (caption) | the turn was undone | – |
 | `ScreenPreview` `preview`, property `turn` | the turn saved a screen | plays `…/turns/{turn}/document` with the RC player |
+| `Card` `questions`: `ChoicePicker` (chips) / `TextField` + `Continue` (`answer`) | latest turn asked clarifying questions | initializes surface data model via `updateDataModel`; `Continue` sends resolved answers as the next message |
 | Suggestion `Button`s (≤ 3) | last agent turn | event `suggest`, context `{text}` → sends `text` as the next message |
 | `Card`: "Publish “id” to every app?" + Undo (`undo`) + Publish (`publish`, context `{screenId}`) | the turn whose change is still the draft | `POST …/undo`, `POST …/publish` |
 
@@ -78,10 +79,9 @@ The card is the confirmation: the user's tap on Publish is the explicit act (ADR
 - **Same transport rule, for login and every bearer call:** HTTPS (or `X-Forwarded-Proto: https`),
   loopback, or `COMPOSECAST_ADMIN_ALLOW_HTTP=true`. Otherwise `https_required`: over plain HTTP the
   password and the token travel unencrypted (owner, 2026-12-12).
-- **Viewers are refused at login** (403 `needs_editor`, the session is revoked at once): chat, undo
-  and publish are for editors and admins only (owner, 2026-12-12) and a viewer token would allow
-  nothing useful. Bearer routes still apply the panel's role policy (mutating = editor) in case a
-  role is lowered while a token is valid; `MobileApiTest` walks every route like `AdminPanelTest`.
+- **Viewers are refused at login and on all bearer routes** (403 `needs_editor`; at login the
+  session is revoked at once): chat, undo, publish and reading chat/preview endpoints are for
+  editors and admins only (owner, 2026-12-12), including if a role is lowered while a token is valid.
 - **History on the server** (owner, 2026-12-12): one conversation per screen and user, so it survives
   a reinstall and another phone; the app sends only the new message. The model gets the stored turns
   without events and without undone exchanges, the newest 20 (`MAX_CHAT_HISTORY`). Deleting a screen

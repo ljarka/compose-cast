@@ -166,9 +166,9 @@ class MobileApiTest {
         }
     }
 
-    /** Like `AdminPanelTest`'s walk over the cookie routes: every phone route needs a token, mutating ones an editor. */
+    /** Like `AdminPanelTest`'s walk over the cookie routes: every phone route needs a token and an editor. */
     @Test
-    fun `every phone route needs a token, and mutating ones an editor`() = host.run { client ->
+    fun `every phone route needs a token and an editor`() = host.run { client ->
         seedScreen()
         host.auth.createUser("viewer@example.com", host.password, Role.VIEWER)
         val viewer = host.auth.login("viewer@example.com", host.password)!!.token // e.g. demoted after signing in
@@ -179,16 +179,11 @@ class MobileApiTest {
             val relative = path.removePrefix(api).replace("/x/", "/events/")
             assertEquals(HttpStatusCode.Unauthorized, client.call(method, relative, null).status, "$method $path")
             assertEquals(HttpStatusCode.Unauthorized, client.call(method, relative, "forged").status, "$method $path")
-            val asViewer = client.call(method, relative, viewer).status
-            if (method == HttpMethod.Get) {
-                // Signed in, so let in (a made-up turn id may still be 404).
-                assertTrue(
-                    asViewer != HttpStatusCode.Unauthorized && asViewer != HttpStatusCode.Forbidden,
-                    "$method $path as a viewer: $asViewer",
-                )
-            } else {
-                assertEquals(HttpStatusCode.Forbidden, asViewer, "$method $path as a viewer")
-            }
+            assertEquals(
+                HttpStatusCode.Forbidden,
+                client.call(method, relative, viewer).status,
+                "$method $path as a viewer",
+            )
         }
     }
 
@@ -474,6 +469,98 @@ class MobileApiTest {
         val plain = ChatA2ui.surface(ChatA2ui.AgentTurn(8, "events", "Only text"))
         val plainComponents = plain[1]["updateComponents"]!!.jsonObject["components"]!!.jsonArray
         assertEquals(listOf("root", "reply"), plainComponents.map { it.jsonObject["id"]!!.jsonPrimitive.content })
+    }
+
+    @Test
+    fun `demoted viewer is rejected on GET routes too`() = host.run { client ->
+        val token = client.signIn()
+        val editorId = host.auth.findByEmail("editor@example.com")!!.id
+        host.auth.updateRole(editorId, Role.VIEWER)
+
+        val response = client.call(HttpMethod.Get, "/screens", token)
+        assertEquals(HttpStatusCode.Forbidden, response.status)
+        assertEquals("needs_editor", json(response.bodyAsText())["code"]!!.jsonPrimitive.content)
+    }
+
+    @Test
+    fun `clarifying questions emit updateDataModel with ChoicePicker and TextField and collapse after answer`() {
+        configureAi()
+        replies += """
+            Tell me two quick things first:
+            ```json
+            {
+              "questions": [
+                {"id": "layout", "label": "Layout style", "options": ["Cards", "Compact list"], "multiple": false},
+                {"id": "notes", "label": "Extra notes", "kind": "text"}
+              ]
+            }
+            ```
+        """.trimIndent()
+        replies += reply("Events cards")
+        host.run(aiClient = ai) { client ->
+            val token = client.signIn()
+            client.call(HttpMethod.Post, "/screens", token, """{"id":"events","title":"Events"}""")
+
+            val first = client.chat(token, "Make events")
+            assertEquals(HttpStatusCode.OK, first.status)
+            val firstAgent = json(first.bodyAsText())["turns"]!!.jsonArray.last().jsonObject
+            assertEquals(false, firstAgent["hasPreview"]!!.jsonPrimitive.content.toBoolean())
+            val a2ui = firstAgent["a2ui"]!!.jsonArray.map { it.jsonObject }
+            assertEquals(3, a2ui.size, "createSurface + updateDataModel + updateComponents")
+            val dataValue = a2ui[1]["updateDataModel"]!!.jsonObject["value"]!!.jsonObject
+            assertEquals(0, dataValue["q_layout"]!!.jsonArray.size)
+            assertEquals("", dataValue["q_notes"]!!.jsonPrimitive.content)
+
+            val components = a2ui[2]["updateComponents"]!!.jsonObject["components"]!!.jsonArray.map { it.jsonObject }
+            val byId = components.associateBy { it["id"]!!.jsonPrimitive.content }
+            assertEquals("ChoicePicker", byId["question-layout"]!!["component"]!!.jsonPrimitive.content)
+            assertEquals("chips", byId["question-layout"]!!["displayStyle"]!!.jsonPrimitive.content)
+            assertEquals("/q_layout", byId["question-layout"]!!["value"]!!.jsonObject["path"]!!.jsonPrimitive.content)
+            assertEquals("TextField", byId["question-notes"]!!["component"]!!.jsonPrimitive.content)
+            assertEquals("/q_notes", byId["question-notes"]!!["value"]!!.jsonObject["path"]!!.jsonPrimitive.content)
+            val submitEvent = byId["questions-submit"]!!["action"]!!.jsonObject["event"]!!.jsonObject
+            assertEquals("answer", submitEvent["name"]!!.jsonPrimitive.content)
+            assertEquals(
+                "/q_layout",
+                submitEvent["context"]!!.jsonObject["Layout style"]!!.jsonObject["path"]!!.jsonPrimitive.content,
+            )
+
+            val second = client.chat(token, "Layout style: Cards")
+            assertEquals(HttpStatusCode.OK, second.status)
+            val turns = json(second.bodyAsText())["turns"]!!.jsonArray.map { it.jsonObject }
+            assertEquals(4, turns.size)
+            // The earlier question turn collapses once the user answered: no updateDataModel, no ChoicePicker.
+            assertEquals(2, turns[1]["a2ui"]!!.jsonArray.size)
+            assertEquals(true, turns[3]["hasPreview"]!!.jsonPrimitive.content.toBoolean())
+            assertTrue(host.screens.get("events")!!.draftJson!!.contains("Events cards"))
+        }
+    }
+
+    @Test
+    fun `clarifyingQuestions drops malformed entries and ignores replies with components`() {
+        val withComponents = """```json
+            {"title":"T","components":[],"questions":[{"id":"a","label":"L","kind":"text"}]}
+            ```
+        """.trimIndent()
+        assertEquals(emptyList(), clarifyingQuestions(withComponents))
+
+        val mixed = """```json
+            {"questions":[
+              {"id":"Bad Id","label":"Ignored","kind":"text"},
+              {"id":"too_few","label":"Only one","options":["One"]},
+              {"id":"style","label":"Style","options":["Bold","Minimal"],"multiple":true},
+              {"id":"style","label":"Duplicate id","kind":"text"},
+              {"id":"note","label":"Notes","kind":"text"}
+            ]}
+            ```
+        """.trimIndent()
+        assertEquals(
+            listOf(
+                ClarifyingQuestion("style", "Style", options = listOf("Bold", "Minimal"), multiple = true),
+                ClarifyingQuestion("note", "Notes"),
+            ),
+            clarifyingQuestions(mixed),
+        )
     }
 
     /** (event name, context) of every Button in a turn's A2UI messages, in order. */

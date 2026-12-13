@@ -170,7 +170,7 @@ internal class AuthoringApi(serverUrl: String, engine: HttpClientEngine? = null)
         }
         if (!response.status.isSuccess()) {
             val text = response.bodyAsText()
-            val error = runCatching { Json.decodeFromString(ErrorBody.serializer(), text) }.getOrNull()
+            val error = runCatching { ApiJson.decodeFromString(ErrorBody.serializer(), text) }.getOrNull()
             throw AuthoringException(
                 response.status.value,
                 error?.code?.ifEmpty { null } ?: "http_${response.status.value}",

@@ -83,7 +83,20 @@ We only need the static form.
   read a property with `properties[A2uiProperty.string("turn")]`). Catalogs are matched by **plain
   string equality** of `catalogId` (+ a few built-in aliases, `A2uiCoreSurfaceActor`): any id works.
 - **A second `createSurface` with the same surface id throws** ("Surface '…' already exists"): a
-  client that gets the whole conversation again needs a fresh `A2uiMessageProcessor` (or `deleteSurface` first).
+  long-lived `A2uiMessageProcessor` feeds `createSurface` (and initial `updateDataModel`) once per
+  surface id, and feeds only `updateComponents` on subsequent updates (`A2uiCoreSurfaceModel.updateComponents`
+  validates each payload, clears per-component caches and updates the registry in place).
+- **`updateDataModel`** (`A2uiJsonMessageParser.parseUpdateDataModel`):
+  `{"version":"v0.9","updateDataModel":{"surfaceId":"…","path":"/","value":{…}}}`. `path` must start
+  with `/` (defaults to `"/"`).
+- **`ChoicePicker` and `TextField` two-way binding** (`A2uiBasicCatalogV1`): both call
+  `properties.bindUpdater(ValueProperty)` and set `isEnabled = onValueChange != null` — `value` MUST
+  be a data-model path object (`{"path": "/q_layout"}`) for the control to be interactive.
+  `ChoicePicker` expects `options` (`[{"label","value"}]`), `value` (`List<String>` at path),
+  `variant` (`mutuallyExclusive` | `multipleSelection`), `displayStyle` (`checkbox` | `chips`).
+- **Action `context` path resolution** (`A2uiActionHandler` + `A2uiCoreDynamicEvaluator`): maps
+  containing only `{"path": "/…"}` inside `action.event.context` are recursively resolved against the
+  surface's data model before emitting `A2uiClientEventMessage`.
 - The inbound queue is `Channel.UNLIMITED`: messages may be fed before `collectMessages()` runs.
 - `A2uiClientEventMessage.type` is the action's `event.name`; `context` is the literal map from the
   server (`A2uiActionHandler`).

@@ -11,7 +11,6 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.ApplicationCall
 import io.ktor.server.application.createRouteScopedPlugin
 import io.ktor.server.plugins.origin
-import io.ktor.server.request.httpMethod
 import io.ktor.server.request.receiveText
 import io.ktor.server.response.respond
 import io.ktor.server.response.respondText
@@ -184,7 +183,7 @@ private val RequireBearer = createRouteScopedPlugin("MobileRequireBearer", ::Req
         val user = call.bearerToken()?.let(deps.auth::user)
         when {
             user == null -> call.error(HttpStatusCode.Unauthorized, "unauthorized", "Sign in again.")
-            call.request.httpMethod !in SAFE_METHODS && !user.role.canEdit ->
+            !user.role.canEdit ->
                 call.error(HttpStatusCode.Forbidden, "needs_editor", "Creating screens needs the editor role.")
             else -> call.attributes.put(AdminUserKey, user)
         }

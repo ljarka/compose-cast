@@ -900,3 +900,10 @@ README roadmap's "Etap" numbers.
      `ScreenPreview` playing that turn's Remote Compose document (`…/turns/{turn}/document`, schema v5).
      A2UI needs compileSdk 37.1 (plugin sets it for previews); branded apps' dex checked for A2UI.
      Maestro `app-preview/maestro/authoring.yaml` passes on the emulator. Next: T-018 (resumes).
+176. **T-079 review hardening + full A2UI lifecycle & clarifying questions** (2026-12-13): fixed 5
+     review items (`TurnPreview`/`FullPreview` error state + retry, `Dispatchers.IO` for
+     `turnDocument`, `RequireBearer` rejects demoted viewers on all routes, `documents.clear()` on
+     sign-out, `ApiJson` for error bodies); switched `ChatControls` to a long-lived
+     `A2uiMessageProcessor` per screen updating surfaces in place via `updateComponents`; added
+     interactive A2UI clarifying questions (`ChoicePicker` chips + `TextField` + `updateDataModel` +
+     path-bound `answer` event) for ambiguous prompts in the phone authoring chat.

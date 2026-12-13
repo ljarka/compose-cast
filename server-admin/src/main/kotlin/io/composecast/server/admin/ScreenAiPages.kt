@@ -57,6 +57,7 @@ private suspend fun ApplicationCall.screenAiChat(
 private suspend fun ApplicationCall.respondOutcome(outcome: ScreenAiOutcome) = when (outcome) {
     is ScreenAiOutcome.Failure -> respondFailure(outcome)
     is ScreenAiOutcome.Invalid -> respondAiValidation(outcome.reply, outcome.problems)
+    is ScreenAiOutcome.Question -> respondAiValidation(outcome.reply, emptyList())
     is ScreenAiOutcome.Applied -> respondText(
         buildJsonObject {
             put("reply", outcome.reply)

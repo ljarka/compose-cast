@@ -25,7 +25,10 @@ import androidx.compose.material3.a2ui.A2uiSurface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -123,6 +126,41 @@ private fun ChatStart(chat: ChatState, client: ComposeCastClient, onOpen: () -> 
     }
 }
 
+/** State of loading one turn's Remote Compose preview document. */
+internal sealed interface TurnDocumentState {
+    data object Loading : TurnDocumentState
+
+    data class Ready(val document: ScreenDocument) : TurnDocumentState
+
+    data object Failed : TurnDocumentState
+}
+
+/** Loads [turnId]'s RC document on [Dispatchers.Default], retrying whenever [attempt] increments. */
+@Composable
+internal fun rememberTurnDocument(
+    screenId: String,
+    turnId: Int,
+    title: String,
+    attempt: Int,
+    controller: AuthoringController,
+): TurnDocumentState {
+    val state by produceState<TurnDocumentState>(TurnDocumentState.Loading, screenId, turnId, attempt) {
+        value = TurnDocumentState.Loading
+        val bytes = controller.document(screenId, turnId)
+        value = if (bytes == null) {
+            TurnDocumentState.Failed
+        } else {
+            runCatching {
+                withContext(Dispatchers.Default) { ScreenDocument.fromBytes("$screenId#$turnId", title, bytes) }
+            }.fold(
+                onSuccess = { TurnDocumentState.Ready(it) },
+                onFailure = { TurnDocumentState.Failed },
+            )
+        }
+    }
+    return state
+}
+
 /** A turn's screen: its RC document, fetched once and played natively (never a picture). */
 @Composable
 private fun TurnPreview(
@@ -132,18 +170,30 @@ private fun TurnPreview(
     modifier: Modifier,
     onOpen: () -> Unit,
 ) {
-    val document by produceState<ScreenDocument?>(null, screenId, turnId) {
-        val bytes = controller.document(screenId, turnId) ?: return@produceState
-        value = withContext(Dispatchers.Default) { ScreenDocument.fromBytes("$screenId#$turnId", "", bytes) }
-    }
+    var attempt by remember(screenId, turnId) { mutableIntStateOf(0) }
+    val state = rememberTurnDocument(screenId, turnId, title = "", attempt = attempt, controller = controller)
     PreviewFrame("Screen after this message", onOpen, modifier.padding(vertical = 4.dp)) {
-        val doc = document
-        if (doc == null) {
-            Box(Modifier.fillMaxWidth().height(PREVIEW_HEIGHT), contentAlignment = Alignment.Center) { Loading() }
-        } else {
-            ComposeCastScreen(doc, Modifier.fillMaxWidth().height(PREVIEW_HEIGHT))
+        when (state) {
+            TurnDocumentState.Loading ->
+                Box(Modifier.fillMaxWidth().height(PREVIEW_HEIGHT), contentAlignment = Alignment.Center) { Loading() }
+            is TurnDocumentState.Ready ->
+                ComposeCastScreen(state.document, Modifier.fillMaxWidth().height(PREVIEW_HEIGHT))
+            TurnDocumentState.Failed -> PreviewFailed(
+                Modifier.fillMaxWidth().height(PREVIEW_HEIGHT),
+                onRetry = { attempt++ },
+            )
         }
     }
+}
+
+@Composable
+internal fun PreviewFailed(modifier: Modifier, onRetry: () -> Unit) = Column(
+    modifier,
+    horizontalAlignment = Alignment.CenterHorizontally,
+    verticalArrangement = Arrangement.Center,
+) {
+    Text("Could not load preview", style = MaterialTheme.typography.bodyMedium)
+    TextButton(onClick = onRetry) { Text("Retry") }
 }
 
 /** A rounded, outlined frame around a screen, like an inline image in a chat, with "Open". */

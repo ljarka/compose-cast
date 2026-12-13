@@ -29,6 +29,7 @@ internal object ChatA2ui {
     const val CHAT_CATALOG = "urn:composecast:a2ui:chat:v1"
     const val SCREEN_PREVIEW = "ScreenPreview"
     const val SUGGEST = "suggest"
+    const val ANSWER = "answer"
     const val UNDO = "undo"
     const val PUBLISH = "publish"
 
@@ -41,11 +42,12 @@ internal object ChatA2ui {
         val undone: Boolean = false,
         val hasPreview: Boolean = false,
         val suggestions: List<String> = emptyList(),
+        val questions: List<ClarifyingQuestion> = emptyList(),
         val canUndo: Boolean = false,
         val canPublish: Boolean = false,
     )
 
-    /** The `createSurface` + `updateComponents` messages of [turn]'s surface `turn-<id>`. */
+    /** The `createSurface` (+ optional `updateDataModel`) + `updateComponents` messages of [turn]'s surface. */
     fun surface(turn: AgentTurn): List<JsonObject> {
         val components = mutableListOf<JsonObject>()
         val root = mutableListOf("reply")
@@ -62,6 +64,10 @@ internal object ChatA2ui {
             root += "preview"
             components += component("preview", SCREEN_PREVIEW) { put("turn", turn.turnId.toString()) }
         }
+        if (turn.questions.isNotEmpty()) {
+            root += "questions"
+            components.addAll(questionsCard(turn.questions))
+        }
         if (turn.suggestions.isNotEmpty()) {
             root += "suggestions"
             components += container("suggestions", "Column", turn.suggestions.indices.map { "suggestion-$it" })
@@ -75,17 +81,85 @@ internal object ChatA2ui {
         }
         components.add(0, container("root", "Column", root))
         val surfaceId = "turn-${turn.turnId}"
-        return listOf(
-            message("createSurface") {
-                put("surfaceId", surfaceId)
-                put("catalogId", CHAT_CATALOG)
-            },
-            message("updateComponents") {
-                put("surfaceId", surfaceId)
-                put("components", JsonArray(components))
-            },
-        )
+        return buildList {
+            add(
+                message("createSurface") {
+                    put("surfaceId", surfaceId)
+                    put("catalogId", CHAT_CATALOG)
+                },
+            )
+            if (turn.questions.isNotEmpty()) {
+                add(
+                    message("updateDataModel") {
+                        put("surfaceId", surfaceId)
+                        put("path", "/")
+                        putJsonObject("value") {
+                            turn.questions.forEach { q ->
+                                if (q.isChoice) putJsonArray(questionKey(q)) {} else put(questionKey(q), "")
+                            }
+                        }
+                    },
+                )
+            }
+            add(
+                message("updateComponents") {
+                    put("surfaceId", surfaceId)
+                    put("components", JsonArray(components))
+                },
+            )
+        }
     }
+
+    /** Interactive clarifying questions: `ChoicePicker` (chips) / `TextField` bound to the surface data model. */
+    private fun questionsCard(questions: List<ClarifyingQuestion>) = buildList {
+        add(component("questions", "Card") { put("child", "questions-body") })
+        val children = questions.map { "question-${it.id}" } + "questions-submit"
+        add(container("questions-body", "Column", children))
+        questions.forEach { q ->
+            val path = "/${questionKey(q)}"
+            if (q.isChoice) {
+                add(
+                    component("question-${q.id}", "ChoicePicker") {
+                        put("label", q.label)
+                        putJsonArray("options") {
+                            q.options.forEach { opt ->
+                                add(
+                                    buildJsonObject {
+                                        put("label", opt)
+                                        put("value", opt)
+                                    },
+                                )
+                            }
+                        }
+                        putJsonObject("value") { put("path", path) }
+                        put("variant", if (q.multiple) "multipleSelection" else "mutuallyExclusive")
+                        put("displayStyle", "chips")
+                    },
+                )
+            } else {
+                add(
+                    component("question-${q.id}", "TextField") {
+                        put("label", q.label)
+                        putJsonObject("value") { put("path", path) }
+                        put("variant", "shortText")
+                    },
+                )
+            }
+        }
+        val submitAction = buildJsonObject {
+            putJsonObject("event") {
+                put("name", ANSWER)
+                putJsonObject("context") {
+                    questions.forEach { q ->
+                        putJsonObject(q.label) { put("path", "/${questionKey(q)}") }
+                    }
+                }
+            }
+        }
+        addAll(button("questions-submit", "Continue", "primary", submitAction))
+    }
+
+    private fun questionKey(question: ClarifyingQuestion): String = "q_${question.id}"
 
     /** The publish confirmation: the user's tap on Publish is the explicit act (ADR 0036). */
     private fun draftCard(turn: AgentTurn) = buildList {

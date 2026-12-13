@@ -24,6 +24,9 @@ internal sealed interface ScreenAiOutcome {
     /** The model answered, but its screen was not valid: nothing was saved. */
     data class Invalid(val reply: String, val problems: List<String>) : ScreenAiOutcome
 
+    /** The model asked clarifying questions (A2UI form in the phone chat): nothing was saved. */
+    data class Question(val reply: String, val questions: List<ClarifyingQuestion>) : ScreenAiOutcome
+
     /** The proposal was saved as the draft of the screen. */
     data class Applied(
         val reply: String,
@@ -71,6 +74,7 @@ internal suspend fun ApplicationCall.screenAiTurn(
     aiClient: ComponentAiClient,
     messages: List<AiChatMessage>,
     expectedJson: String?,
+    canAskQuestions: Boolean = false,
 ): ScreenAiOutcome {
     val config = AiConfig.from(settings) ?: return ScreenAiOutcome.notConfigured
     if (messages.isEmpty()) return ScreenAiOutcome.Failure("Message cannot be empty.", HttpStatusCode.BadRequest)
@@ -115,12 +119,17 @@ internal suspend fun ApplicationCall.screenAiTurn(
         customComponents = existingComponents,
         canCreateCustomComponents = componentStore != null,
         canGenerateImages = imageConfig != null,
+        canAskQuestions = canAskQuestions,
         brandColorsJson = brandColors(brand),
     )
     val reply = try {
         withContext(Dispatchers.IO) { aiClient.chat(config, prompt, messages) }
     } catch (e: Exception) {
         return ScreenAiOutcome.Failure(e.message ?: "AI provider request failed.", HttpStatusCode.BadGateway)
+    }
+    if (canAskQuestions) {
+        val questions = clarifyingQuestions(reply)
+        if (questions.isNotEmpty()) return ScreenAiOutcome.Question(reply, questions)
     }
 
     val proposal = validateScreenProposal(
