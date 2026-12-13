@@ -7,10 +7,95 @@ import androidx.compose.remote.creation.dsl.min
 import androidx.compose.remote.creation.dsl.remoteNamedPlatformBitmap
 import io.composecast.protocol.Component
 import io.composecast.protocol.Dimension
+import io.composecast.protocol.ScreenDefinition
+import java.awt.RenderingHints
+import java.awt.image.BufferedImage
+import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
+import javax.imageio.ImageIO
+import kotlin.math.floor
+import kotlin.math.max
 import kotlin.math.roundToInt
+import kotlin.math.sqrt
 
 // Images and icons are fetched on the server and embedded, named `image:<url>`; a failed or
 // rejected fetch renders the alt text (ADR 0003).
+
+/**
+ * Remote Compose player's default `Limits.MAX_BITMAP_MEMORY` is 20 MB (`sum(width * height * 4)`
+ * across all `BitmapData` ops in one document); exceeding it disables the player with
+ * `"Bitmap memory …MB!"` (`RemoteComposeView.setDocument`, alpha25). Scaling images down when a
+ * document would exceed 18 MB keeps every screen under the player's cap while leaving normal
+ * screens byte-identical.
+ */
+internal const val MAX_DOCUMENT_BITMAP_BYTES: Long = 18L * 1024 * 1024
+
+/**
+ * Resolves all unique image URLs referenced by [screen] and downscales them uniformly if their
+ * combined uncompressed RGBA footprint would exceed [maxBytes]. Returns the per-render image
+ * lookup so repeated URLs still share one [EncodedImage] instance (deduplicated by RC writer).
+ */
+internal fun prepareDocumentImages(
+    screen: ScreenDefinition,
+    maxBytes: Long = MAX_DOCUMENT_BITMAP_BYTES,
+    fetch: (String) -> EncodedImage?,
+): (String) -> EncodedImage? {
+    val urls = collectImageUrls(screen.components)
+    if (urls.isEmpty()) return fetch
+    val resolved = linkedMapOf<String, EncodedImage>()
+    for (url in urls) {
+        fetch(url)?.let { resolved[url] = it }
+    }
+    if (resolved.isEmpty()) return fetch
+    val totalBytes = resolved.values.sumOf { it.bitmapMemoryBytes }
+    if (totalBytes <= maxBytes) return { url -> resolved[url] ?: fetch(url) }
+
+    val scale = sqrt(maxBytes.toDouble() / totalBytes.toDouble())
+    val scaled = resolved.mapValues { (_, img) -> downscale(img, scale) }
+    return { url -> scaled[url] ?: fetch(url) }
+}
+
+private fun collectImageUrls(components: List<Component>): Set<String> {
+    val urls = linkedSetOf<String>()
+    fun walk(list: List<Component>) {
+        for (c in list) {
+            when (c) {
+                is Component.Image -> urls += c.url
+                is Component.Icon -> urls += c.url
+                is Component.Button -> c.icon?.let { urls += it }
+                else -> Unit
+            }
+            c.childLists().forEach { (_, children) -> walk(children) }
+        }
+    }
+    walk(components)
+    return urls
+}
+
+private fun downscale(image: EncodedImage, scale: Double): EncodedImage {
+    val newWidth = max(1, floor(image.width * scale).toInt())
+    val newHeight = max(1, floor(image.height * scale).toInt())
+    if (newWidth >= image.width && newHeight >= image.height) return image
+    val decoded = ImageIO.read(ByteArrayInputStream(image.bytes)) ?: return image
+    val hasAlpha = decoded.colorModel.hasAlpha()
+    val target = BufferedImage(
+        newWidth,
+        newHeight,
+        if (hasAlpha) BufferedImage.TYPE_INT_ARGB else BufferedImage.TYPE_INT_RGB,
+    )
+    val g = target.createGraphics()
+    try {
+        g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR)
+        g.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY)
+        g.drawImage(decoded, 0, 0, newWidth, newHeight, null)
+    } finally {
+        g.dispose()
+    }
+    val out = ByteArrayOutputStream()
+    val format = if (hasAlpha) "png" else "jpg"
+    if (!ImageIO.write(target, format, out)) return image
+    return EncodedImage(out.toByteArray(), newWidth, newHeight)
+}
 
 internal fun RcScope.renderImage(env: RenderEnv, node: Component.Image, slot: Slot) {
     val image = env.image(node.url)

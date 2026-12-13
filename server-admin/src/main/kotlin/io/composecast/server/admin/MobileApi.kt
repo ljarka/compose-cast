@@ -18,6 +18,7 @@ import io.ktor.server.routing.Route
 import io.ktor.server.routing.RouteSelector
 import io.ktor.server.routing.RouteSelectorEvaluation
 import io.ktor.server.routing.RoutingResolveContext
+import io.ktor.server.routing.delete
 import io.ktor.server.routing.get
 import io.ktor.server.routing.post
 import io.ktor.server.routing.route
@@ -63,6 +64,7 @@ internal fun Route.mobileApi(deps: MobileApi) = route("/api/mobile") {
             get { call.respondJson(screenList(deps)) }
             post { call.createScreen(deps) }
             route("/{id}") {
+                delete { call.deleteScreen(deps) }
                 get("/chat") {
                     val stored = deps.screens.get(call.screenId) ?: return@get call.noScreen()
                     call.respondJson(call.chatState(deps, stored))
@@ -159,6 +161,13 @@ private suspend fun ApplicationCall.setHome(deps: MobileApi) {
     val stored = deps.screens.get(screenId) ?: return noScreen()
     val failure = publishOrProblem { deps.publishing.setHome(stored.id) }
     if (failure != null) return error(HttpStatusCode.UnprocessableEntity, "not_published", failure)
+    respondJson(screenList(deps))
+}
+
+private suspend fun ApplicationCall.deleteScreen(deps: MobileApi) {
+    val stored = deps.screens.get(screenId) ?: return noScreen()
+    val failure = publishOrProblem { deps.publishing.delete(stored.id) }
+    if (failure != null) return error(HttpStatusCode.UnprocessableEntity, "cannot_delete", failure)
     respondJson(screenList(deps))
 }
 

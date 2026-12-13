@@ -132,6 +132,9 @@ internal class AuthoringApi(serverUrl: String, engine: HttpClientEngine? = null)
     suspend fun setHome(screenId: String): List<ScreenEntry> =
         call(HttpMethod.Post, "/screens/$screenId/home", ScreensResponse.serializer()).screens
 
+    suspend fun deleteScreen(screenId: String): List<ScreenEntry> =
+        call(HttpMethod.Delete, "/screens/$screenId", ScreensResponse.serializer()).screens
+
     /** The Remote Compose document of the screen as turn [turnId] saved it (its preview in the chat). */
     suspend fun document(screenId: String, turnId: Int): ByteArray {
         val response = send(HttpMethod.Get, "/screens/$screenId/turns/$turnId/document", body = null)
@@ -186,7 +189,9 @@ internal class AuthoringApi(serverUrl: String, engine: HttpClientEngine? = null)
     private fun io.ktor.client.HttpClientConfig<*>.timeouts() {
         install(HttpTimeout) {
             // One AI turn can take a while (a local Ollama model, image generation).
+            // Set socketTimeoutMillis too: OkHttp's default read timeout is 10 s otherwise.
             requestTimeoutMillis = AI_TIMEOUT_MS
+            socketTimeoutMillis = AI_TIMEOUT_MS
             connectTimeoutMillis = CONNECT_TIMEOUT_MS
         }
     }

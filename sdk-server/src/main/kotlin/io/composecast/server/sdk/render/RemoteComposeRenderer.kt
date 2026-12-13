@@ -177,6 +177,7 @@ internal class RemoteComposeRenderer(
                     val visibility = VisibilityStates.allocate(this, screen)
                     val custom = CustomContext(components, brandColors, darkBrandColors, targetLevel, ::scratchWriter)
                     val pad = screen.padding ?: Padding(0)
+                    val documentImages = prepareDocumentImages(screen) { url -> images.get(url, ::fetch) }
                     val renderEnv = env.withRenderState(
                         writer,
                         theme,
@@ -185,6 +186,7 @@ internal class RemoteComposeRenderer(
                         custom,
                         screenPaddingX = (pad.start + pad.end).toFloat(),
                         host = host,
+                        loadImage = documentImages,
                     )
                     Column(
                         Modifier.fillMaxSize().background(theme.background).verticalScroll().let { root ->
@@ -299,6 +301,13 @@ internal class RemoteComposeRenderer(
             val document = CoreDocument()
             document.initFromBuffer(RemoteComposeBuffer.fromInputStream(bytes.inputStream()))
             return document.toNestedString()
+        }
+
+        /** Total uncompressed RGBA bitmap memory (bytes) as Remote Compose `CoreDocument` computes it. */
+        fun bitmapMemory(bytes: ByteArray): Long {
+            val document = CoreDocument()
+            document.initFromBuffer(RemoteComposeBuffer.fromInputStream(bytes.inputStream()))
+            return document.bitmapMemory()
         }
 
         private fun hex(argb: Int) = "#%08X".format(argb)
@@ -437,6 +446,7 @@ internal class RenderEnv(
         custom: CustomContext = CustomContext.EMPTY,
         screenPaddingX: Float = 0f,
         host: HostStates = HostStates.EMPTY,
+        loadImage: (String) -> EncodedImage? = this.loadImage,
     ): RenderEnv {
         val renderEnv = RenderEnv(
             primary,
@@ -461,4 +471,7 @@ internal class RenderEnv(
 }
 
 /** Original encoded bytes plus size; embedded as-is, so JPEGs are not re-encoded as PNG. */
-internal class EncodedImage(val bytes: ByteArray, val width: Int, val height: Int)
+internal class EncodedImage(val bytes: ByteArray, val width: Int, val height: Int) {
+    /** Uncompressed RGBA bytes as Remote Compose `CoreDocument.calculateBitmapMemory()` counts it. */
+    val bitmapMemoryBytes: Long get() = width.toLong() * height.toLong() * 4L
+}

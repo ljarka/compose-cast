@@ -567,6 +567,15 @@ all goldens.
     click ripple on up (b/585818680 open), so `ripple()` stays needed; with the compositional
     default (our header sets no measure version) it lands under the finger — re-check on the phone
     at the alpha26 upgrade. Non-navigating clicks then show two ripples (down + after the click).
+28. **Per-document 20 MB bitmap memory cap disables the player** (`Limits.MAX_BITMAP_MEMORY = 20 * 1024 * 1024`,
+    `CoreDocument.calculateBitmapMemory`, `RemoteComposeView.setDocument`, verified alpha25
+    published sources jar, 2026-12-13): `CoreDocument` sums `width * height * 4` across every
+    `BitmapData` op in the document; if the total exceeds 20 MB, `RemoteComposeView` sets
+    `mDisable = true` and draws only `"Bitmap memory <MB>MB!"` (integer division, so 20.1 MB prints
+    `"Bitmap memory 20MB!"`). Five 1024×1024 AI-generated or high-res photos already cross 20 MB.
+    `RemoteComposeRenderer` (`prepareDocumentImages` in `Images.kt`) scales a document's embedded
+    images uniformly when their combined RGBA footprint would exceed 18 MB, keeping every screen
+    below the player's limit while leaving smaller screens untouched.
 
 ## RC JSON (`RemoteComposeJsonParser`) — spike for custom components (verified alpha23, 2026-11-26)
 

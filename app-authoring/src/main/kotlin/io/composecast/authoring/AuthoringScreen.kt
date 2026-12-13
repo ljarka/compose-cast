@@ -18,6 +18,8 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.HorizontalDivider
@@ -182,6 +184,7 @@ private fun LoginForm(serverUrl: String, busy: Boolean, modifier: Modifier, onLo
 private fun ScreenList(controller: AuthoringController, modifier: Modifier) {
     LaunchedEffect(controller) { if (controller.screens == null) controller.loadScreens() }
     var creating by rememberSaveable { mutableStateOf(false) }
+    var removing by remember { mutableStateOf<ScreenEntry?>(null) }
     Column(modifier) {
         if (controller.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
         ListItem(
@@ -193,30 +196,12 @@ private fun ScreenList(controller: AuthoringController, modifier: Modifier) {
         HorizontalDivider()
         LazyColumn(Modifier.fillMaxSize()) {
             items(controller.screens.orEmpty(), key = { it.id }) { screen ->
-                ListItem(
-                    headlineContent = { Text(screen.title) },
-                    supportingContent = { Text("${screen.id} · ${statusText(screen.status)}") },
-                    trailingContent = when {
-                        screen.home -> (
-                            {
-                                Text(
-                                    "Home",
-                                    style = MaterialTheme.typography.labelLarge,
-                                    color = MaterialTheme.colorScheme.primary,
-                                )
-                            }
-                            )
-                        screen.status != "unpublished" -> (
-                            {
-                                TextButton(
-                                    onClick = { controller.setHome(screen.id) },
-                                    enabled = !controller.busy,
-                                ) { Text("Set home") }
-                            }
-                            )
-                        else -> null
-                    },
-                    modifier = Modifier.clickable { controller.open(screen.id) },
+                ScreenListRow(
+                    screen = screen,
+                    busy = controller.busy,
+                    onOpen = { controller.open(screen.id) },
+                    onSetHome = { controller.setHome(screen.id) },
+                    onRemove = { removing = screen },
                 )
             }
         }
@@ -230,6 +215,82 @@ private fun ScreenList(controller: AuthoringController, modifier: Modifier) {
             },
         )
     }
+    removing?.let { target ->
+        AlertDialog(
+            onDismissRequest = { removing = null },
+            title = { Text("Remove screen?") },
+            text = {
+                Text(
+                    "Remove “${target.title}” (${target.id})? " +
+                        "Its draft, live version and chat history will be deleted.",
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    removing = null
+                    controller.deleteScreen(target.id)
+                }) { Text("Remove") }
+            },
+            dismissButton = { TextButton(onClick = { removing = null }) { Text("Cancel") } },
+        )
+    }
+}
+
+@Composable
+private fun ScreenListRow(
+    screen: ScreenEntry,
+    busy: Boolean,
+    onOpen: () -> Unit,
+    onSetHome: () -> Unit,
+    onRemove: () -> Unit,
+) {
+    var menuOpen by remember(screen.id) { mutableStateOf(false) }
+    ListItem(
+        headlineContent = { Text(screen.title) },
+        supportingContent = { Text("${screen.id} · ${statusText(screen.status)}") },
+        trailingContent = {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (screen.home) {
+                    Surface(
+                        color = MaterialTheme.colorScheme.secondaryContainer,
+                        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.padding(end = 4.dp),
+                    ) {
+                        Text(
+                            "Home",
+                            style = MaterialTheme.typography.labelMedium,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                        )
+                    }
+                }
+                Box {
+                    IconButton(onClick = { menuOpen = true }, enabled = !busy) {
+                        Icon(painterResource(R.drawable.ic_more_vert), contentDescription = "Screen actions")
+                    }
+                    DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                        DropdownMenuItem(
+                            text = { Text("Set home") },
+                            enabled = !screen.home && screen.status != "unpublished",
+                            onClick = {
+                                menuOpen = false
+                                onSetHome()
+                            },
+                        )
+                        DropdownMenuItem(
+                            text = { Text("Remove") },
+                            enabled = !screen.home,
+                            onClick = {
+                                menuOpen = false
+                                onRemove()
+                            },
+                        )
+                    }
+                }
+            }
+        },
+        modifier = Modifier.clickable(onClick = onOpen),
+    )
 }
 
 @Composable

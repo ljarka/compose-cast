@@ -9,6 +9,7 @@ import io.composecast.protocol.Dimension
 import io.composecast.protocol.Modifier
 import io.composecast.protocol.Padding
 import io.composecast.protocol.Shape
+import io.composecast.server.sdk.render.MAX_DOCUMENT_BITMAP_BYTES
 import io.composecast.server.sdk.render.RemoteComposeRenderer
 import java.awt.image.BufferedImage
 import java.io.ByteArrayOutputStream
@@ -481,5 +482,29 @@ class RemoteComposeRendererTest {
             "secondary ColorTheme missing:\n$dump",
         )
         assertTrue("ColorId([" in dump, "expected themed ColorId references:\n$dump")
+    }
+
+    @Test
+    fun `screens exceeding RC 20 MB bitmap memory budget downscale images to fit`() {
+        // 1024x1024 RGBA = 4 MB each; 6 distinct images = 24 MB (> RC's 20 MB Limits.MAX_BITMAP_MEMORY).
+        val largePng = ByteArrayOutputStream().also {
+            ImageIO.write(BufferedImage(1024, 1024, BufferedImage.TYPE_INT_RGB), "png", it)
+        }.toByteArray()
+        val loader = ImageLoader { _ -> largePng }
+        val reg = composeCast(loader) {
+            screen("single") {
+                image("https://example.com/1.png", alt = "One")
+            }
+            screen("many") {
+                (1..6).forEach { i -> image("https://example.com/$i.png", alt = "Img $i") }
+            }
+        }
+        val singleBytes = reg.get("single")!!.document
+        assertEquals(1024L * 1024L * 4L, RemoteComposeRenderer.bitmapMemory(singleBytes))
+
+        val many = reg.get("many")!!
+        val memory = RemoteComposeRenderer.bitmapMemory(many.document)
+        assertTrue(memory in 1L..MAX_DOCUMENT_BITMAP_BYTES, "expected 1..$MAX_DOCUMENT_BITMAP_BYTES, got $memory")
+        assertEquals(6, "IMAGE_LAYOUT".toRegex().findAll(many.describe()).count())
     }
 }

@@ -21,6 +21,7 @@ All bodies are JSON. Every route except `login` and `logout` needs `Authorizatio
 | `POST /admin/api/mobile/screens/{id}/undo` | – | chat state after undoing the newest AI change |
 | `POST /admin/api/mobile/screens/{id}/publish` | – | chat state after publishing the draft |
 | `POST /admin/api/mobile/screens/{id}/home` | – | sets a published screen as home; answers `{screens: […]}` (422 `not_published` for an unpublished draft) |
+| `DELETE /admin/api/mobile/screens/{id}` | – | removes a non-home screen (and its chat history); answers `{screens: […]}` (422 `cannot_delete` for the home screen) |
 | `GET /admin/api/mobile/screens/{id}/turns/{turn}/document` | – | the Remote Compose document of the screen as that turn saved it (`application/octet-stream`, rendered by `ScreenPublishing.document`: live brand, real data); 404 for another user's turn or a turn without a screen |
 
 **Chat state** = the whole conversation of the signed-in user about the screen, so the app just
@@ -48,7 +49,7 @@ re-renders it after every call:
 (400), `rate_limited` (429), `wrong_credentials` (401), `needs_editor` (403), `unauthorized` (401,
 sign in again), `not_found`, `exists` (409), `invalid_id` (422), `empty` / `too_long` (400),
 `ai_not_configured` (400), `ai_failed` (502), `conflict` (409, the screen changed meanwhile),
-`nothing_to_undo` / `nothing_to_publish` (409), `publish_failed` / `invalid` / `not_published` (422).
+`nothing_to_undo` / `nothing_to_publish` (409), `publish_failed` / `invalid` / `not_published` / `cannot_delete` (422).
 
 ## A2UI: every agent turn is a surface ([ADR 0048](decisions/0048-agent-turns-as-a2ui-surfaces.md))
 

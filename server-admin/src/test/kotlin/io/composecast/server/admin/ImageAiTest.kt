@@ -151,4 +151,20 @@ class ImageAiTest {
             assertEquals("https://api.openai.com/v1/images/generations", sentUrl)
         }
     }
+
+    @Test
+    fun `oversized AI-generated images are downscaled before storing`() {
+        val huge = java.io.ByteArrayOutputStream().also {
+            javax.imageio.ImageIO.write(
+                java.awt.image.BufferedImage(2048, 1536, java.awt.image.BufferedImage.TYPE_INT_RGB),
+                "png",
+                it,
+            )
+        }.toByteArray()
+        val resized = ImageAiClient.downscaleIfLarge(GeneratedImage(huge, "image/png"))
+        val decoded = javax.imageio.ImageIO.read(java.io.ByteArrayInputStream(resized.bytes))
+        assertEquals(1024, decoded.width)
+        assertEquals(768, decoded.height)
+        assertEquals("image/jpeg", resized.contentType)
+    }
 }

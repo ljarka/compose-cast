@@ -33,6 +33,10 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
+import java.awt.RenderingHints
+import java.awt.image.BufferedImage
+import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
 import java.net.URI
 import java.net.http.HttpClient
 import java.net.http.HttpRequest
@@ -40,6 +44,9 @@ import java.net.http.HttpResponse
 import java.security.SecureRandom
 import java.time.Duration
 import java.util.Base64
+import javax.imageio.ImageIO
+import kotlin.math.max
+import kotlin.math.roundToInt
 
 internal val MediaStoreKey = AttributeKey<MediaStore>("composecast.media")
 internal val ImageAiClientKey = AttributeKey<ImageAiClient>("composecast.imageAi")
@@ -101,7 +108,7 @@ internal class ImageAiClient(
     }
 
     fun generateAndStore(config: ImageAiConfig, media: MediaStore, prompt: String): SavedGeneratedImage {
-        val generated = generate(config, prompt)
+        val generated = downscaleIfLarge(generate(config, prompt))
         val ext = when (generated.contentType) {
             "image/jpeg" -> "jpg"
             "image/webp" -> "webp"
@@ -229,7 +236,41 @@ internal class ImageAiClient(
 
     companion object {
         const val MAX_GENERATED_IMAGE_BYTES = 5 * 1024 * 1024
+
+        /**
+         * Longest side kept for AI-generated images (1024 px ≈ 4 MB RGBA max): keeps images sharp
+         * on phones while preventing a few generated images from hitting Remote Compose's 20 MB
+         * per-document bitmap limit (and bloating SQLite).
+         */
+        const val MAX_GENERATED_IMAGE_DIM = 1024
         private val RNG = SecureRandom()
+
+        internal fun downscaleIfLarge(image: GeneratedImage, maxDim: Int = MAX_GENERATED_IMAGE_DIM): GeneratedImage {
+            val decoded = runCatching { ImageIO.read(ByteArrayInputStream(image.bytes)) }.getOrNull() ?: return image
+            val longest = max(decoded.width, decoded.height)
+            if (longest <= maxDim) return image
+            val scale = maxDim.toDouble() / longest.toDouble()
+            val newW = max(1, (decoded.width * scale).roundToInt())
+            val newH = max(1, (decoded.height * scale).roundToInt())
+            val hasAlpha = decoded.colorModel.hasAlpha()
+            val target = BufferedImage(
+                newW,
+                newH,
+                if (hasAlpha) BufferedImage.TYPE_INT_ARGB else BufferedImage.TYPE_INT_RGB,
+            )
+            val g = target.createGraphics()
+            try {
+                g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR)
+                g.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY)
+                g.drawImage(decoded, 0, 0, newW, newH, null)
+            } finally {
+                g.dispose()
+            }
+            val out = ByteArrayOutputStream()
+            val (format, mime) = if (hasAlpha) "png" to "image/png" else "jpg" to "image/jpeg"
+            if (!ImageIO.write(target, format, out)) return image
+            return GeneratedImage(out.toByteArray(), mime)
+        }
 
         private fun randomHex(bytes: Int): String {
             val buf = ByteArray(bytes)

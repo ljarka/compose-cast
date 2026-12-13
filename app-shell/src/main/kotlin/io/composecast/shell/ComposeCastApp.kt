@@ -45,6 +45,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -69,9 +70,12 @@ import kotlinx.coroutines.launch
  */
 internal fun frameColorScheme(primary: Color, background: Color, darkTheme: Boolean): ColorScheme = if (darkTheme) {
     val darkBg = Color(0xFF141218)
+    // A dark brand primary (e.g. Preview's #243447) would be invisible on dark surfaces (TextButton,
+    // badges, focused borders): lift dark primaries toward white so they stay legible in dark mode.
+    val darkPrimary = if (primary.luminance() < 0.25f) lerp(primary, Color.White, 0.65f) else primary
     darkColorScheme(
-        primary = primary,
-        onPrimary = contentColorFor(primary),
+        primary = darkPrimary,
+        onPrimary = contentColorFor(darkPrimary),
         background = darkBg,
         onBackground = Color(0xFFE6E0E9),
         surface = Color(0xFF211F26),

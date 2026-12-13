@@ -562,6 +562,28 @@ class MobileApiTest {
         }
 
     @Test
+    fun `delete removes a non-home screen and refuses to remove the home screen`() = host.run { client ->
+        host.screens.publish("main", ScreenJson.encode(ScreenDefinition(id = "main", title = "Main")), "admin")
+        seedScreen("temp")
+        val token = client.signIn()
+
+        val removeHome = client.call(HttpMethod.Delete, "/screens/main", token)
+        assertEquals(HttpStatusCode.UnprocessableEntity, removeHome.status)
+        assertEquals("cannot_delete", json(removeHome.bodyAsText())["code"]!!.jsonPrimitive.content)
+
+        val removed = client.call(HttpMethod.Delete, "/screens/temp", token)
+        assertEquals(HttpStatusCode.OK, removed.status, removed.bodyAsText())
+        val ids = json(removed.bodyAsText())["screens"]!!.jsonArray.map {
+            it.jsonObject["id"]!!.jsonPrimitive.content
+        }
+        assertFalse("temp" in ids)
+        assertNull(host.screens.get("temp"))
+
+        val missing = client.call(HttpMethod.Delete, "/screens/temp", token)
+        assertEquals(HttpStatusCode.NotFound, missing.status)
+    }
+
+    @Test
     fun `clarifyingQuestions drops malformed entries and ignores replies with components`() {
         val withComponents = """```json
             {"title":"T","components":[],"questions":[{"id":"a","label":"L","kind":"text"}]}

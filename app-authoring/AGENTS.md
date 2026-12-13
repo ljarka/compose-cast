@@ -24,9 +24,9 @@ Branded apps never contain it: `scripts/verify-app-repository.sh` fails if their
 | `ChatTranscript.kt` | The conversation like a coding-agent chat (owner: "like opencode"): user messages in quiet bubbles on the right, each agent turn full width as its **A2UI surface**, publish notes, "Working…"; `TurnPreview` (fetches a turn's RC bytes, `ScreenDocument.fromBytes`, `ComposeCastScreen`), `PreviewFrame` (rounded outlined frame + "Open"), `PreviewTarget` |
 | `ChatControls.kt` | The chat catalog `urn:composecast:a2ui:chat:v1` = Material basic catalog components/functions + `ScreenPreviewComponent` (`A2uiComponent`, property `turn`); `rememberChatSurfaces`: a fresh `A2uiMessageProcessor` per chat state fed every turn's messages, events → `ChatEvent` |
 | `AuthoringController.kt` | State without views (`mutableStateOf`): session, screens, chat, busy, error, unsent text; login/logout/open/create/send/undo/publish; `ChatEvent.of(name, context)` (`suggest`/`undo`/`publish`, unknown → ignored); turn documents cached per screen; 401 `unauthorized` → back to the login form |
-| `AuthoringApi.kt` | Ktor (OkHttp) client of `/admin/api/mobile` with `Authorization: Bearer`; DTOs (`LoginResult`, `ScreenEntry`, `ChatState`, `Turn`); errors → `AuthoringException(status, code, message)`, unreachable = `network`; 180 s request timeout (an AI turn can be slow) |
+| `AuthoringApi.kt` | Ktor (OkHttp) client of `/admin/api/mobile` with `Authorization: Bearer`; DTOs (`LoginResult`, `ScreenEntry`, `ChatState`, `Turn`); errors → `AuthoringException(status, code, message)`, unreachable = `network`; 180 s request + socket timeout (an AI turn can be slow) |
 | `TokenStore.kt` | `SessionStore` per server URL (SHA-256 key) in SharedPreferences; the token AES-GCM-encrypted with an Android Keystore key (`security-crypto` is deprecated) |
-| `res/drawable/ic_*.xml` | Icons: chat (app bar), send, back, sign out, add |
+| `res/drawable/ic_*.xml` | Icons: chat (app bar), send, back, sign out, add, overflow menu |
 
 ## Decisions
 

@@ -3,6 +3,7 @@ package io.composecast.authoring
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.MockRequestHandleScope
 import io.ktor.client.engine.mock.respond
+import io.ktor.client.plugins.HttpTimeoutCapability
 import io.ktor.client.request.HttpRequestData
 import io.ktor.client.request.HttpResponseData
 import io.ktor.http.HttpHeaders
@@ -277,5 +278,29 @@ class AuthoringControllerTest {
         settle()
         assertEquals(listOf("main" to false, "news" to true), controller.screens?.map { it.id to it.home })
         assertNull(controller.error)
+    }
+
+    @Test
+    fun `deleteScreen removes the screen and updates the list`() {
+        store.put(server, Session("t", "e@x.com"))
+        answer(
+            HttpMethod.Delete,
+            "/screens/temp",
+            """{"screens":[{"id":"main","title":"Main","status":"published","home":true}]}""",
+        )
+        val controller = controller()
+        controller.deleteScreen("temp")
+        settle()
+        assertEquals(listOf("main"), controller.screens?.map { it.id })
+        assertNull(controller.error)
+    }
+
+    @Test
+    fun `requests configure socket and request timeouts for slow AI turns`() {
+        answer(HttpMethod.Get, "/screens", """{"screens":[]}""")
+        runBlocking { api.screens() }
+        val timeout = requests.single().getCapabilityOrNull(HttpTimeoutCapability)
+        assertEquals(180_000L, timeout?.requestTimeoutMillis)
+        assertEquals(180_000L, timeout?.socketTimeoutMillis)
     }
 }
