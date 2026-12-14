@@ -46,8 +46,9 @@ bundled demo screens and templates now say `"padding": 16` to keep their look.
   `start|center|end`, arrangement also `spaceBetween|spaceAround|spaceEvenly` (`start` = top).
 - `modifier` on every component except `repeat`: `padding` (number or `{start,top,end,bottom}`),
   `width`/`height` (dp, `"fill"`, `"wrap"`), `weight` (direct children of row/column only),
-  `background`, `cornerRadius` **or** `shape: "circle"`, `border {width=1, color}`, `action`.
-  Unordered box model: size includes padding; background/border/clip cover the whole size; no margin.
+  `background`, `gradient` (`{colors: [2..4 colors], angle: 90, kind: "linear"|"radial"}`, T-018),
+  `cornerRadius` **or** `shape: "circle"`, `border {width=1, color}`, `action`.
+  Unordered box model: size includes padding; background/gradient/border/clip cover the whole size; no margin.
 - Defaults: children of a column/the screen fill the width, children of a row wrap; `spacer.height`
   is space along the parent's direction. Max nesting depth 32. Cases: `LayoutTest`.
 - Styling & composite components (T-013):
@@ -109,12 +110,26 @@ Drawn on a Remote Compose canvas, sized from the component's width, so they scal
 
 ```json
 { "type": "progress", "value": "{{upload.percent}}", "min": 0, "max": 100, "color": "#6200EE",
-  "trackColor": "#D0C8DC", "height": 8 }
+  "trackColor": "#D0C8DC", "height": 8 },
+{ "type": "chart", "kind": "bar", "values": "{{w.hourly}}", "labels": ["0h", "6h", "12h", "18h"],
+  "min": 0, "max": 30, "color": "{{brand.primaryColor}}", "height": 160 },
+{ "type": "rating", "value": "4.5", "max": 5, "size": 20, "color": "#F59F00", "trackColor": "#D0C8DC" }
 ```
 - `progress`: horizontal bar filled to `value` within `min`..`max` (defaults 0..100; clamped),
   full width × `height` dp, rounded. `value` follows the `gauge` rules (one number after binding,
   animates on live screens); 0 draws only the track. For a ring, use `gauge`. Colors default to
   the brand primary / outline color.
+- `chart`: `kind` = `"bar"` (default) or `"area"`, full width × `height` dp (default 160). `values`
+  parses like `sparkline` (`NumberList`, ≥ 2 numbers, normalized on the server into one float array
+  so live updates replace it by id). Optional `labels` renders a row of muted texts below the
+  canvas, evenly sampled to at most 6 labels (24 labels → every 4th). For a line chart, use
+  `sparkline`.
+- `rating`: `max` (1..10, default 5) 5-point stars of `size` dp (default 20), supporting fractional
+  fills (e.g. `"4.5"` half star via clip rect). Colors default to brand primary / outline.
+- `modifier.gradient`: `{ "colors": ["#3B5BDB", "{{brand.primaryColor}}"], "angle": 90, "kind": "linear" }`
+  (2–4 colors; `kind`: `"linear"` with `angle` degrees where 0 = left→right, 90 = top→bottom, or
+  `"radial"` from center to farthest corner). Brand color tokens switch live in Light/Dark mode.
+  Paints inside the component's clip shape under its children.
 
 ### On-device screen values & sliders
 

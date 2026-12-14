@@ -907,3 +907,12 @@ README roadmap's "Etap" numbers.
      `A2uiMessageProcessor` per screen updating surfaces in place via `updateComponents`; added
      interactive A2UI clarifying questions (`ChoicePicker` chips + `TextField` + `updateDataModel` +
      path-bound `answer` event) for ambiguous prompts in the phone authoring chat.
+177. **T-018 done: Canvas progress, bar/area charts, star rating, themed gradient modifier**
+     (2026-12-14): completed T-018 after step 1 (`progress`, `2ee3475`) — added `chart` (`bar` +
+     `area` with `remoteFloatArray` for live updates and evenly sampled labels ≤ 6), `rating`
+     (5-point star path with `clipRect` half stars), and `modifier.gradient` (`linear`/`radial`,
+     2–4 stops) using RC alpha25's `List<RcColor>` gradient overloads (themed brand stops switch
+     live in Light/Dark, verified by `GradientThemeTest`) painted via `CanvasOperations` +
+     `drawComponentContent()` inside a clipped `Box`. Updated `charts` demo screen + phone/tablet/dark
+     goldens, admin palette/forms/AI prompt, and `docs/remote-compose.md` behavior 30. Next `ready`:
+     T-017.

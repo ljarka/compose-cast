@@ -5,7 +5,7 @@ history — do not edit by hand (`check-docs.sh` fails when it is stale). Detail
 
 ## Next
 
-- No `ready` task: specify one.
+- **[T-017 Stateful components (tabs, toggles, visibility)](tasks/T-017-stateful-components.md)** (Roadmap S4) — the `ready` task.
 
 ## Task queue (priority order)
 
@@ -21,8 +21,8 @@ history — do not edit by hand (`check-docs.sh` fails when it is stale). Detail
 | [T-056 Live screen fan-out and refactoring of largest files](tasks/T-056-live-fanout-and-refactoring.md) | quality | done (`d62e6cc`) |
 | [T-064 Gradle 10 readiness: detekt 2.x and no deprecated Kotlin DSL](tasks/T-064-gradle-10-readiness.md) | quality | blocked: detekt 2.x stable for Kotlin 2.4 (checked 2026-12-11; DSL part done `2e07fcc`) |
 | [T-079 Create and publish screens from the phone: AI chat in the Preview app (A2UI for the chat)](tasks/T-079-phone-authoring-chat.md) | showcase (owner idea 2026-12-12) | done (`7160b7f`) |
-| [T-018 Canvas: progress bar, bar/area charts, rating, gradient backgrounds](tasks/T-018-canvas-charts.md) | Roadmap S3 | in progress (step 1 progress bar done `2ee3475`; next after T-079) |
-| [T-017 Stateful components (tabs, toggles, visibility)](tasks/T-017-stateful-components.md) | Roadmap S4 | queued (after T-018) |
+| [T-018 Canvas: progress bar, bar/area charts, rating, gradient backgrounds](tasks/T-018-canvas-charts.md) | Roadmap S3 | done (`8c2655e`) |
+| [T-017 Stateful components (tabs, toggles, visibility)](tasks/T-017-stateful-components.md) | Roadmap S4 | ready |
 | [T-020 Dynamic values (clock, light/dark, conditions)](tasks/T-020-dynamic-values.md) | Roadmap S5 | queued (after T-017) |
 | [T-019 Gestures and visual effects](tasks/T-019-gestures-effects.md) | Roadmap S6 | queued (after T-020) |
 | [T-021 Text input (RC-native, alpha25) + native components via `CustomComponent`](tasks/T-021-native-components.md) | Roadmap S7 | queued (after T-019); spike first |
@@ -102,7 +102,7 @@ history — do not edit by hand (`check-docs.sh` fails when it is stale). Detail
 | Etap 2 — Foundations ✅ | 6/6 |
 | Etap 3 — iOS spike: dropped | 0/0 |
 | Etap 4 — Data sources (APIs) — ADR 0008 | 4/4 |
-| Etap 5 — Components for real apps | 20/26 |
+| Etap 5 — Components for real apps | 21/26 |
 | Etap 6 — Distribution: server on a VPS, apps in their own repositories | 6/7 |
 | Etap 7 — App shells & SDKs | 8/12 |
 | Etap 8 — Admin panel MVP | 17/21 |
@@ -118,9 +118,9 @@ history — do not edit by hand (`check-docs.sh` fails when it is stale). Detail
 
 ## Recent work (docs/history.md)
 
+- T-018 done: Canvas progress, bar/area charts, star rating, themed gradient modifier
 - T-079 review hardening + full A2UI lifecycle & clarifying questions
 - T-079 done: create and publish screens from the phone
 - T-079 step 2: phone authoring API
 - T-079 step 1: A2UI spike → go
 - T-079 planned: phone authoring chat with A2UI
-- T-063 split; admin assets vendored

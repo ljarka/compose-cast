@@ -1,6 +1,6 @@
 # T-018 — Canvas: progress bar, bar/area charts, rating, gradient backgrounds
 
-Status: in progress (narrowed 2026-12-12) · Roadmap: S3 · Depends on: T-012, T-047 · Module: protocol, sdk-server, server-admin, server-app, compat-tests
+Status: done (2026-12-14) · Roadmap: S3 · Depends on: T-012, T-047 · Module: protocol, sdk-server, server-admin, server-app, compat-tests
 
 ## Goal
 

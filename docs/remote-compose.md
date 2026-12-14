@@ -133,7 +133,7 @@ compose-cast tasks that expose each group: T-012…T-021 ([queue](tasks/README.m
 | Effects | `graphicsLayer { scaleX/Y, alpha, rotationZ, translationX/Y }`, `drawWithContent` | T-019 | T-019 |
 | Accessibility | `semantics { contentDescription, role, text, stateDescription, enabled, clickable }` | T-016 | `main`/`collections` (image alt → contentDescription, button roles); explicit semantics fields: admin editor (T-016) |
 | Theming (light/dark) | `writer.addThemedColor(group, 0, 0, lightArgb, darkArgb)` emits a `ColorTheme` op (`ComponentData` + `VariableProvider`) wrapped in `RcColor`; `RemoteComposePlayer.setTheme(THEME_LIGHT / THEME_DARK)` switches locally (must be set explicitly: `ColorTheme` checks `theme == -3` (`LIGHT`) and defaults `0` (`SYSTEM`) to dark). Note: `RcScope.remoteThemedColor(String, Int, String, Int)` uses the older `Theme` + `LoopOperation` path which does not emit `ColorTheme` and does not switch inside `writer.root { }`. Verified in alpha23 bytecode & Robolectric 2026-11-27. | done | compat `brand-colors.png` + `CustomComponentThemeTest` (light/dark); SDK `darkTheme` |
-| Canvas | `Canvas { drawRect/Circle/Line/Arc/Sector/Oval/RoundRect/Path/TweenPath/TextAnchored/TextOnPath/TextOnCircle/Bitmap/ScaledBitmap }`, paint, shaders (gradients), paths (`remotePath`, `remoteXYPath`, `remotePolarPath`), `save/restore/scale/skew` | T-018 | `dashboard` (dashboard.png), `custom` (custom.png) |
+| Canvas | `Canvas { drawRect/Circle/Line/Arc/Sector/Oval/RoundRect/Path/TweenPath/TextAnchored/TextOnPath/TextOnCircle/Bitmap/ScaledBitmap }`, paint, shaders (gradients), paths (`remotePath`, `remoteXYPath`, `remotePolarPath`), `save/restore/scale/skew` | T-018 | `dashboard` (dashboard.png), `charts` (charts.png, charts-tablet.png, charts-dark.png), `custom` (custom.png) |
 | Dynamic values | time (`hour()`, `minutes()`, `dayOfMonth()`, `timeAttribute`), `createTextFromFloat`/`format`, `textMerge`, `textLookup`, `windowWidth/Height`, `apiLevel`, `ifTrue`/`conditionalOperations`, `remoteThemedColor(light, dark)`, named colors/floats/texts (host-settable) | T-020 | `dashboard` (animated values), `interactive` (slider), `host` (host-set); clock/conditions: T-020 |
 | Native views | `Custom(config, properties)` layout; Android player hosts it via `RemoteComposePlayer.setCustomSupport(AndroidCustomContext)` (`remote-player-view`) | T-021 | T-021 |
 | Exotic | sensors (accelerometer, gyroscope, magnetometer, light), particles, sound (`addSound`, `playSound`), meshes, bitmap fonts, `defineMacro` (templates), `wakeIn` | T-022 | T-022 |
@@ -583,6 +583,19 @@ all goldens.
     `BitmapData.setWidth/setHeight` without re-running `CoreDocument.calculateBitmapMemory()`.
     Used for Coil-based client image loading (ADR 0049); each unique URL must pass a distinct
     placeholder object to `storeBitmap` so `mState.dataGetId(image)` assigns separate bitmap ids.
+30. **Themed gradient stops & `CanvasOperations` background under children** (verified alpha25
+    published sources jar + Robolectric `GradientThemeTest`, 2026-12-14, T-018):
+    - `RcPaintScope.linearGradient(…, colors: List<RcColor>)` and `radialGradient(…, List<RcColor>)`
+      compute `dynamicColorMask` from `RcColor.id`, so `ColorTheme` IDs (`addThemedColor`) and
+      literal `remoteColor(argb)` IDs can be mixed in one gradient and switch live on
+      `player.setTheme(LIGHT / DARK)`. Paint must explicitly set `color(0xFFFFFFFF)` + `alpha(1f)`
+      before drawing and `clearShader()` after so the shader does not leak.
+    - `Modifier.drawWithContent` is ignored by layout managers in alpha25, and a child
+      `Canvas(fillMaxSize)` / `Canvas(fillParentMaxSize)` inside a wrap-height `Box` expands the
+      `Box` to the parent's full height (`BoxLayout.computeWrapSize`). Emitting `CanvasOperations`
+      directly inside the `Box` (`writer.startCanvasOperations()` … `drawRect` …
+      `drawComponentContent()` … `writer.endCanvasOperations()`, via `RcInternals.canvasOperations`)
+      paints inside the `Box`'s clip bounds under its children without affecting wrap measurement.
 
 ## RC JSON (`RemoteComposeJsonParser`) — spike for custom components (verified alpha23, 2026-11-26)
 

@@ -46,7 +46,7 @@ Android only ([ADR 0022](decisions/0022-android-only.md), owner 2026-11-16).
 - [x] Horizontal gallery, Flow (chips), grids, scroll on any container — T-014; lists from data — T-006
 - [x] Adaptive layouts: FitBox, collapsible rows/columns, min/max sizes — T-015
 - [x] Accessibility: content descriptions, roles — T-016
-- [ ] Canvas: progress bar/ring, line/bar charts, rating, gradients — T-018
+- [x] Canvas: progress bar, bar/area charts, rating, gradient backgrounds — T-018 (ring = `gauge`, line = `sparkline`, T-047)
 - [x] Components list with each component's image (cut from the phone preview); designer shows the JSON and the compiled RC JSON under the artboard — T-057
 - [x] Components list split into *Used on screens* (links to the screens) and *Not used* (owner 2026-12-06)
 - [x] Screens list with a small phone image per screen (the preview renderer, scaled by the server) — T-048 follow-up
