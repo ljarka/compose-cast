@@ -5,7 +5,7 @@
   "components": [
     {
       "type": "text",
-      "text": "RC primitives: Canvas drawRoundRect + clipRect, sized by componentWidth(); values animate on live screens.",
+      "text": "RC primitives: Canvas drawRoundRect, drawPath, drawLine + clipRect, sized by componentWidth(); values animate or replace by id on live screens.",
       "style": "caption"
     },
     {
@@ -69,6 +69,106 @@
           "max": 5.0,
           "color": "{{brand.secondaryColor}}",
           "height": 4
+        }
+      ]
+    },
+    {
+      "type": "spacer",
+      "height": 16
+    },
+    {
+      "type": "text",
+      "text": "Bar chart (24 hours)",
+      "style": "h2"
+    },
+    {
+      "type": "spacer",
+      "height": 12
+    },
+    {
+      "type": "card",
+      "children": [
+        {
+          "type": "chart",
+          "values": "3, 2, 2, 1, 2, 4, 7, 11, 14, 15, 16, 18, 19, 18, 17, 15, 13, 14, 16, 13, 10, 8, 6, 4",
+          "labels": [
+            "0h",
+            "1h",
+            "2h",
+            "3h",
+            "4h",
+            "5h",
+            "6h",
+            "7h",
+            "8h",
+            "9h",
+            "10h",
+            "11h",
+            "12h",
+            "13h",
+            "14h",
+            "15h",
+            "16h",
+            "17h",
+            "18h",
+            "19h",
+            "20h",
+            "21h",
+            "22h",
+            "23h"
+          ],
+          "height": 140
+        }
+      ]
+    },
+    {
+      "type": "spacer",
+      "height": 16
+    },
+    {
+      "type": "text",
+      "text": "Area chart (24 hours)",
+      "style": "h2"
+    },
+    {
+      "type": "spacer",
+      "height": 12
+    },
+    {
+      "type": "card",
+      "children": [
+        {
+          "type": "chart",
+          "kind": "area",
+          "values": "12, 14, 13, 16, 19, 17, 21, 24, 22, 26, 25, 29, 27, 24, 26, 28, 30, 27, 25, 22, 20, 18, 16, 15",
+          "labels": [
+            "0h",
+            "1h",
+            "2h",
+            "3h",
+            "4h",
+            "5h",
+            "6h",
+            "7h",
+            "8h",
+            "9h",
+            "10h",
+            "11h",
+            "12h",
+            "13h",
+            "14h",
+            "15h",
+            "16h",
+            "17h",
+            "18h",
+            "19h",
+            "20h",
+            "21h",
+            "22h",
+            "23h"
+          ],
+          "color": "{{brand.secondaryColor}}",
+          "height": 140
         }
       ]
     }

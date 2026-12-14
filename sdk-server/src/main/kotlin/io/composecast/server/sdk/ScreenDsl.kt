@@ -5,6 +5,7 @@ import io.composecast.protocol.ActionCodec
 import io.composecast.protocol.Alignment
 import io.composecast.protocol.Arrangement
 import io.composecast.protocol.ButtonVariant
+import io.composecast.protocol.ChartKind
 import io.composecast.protocol.Component
 import io.composecast.protocol.ContentScale
 import io.composecast.protocol.DataSource
@@ -109,6 +110,20 @@ public open class ComponentsBuilder internal constructor(private val context: St
         modifier: Modifier = Modifier.NONE,
     ) {
         components += Component.Progress(value, min, max, color, trackColor, height, modifier)
+    }
+
+    /** Bar or area chart of [values] with optional [labels] below (T-018). */
+    public fun chart(
+        values: String,
+        kind: ChartKind = ChartKind.Bar,
+        labels: List<String> = emptyList(),
+        min: Float? = null,
+        max: Float? = null,
+        color: String? = null,
+        height: Int = 160,
+        modifier: Modifier = Modifier.NONE,
+    ) {
+        components += Component.Chart(kind, values, labels, min, max, color, height, modifier)
     }
 
     /** Line through [values] (`"3, 5, 2"` or a `{{binding}}` to a JSON array of numbers) (T-047). */

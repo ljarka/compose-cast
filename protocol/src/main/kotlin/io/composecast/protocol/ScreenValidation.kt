@@ -212,6 +212,18 @@ private fun componentProblems(
                 component.color?.let { screenColorProblem(it)?.let { problem -> add("$at.color: $problem") } }
                 component.trackColor?.let { screenColorProblem(it)?.let { problem -> add("$at.trackColor: $problem") } }
             }
+            is Component.Chart -> {
+                if (!Template.hasBindings(component.values) && NumberList.parse(component.values).size < 2) {
+                    add("$at.values: expected at least 2 numbers or a {{binding}}, was '${component.values}'")
+                }
+                val max = component.max
+                val min = component.min
+                if (min != null && max != null && !(max > min)) {
+                    add("$at.max: must be greater than min ($min), was $max")
+                }
+                if (component.height <= 0) add("$at.height: must be > 0, was ${component.height}")
+                component.color?.let { screenColorProblem(it)?.let { problem -> add("$at.color: $problem") } }
+            }
             is Component.Sparkline -> {
                 if (!Template.hasBindings(component.values) && NumberList.parse(component.values).size < 2) {
                     add("$at.values: expected at least 2 numbers or a {{binding}}, was '${component.values}'")

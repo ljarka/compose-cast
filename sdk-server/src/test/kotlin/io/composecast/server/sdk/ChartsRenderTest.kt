@@ -1,7 +1,9 @@
 package io.composecast.server.sdk
 
+import io.composecast.protocol.ChartKind
 import io.composecast.protocol.Component
 import io.composecast.protocol.ScreenJson
+import io.composecast.server.sdk.render.sampleChartLabels
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -49,6 +51,58 @@ class ChartsRenderTest {
             { progress("5", height = 0) },
             { progress("5", color = "red") },
             { progress("5", trackColor = "#12") },
+        ).forEachIndexed { i, content ->
+            assertFailsWith<IllegalArgumentException>("case $i") { composeCast { screen("a") { content(this) } } }
+        }
+    }
+
+    @Test
+    fun `bar chart draws one rounded bar per value and samples 24 labels to every 4th`() {
+        val values = (1..24).joinToString(",")
+        val labels = (0 until 24).map { "${it}h" }
+        val dump = composeCast {
+            screen("b") { chart(values, kind = ChartKind.Bar, labels = labels) }
+        }.get("b")!!.describe()
+        assertEquals(1, Regex("CANVAS").findAll(dump).count(), dump)
+        assertEquals(24, Regex("DrawRoundRect").findAll(dump).count(), dump)
+        assertEquals(listOf("0h", "4h", "8h", "12h", "16h", "20h"), sampleChartLabels(labels))
+        for (expected in listOf("0h", "4h", "8h", "12h", "16h", "20h")) {
+            assertTrue("\"$expected\"" in dump, "missing label $expected in:\n$dump")
+        }
+        assertTrue("\"1h\"" !in dump, "unsampled label should not be emitted:\n$dump")
+    }
+
+    @Test
+    fun `area chart draws a filled path under the stroke line and keeps structure stable for live updates`() {
+        val r1 = composeCast { screen("a") { chart("2, 5, 3, 8", kind = ChartKind.Area) } }
+        val r2 = composeCast { screen("a") { chart("4, 1, 9, 6", kind = ChartKind.Area) } }
+        val s1 = r1.get("a")!!
+        val s2 = r2.get("a")!!
+        val dump = s1.describe()
+        assertEquals(1, Regex("DrawPath").findAll(dump).count(), dump)
+        assertEquals(3, Regex("DrawLine").findAll(dump).count(), dump)
+        assertEquals(s1.structure, s2.structure, "live updates with same count must keep structure")
+    }
+
+    @Test
+    fun `chart round-trips through JSON with defaults omitted`() {
+        val json = """
+            {"id": "c", "components": [{"type": "chart", "kind": "area", "values": "1, 4, 2",
+             "labels": ["Mon", "Wed", "Fri"]}]}
+        """.trimIndent()
+        val screen = ScreenJson.decode(json, "c.json")
+        val chart = screen.components.single() as Component.Chart
+        assertEquals(Component.Chart(ChartKind.Area, "1, 4, 2", listOf("Mon", "Wed", "Fri")), chart)
+        assertEquals(screen, ScreenJson.decode(ScreenJson.encode(screen), "c.json"))
+    }
+
+    @Test
+    fun `invalid chart fails at build time`() {
+        listOf<ComponentsBuilder.() -> Unit>(
+            { chart("only-one-1") },
+            { chart("1, 2", min = 5f, max = 5f) },
+            { chart("1, 2", height = 0) },
+            { chart("1, 2", color = "blue") },
         ).forEachIndexed { i, content ->
             assertFailsWith<IllegalArgumentException>("case $i") { composeCast { screen("a") { content(this) } } }
         }

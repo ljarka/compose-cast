@@ -76,6 +76,7 @@ internal fun RcScope.renderNode(env: RenderEnv, node: Component, slot: Slot) {
         is Component.Gauge -> renderGauge(env, node, slot)
         is Component.Sparkline -> renderSparkline(env, node, slot)
         is Component.Progress -> renderProgress(env, node, slot)
+        is Component.Chart -> renderChart(env, node, slot)
         is Component.Kpi -> renderKpi(env, node, slot)
         is Component.Slider -> renderSlider(env, node, slot)
         is Component.Custom -> RcJsonComponents.render(this, env, node, slot)

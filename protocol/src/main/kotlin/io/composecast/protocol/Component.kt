@@ -230,6 +230,24 @@ public sealed interface Component {
         override val modifier: Modifier = Modifier.NONE,
     ) : Component
 
+    /**
+     * A bar or area chart of [values], full width and [height] dp high, with optional [labels]
+     * below (T-018). [values] parses like [Sparkline] ([NumberList], at least 2 numbers). Use
+     * [Sparkline] for a line chart.
+     */
+    @Serializable
+    @SerialName("chart")
+    public data class Chart(
+        val kind: ChartKind = ChartKind.Bar,
+        val values: String,
+        val labels: List<String> = emptyList(),
+        val min: Float? = null,
+        val max: Float? = null,
+        val color: String? = null,
+        val height: Int = 160,
+        override val modifier: Modifier = Modifier.NONE,
+    ) : Component
+
     /** A key figure: small [label], big [value], optional [caption] below (T-047). All bindable. */
     @Serializable
     @SerialName("kpi")
@@ -280,6 +298,7 @@ public sealed interface Component {
         is Gauge -> listOf("value" to value, "label" to label)
         is Sparkline -> listOf("values" to values)
         is Progress -> listOf("value" to value)
+        is Chart -> listOf("values" to values) + labels.mapIndexed { i, label -> "labels[$i]" to label }
         is Kpi -> listOf("value" to value, "label" to label, "caption" to caption)
         is Custom -> args.map { (k, v) -> "args.$k" to v }
         is Divider, is Card, is Spacer, is Repeat, is Column, is Row, is Box, is FitBox, is Flow, is Grid,
@@ -304,7 +323,7 @@ public sealed interface Component {
         is Expandable -> listOf("content" to content)
         is Repeat -> listOf("template" to template, "empty" to empty)
         is Text, is Image, is Icon, is Divider, is Button, is Spacer, is Gauge, is Sparkline, is Kpi,
-        is Progress, is Slider, is Custom,
+        is Progress, is Chart, is Slider, is Custom,
         -> emptyList()
     }
 

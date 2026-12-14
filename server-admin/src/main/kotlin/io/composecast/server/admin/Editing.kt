@@ -177,6 +177,7 @@ internal class Editing(
             "gauge" -> "${intProp("size", 120)} dp" to "${intProp("size", 120)} dp"
             "sparkline" -> "fill" to "${intProp("height", 64)} dp"
             "progress" -> "fill" to "${intProp("height", 8)} dp"
+            "chart" -> "fill" to "${intProp("height", 160)} dp"
             "kpi" -> "fill" to "wrap"
             "slider" -> "fill" to "44 dp"
             else -> slotWidth to "wrap"

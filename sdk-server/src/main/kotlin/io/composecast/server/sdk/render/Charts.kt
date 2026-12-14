@@ -1,11 +1,18 @@
 package io.composecast.server.sdk.render
 
+import androidx.compose.remote.creation.dsl.Modifier
+import androidx.compose.remote.creation.dsl.RcCanvasScope
 import androidx.compose.remote.creation.dsl.RcColor
 import androidx.compose.remote.creation.dsl.RcPaintScope
 import androidx.compose.remote.creation.dsl.RcPaintStyle
+import androidx.compose.remote.creation.dsl.RcRowHorizontalPositioning
 import androidx.compose.remote.creation.dsl.RcScope
+import androidx.compose.remote.creation.dsl.RcStrokeCap
+import androidx.compose.remote.creation.dsl.fillMaxWidth
+import androidx.compose.remote.creation.dsl.height
 import androidx.compose.remote.creation.dsl.max
 import androidx.compose.remote.creation.dsl.min
+import io.composecast.protocol.ChartKind
 import io.composecast.protocol.Component
 import io.composecast.protocol.Dimension
 import io.composecast.protocol.NumberList
@@ -17,6 +24,13 @@ import io.composecast.server.sdk.render.RemoteComposeRenderer.Companion.parseCol
 
 /** Seconds a progress bar takes to fill to a new value on a live screen (same as a gauge). */
 private const val PROGRESS_ANIMATION_S = 0.8f
+private const val BAR_GAP_FRACTION = 0.22f
+private const val BAR_CORNER_FRACTION = 0.18f
+private const val AREA_STROKE_PX = 2f
+private const val AREA_FILL_ALPHA = 0.22f
+private const val CHART_MAX_LABELS = 6
+private const val CHART_LABEL_GAP_DP = 6f
+private const val CHART_LABEL_SP = 11
 
 /**
  * Rounded track, then the fill: a pill `max(fill, height)` wide clipped to the fill width, so a
@@ -51,6 +65,129 @@ internal fun RcScope.renderProgress(env: RenderEnv, node: Component.Progress, sl
         drawRoundRect(zero, zero, max(fill, h), h, radius, radius)
         restore()
     }
+}
+
+/**
+ * Bar or area chart of [Component.Chart.values], normalized to 0..1 on the server into one
+ * `remoteFloatArray` (so live data updates replace the array by id while keeping the bar count
+ * fixed). Optional [Component.Chart.labels] are sampled to at most [CHART_MAX_LABELS] evenly
+ * spaced muted texts below the canvas.
+ */
+internal fun RcScope.renderChart(env: RenderEnv, node: Component.Chart, slot: Slot) {
+    val values = NumberList.parse(node.values)
+    val low = node.min ?: when (node.kind) {
+        ChartKind.Bar -> minOf(0f, values.minOrNull() ?: 0f)
+        ChartKind.Area -> values.minOrNull() ?: 0f
+    }
+    val high = node.max ?: values.maxOrNull() ?: 1f
+    val range = (high - low).takeIf { it > 0f } ?: 1f
+    val normalized = values.map { ((it - low) / range).coerceIn(0f, 1f) }.toFloatArray()
+    val shownLabels = sampleChartLabels(node.labels, CHART_MAX_LABELS)
+
+    if (shownLabels.isEmpty()) {
+        Canvas(
+            boxModel(
+                env,
+                node.modifier,
+                slot,
+                defaultWidth = Dimension.Fill,
+                defaultHeight = Dimension.Dp(node.height),
+            ),
+        ) {
+            drawChartCanvas(env, node, normalized)
+        }
+    } else {
+        Column(boxModel(env, node.modifier, slot, defaultWidth = Dimension.Fill)) {
+            Canvas(Modifier.fillMaxWidth().height(node.height.toFloat())) {
+                drawChartCanvas(env, node, normalized)
+            }
+            Spacer(Modifier.height(CHART_LABEL_GAP_DP))
+            Row(Modifier.fillMaxWidth(), horizontal = RcRowHorizontalPositioning.SpaceBetween) {
+                for (label in shownLabels) {
+                    Text(
+                        label,
+                        color = env.theme.mutedText,
+                        fontSize = sp(CHART_LABEL_SP),
+                        maxLines = 1,
+                    )
+                }
+            }
+        }
+    }
+}
+
+private fun RcCanvasScope.drawChartCanvas(env: RenderEnv, node: Component.Chart, normalized: FloatArray) {
+    if (normalized.size < 2) return
+    when (node.kind) {
+        ChartKind.Bar -> drawBarChart(env, node, normalized)
+        ChartKind.Area -> drawAreaChart(env, node, normalized)
+    }
+}
+
+private fun RcCanvasScope.drawBarChart(env: RenderEnv, node: Component.Chart, normalized: FloatArray) {
+    val points = remoteFloatArray(normalized)
+    val w = componentWidth()
+    val h = componentHeight()
+    val slotW = w / normalized.size.toFloat()
+    val gap = slotW * BAR_GAP_FRACTION
+    val barW = slotW - gap
+    val radius = barW * BAR_CORNER_FRACTION
+    paint {
+        useColor(env, node.color, env.theme.primary)
+        style(RcPaintStyle.Fill)
+    }
+    for (i in normalized.indices) {
+        val left = slotW * i.toFloat() + gap / 2f
+        val top = h - points[i] * h
+        drawRoundRect(left, top, left + barW, h, radius, radius)
+    }
+}
+
+private fun RcCanvasScope.drawAreaChart(env: RenderEnv, node: Component.Chart, normalized: FloatArray) {
+    val points = remoteFloatArray(normalized)
+    val stroke = AREA_STROKE_PX
+    val w = componentWidth() - stroke
+    val h = componentHeight() - stroke
+    val inset = stroke / 2f
+    val last = normalized.size - 1f
+    val bottom = (h + inset).toFloat()
+    val areaPath = remotePathData {
+        moveTo(inset, bottom)
+        for (i in normalized.indices) {
+            lineTo((w * (i / last) + inset).toFloat(), (h - points[i] * h + inset).toFloat())
+        }
+        lineTo((w + inset).toFloat(), bottom)
+        close()
+    }
+    paint {
+        useColor(env, node.color, env.theme.primary)
+        alpha(AREA_FILL_ALPHA)
+        style(RcPaintStyle.Fill)
+    }
+    drawPath(areaPath)
+    // Reset alpha to 1f so paint state does not leak to the line or later nodes (behavior 22).
+    paint {
+        useColor(env, node.color, env.theme.primary)
+        alpha(1f)
+        style(RcPaintStyle.Stroke)
+        strokeWidth(stroke)
+        strokeCap(RcStrokeCap.Round)
+    }
+    for (i in 0 until normalized.size - 1) {
+        drawLine(
+            w * (i / last) + inset,
+            h - points[i] * h + inset,
+            w * ((i + 1) / last) + inset,
+            h - points[i + 1] * h + inset,
+        )
+    }
+}
+
+/** At most [maxCount] evenly spaced labels (e.g. 24 labels with maxCount 6 → every 4th). */
+internal fun sampleChartLabels(labels: List<String>, maxCount: Int = CHART_MAX_LABELS): List<String> {
+    if (labels.size <= maxCount) return labels
+    val step = (labels.size + maxCount - 1) / maxCount
+    return labels.indices.step(step).map { labels[it] }
 }
 
 /** Paints with [raw] (a brand token or `#AARRGGBB`), or [default] (a themed color) when unset. */

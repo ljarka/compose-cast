@@ -20,7 +20,15 @@ class FormSchemaTest {
     /** Fields a form shows as a JSON value on purpose (maps and the repeat source). */
     // `args` of a custom component: the params differ per component (T-049), edited as a JSON object.
     private val jsonFields =
-        setOf("action.params", "modifier.action.params", "action.args", "modifier.action.args", "items", "args")
+        setOf(
+            "action.params",
+            "modifier.action.params",
+            "action.args",
+            "modifier.action.args",
+            "items",
+            "args",
+            "labels",
+        )
 
     private fun FormSchema.Field.all(): List<FormSchema.Field> = listOf(this) + when (val kind = kind) {
         is FormSchema.Kind.Group -> kind.fields.flatMap { it.all() }
@@ -33,7 +41,7 @@ class FormSchemaTest {
         val types = FormSchema.componentTypes.keys
         val known = setOf("text", "image", "icon", "divider", "card", "button", "spacer", "column", "row") +
             setOf("box", "fitBox", "flow", "grid", "repeat", "expandable") +
-            setOf("gauge", "progress", "sparkline", "kpi", "slider") + setOf("custom")
+            setOf("gauge", "progress", "chart", "sparkline", "kpi", "slider") + setOf("custom")
         assertEquals(
             known,
             types,

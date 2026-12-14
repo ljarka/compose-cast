@@ -137,3 +137,13 @@ public enum class ButtonVariant {
     @SerialName("text")
     Text,
 }
+
+/** Visual style of [Component.Chart] (T-018). Use [Component.Sparkline] for a line chart. */
+@Serializable
+public enum class ChartKind {
+    @SerialName("bar")
+    Bar,
+
+    @SerialName("area")
+    Area,
+}
