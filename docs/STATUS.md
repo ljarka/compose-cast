@@ -118,9 +118,9 @@ history — do not edit by hand (`check-docs.sh` fails when it is stale). Detail
 
 ## Recent work (docs/history.md)
 
+- Phone chat & dark toolbar fixes
 - iOS Preview darkTheme + T-017 done: on-device tabs, switch, checkbox, radioGroup, segmented
 - T-018 done: Canvas progress, bar/area charts, star rating, themed gradient modifier
 - T-079 review hardening + full A2UI lifecycle & clarifying questions
 - T-079 done: create and publish screens from the phone
 - T-079 step 2: phone authoring API
-- T-079 step 1: A2UI spike → go

@@ -19,6 +19,7 @@ Upgrade RC **alone**, never together with other dependencies.
    grep -rn -A6 'class HeightRcFloatModifier' remote-creation-core     # written() still needed?
    grep -rln 'getDensityBehavior' remote-core                          # ADR 0004 table
    grep -n 'DOCUMENT_API_LEVEL =' remote-core/androidx/compose/remote/core/CoreDocument.java
+   grep -n -A12 'getMaxScrollPosition(' remote-core/androidx/compose/remote/core/operations/layout/modifiers/ScrollModifierOperation.java  # behavior 31
    grep -c RestrictTo remote-creation-core/androidx/compose/remote/creation/dsl/RcDocCreator.kt
    ```
    For every file in the density list, read how DP mode treats constants vs expressions.

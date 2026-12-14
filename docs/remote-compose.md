@@ -596,6 +596,15 @@ all goldens.
       directly inside the `Box` (`writer.startCanvasOperations()` … `drawRect` …
       `drawComponentContent()` … `writer.endCanvasOperations()`, via `RcInternals.canvasOperations`)
       paints inside the `Box`'s clip bounds under its children without affecting wrap measurement.
+31. **`ScrollModifierOperation.layout()` clamps max scroll to `lastChild.getY()` / `getX()`**
+    (verified alpha25 published sources jar `ScrollModifierOperation.java` l.254–285, 2026-12-14):
+    when `mTouchExpression != null` (always attached by `Modifier.verticalScroll()`), `layout()`
+    sets `max = Math.min(lastChild.getY(), mMaxScrollY)` whenever `lastChild.getY() > 0`. On a
+    screen whose root `Column` has a short top child (e.g. a 220 dp hero `Box`) followed by one
+    tall body `Column`, vertical scroll stops at `220 dp` and bottom content cannot be reached.
+    **No renderer workaround added** (owner decision 2026-12-14: keep `sdk-server` clean and
+    re-check on the next RC upgrade; screen authors can avoid it by placing sections or a trailing
+    `spacer` directly in top-level `components`).
 
 ## RC JSON (`RemoteComposeJsonParser`) — spike for custom components (verified alpha23, 2026-11-26)
 
