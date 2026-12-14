@@ -52,7 +52,7 @@ internal interface SessionStore {
  * runs the calls. A 401 `unauthorized` (expired or revoked token) goes back to the login form.
  */
 internal class AuthoringController(
-    private val serverUrl: String,
+    val serverUrl: String,
     private val api: AuthoringApi,
     private val sessions: SessionStore,
     private val scope: CoroutineScope,

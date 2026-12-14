@@ -45,8 +45,9 @@ interface ScreenPublishing {
     /**
      * T-048: renders [json] (checked) to the Remote Compose document an app would get (default
      * params, live brand, real data); nothing saved. Throws [PublishException] when it cannot.
+     * When [clientImages] is true (ADR 0049), emits 1×1 named placeholders instead of embedded images.
      */
-    fun document(json: String): ByteArray
+    fun document(json: String, clientImages: Boolean = false): ByteArray
 
     /**
      * T-049: makes [json] (a checked `ComponentDefinition`) the live version of custom component

@@ -62,4 +62,11 @@ public object Headers {
      * opens `/screens/{id}/live` (WebSocket, same query and headers) to receive updates.
      */
     public const val LIVE: String = "X-Composecast-Live"
+
+    /**
+     * Sent by clients that load `USER:image:<url>` bitmaps themselves (e.g. via Coil, ADR 0049):
+     * `"1"` asks the server to emit lightweight 1×1 named placeholders instead of embedding full
+     * image bytes in the Remote Compose document.
+     */
+    public const val CLIENT_IMAGES: String = "X-Composecast-Client-Images"
 }

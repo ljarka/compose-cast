@@ -36,7 +36,9 @@ internal fun RcScope.renderButton(env: RenderEnv, node: Component.Button, slot: 
         ButtonVariant.Outlined -> Triple(null, primary, true)
         ButtonVariant.Text -> Triple(null, primary, false)
     }
-    val iconImage = node.icon?.let { env.image(it) }
+    val iconUrl = node.icon
+    val clientIconRef = iconUrl?.let { env.clientImageRefs[it] }
+    val iconImage = if (clientIconRef != null) null else iconUrl?.let { env.image(it) }
     Box(
         modifier = boxModel(
             env,
@@ -60,13 +62,19 @@ internal fun RcScope.renderButton(env: RenderEnv, node: Component.Button, slot: 
         horizontal = RcHorizontalPositioning.Center,
         vertical = RcVerticalPositioning.Center,
     ) {
-        if (iconImage != null && node.icon != null) {
+        val iconRcImage = clientIconRef
+            ?: if (iconUrl != null && iconImage != null) {
+                remoteNamedPlatformBitmap("$IMAGE_NAME_PREFIX$iconUrl", iconImage)
+            } else {
+                null
+            }
+        if (iconRcImage != null) {
             Row(
                 horizontal = RcRowHorizontalPositioning.Center,
                 vertical = RcVerticalPositioning.Center,
             ) {
                 Image(
-                    remoteNamedPlatformBitmap("$IMAGE_NAME_PREFIX${node.icon}", iconImage),
+                    iconRcImage,
                     modifier = Modifier.width(BUTTON_ICON_SIZE).height(BUTTON_ICON_SIZE),
                     contentDescription = null,
                     contentScale = RcContentScale.Fit,

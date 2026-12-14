@@ -151,7 +151,9 @@ internal fun rememberTurnDocument(
             TurnDocumentState.Failed
         } else {
             runCatching {
-                withContext(Dispatchers.Default) { ScreenDocument.fromBytes("$screenId#$turnId", title, bytes) }
+                withContext(Dispatchers.Default) {
+                    ScreenDocument.fromBytes("$screenId#$turnId", title, bytes, imageBaseUrl = controller.serverUrl)
+                }
             }.fold(
                 onSuccess = { TurnDocumentState.Ready(it) },
                 onFailure = { TurnDocumentState.Failed },

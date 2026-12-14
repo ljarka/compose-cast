@@ -62,7 +62,9 @@ public class ComposeCastClient internal constructor(
     private val config: ComposeCastConfig,
     engine: HttpClientEngine?,
     private val decode: (id: String, title: String, bytes: ByteArray, liveEveryMs: Int?) -> ScreenDocument =
-        ScreenDocument::fromBytes,
+        { id, title, bytes, liveEveryMs ->
+            ScreenDocument.fromBytes(id, title, bytes, liveEveryMs, imageBaseUrl = config.serverUrl)
+        },
 ) : Closeable {
     /** A client for the server in [config]. */
     public constructor(config: ComposeCastConfig) : this(config, engine = null)
@@ -115,6 +117,7 @@ public class ComposeCastClient internal constructor(
         header(Headers.PLAYER_VERSION, config.playerVersion)
         header(Headers.RC_API_LEVEL, CoreDocument.DOCUMENT_API_LEVEL)
         header(Headers.RC_PROFILES, RcProfiles.PROFILE_ANDROIDX or RcProfiles.PROFILE_EXPERIMENTAL)
+        if (config.clientImages) header(Headers.CLIENT_IMAGES, "1")
     }
 
     /** Non-2xx answers of the JSON endpoints as [ComposeCastHttpException], like [getScreen]. */
@@ -258,6 +261,7 @@ public class ComposeCastClient internal constructor(
             Headers.PLAYER_VERSION,
             Headers.RC_API_LEVEL,
             Headers.RC_PROFILES,
+            Headers.CLIENT_IMAGES,
             HttpHeaders.IfNoneMatch,
         )
         const val LIVE_RETRY_MS = 1000L

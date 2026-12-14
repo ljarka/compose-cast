@@ -97,7 +97,7 @@ internal class AdminTestHost {
             return "HEADER v1.1.0\nROOT -2 VISIBLE"
         }
 
-        override fun document(json: String): ByteArray {
+        override fun document(json: String, clientImages: Boolean): ByteArray {
             failWith?.let { throw PublishException(it) }
             return "rc:$json".toByteArray()
         }

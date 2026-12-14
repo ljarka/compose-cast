@@ -1,5 +1,6 @@
 package io.composecast.server.admin
 
+import io.composecast.protocol.Headers
 import io.composecast.protocol.ScreenJson
 import io.composecast.server.store.ScreenChatStore
 import io.composecast.server.store.ScreenStore
@@ -245,8 +246,9 @@ internal suspend fun ApplicationCall.turnDocument(deps: MobileApi) {
         ?: return error(HttpStatusCode.NotFound, "not_found", "No such turn.")
     val json = deps.chat.turn(screenId, adminUser.id, turnId)?.screenJson
         ?: return error(HttpStatusCode.NotFound, "not_found", "This turn has no screen.")
+    val clientImages = request.headers[Headers.CLIENT_IMAGES] == "1"
     val bytes = try {
-        withContext(Dispatchers.IO) { deps.publishing.document(json) }
+        withContext(Dispatchers.IO) { deps.publishing.document(json, clientImages = clientImages) }
     } catch (e: PublishException) {
         return error(HttpStatusCode.UnprocessableEntity, "invalid", "No preview: ${e.message}")
     }

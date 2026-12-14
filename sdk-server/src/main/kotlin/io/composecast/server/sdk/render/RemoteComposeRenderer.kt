@@ -156,6 +156,7 @@ internal class RemoteComposeRenderer(
         apiLevel: Int = MAX_API_LEVEL,
         profiles: Int = DEFAULT_PROFILES,
         dataUpdate: Boolean = false,
+        clientImages: Boolean = false,
     ): ByteArray {
         if (apiLevel < MIN_API_LEVEL) {
             throw UnsupportedClientVersionException(
@@ -175,9 +176,18 @@ internal class RemoteComposeRenderer(
                     val values = ScreenValues.allocate(this, writer, screen)
                     val host = HostStates.allocate(this, screen)
                     val visibility = VisibilityStates.allocate(this, screen)
+                    val clientImageRefs = if (clientImages) {
+                        ClientImageRefs.allocate(this, screen)
+                    } else {
+                        ClientImageRefs.EMPTY
+                    }
                     val custom = CustomContext(components, brandColors, darkBrandColors, targetLevel, ::scratchWriter)
                     val pad = screen.padding ?: Padding(0)
-                    val documentImages = prepareDocumentImages(screen) { url -> images.get(url, ::fetch) }
+                    val documentImages = if (clientImages) {
+                        { _: String -> null }
+                    } else {
+                        prepareDocumentImages(screen) { url -> images.get(url, ::fetch) }
+                    }
                     val renderEnv = env.withRenderState(
                         writer,
                         theme,
@@ -186,6 +196,7 @@ internal class RemoteComposeRenderer(
                         custom,
                         screenPaddingX = (pad.start + pad.end).toFloat(),
                         host = host,
+                        clientImageRefs = clientImageRefs,
                         loadImage = documentImages,
                     )
                     Column(
@@ -433,6 +444,9 @@ internal class RenderEnv(
     /** Host-owned variables for the current render pass (T-068); set by [withRenderState]. */
     var host: HostStates = HostStates.EMPTY
 
+    /** Pre-allocated `USER:image:<url>` refs when the client loads images itself (ADR 0049). */
+    var clientImageRefs: ClientImageRefs = ClientImageRefs.EMPTY
+
     /** The active RC writer for the current render pass (used by `ScreenValues` / `Slider`). */
     val writer: RemoteComposeWriter
         get() = checkNotNull(activeWriter) { "RenderEnv has no active RemoteComposeWriter" }
@@ -446,6 +460,7 @@ internal class RenderEnv(
         custom: CustomContext = CustomContext.EMPTY,
         screenPaddingX: Float = 0f,
         host: HostStates = HostStates.EMPTY,
+        clientImageRefs: ClientImageRefs = ClientImageRefs.EMPTY,
         loadImage: (String) -> EncodedImage? = this.loadImage,
     ): RenderEnv {
         val renderEnv = RenderEnv(
@@ -463,6 +478,7 @@ internal class RenderEnv(
             loadImage,
         )
         renderEnv.host = host
+        renderEnv.clientImageRefs = clientImageRefs
         return renderEnv
     }
 

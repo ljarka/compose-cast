@@ -1,7 +1,10 @@
 package io.composecast.android
 
 import androidx.compose.remote.core.CoreDocument
+import androidx.compose.remote.core.Operation
+import androidx.compose.remote.core.operations.NamedVariable
 import androidx.compose.remote.core.operations.layout.Component
+import androidx.compose.remote.core.operations.layout.Container
 import androidx.compose.remote.core.operations.layout.LayoutComponent
 import androidx.compose.remote.core.semantics.CoreSemantics
 import androidx.compose.remote.player.core.RemoteDocument
@@ -23,6 +26,8 @@ public class ScreenDocument internal constructor(
     public val liveEveryMs: Int? = null,
     /** Identifies the document's bytes: a live stream's first frame equal to it is skipped. */
     internal val contentHash: Int = 0,
+    /** Base server URL for resolving relative client-loaded image paths like `/media/…` (ADR 0049). */
+    internal val imageBaseUrl: String? = null,
 ) {
     internal val document: RemoteDocument
         get() = checkNotNull(rawDocument) { "ScreenDocument '$id' has no decoded RemoteDocument" }
@@ -43,13 +48,55 @@ public class ScreenDocument internal constructor(
         return out
     }
 
+    /** Named `USER:image:<url>` bitmaps declared in this document for client-side loading (ADR 0049). */
+    internal fun clientImages(): List<ClientImage> {
+        val core = rawDocument?.document ?: return emptyList()
+        val seen = linkedMapOf<String, ClientImage>()
+        collectClientImages(core.operations, seen)
+        return seen.values.toList()
+    }
+
     public companion object {
         /**
          * Decodes a Remote Compose document obtained some other way than [ComposeCastClient]
          * (e.g. bundled offline, cached, or generated in tests). Call off the main thread.
+         * Pass [imageBaseUrl] when the document uses client-loaded images with relative URLs.
          */
-        public fun fromBytes(id: String, title: String, bytes: ByteArray, liveEveryMs: Int? = null): ScreenDocument =
-            ScreenDocument(id, title, bytes.size, RemoteDocument(bytes), liveEveryMs, bytes.contentHashCode())
+        public fun fromBytes(
+            id: String,
+            title: String,
+            bytes: ByteArray,
+            liveEveryMs: Int? = null,
+            imageBaseUrl: String? = null,
+        ): ScreenDocument = ScreenDocument(
+            id = id,
+            title = title,
+            sizeBytes = bytes.size,
+            rawDocument = RemoteDocument(bytes),
+            liveEveryMs = liveEveryMs,
+            contentHash = bytes.contentHashCode(),
+            imageBaseUrl = imageBaseUrl,
+        )
+    }
+}
+
+/** A named `USER:image:<url>` bitmap declared in a document for client-side loading (ADR 0049). */
+internal data class ClientImage(val name: String, val url: String)
+
+private const val USER_PREFIX = "USER:"
+private const val CLIENT_IMAGE_PREFIX = "USER:image:"
+
+private fun collectClientImages(ops: List<Operation>, seen: MutableMap<String, ClientImage>) {
+    for (op in ops) {
+        if (op is NamedVariable &&
+            op.mVarType == NamedVariable.IMAGE_TYPE &&
+            op.mVarName.startsWith(CLIENT_IMAGE_PREFIX)
+        ) {
+            val url = op.mVarName.removePrefix(CLIENT_IMAGE_PREFIX)
+            val name = op.mVarName.removePrefix(USER_PREFIX)
+            seen.putIfAbsent(name, ClientImage(name = name, url = url))
+        }
+        if (op is Container) collectClientImages(op.list, seen)
     }
 }
 

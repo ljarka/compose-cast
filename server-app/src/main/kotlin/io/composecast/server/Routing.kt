@@ -137,7 +137,8 @@ internal fun ApplicationCall.renderContext(id: String): RenderContext {
         )
     }
     val rcProfiles = request.headers[Headers.RC_PROFILES]?.toIntOrNull()
-    return RenderContext(params, rcApiLevel = rcApiLevel, rcProfiles = rcProfiles)
+    val clientImages = request.headers[Headers.CLIENT_IMAGES] == "1"
+    return RenderContext(params, rcApiLevel = rcApiLevel, rcProfiles = rcProfiles, clientImages = clientImages)
 }
 
 /** `If-None-Match` may list several tags, weak (`W/`) ones or `*` (RFC 9110 §13.1.2). */

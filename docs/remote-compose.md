@@ -576,6 +576,13 @@ all goldens.
     `RemoteComposeRenderer` (`prepareDocumentImages` in `Images.kt`) scales a document's embedded
     images uniformly when their combined RGBA footprint would exceed 18 MB, keeping every screen
     below the player's limit while leaving smaller screens untouched.
+29. **Client-side bitmap override via `setUserLocalBitmap` updates `BitmapData` dimensions**
+    (`RemoteComposePlayer.setUserLocalBitmap`, `AndroidRemoteContext.overrideData` /
+    `updateBitmapDataDimensions`, verified alpha25 published sources jar, 2026-12-14): overriding a
+    `NamedVariable` of type `IMAGE_TYPE` named `USER:<name>` replaces the `Bitmap` and updates
+    `BitmapData.setWidth/setHeight` without re-running `CoreDocument.calculateBitmapMemory()`.
+    Used for Coil-based client image loading (ADR 0049); each unique URL must pass a distinct
+    placeholder object to `storeBitmap` so `mState.dataGetId(image)` assigns separate bitmap ids.
 
 ## RC JSON (`RemoteComposeJsonParser`) — spike for custom components (verified alpha23, 2026-11-26)
 

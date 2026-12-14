@@ -7,7 +7,7 @@ AndroidX Remote Compose player (`remote-player-view`).
 
 | Class | Purpose |
 |---|---|
-| `ComposeCastConfig` | Server URL, player version (default = the built-with RC version, T-072), logging flag, timeouts, `headers` (suspend provider, e.g. `Authorization`; called per request, reserved protocol names ignored), `cacheSize` (ETag LRU, `>= 0`) (T-058) |
+| `ComposeCastConfig` | Server URL, player version (default = the built-with RC version, T-072), logging flag, timeouts, `headers` (suspend provider, e.g. `Authorization`; called per request, reserved protocol names ignored), `cacheSize` (ETag LRU, `>= 0`), `clientImages` (default `true`: `X-Composecast-Client-Images: 1` → Coil loads `USER:image:` bitmaps sized to the device screen, ADR 0049) (T-058) |
 | `ComposeCastClient` | `Closeable` Ktor client: `getScreen(id, params)` (→ `ScreenDocument`, ETag revalidation), `listScreens`, `getBrand` (all throw `ComposeCastHttpException` / `ComposeCastUpgradeRequiredException` for non-2xx, T-058); `liveScreen(id, params)`: `Flow<ScreenDocument>` of a live screen's pushes over a WebSocket (T-047) |
 | `rememberComposeCastClient(config)` | Composable: a client per composition, closed on dispose / config change (T-058). Several screens or DI: one client per server instead |
 | `ComposeCastError` + `Throwable.toComposeCastError()` | `UpgradeRequired(minApiLevel)`, `Http(statusCode)`, `Network(cause)` — classify failures without exception types (T-058) |

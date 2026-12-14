@@ -1,6 +1,7 @@
 package io.composecast.server.sdk.render
 
 import androidx.compose.remote.creation.dsl.RcContentScale
+import androidx.compose.remote.creation.dsl.RcImage
 import androidx.compose.remote.creation.dsl.RcScope
 import androidx.compose.remote.creation.dsl.height
 import androidx.compose.remote.creation.dsl.min
@@ -55,6 +56,42 @@ internal fun prepareDocumentImages(
     return { url -> scaled[url] ?: fetch(url) }
 }
 
+/**
+ * Pre-allocated `USER:image:<url>` RC images for one render pass in `clientImages = true` mode
+ * (ADR 0049). Allocated in `scope.global { }` (behavior 18) so `NamedVariable` lives at document
+ * level where `CoreDocument` and `RemoteComposePlayer.setUserLocalBitmap` register it.
+ * Each URL gets a distinct [EncodedImage] placeholder instance so `storeBitmap` assigns separate ids.
+ */
+internal class ClientImageRefs private constructor(private val refs: Map<String, RcImage>) {
+    operator fun get(url: String): RcImage? = refs[url]
+
+    companion object {
+        val EMPTY = ClientImageRefs(emptyMap())
+
+        fun allocate(scope: RcScope, screen: ScreenDefinition): ClientImageRefs {
+            val urls = collectImageUrls(screen.components)
+            if (urls.isEmpty()) return EMPTY
+            val refs = linkedMapOf<String, RcImage>()
+            scope.global {
+                for (url in urls) {
+                    refs[url] = remoteNamedPlatformBitmap(
+                        "USER:$IMAGE_NAME_PREFIX$url",
+                        EncodedImage(PLACEHOLDER_PNG, 1, 1),
+                    )
+                }
+            }
+            return ClientImageRefs(refs)
+        }
+    }
+}
+
+private val PLACEHOLDER_PNG: ByteArray = ByteArrayOutputStream().also { out ->
+    ImageIO.write(BufferedImage(1, 1, BufferedImage.TYPE_INT_ARGB), "png", out)
+}.toByteArray()
+
+private const val DEFAULT_CLIENT_WRAP_WIDTH_DP = 160
+private const val DEFAULT_CLIENT_IMAGE_HEIGHT_RATIO = 9f / 16f
+
 private fun collectImageUrls(components: List<Component>): Set<String> {
     val urls = linkedSetOf<String>()
     fun walk(list: List<Component>) {
@@ -98,8 +135,9 @@ private fun downscale(image: EncodedImage, scale: Double): EncodedImage {
 }
 
 internal fun RcScope.renderImage(env: RenderEnv, node: Component.Image, slot: Slot) {
-    val image = env.image(node.url)
-    if (image == null) {
+    val clientRef = env.clientImageRefs[node.url]
+    val image = if (clientRef != null) null else env.image(node.url)
+    if (clientRef == null && image == null) {
         Text(
             node.alt.ifBlank { node.url },
             modifier = boxModel(env, node.modifier, slot),
@@ -128,26 +166,35 @@ internal fun RcScope.renderImage(env: RenderEnv, node: Component.Image, slot: Sl
                 defaultHeight = Dimension.Dp((widthMod.value / aspectRatio).roundToInt()),
             )
             widthMod == Dimension.Wrap ||
-                (widthMod == null && slot.axis == Axis.Horizontal && node.modifier.weight == null) -> boxModel(
-                env,
-                node.modifier,
-                slot,
-                defaultHeight = Dimension.Dp((image.width / aspectRatio).roundToInt()),
-            )
+                (widthMod == null && slot.axis == Axis.Horizontal && node.modifier.weight == null) -> {
+                val baseWidth = image?.width ?: DEFAULT_CLIENT_WRAP_WIDTH_DP
+                boxModel(
+                    env,
+                    node.modifier,
+                    slot,
+                    defaultHeight = Dimension.Dp((baseWidth / aspectRatio).roundToInt()),
+                )
+            }
             else -> {
                 val contentWidthDp = windowWidth() / density() - env.screenPaddingX
                 boxModel(env, node.modifier, slot).height(written(contentWidthDp / aspectRatio))
             }
         }
         else -> {
-            val ratio = image.height.toFloat() / image.width
             val contentWidthDp = windowWidth() / density() - env.screenPaddingX
-            boxModel(env, node.modifier, slot)
-                .height(written(min(contentWidthDp * ratio, image.height.toFloat())))
+            if (image == null) {
+                boxModel(env, node.modifier, slot)
+                    .height(written(contentWidthDp * DEFAULT_CLIENT_IMAGE_HEIGHT_RATIO))
+            } else {
+                val ratio = image.height.toFloat() / image.width
+                boxModel(env, node.modifier, slot)
+                    .height(written(min(contentWidthDp * ratio, image.height.toFloat())))
+            }
         }
     }
+    val rcImage = clientRef ?: remoteNamedPlatformBitmap("$IMAGE_NAME_PREFIX${node.url}", image!!)
     Image(
-        remoteNamedPlatformBitmap("$IMAGE_NAME_PREFIX${node.url}", image),
+        rcImage,
         modifier = modifier,
         contentDescription = node.modifier.imageDescription(node.alt),
         contentScale = node.contentScale?.toRc() ?: RcContentScale.Fit,
@@ -156,12 +203,14 @@ internal fun RcScope.renderImage(env: RenderEnv, node: Component.Image, slot: Sl
 }
 
 internal fun RcScope.renderIcon(env: RenderEnv, node: Component.Icon, slot: Slot) {
-    val image = env.image(node.url)
+    val clientRef = env.clientImageRefs[node.url]
+    val image = if (clientRef != null) null else env.image(node.url)
     val sizeDp = Dimension.Dp(node.size)
     val modifier = boxModel(env, node.modifier, slot, defaultWidth = sizeDp, defaultHeight = sizeDp)
-    if (image != null) {
+    val rcImage = clientRef ?: image?.let { remoteNamedPlatformBitmap("$IMAGE_NAME_PREFIX${node.url}", it) }
+    if (rcImage != null) {
         Image(
-            remoteNamedPlatformBitmap("$IMAGE_NAME_PREFIX${node.url}", image),
+            rcImage,
             modifier = modifier,
             contentDescription = node.modifier.imageDescription(node.alt),
             contentScale = RcContentScale.Fit,

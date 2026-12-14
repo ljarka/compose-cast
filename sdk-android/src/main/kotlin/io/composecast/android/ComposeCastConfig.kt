@@ -34,6 +34,13 @@ public data class ComposeCastConfig(
     val headers: suspend () -> Map<String, String> = NO_HEADERS,
     /** How many screen documents (per screen and parameters) are kept for ETag revalidation; `0` = none. */
     val cacheSize: Int = DEFAULT_CACHE_SIZE,
+    /**
+     * When true (default, ADR 0049), sends `X-Composecast-Client-Images: 1` so the server emits
+     * lightweight 1×1 named placeholders and this SDK loads images asynchronously with Coil
+     * (sized to the device screen and cached on disk/memory). Set false to receive server-embedded
+     * images instead.
+     */
+    val clientImages: Boolean = true,
 ) {
     init {
         require(cacheSize >= 0) { "cacheSize must be >= 0, was $cacheSize" }

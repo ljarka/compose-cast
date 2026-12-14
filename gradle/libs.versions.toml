@@ -18,6 +18,7 @@ qrcodegen = "1.8.0"
 playwright = "1.65.1"
 # A2UI (T-079, ADR 0047): only app-authoring (the Preview app's chat). Facts: docs/a2ui.md.
 a2ui = "1.0.0-alpha03"
+coil = "3.4.0"
 
 [libraries]
 exposed-core = { module = "org.jetbrains.exposed:exposed-core", version.ref = "exposed" }
@@ -75,6 +76,8 @@ roborazzi = { module = "io.github.takahirom.roborazzi:roborazzi", version.ref = 
 roborazzi-compose = { module = "io.github.takahirom.roborazzi:roborazzi-compose", version.ref = "roborazzi" }
 junit = { module = "junit:junit", version = "4.13.2" }
 playwright = { module = "com.microsoft.playwright:playwright", version.ref = "playwright" }
+coil = { module = "io.coil-kt.coil3:coil", version.ref = "coil" }
+coil-network-okhttp = { module = "io.coil-kt.coil3:coil-network-okhttp", version.ref = "coil" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

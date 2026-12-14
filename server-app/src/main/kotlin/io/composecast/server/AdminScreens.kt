@@ -150,17 +150,26 @@ class AdminScreens(
     }
 
     /** T-048: [json] rendered once (default params, live brand) as the RC document an app would get. */
-    fun document(json: String): ByteArray = renderOnce(json).document
+    fun document(json: String, clientImages: Boolean = false): ByteArray = renderOnce(json, clientImages).document
 
-    private fun renderOnce(json: String): RemoteScreen {
+    private fun renderOnce(json: String, clientImages: Boolean = false): RemoteScreen {
         val definition = ScreenJson.decode(json, source = "describe")
-        val registry = composeCast(effectiveImageLoader, dataLoader, env) {
+        val imageLoaderForRender = if (clientImages) {
+            ImageLoader {
+                error("client images enabled")
+            }
+        } else {
+            effectiveImageLoader
+        }
+        val registry = composeCast(imageLoaderForRender, dataLoader, env) {
             settings[SettingsStore.BRAND]?.let { brand(Json.decodeFromString(BrandConfig.serializer(), it)) }
             liveComponents().forEach(::component)
             screen(definition)
         }
         val defaults = definition.params.mapValues { it.value.default.orEmpty() }
-        return requireNotNull(registry.render(definition.id, RenderContext(params = defaults)))
+        return requireNotNull(
+            registry.render(definition.id, RenderContext(params = defaults, clientImages = clientImages)),
+        )
     }
 
     /** Screens in id order, as [load] after a restart would serve them. */
@@ -351,9 +360,9 @@ class AdminPublishing(private val admin: AdminScreens, private val live: LiveScr
         return result
     }
 
-    override fun document(json: String): ByteArray {
+    override fun document(json: String, clientImages: Boolean): ByteArray {
         var result = ByteArray(0)
-        failsAsPublishException { result = admin.document(json) }
+        failsAsPublishException { result = admin.document(json, clientImages) }
         return result
     }
 

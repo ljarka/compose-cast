@@ -13,6 +13,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -51,11 +52,13 @@ public fun ComposeCastScreen(
     hostState: ComposeCastHostState? = null,
     onActionValue: ((Action, Any?) -> Unit)? = null,
 ) {
+    val context = LocalContext.current
     val currentOnAction by rememberUpdatedState(onAction)
     val currentOnActionValue by rememberUpdatedState(onActionValue)
     val unknownHostNames = remember { mutableSetOf<String>() }
     val rcTheme = if (darkTheme) RemoteComposePlayer.THEME_DARK else RemoteComposePlayer.THEME_LIGHT
     var player by remember { mutableStateOf<RemoteComposePlayer?>(null) }
+    var activeScreen by remember(screen) { mutableStateOf(screen) }
     AndroidView(
         modifier = modifier,
         factory = { context ->
@@ -76,6 +79,10 @@ public fun ComposeCastScreen(
         },
     )
     val keyedPlayer = player
+    LaunchedEffect(keyedPlayer, activeScreen) {
+        val target = keyedPlayer ?: return@LaunchedEffect
+        loadClientImages(context, target, activeScreen)
+    }
     if (hostState != null) {
         LaunchedEffect(keyedPlayer, screen, hostState) {
             val target = keyedPlayer ?: return@LaunchedEffect
@@ -98,6 +105,7 @@ public fun ComposeCastScreen(
                         else -> {
                             target.show(frame.document, { currentOnAction(it) }, currentOnActionValue)
                             target.applyHostValues(hostState, unknownHostNames)
+                            activeScreen = frame
                             shown = frame.contentHash
                         }
                     }

@@ -507,4 +507,28 @@ class RemoteComposeRendererTest {
         assertTrue(memory in 1L..MAX_DOCUMENT_BITMAP_BYTES, "expected 1..$MAX_DOCUMENT_BITMAP_BYTES, got $memory")
         assertEquals(6, "IMAGE_LAYOUT".toRegex().findAll(many.describe()).count())
     }
+
+    @Test
+    fun `clientImages mode emits distinct USER image placeholders without fetching`() {
+        var fetches = 0
+        val reg = composeCast(imageLoader = {
+            fetches++
+            ByteArrayOutputStream().also {
+                ImageIO.write(BufferedImage(10, 10, BufferedImage.TYPE_INT_RGB), "png", it)
+            }.toByteArray()
+        }) {
+            dynamicScreen("gallery") {
+                image("https://example.com/a.jpg", alt = "A")
+                image("https://example.com/b.jpg", alt = "B")
+                image("https://example.com/a.jpg", alt = "A again")
+            }
+        }
+        val screen = assertNotNull(reg.render("gallery", RenderContext(clientImages = true)))
+        assertEquals(0, fetches, "clientImages mode must not fetch images on the server")
+        val raw = String(screen.document, Charsets.ISO_8859_1)
+        assertTrue("USER:image:https://example.com/a.jpg" in raw, "missing first USER:image in document")
+        assertTrue("USER:image:https://example.com/b.jpg" in raw, "missing second USER:image in document")
+        // Two unique URLs -> two 1x1 RGBA placeholders (8 bytes total), shared by the third image.
+        assertEquals(8L, RemoteComposeRenderer.bitmapMemory(screen.document))
+    }
 }

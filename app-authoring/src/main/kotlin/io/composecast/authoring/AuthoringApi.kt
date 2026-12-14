@@ -1,5 +1,6 @@
 package io.composecast.authoring
 
+import io.composecast.protocol.Headers
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.HttpClientEngine
 import io.ktor.client.engine.okhttp.OkHttp
@@ -137,7 +138,12 @@ internal class AuthoringApi(serverUrl: String, engine: HttpClientEngine? = null)
 
     /** The Remote Compose document of the screen as turn [turnId] saved it (its preview in the chat). */
     suspend fun document(screenId: String, turnId: Int): ByteArray {
-        val response = send(HttpMethod.Get, "/screens/$screenId/turns/$turnId/document", body = null)
+        val response = send(
+            HttpMethod.Get,
+            "/screens/$screenId/turns/$turnId/document",
+            body = null,
+            extraHeaders = mapOf(Headers.CLIENT_IMAGES to "1"),
+        )
         return response.readRawBytes()
     }
 
@@ -162,11 +168,17 @@ internal class AuthoringApi(serverUrl: String, engine: HttpClientEngine? = null)
     }
 
     /** One request; a failure status or an unreachable server becomes an [AuthoringException]. */
-    private suspend fun send(method: HttpMethod, path: String, body: JsonObject?): HttpResponse {
+    private suspend fun send(
+        method: HttpMethod,
+        path: String,
+        body: JsonObject?,
+        extraHeaders: Map<String, String> = emptyMap(),
+    ): HttpResponse {
         val response = try {
             http.request(base + path) {
                 this.method = method
                 token?.let { header(HttpHeaders.Authorization, "Bearer $it") }
+                extraHeaders.forEach { (name, value) -> header(name, value) }
                 body?.let { setBody(TextContent(it.toString(), ContentType.Application.Json)) }
             }
         } catch (e: CancellationException) {
