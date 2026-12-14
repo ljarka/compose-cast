@@ -131,6 +131,25 @@ Drawn on a Remote Compose canvas, sized from the component's width, so they scal
   `"radial"` from center to farthest corner). Brand color tokens switch live in Light/Dark mode.
   Paints inside the component's clip shape under its children.
 
+### On-device stateful controls (T-017)
+
+Switch locally on the device via `StateLayout` with zero server round-trips. Optional `controls`
+names a `screen.values` float so dynamic texts (`{{values.x}}`) and `Action.Event` observe the
+current value (`0`/`1` for switch/checkbox, `0..N-1` for tabs/radioGroup/segmented):
+
+```json
+{ "type": "tabs", "selected": 0, "controls": "tab", "tabs": [
+  { "label": "Overview", "children": [{ "type": "text", "text": "…" }] },
+  { "label": "Specs", "children": [{ "type": "text", "text": "…" }] } ] },
+{ "type": "switch", "label": "Push notifications", "checked": true, "controls": "alerts", "color": "#6200EE" },
+{ "type": "checkbox", "label": "Accept terms", "checked": false },
+{ "type": "radioGroup", "options": ["Standard", "Express"], "selected": 1 },
+{ "type": "segmented", "options": ["Day", "Week", "Month"], "selected": 1, "controls": "period" }
+```
+- `tabs`: 2..8 items (`{label, children}`), `selected` (0-based, default 0), optional `controls`.
+- `switch` / `checkbox`: non-blank `label`, `checked` (default `false`), optional `controls`, `color`.
+- `radioGroup` / `segmented`: 2..8 non-blank `options`, `selected` (0-based, default 0), optional `controls`, `color`.
+
 ### On-device screen values & sliders
 
 Reactive numeric values that live on the phone (no server round-trip): declared in screen-level

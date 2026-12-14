@@ -17,8 +17,8 @@ is exactly `ready` (there is at most one), read its file and do exactly that.** 
 | [T-064 Gradle 10 readiness: detekt 2.x and no deprecated Kotlin DSL](T-064-gradle-10-readiness.md) | quality | blocked: detekt 2.x stable for Kotlin 2.4 (checked 2026-12-11; DSL part done `2e07fcc`) |
 | [T-079 Create and publish screens from the phone: AI chat in the Preview app (A2UI for the chat)](T-079-phone-authoring-chat.md) | showcase (owner idea 2026-12-12) | done (`7160b7f`) |
 | [T-018 Canvas: progress bar, bar/area charts, rating, gradient backgrounds](T-018-canvas-charts.md) | Roadmap S3 | done (`8c2655e`) |
-| [T-017 Stateful components (tabs, toggles, visibility)](T-017-stateful-components.md) | Roadmap S4 | ready |
-| [T-020 Dynamic values (clock, light/dark, conditions)](T-020-dynamic-values.md) | Roadmap S5 | queued (after T-017) |
+| [T-017 Stateful components (tabs, toggles, visibility)](T-017-stateful-components.md) | Roadmap S4 | done (`a5ff2fe`) |
+| [T-020 Dynamic values (clock, light/dark, conditions)](T-020-dynamic-values.md) | Roadmap S5 | ready |
 | [T-019 Gestures and visual effects](T-019-gestures-effects.md) | Roadmap S6 | queued (after T-020) |
 | [T-021 Text input (RC-native, alpha25) + native components via `CustomComponent`](T-021-native-components.md) | Roadmap S7 | queued (after T-019); spike first |
 | [T-022 Advanced RC features (templates/nested docs, drag, sensors, 3D)](T-022-advanced-rc-features.md) | Roadmap S8 | queued (after T-021) |

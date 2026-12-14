@@ -1,6 +1,20 @@
 # T-017 — Stateful components: tabs, toggles, expandable, visibility, animations
 
-Status: queued (after T-018) · Roadmap: Etap 10 · Depends on: T-008 (local state PoC), T-012 · Module: protocol, sdk-server, sdk-android
+Status: done (2026-12-14) · Roadmap: S4 · Depends on: T-008, T-012, T-068 · Module: protocol, sdk-server, server-admin, server-app, compat-tests
+
+## Narrowed scope (2026-12-14)
+
+Already shipped in earlier tasks, so **not** re-built here:
+- `expandable` (T-008)
+- `modifier.visibility` (`id`, `hidden`, `transition`, `durationMs` + `toggle`/`show`/`hide` + `animationSpec`)
+- `values` (`ScreenValue`) + `slider` (`TouchExpression`)
+- `host` (`HostVariable`) + `Action.Event(value = ...)` (T-068)
+
+Remaining for T-017:
+- **`tabs`**: `{ "type": "tabs", "selected": 0, "controls": null, "tabs": [{"label": "…", "children": […]}] }` — header row + `StateLayout` switching locally on device (initial branch at index 0, behavior 8).
+- **`switch`** & **`checkbox`**: `{ "type": "switch"|"checkbox", "label": "…", "checked": false, "controls": null, "color": null }` — drawn RC controls toggling locally via `StateLayout`.
+- **`radioGroup`** & **`segmented`**: `{ "type": "radioGroup"|"segmented", "options": ["…"], "selected": 0, "controls": null, "color": null }` — single-select controls switching locally via `StateLayout`.
+- Optional `controls` links any control to a `screen.values` float (`setValue(rcFloat, ...)` in the same `onClick`), so dynamic `Text("{{values.x}}")` and `Action.Event(value = "{{values.x}}")` observe its current value on device.
 
 ## Goal
 

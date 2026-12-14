@@ -916,3 +916,11 @@ README roadmap's "Etap" numbers.
      `drawComponentContent()` inside a clipped `Box`. Updated `charts` demo screen + phone/tablet/dark
      goldens, admin palette/forms/AI prompt, and `docs/remote-compose.md` behavior 30. Next `ready`:
      T-017.
+178. **iOS Preview darkTheme + T-017 done: on-device tabs, switch, checkbox, radioGroup, segmented**
+     (2026-12-14): wired `@Environment(\.colorScheme)` into `RemoteComposePlayerView` in
+     `examples/ios-preview` (`7ed4a6d`) so Light/Dark switches live on iOS too. Completed narrowed
+     T-017: `tabs`, `switch`, `checkbox`, `radioGroup`, `segmented` via `StateLayout` (branch 0 =
+     initial state, behavior 8) with optional `controls` syncing to `screen.values` in the same
+     `onClick { setValue(...) }` so dynamic texts and `Action.Event` observe the toggled value with
+     zero network requests. Added `controls` demo screen + light/dark goldens + `StatefulControlsTest`
+     + Android Maestro & iOS Simulator verification. Next `ready`: T-020.
