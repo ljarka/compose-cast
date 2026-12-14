@@ -17,7 +17,7 @@ private let defaultServerUrl = "http://127.0.0.1:8080"
 private let savedServerUrlKey = "composecast.serverUrl"
 
 private let demoScreenIds = [
-  "main", "dashboard", "charts", "custom", "interactive", "collections",
+  "main", "dashboard", "charts", "controls", "custom", "interactive", "collections",
   "layouts", "components", "adaptive", "onboarding", "actions",
   "data", "live", "host",
 ]

@@ -178,6 +178,64 @@ public sealed interface Component {
     ) : Component
 
     /**
+     * Tabbed container switching between [tabs] locally on the device via `StateLayout` (no server
+     * round-trip — T-017). Optional [controls] syncs the selected tab index to a `screen.values`
+     * float (`0..tabs.lastIndex`).
+     */
+    @Serializable
+    @SerialName("tabs")
+    public data class Tabs(
+        val tabs: List<TabItem>,
+        val selected: Int = 0,
+        val controls: String? = null,
+        override val modifier: Modifier = Modifier.NONE,
+    ) : Component
+
+    /** On-device toggle switch (`StateLayout`, no server round-trip — T-017). */
+    @Serializable
+    @SerialName("switch")
+    public data class Switch(
+        val label: String,
+        val checked: Boolean = false,
+        val controls: String? = null,
+        val color: String? = null,
+        override val modifier: Modifier = Modifier.NONE,
+    ) : Component
+
+    /** On-device checkbox (`StateLayout`, no server round-trip — T-017). */
+    @Serializable
+    @SerialName("checkbox")
+    public data class Checkbox(
+        val label: String,
+        val checked: Boolean = false,
+        val controls: String? = null,
+        val color: String? = null,
+        override val modifier: Modifier = Modifier.NONE,
+    ) : Component
+
+    /** On-device single-choice radio group (`StateLayout`, no server round-trip — T-017). */
+    @Serializable
+    @SerialName("radioGroup")
+    public data class RadioGroup(
+        val options: List<String>,
+        val selected: Int = 0,
+        val controls: String? = null,
+        val color: String? = null,
+        override val modifier: Modifier = Modifier.NONE,
+    ) : Component
+
+    /** On-device segmented control (`StateLayout`, no server round-trip — T-017). */
+    @Serializable
+    @SerialName("segmented")
+    public data class Segmented(
+        val options: List<String>,
+        val selected: Int = 0,
+        val controls: String? = null,
+        val color: String? = null,
+        override val modifier: Modifier = Modifier.NONE,
+    ) : Component
+
+    /**
      * A ring filled to [value] between [min] and [max], drawn on an RC canvas, with [label] in the
      * middle (T-047). [value] is a number or a binding (`"{{metrics.cpu}}"`); the ring animates to
      * a new value on live screens (ADR 0029).
@@ -310,6 +368,11 @@ public sealed interface Component {
             listOfNotNull(icon?.let { "icon" to it }) +
             action.strings().map { (field, value) -> "action.$field" to value }
         is Expandable -> listOf("title" to title)
+        is Tabs -> tabs.mapIndexed { i, t -> "tabs[$i].label" to t.label }
+        is Switch -> listOf("label" to label)
+        is Checkbox -> listOf("label" to label)
+        is RadioGroup -> options.mapIndexed { i, o -> "options[$i]" to o }
+        is Segmented -> options.mapIndexed { i, o -> "options[$i]" to o }
         is Gauge -> listOf("value" to value, "label" to label)
         is Sparkline -> listOf("values" to values)
         is Progress -> listOf("value" to value)
@@ -337,9 +400,10 @@ public sealed interface Component {
         is Flow -> listOf("children" to children)
         is Grid -> listOf("children" to children)
         is Expandable -> listOf("content" to content)
+        is Tabs -> tabs.mapIndexed { i, t -> "tabs[$i].children" to t.children }
         is Repeat -> listOf("template" to template, "empty" to empty)
         is Text, is Image, is Icon, is Divider, is Button, is Spacer, is Gauge, is Sparkline, is Kpi,
-        is Progress, is Chart, is Rating, is Slider, is Custom,
+        is Progress, is Chart, is Rating, is Switch, is Checkbox, is RadioGroup, is Segmented, is Slider, is Custom,
         -> emptyList()
     }
 
@@ -347,6 +411,10 @@ public sealed interface Component {
     public fun hasBindings(): Boolean = this is Repeat || strings().any { Template.hasBindings(it.second) } ||
         childLists().any { (_, list) -> list.any { it.hasBindings() } }
 }
+
+/** One tab inside [Component.Tabs]: header [label] and body [children] (T-017). */
+@Serializable
+public data class TabItem(val label: String, val children: List<Component>)
 
 /**
  * Numbers in a bound string, in order: `"3, 5.5, -2"`, a JSON array `"[3,5.5,-2]"` (what a bound

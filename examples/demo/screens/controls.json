@@ -1,0 +1,177 @@
+{
+  "id": "controls",
+  "title": "Controls",
+  "padding": 16,
+  "values": {
+    "alerts": {
+      "default": "1",
+      "max": 1.0
+    },
+    "period": {
+      "default": "1",
+      "max": 2.0
+    }
+  },
+  "components": [
+    {
+      "type": "text",
+      "text": "RC primitives: StateLayout + remoteInteger + onClick setValue; tabs and controls switch locally with zero network requests.",
+      "style": "caption"
+    },
+    {
+      "type": "spacer",
+      "height": 12
+    },
+    {
+      "type": "card",
+      "children": [
+        {
+          "type": "tabs",
+          "tabs": [
+            {
+              "label": "Overview",
+              "children": [
+                {
+                  "type": "text",
+                  "text": "Overview tab",
+                  "style": "h3"
+                },
+                {
+                  "type": "spacer",
+                  "height": 4
+                },
+                {
+                  "type": "text",
+                  "text": "Switching tabs swaps the StateLayout branch on the device."
+                }
+              ]
+            },
+            {
+              "label": "Specs",
+              "children": [
+                {
+                  "type": "text",
+                  "text": "Specs tab",
+                  "style": "h3"
+                },
+                {
+                  "type": "spacer",
+                  "height": 4
+                },
+                {
+                  "type": "text",
+                  "text": "Branch 0 is the initial tab so frame 1 paints without a flash."
+                }
+              ]
+            },
+            {
+              "label": "Reviews",
+              "children": [
+                {
+                  "type": "text",
+                  "text": "Reviews tab",
+                  "style": "h3"
+                },
+                {
+                  "type": "spacer",
+                  "height": 4
+                },
+                {
+                  "type": "rating",
+                  "value": "4.5",
+                  "color": "#F59F00"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "spacer",
+      "height": 12
+    },
+    {
+      "type": "card",
+      "children": [
+        {
+          "type": "text",
+          "text": "Period (index: {{values.period | round}})",
+          "style": "caption"
+        },
+        {
+          "type": "spacer"
+        },
+        {
+          "type": "segmented",
+          "options": [
+            "Day",
+            "Week",
+            "Month"
+          ],
+          "selected": 1,
+          "controls": "period"
+        },
+        {
+          "type": "spacer",
+          "height": 12
+        },
+        {
+          "type": "switch",
+          "label": "Push notifications",
+          "checked": true,
+          "controls": "alerts"
+        },
+        {
+          "type": "checkbox",
+          "label": "Send weekly summary",
+          "checked": true
+        },
+        {
+          "type": "checkbox",
+          "label": "Beta features"
+        }
+      ]
+    },
+    {
+      "type": "spacer",
+      "height": 12
+    },
+    {
+      "type": "card",
+      "children": [
+        {
+          "type": "text",
+          "text": "Delivery speed",
+          "style": "h3"
+        },
+        {
+          "type": "spacer",
+          "height": 4
+        },
+        {
+          "type": "radioGroup",
+          "options": [
+            "Standard (free)",
+            "Express (1–2 days)",
+            "Same-day courier"
+          ],
+          "selected": 1
+        },
+        {
+          "type": "spacer",
+          "height": 12
+        },
+        {
+          "type": "button",
+          "label": "Save preferences",
+          "action": {
+            "type": "event",
+            "name": "savePrefs",
+            "value": "{{values.alerts}}"
+          }
+        }
+      ]
+    }
+  ]
+}

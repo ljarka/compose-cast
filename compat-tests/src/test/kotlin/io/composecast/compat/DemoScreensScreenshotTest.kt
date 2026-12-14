@@ -103,6 +103,14 @@ class DemoScreensScreenshotTest {
     @Test
     fun chartsDark() = capture("charts", file = "charts-dark", darkTheme = true)
 
+    /** On-device stateful controls (T-017): tabs, segmented, switch, checkbox, radioGroup. */
+    @Test
+    fun controls() = capture("controls")
+
+    /** The same stateful controls in dark theme. */
+    @Test
+    fun controlsDark() = capture("controls", file = "controls-dark", darkTheme = true)
+
     /** Interactive on-device sliders driving gauges, KPIs and text with no server round-trip. */
     @Test
     fun interactive() = capture("interactive")

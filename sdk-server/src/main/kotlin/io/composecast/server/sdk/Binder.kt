@@ -191,24 +191,8 @@ internal class BoundScreen(val definition: ScreenDefinition, private val fetcher
 
     private fun bindComponent(c: Component, roots: Map<String, JsonElement>): List<Component> = when (c) {
         is Component.Text -> listOf(c.copy(text = render(c.text, roots), modifier = bindModifier(c.modifier, roots)))
-        is Component.Image -> {
-            val url = render(c.url, roots)
-            if (url.isBlank()) {
-                warnOnce("image:${c.url}") { "Screen '$id': image url '${c.url}' is empty after binding; skipped" }
-                emptyList()
-            } else {
-                listOf(c.copy(url = url, alt = render(c.alt, roots), modifier = bindModifier(c.modifier, roots)))
-            }
-        }
-        is Component.Icon -> {
-            val url = render(c.url, roots)
-            if (url.isBlank()) {
-                warnOnce("icon:${c.url}") { "Screen '$id': icon url '${c.url}' is empty after binding; skipped" }
-                emptyList()
-            } else {
-                listOf(c.copy(url = url, alt = render(c.alt, roots), modifier = bindModifier(c.modifier, roots)))
-            }
-        }
+        is Component.Image -> bindImage(c, roots)
+        is Component.Icon -> bindIcon(c, roots)
         is Component.Divider -> listOf(c.copy(modifier = bindModifier(c.modifier, roots)))
         is Component.Card ->
             listOf(c.copy(children = bindComponents(c.children, roots), modifier = bindModifier(c.modifier, roots)))
@@ -263,6 +247,19 @@ internal class BoundScreen(val definition: ScreenDefinition, private val fetcher
                 modifier = bindModifier(c.modifier, roots),
             ),
         )
+        is Component.Tabs -> bindTabs(c, roots)
+        is Component.Switch -> listOf(
+            c.copy(label = render(c.label, roots), modifier = bindModifier(c.modifier, roots)),
+        )
+        is Component.Checkbox -> listOf(
+            c.copy(label = render(c.label, roots), modifier = bindModifier(c.modifier, roots)),
+        )
+        is Component.RadioGroup -> listOf(
+            c.copy(options = c.options.map { render(it, roots) }, modifier = bindModifier(c.modifier, roots)),
+        )
+        is Component.Segmented -> listOf(
+            c.copy(options = c.options.map { render(it, roots) }, modifier = bindModifier(c.modifier, roots)),
+        )
         is Component.Column ->
             listOf(c.copy(children = bindComponents(c.children, roots), modifier = bindModifier(c.modifier, roots)))
         is Component.Row ->
@@ -286,6 +283,33 @@ internal class BoundScreen(val definition: ScreenDefinition, private val fetcher
             }
         }
     }
+
+    private fun bindImage(c: Component.Image, roots: Map<String, JsonElement>): List<Component> {
+        val url = render(c.url, roots)
+        if (url.isBlank()) {
+            warnOnce("image:${c.url}") { "Screen '$id': image url '${c.url}' is empty after binding; skipped" }
+            return emptyList()
+        }
+        return listOf(c.copy(url = url, alt = render(c.alt, roots), modifier = bindModifier(c.modifier, roots)))
+    }
+
+    private fun bindIcon(c: Component.Icon, roots: Map<String, JsonElement>): List<Component> {
+        val url = render(c.url, roots)
+        if (url.isBlank()) {
+            warnOnce("icon:${c.url}") { "Screen '$id': icon url '${c.url}' is empty after binding; skipped" }
+            return emptyList()
+        }
+        return listOf(c.copy(url = url, alt = render(c.alt, roots), modifier = bindModifier(c.modifier, roots)))
+    }
+
+    private fun bindTabs(c: Component.Tabs, roots: Map<String, JsonElement>): List<Component> = listOf(
+        c.copy(
+            tabs = c.tabs.map { tab ->
+                tab.copy(label = render(tab.label, roots), children = bindComponents(tab.children, roots))
+            },
+            modifier = bindModifier(c.modifier, roots),
+        ),
+    )
 
     private fun items(items: RepeatItems, roots: Map<String, JsonElement>): List<JsonElement> = when (items) {
         is RepeatItems.Path -> evaluatePath(Template.parsePath(items.path), roots) as? JsonArray ?: emptyList()

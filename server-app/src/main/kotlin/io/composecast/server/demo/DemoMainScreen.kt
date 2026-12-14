@@ -33,6 +33,8 @@ internal fun RegistryBuilder.mainScreen() {
         spacer(8)
         button("Interactive", Action.Navigate("interactive"))
         spacer(8)
+        button("Controls", Action.Navigate("controls"))
+        spacer(8)
         button("Actions", Action.Navigate("actions"))
         spacer(8)
         button("Custom", Action.Navigate("custom"))

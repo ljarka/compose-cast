@@ -105,6 +105,9 @@ internal object ScreenAi {
         - flow: children, horizontalAlignment, verticalAlignment, maxItemsInEachRow, maxLines.
         - grid: columns (1..12), children, spacing.
         - expandable: title, content, expanded.
+        - tabs: tabs (2..8 objects of {label, children}), optional selected (0-based index), controls (screen value name).
+        - switch and checkbox: label, optional checked (boolean), controls (screen value name), color.
+        - radioGroup and segmented: options (2..8 strings), optional selected (0-based index), controls (screen value name), color.
         - repeat: items is a data source name or object of data-path arrays; optional "as", limit, template, empty.
         - gauge: value and optional min, max, label, color, trackColor, size, thickness.
         - progress: a horizontal bar; value and optional min, max (default 0..100), color, trackColor, height. Use gauge for a ring.

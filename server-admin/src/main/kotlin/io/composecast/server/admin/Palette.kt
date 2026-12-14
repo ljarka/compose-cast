@@ -31,6 +31,14 @@ internal object Palette {
         "flow" to """{"children": []}""",
         "fitBox" to """{"children": []}""",
         "expandable" to """{"title": "Section", "content": [{"type": "text", "text": "Shown when opened"}]}""",
+        "tabs" to (
+            """{"tabs": [{"label": "First", "children": [{"type": "text", "text": "Tab 1"}]}, """ +
+                """{"label": "Second", "children": [{"type": "text", "text": "Tab 2"}]}]}"""
+            ),
+        "switch" to """{"label": "Notifications", "checked": true}""",
+        "checkbox" to """{"label": "Accept terms"}""",
+        "radioGroup" to """{"options": ["Small", "Medium", "Large"]}""",
+        "segmented" to """{"options": ["Day", "Week", "Month"]}""",
         "repeat" to """{"items": "items", "template": [{"type": "text", "text": "{{item}}"}]}""",
         "gauge" to """{"value": "42", "label": "42%"}""",
         "progress" to """{"value": "62"}""",
@@ -48,9 +56,10 @@ internal object Palette {
     /** Palette sections for the page, in this order. */
     val groups: List<Pair<String, List<String>>> = listOf(
         "Content" to listOf("text", "image", "icon", "button", "divider", "spacer"),
-        "Layout" to listOf("column", "row", "box", "card", "grid", "flow", "fitBox", "expandable"),
+        "Layout" to listOf("column", "row", "box", "card", "grid", "flow", "fitBox", "expandable", "tabs"),
         "Data" to listOf("repeat"),
         "Dashboard" to listOf("gauge", "progress", "chart", "rating", "sparkline", "kpi", "slider"),
+        "Controls" to listOf("switch", "checkbox", "radioGroup", "segmented"),
     )
 
     /** Palette type of custom component [id] (T-049): `custom:<id>`. */

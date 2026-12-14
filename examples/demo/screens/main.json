@@ -129,6 +129,17 @@
     },
     {
       "type": "button",
+      "label": "Controls",
+      "action": {
+        "type": "navigate",
+        "screen": "controls"
+      }
+    },
+    {
+      "type": "spacer"
+    },
+    {
+      "type": "button",
       "label": "Actions",
       "action": {
         "type": "navigate",

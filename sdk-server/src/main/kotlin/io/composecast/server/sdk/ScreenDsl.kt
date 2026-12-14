@@ -20,6 +20,7 @@ import io.composecast.protocol.RepeatItems
 import io.composecast.protocol.ScreenDefinition
 import io.composecast.protocol.ScreenValue
 import io.composecast.protocol.ScrollDirection
+import io.composecast.protocol.TabItem
 import io.composecast.protocol.TextAlign
 import io.composecast.protocol.TextOverflow
 import io.composecast.protocol.TextStyle
@@ -225,6 +226,63 @@ public open class ComponentsBuilder internal constructor(private val context: St
         content: ComponentsBuilder.() -> Unit,
     ) {
         components += Component.Expandable(title = title, content = nested(content), expanded = expanded, modifier)
+    }
+
+    /** Tabbed container switching locally on the device without a server request (T-017). */
+    public fun tabs(
+        selected: Int = 0,
+        controls: String? = null,
+        modifier: Modifier = Modifier.NONE,
+        block: TabsBuilder.() -> Unit,
+    ) {
+        val builder = TabsBuilder(context)
+        builder.block()
+        components +=
+            Component.Tabs(tabs = builder.items, selected = selected, controls = controls, modifier = modifier)
+    }
+
+    /** On-device toggle switch (T-017). */
+    public fun switch(
+        label: String,
+        checked: Boolean = false,
+        controls: String? = null,
+        color: String? = null,
+        modifier: Modifier = Modifier.NONE,
+    ) {
+        components += Component.Switch(label, checked, controls, color, modifier)
+    }
+
+    /** On-device checkbox (T-017). */
+    public fun checkbox(
+        label: String,
+        checked: Boolean = false,
+        controls: String? = null,
+        color: String? = null,
+        modifier: Modifier = Modifier.NONE,
+    ) {
+        components += Component.Checkbox(label, checked, controls, color, modifier)
+    }
+
+    /** On-device single-choice radio group (T-017). */
+    public fun radioGroup(
+        options: List<String>,
+        selected: Int = 0,
+        controls: String? = null,
+        color: String? = null,
+        modifier: Modifier = Modifier.NONE,
+    ) {
+        components += Component.RadioGroup(options, selected, controls, color, modifier)
+    }
+
+    /** On-device segmented control (T-017). */
+    public fun segmented(
+        options: List<String>,
+        selected: Int = 0,
+        controls: String? = null,
+        color: String? = null,
+        modifier: Modifier = Modifier.NONE,
+    ) {
+        components += Component.Segmented(options, selected, controls, color, modifier)
     }
 
     /** Children stacked vertically, [spacing] dp apart (T-012). */
@@ -461,4 +519,14 @@ public class ScreenBuilder internal constructor(public val id: String) : Compone
         components = components.toList(),
         error = error,
     )
+}
+
+/** Builder for tabs inside [ComponentsBuilder.tabs] (T-017). */
+@ScreenDslMarker
+public class TabsBuilder internal constructor(private val context: String) {
+    internal val items: MutableList<TabItem> = mutableListOf()
+
+    public fun tab(label: String, children: ComponentsBuilder.() -> Unit) {
+        items += TabItem(label, ComponentsBuilder(context).apply(children).components)
+    }
 }

@@ -314,6 +314,65 @@ private fun componentProblems(
                     ),
                 )
             }
+            is Component.Tabs -> {
+                if (component.tabs.size !in MIN_TABS..MAX_TABS) {
+                    add("$at.tabs: expected $MIN_TABS to $MAX_TABS tabs, was ${component.tabs.size}")
+                }
+                if (component.tabs.isNotEmpty() && component.selected !in component.tabs.indices) {
+                    add("$at.selected: must be in 0..${component.tabs.lastIndex}, was ${component.selected}")
+                }
+                component.controls?.let { controlsProblem(it, "$at.controls", values)?.let(::add) }
+                component.tabs.forEachIndexed { i, tab ->
+                    if (tab.label.isBlank()) add("$at.tabs[$i].label: must not be blank")
+                    addAll(
+                        componentProblems(
+                            tab.children,
+                            "$at.tabs[$i].children",
+                            Parent.Column,
+                            depth + 1,
+                            values,
+                            slidersByValue,
+                            visibilityIds,
+                        ),
+                    )
+                }
+            }
+            is Component.Switch -> {
+                if (component.label.isBlank()) add("$at.label: must not be blank")
+                component.controls?.let { controlsProblem(it, "$at.controls", values)?.let(::add) }
+                component.color?.let { screenColorProblem(it)?.let { problem -> add("$at.color: $problem") } }
+            }
+            is Component.Checkbox -> {
+                if (component.label.isBlank()) add("$at.label: must not be blank")
+                component.controls?.let { controlsProblem(it, "$at.controls", values)?.let(::add) }
+                component.color?.let { screenColorProblem(it)?.let { problem -> add("$at.color: $problem") } }
+            }
+            is Component.RadioGroup -> {
+                if (component.options.size !in MIN_TABS..MAX_TABS) {
+                    add("$at.options: expected $MIN_TABS to $MAX_TABS options, was ${component.options.size}")
+                }
+                if (component.options.isNotEmpty() && component.selected !in component.options.indices) {
+                    add("$at.selected: must be in 0..${component.options.lastIndex}, was ${component.selected}")
+                }
+                component.options.forEachIndexed { i, opt ->
+                    if (opt.isBlank()) add("$at.options[$i]: must not be blank")
+                }
+                component.controls?.let { controlsProblem(it, "$at.controls", values)?.let(::add) }
+                component.color?.let { screenColorProblem(it)?.let { problem -> add("$at.color: $problem") } }
+            }
+            is Component.Segmented -> {
+                if (component.options.size !in MIN_TABS..MAX_TABS) {
+                    add("$at.options: expected $MIN_TABS to $MAX_TABS options, was ${component.options.size}")
+                }
+                if (component.options.isNotEmpty() && component.selected !in component.options.indices) {
+                    add("$at.selected: must be in 0..${component.options.lastIndex}, was ${component.selected}")
+                }
+                component.options.forEachIndexed { i, opt ->
+                    if (opt.isBlank()) add("$at.options[$i]: must not be blank")
+                }
+                component.controls?.let { controlsProblem(it, "$at.controls", values)?.let(::add) }
+                component.color?.let { screenColorProblem(it)?.let { problem -> add("$at.color: $problem") } }
+            }
             is Component.Column -> {
                 if (component.spacing < 0) add("$at.spacing: must be >= 0, was ${component.spacing}")
                 addAll(
@@ -673,10 +732,21 @@ private fun urlProblem(url: String): String? {
 }
 
 /** Deepest allowed nesting of component lists (containers, expandables) — keeps documents sane. */
+private fun controlsProblem(name: String, at: String, values: Map<String, ScreenValue>): String? {
+    val spec = values[name]
+    return when {
+        spec == null -> "$at: unknown value '$name' (declare it in \"values\")"
+        spec.animate != null -> "$at: value '$name' is animated and cannot also be controlled"
+        else -> null
+    }
+}
+
 private const val MAX_DEPTH = 32
 private const val MAX_RATING_STARS = 10
 private const val MIN_GRADIENT_COLORS = 2
 private const val MAX_GRADIENT_COLORS = 4
+private const val MIN_TABS = 2
+private const val MAX_TABS = 8
 
 private val CUSTOM_ID = Regex("[A-Za-z0-9_-]+")
 private val COLOR = Regex("#([0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})")
