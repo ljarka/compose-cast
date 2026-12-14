@@ -2,6 +2,9 @@ package io.composecast.server.sdk
 
 import io.composecast.protocol.ChartKind
 import io.composecast.protocol.Component
+import io.composecast.protocol.Gradient
+import io.composecast.protocol.GradientKind
+import io.composecast.protocol.Modifier
 import io.composecast.protocol.ScreenJson
 import io.composecast.server.sdk.render.sampleChartLabels
 import kotlin.test.Test
@@ -137,6 +140,68 @@ class ChartsRenderTest {
             { rating("3", trackColor = "#12") },
         ).forEachIndexed { i, content ->
             assertFailsWith<IllegalArgumentException>("case $i") { composeCast { screen("a") { content(this) } } }
+        }
+    }
+
+    @Test
+    fun `gradient modifier emits a clipped box with themed stops and distinct linear vs radial docs`() {
+        val linear = composeCast {
+            screen("g") {
+                card(
+                    modifier = Modifier(
+                        gradient = Gradient(listOf("{{brand.primaryColor}}", "#FF3B5BDB"), angle = 45f),
+                    ),
+                ) {
+                    text("Hello")
+                }
+            }
+        }.get("g")!!
+        val linearDump = linear.describe()
+        assertTrue("BOX [" in linearDump, linearDump)
+        assertTrue("ColorConstant[" in linearDump && "0xff3b5bdb" in linearDump, linearDump)
+        assertTrue("RoundedClipRectModifierOperation 12.0" in linearDump, linearDump)
+
+        val radial = composeCast {
+            screen("g") {
+                card(
+                    modifier = Modifier(
+                        gradient = Gradient(listOf("{{brand.primaryColor}}", "#FF3B5BDB"), kind = GradientKind.Radial),
+                    ),
+                ) {
+                    text("Hello")
+                }
+            }
+        }.get("g")!!
+        assertTrue(linear.etag != radial.etag, "linear and radial gradients must produce distinct documents")
+    }
+
+    @Test
+    fun `gradient modifier round-trips through JSON with defaults omitted`() {
+        val json = """
+            {"id": "g", "components": [{"type": "card",
+             "modifier": {"gradient": {"colors": ["#3B5BDB", "{{brand.secondaryColor}}"], "kind": "radial"}},
+             "children": [{"type": "text", "text": "Hi"}]}]}
+        """.trimIndent()
+        val screen = ScreenJson.decode(json, "g.json")
+        val card = screen.components.single() as Component.Card
+        assertEquals(
+            Gradient(listOf("#3B5BDB", "{{brand.secondaryColor}}"), kind = GradientKind.Radial),
+            card.modifier.gradient,
+        )
+        assertEquals(screen, ScreenJson.decode(ScreenJson.encode(screen), "g.json"))
+    }
+
+    @Test
+    fun `invalid gradient modifier fails at build time`() {
+        listOf(
+            Gradient(listOf("#112233")),
+            Gradient(listOf("#112233", "#223344", "#334455", "#445566", "#556677")),
+            Gradient(listOf("#112233", "not-a-color")),
+            Gradient(listOf("#112233", "#445566"), angle = Float.NaN),
+        ).forEachIndexed { i, gradient ->
+            assertFailsWith<IllegalArgumentException>("case $i") {
+                composeCast { screen("a") { card(modifier = Modifier(gradient = gradient)) { text("x") } } }
+            }
         }
     }
 }

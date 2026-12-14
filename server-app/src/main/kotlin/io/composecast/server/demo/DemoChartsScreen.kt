@@ -2,6 +2,9 @@ package io.composecast.server.demo
 
 import io.composecast.protocol.Alignment
 import io.composecast.protocol.ChartKind
+import io.composecast.protocol.Gradient
+import io.composecast.protocol.GradientKind
+import io.composecast.protocol.Modifier
 import io.composecast.protocol.Padding
 import io.composecast.server.sdk.RegistryBuilder
 
@@ -12,66 +15,79 @@ private const val AREA_VALUES =
     "12, 14, 13, 16, 19, 17, 21, 24, 22, 26, 25, 29, 27, 24, 26, 28, 30, 27, 25, 22, 20, 18, 16, 15"
 
 /**
- * Charts and indicators drawn on an RC canvas (T-018): progress bars, bar/area charts (the ring is
- * `gauge` and the line is `sparkline`, on the `dashboard` screen). Static values, so the screen is
- * a golden screenshot at two widths.
+ * Charts and indicators drawn on an RC canvas (T-018): progress bars, bar/area charts, star
+ * ratings, and gradient cards (the ring is `gauge` and the line is `sparkline`, on `dashboard`).
+ * Static values, so the screen is a golden screenshot at two widths + dark mode.
  */
 internal fun RegistryBuilder.chartsScreen() {
     screen("charts") {
         padding = Padding(16)
         title = "Charts"
         text(
-            "RC primitives: Canvas drawRoundRect, drawPath, drawLine + clipRect, sized by " +
-                "componentWidth(); values animate or replace by id on live screens.",
+            "RC primitives: Canvas drawRoundRect, drawPath, drawLine + clipRect, and themed " +
+                "linear/radial gradient modifiers, sized by componentWidth().",
             style = "caption",
         )
         spacer(8)
-        text("Progress", style = "h2")
+        card(
+            modifier = Modifier(
+                gradient = Gradient(
+                    colors = listOf("{{brand.primaryColor}}", "#3B5BDB"),
+                    angle = 35f,
+                ),
+            ),
+        ) {
+            text("Linear gradient card", style = "h3", color = "#FFFFFF")
+            spacer(4)
+            text(
+                "Themed brand primary stop + hex stop, clipped to card corners.",
+                style = "caption",
+                color = "#E8ECFF",
+            )
+        }
+        spacer(12)
+        card(
+            modifier = Modifier(
+                gradient = Gradient(
+                    colors = listOf("{{brand.secondaryColor}}", "{{brand.primaryColor}}"),
+                    kind = GradientKind.Radial,
+                ),
+            ),
+        ) {
+            text("Radial gradient card", style = "h3", color = "#FFFFFF")
+            spacer(4)
+            text("Center to farthest corner, switches with Light / Dark theme.", style = "caption", color = "#F0F4FF")
+        }
         spacer(12)
         card {
-            text("Upload 62%", style = "body")
+            text("Upload 62%  ·  Storage 7.4 / 8 GB", style = "caption")
             spacer(8)
             progress("62")
-            spacer(16)
-            text("Storage 7.4 of 8 GB", style = "body")
             spacer(8)
-            progress("7.4", max = 8f, color = "#E8590C", height = 12)
-            spacer(16)
-            text("Onboarding 1 of 5", style = "body")
-            spacer(8)
-            progress("1", min = 0f, max = 5f, color = "{{brand.secondaryColor}}", height = 4)
+            progress("7.4", max = 8f, color = "#E8590C", height = 10)
+            spacer(12)
+            row(spacing = 12, verticalAlignment = Alignment.Center) {
+                rating("4.5", size = 22, color = "#F59F00")
+                text("4.5 / 5", style = "body")
+            }
         }
-        spacer(16)
-        text("Bar chart (24 hours)", style = "h2")
         spacer(12)
         card {
-            chart(HOURLY_VALUES, kind = ChartKind.Bar, labels = HOURLY_LABELS, height = 140)
+            text("Bar chart (24 hours)", style = "h3")
+            spacer(8)
+            chart(HOURLY_VALUES, kind = ChartKind.Bar, labels = HOURLY_LABELS, height = 100)
         }
-        spacer(16)
-        text("Area chart (24 hours)", style = "h2")
         spacer(12)
         card {
+            text("Area chart (24 hours)", style = "h3")
+            spacer(8)
             chart(
                 AREA_VALUES,
                 kind = ChartKind.Area,
                 labels = HOURLY_LABELS,
                 color = "{{brand.secondaryColor}}",
-                height = 140,
+                height = 100,
             )
-        }
-        spacer(16)
-        text("Rating", style = "h2")
-        spacer(12)
-        card {
-            row(spacing = 12, verticalAlignment = Alignment.Center) {
-                rating("4.5", size = 24, color = "#F59F00")
-                text("4.5 / 5", style = "body")
-            }
-            spacer(12)
-            row(spacing = 12, verticalAlignment = Alignment.Center) {
-                rating("3", max = 5, size = 18)
-                text("3.0 / 5", style = "caption")
-            }
         }
     }
 }

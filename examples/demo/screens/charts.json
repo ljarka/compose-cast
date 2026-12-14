@@ -5,16 +5,41 @@
   "components": [
     {
       "type": "text",
-      "text": "RC primitives: Canvas drawRoundRect, drawPath, drawLine + clipRect, sized by componentWidth(); values animate or replace by id on live screens.",
+      "text": "RC primitives: Canvas drawRoundRect, drawPath, drawLine + clipRect, and themed linear/radial gradient modifiers, sized by componentWidth().",
       "style": "caption"
     },
     {
       "type": "spacer"
     },
     {
-      "type": "text",
-      "text": "Progress",
-      "style": "h2"
+      "type": "card",
+      "children": [
+        {
+          "type": "text",
+          "text": "Linear gradient card",
+          "style": "h3",
+          "color": "#FFFFFF"
+        },
+        {
+          "type": "spacer",
+          "height": 4
+        },
+        {
+          "type": "text",
+          "text": "Themed brand primary stop + hex stop, clipped to card corners.",
+          "style": "caption",
+          "color": "#E8ECFF"
+        }
+      ],
+      "modifier": {
+        "gradient": {
+          "colors": [
+            "{{brand.primaryColor}}",
+            "#3B5BDB"
+          ],
+          "angle": 35.0
+        }
+      }
     },
     {
       "type": "spacer",
@@ -25,7 +50,42 @@
       "children": [
         {
           "type": "text",
-          "text": "Upload 62%"
+          "text": "Radial gradient card",
+          "style": "h3",
+          "color": "#FFFFFF"
+        },
+        {
+          "type": "spacer",
+          "height": 4
+        },
+        {
+          "type": "text",
+          "text": "Center to farthest corner, switches with Light / Dark theme.",
+          "style": "caption",
+          "color": "#F0F4FF"
+        }
+      ],
+      "modifier": {
+        "gradient": {
+          "colors": [
+            "{{brand.secondaryColor}}",
+            "{{brand.primaryColor}}"
+          ],
+          "kind": "radial"
+        }
+      }
+    },
+    {
+      "type": "spacer",
+      "height": 12
+    },
+    {
+      "type": "card",
+      "children": [
+        {
+          "type": "text",
+          "text": "Upload 62%  ·  Storage 7.4 / 8 GB",
+          "style": "caption"
         },
         {
           "type": "spacer"
@@ -35,14 +95,6 @@
           "value": "62"
         },
         {
-          "type": "spacer",
-          "height": 16
-        },
-        {
-          "type": "text",
-          "text": "Storage 7.4 of 8 GB"
-        },
-        {
           "type": "spacer"
         },
         {
@@ -50,36 +102,30 @@
           "value": "7.4",
           "max": 8.0,
           "color": "#E8590C",
-          "height": 12
+          "height": 10
         },
         {
           "type": "spacer",
-          "height": 16
+          "height": 12
         },
         {
-          "type": "text",
-          "text": "Onboarding 1 of 5"
-        },
-        {
-          "type": "spacer"
-        },
-        {
-          "type": "progress",
-          "value": "1",
-          "max": 5.0,
-          "color": "{{brand.secondaryColor}}",
-          "height": 4
+          "type": "row",
+          "children": [
+            {
+              "type": "rating",
+              "value": "4.5",
+              "size": 22,
+              "color": "#F59F00"
+            },
+            {
+              "type": "text",
+              "text": "4.5 / 5"
+            }
+          ],
+          "verticalAlignment": "center",
+          "spacing": 12
         }
       ]
-    },
-    {
-      "type": "spacer",
-      "height": 16
-    },
-    {
-      "type": "text",
-      "text": "Bar chart (24 hours)",
-      "style": "h2"
     },
     {
       "type": "spacer",
@@ -88,6 +134,14 @@
     {
       "type": "card",
       "children": [
+        {
+          "type": "text",
+          "text": "Bar chart (24 hours)",
+          "style": "h3"
+        },
+        {
+          "type": "spacer"
+        },
         {
           "type": "chart",
           "values": "3, 2, 2, 1, 2, 4, 7, 11, 14, 15, 16, 18, 19, 18, 17, 15, 13, 14, 16, 13, 10, 8, 6, 4",
@@ -117,18 +171,9 @@
             "22h",
             "23h"
           ],
-          "height": 140
+          "height": 100
         }
       ]
-    },
-    {
-      "type": "spacer",
-      "height": 16
-    },
-    {
-      "type": "text",
-      "text": "Area chart (24 hours)",
-      "style": "h2"
     },
     {
       "type": "spacer",
@@ -137,6 +182,14 @@
     {
       "type": "card",
       "children": [
+        {
+          "type": "text",
+          "text": "Area chart (24 hours)",
+          "style": "h3"
+        },
+        {
+          "type": "spacer"
+        },
         {
           "type": "chart",
           "kind": "area",
@@ -168,63 +221,7 @@
             "23h"
           ],
           "color": "{{brand.secondaryColor}}",
-          "height": 140
-        }
-      ]
-    },
-    {
-      "type": "spacer",
-      "height": 16
-    },
-    {
-      "type": "text",
-      "text": "Rating",
-      "style": "h2"
-    },
-    {
-      "type": "spacer",
-      "height": 12
-    },
-    {
-      "type": "card",
-      "children": [
-        {
-          "type": "row",
-          "children": [
-            {
-              "type": "rating",
-              "value": "4.5",
-              "size": 24,
-              "color": "#F59F00"
-            },
-            {
-              "type": "text",
-              "text": "4.5 / 5"
-            }
-          ],
-          "verticalAlignment": "center",
-          "spacing": 12
-        },
-        {
-          "type": "spacer",
-          "height": 12
-        },
-        {
-          "type": "row",
-          "children": [
-            {
-              "type": "rating",
-              "value": "3",
-              "size": 18
-            },
-            {
-              "type": "text",
-              "text": "3.0 / 5",
-              "style": "caption"
-            }
-          ],
-          "verticalAlignment": "center",
-          "spacing": 12
+          "height": 100
         }
       ]
     }

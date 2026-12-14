@@ -28,6 +28,7 @@ class FormSchemaTest {
             "items",
             "args",
             "labels",
+            "modifier.gradient.colors",
         )
 
     private fun FormSchema.Field.all(): List<FormSchema.Field> = listOf(this) + when (val kind = kind) {

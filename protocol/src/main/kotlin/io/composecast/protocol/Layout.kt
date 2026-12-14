@@ -36,6 +36,8 @@ public data class Modifier(
     val weight: Float? = null,
     /** `#RRGGBB` or `#AARRGGBB`. */
     val background: String? = null,
+    /** Multi-stop gradient background painted inside the clip shape under children (T-018). */
+    val gradient: Gradient? = null,
     /** dp; rounds the clip, background and border. */
     val cornerRadius: Int? = null,
     /** `circle`: clips, background and border as a circle/pill (instead of [cornerRadius]). */
@@ -84,6 +86,29 @@ public sealed interface Dimension {
 
 @Serializable
 public data class Border(val width: Int = 1, val color: String)
+
+/** Direction style of a [Gradient] background (T-018). */
+@Serializable
+public enum class GradientKind {
+    @SerialName("linear")
+    Linear,
+
+    @SerialName("radial")
+    Radial,
+}
+
+/**
+ * Multi-stop gradient background (2–4 colors, hex or `{{brand.<field>}}`) painted inside the
+ * component's clip shape under its children (T-018). [angle] is in degrees for [GradientKind.Linear]
+ * (`0` = left to right, `90` = top to bottom); [GradientKind.Radial] radiates from the center to
+ * the farthest corner.
+ */
+@Serializable
+public data class Gradient(
+    val colors: List<String>,
+    val angle: Float = 90f,
+    val kind: GradientKind = GradientKind.Linear,
+)
 
 @Serializable
 public enum class Shape {

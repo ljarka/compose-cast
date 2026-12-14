@@ -99,6 +99,10 @@ class DemoScreensScreenshotTest {
     @Config(sdk = [35], qualifiers = RobolectricDeviceQualifiers.MediumTablet)
     fun chartsTablet() = capture("charts", file = "charts-tablet")
 
+    /** The same charts in dark theme: themed brand stops in gradients + components switch locally. */
+    @Test
+    fun chartsDark() = capture("charts", file = "charts-dark", darkTheme = true)
+
     /** Interactive on-device sliders driving gauges, KPIs and text with no server round-trip. */
     @Test
     fun interactive() = capture("interactive")
@@ -162,6 +166,7 @@ class DemoScreensScreenshotTest {
         params: Map<String, String> = emptyMap(),
         file: String = id,
         registry: ScreenRegistry = this.registry,
+        darkTheme: Boolean = false,
     ) {
         val screen = requireNotNull(registry.render(id, RenderContext(params))) { "no demo screen '$id'" }
         val document = ScreenDocument.fromBytes(screen.id, screen.title, screen.document)
@@ -169,7 +174,7 @@ class DemoScreensScreenshotTest {
             // Same frame as app-template: top app bar with the screen title + the player.
             MaterialTheme {
                 Scaffold(topBar = { TopAppBar(title = { Text(document.title) }) }) { padding ->
-                    ComposeCastScreen(document, Modifier.fillMaxSize().padding(padding))
+                    ComposeCastScreen(document, Modifier.fillMaxSize().padding(padding), darkTheme = darkTheme)
                 }
             }
         }

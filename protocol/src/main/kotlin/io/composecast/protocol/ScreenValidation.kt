@@ -420,6 +420,18 @@ private fun modifierProblems(m: Modifier, at: String, parent: Parent): List<Stri
         }
     }
     m.background?.let { screenColorProblem(it)?.let { problem -> add("$at.background: $problem") } }
+    m.gradient?.let { g ->
+        if (g.colors.size !in MIN_GRADIENT_COLORS..MAX_GRADIENT_COLORS) {
+            add(
+                "$at.gradient.colors: expected $MIN_GRADIENT_COLORS to $MAX_GRADIENT_COLORS colors, " +
+                    "was ${g.colors.size}",
+            )
+        }
+        g.colors.forEachIndexed { i, color ->
+            screenColorProblem(color)?.let { add("$at.gradient.colors[$i]: $it") }
+        }
+        if (!g.angle.isFinite()) add("$at.gradient.angle: must be finite, was ${g.angle}")
+    }
     m.cornerRadius?.let { if (it < 0) add("$at.cornerRadius: must be >= 0, was $it") }
     if (m.cornerRadius != null && m.shape != null) add("$at: set either cornerRadius or shape, not both")
     m.border?.let { border ->
@@ -663,6 +675,8 @@ private fun urlProblem(url: String): String? {
 /** Deepest allowed nesting of component lists (containers, expandables) — keeps documents sane. */
 private const val MAX_DEPTH = 32
 private const val MAX_RATING_STARS = 10
+private const val MIN_GRADIENT_COLORS = 2
+private const val MAX_GRADIENT_COLORS = 4
 
 private val CUSTOM_ID = Regex("[A-Za-z0-9_-]+")
 private val COLOR = Regex("#([0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})")

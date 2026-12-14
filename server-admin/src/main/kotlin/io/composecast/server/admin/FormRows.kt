@@ -108,14 +108,18 @@ private fun MutableList<Map<String, Any>>.emitModifierSections(
         add(mapOf("input" to "end"))
     }
 
-    // 3. Appearance (Background, Corner radius, Shape, Border width/color)
+    // 3. Appearance (Background, Corner radius, Shape, Border width/color, Gradient)
     val appearance = APPEARANCE_KEYS.mapNotNull { byKey[it] }
     val borderFields = (byKey["border"]?.kind as? FormSchema.Kind.Group)?.fields.orEmpty().map { f ->
         f.copy(label = "Border ${f.label.lowercase()}")
     }
+    val gradientFields = (byKey["gradient"]?.kind as? FormSchema.Kind.Group)?.fields.orEmpty().map { f ->
+        f.copy(label = "Gradient ${f.label.lowercase()}")
+    }
     consumed += appearance.map { it.key }
     if (borderFields.isNotEmpty()) consumed += "border"
-    val allAppearance = appearance + borderFields
+    if (gradientFields.isNotEmpty()) consumed += "gradient"
+    val allAppearance = appearance + borderFields + gradientFields
     if (allAppearance.isNotEmpty()) {
         emitGroupStart(
             path = "modifier.appearance",

@@ -1,6 +1,8 @@
 package io.composecast.server.sdk.render
 
+import androidx.compose.remote.creation.RemoteComposeWriter
 import androidx.compose.remote.creation.dsl.Modifier
+import androidx.compose.remote.creation.dsl.RcCanvasScope
 import androidx.compose.remote.creation.dsl.RcColor
 import androidx.compose.remote.creation.modifiers.RecordingModifier
 
@@ -26,7 +28,22 @@ internal fun rcColorOf(id: Int): RcColor = BOX_RC_COLOR.invoke(null, id) as RcCo
 internal fun recordingModifier(modifier: Modifier): RecordingModifier =
     TO_RECORDING_MODIFIER.invoke(null, modifier) as RecordingModifier
 
+/**
+ * Emits `CanvasOperations` directly inside the enclosing layout component (`Box`, `Column`, …) so
+ * draw commands paint inside its clip bounds before its children without participating in wrap
+ * measurement (unlike a child `Canvas(fillMaxSize)` which expands wrap-height containers).
+ * `RcCanvasScopeImpl` is `internal` in alpha25, so it is constructed once by name.
+ */
+internal fun canvasOperations(writer: RemoteComposeWriter, block: RcCanvasScope.() -> Unit) {
+    writer.startCanvasOperations()
+    (NEW_CANVAS_SCOPE.newInstance(writer) as RcCanvasScope).block()
+    writer.endCanvasOperations()
+}
+
 private val BOX_RC_COLOR = RcColor::class.java.getMethod("box-impl", Int::class.javaPrimitiveType)
 
 private val TO_RECORDING_MODIFIER = Class.forName("androidx.compose.remote.creation.dsl.RcScopes")
     .getMethod("toRecordingModifier", Modifier::class.java)
+
+private val NEW_CANVAS_SCOPE = Class.forName("androidx.compose.remote.creation.dsl.RcCanvasScopeImpl")
+    .getDeclaredConstructor(RemoteComposeWriter::class.java)

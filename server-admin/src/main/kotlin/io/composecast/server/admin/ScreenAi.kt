@@ -118,7 +118,7 @@ internal object ScreenAi {
         - padding: number (dp, all sides) or {"start","top","end","bottom"} numbers.
         - width, height: number (dp), "fill" or "wrap". minWidth, maxWidth, minHeight, maxHeight: numbers.
         - weight: number > 0, only on direct children of a row or column.
-        - background: color. cornerRadius: number. shape: "circle". border: {"width": number, "color": color}.
+        - background: color. gradient: {"colors": [2..4 colors], "angle": 90, "kind": "linear"|"radial"}. cornerRadius: number. shape: "circle". border: {"width": number, "color": color}.
         - scroll: the STRING "vertical" or "horizontal" (never true/false), on containers only.
         - action: same action object as a button. semantics: {"description", "role", ...}.
         Alignments: start|center|end; arrangements also accept spaceBetween|spaceAround|spaceEvenly.

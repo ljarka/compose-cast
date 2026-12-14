@@ -15,6 +15,8 @@ import androidx.compose.remote.creation.dsl.min
 import io.composecast.protocol.ChartKind
 import io.composecast.protocol.Component
 import io.composecast.protocol.Dimension
+import io.composecast.protocol.Gradient
+import io.composecast.protocol.GradientKind
 import io.composecast.protocol.NumberList
 import io.composecast.server.sdk.render.RemoteComposeRenderer.Companion.parseColor
 import kotlin.math.PI
@@ -259,6 +261,39 @@ internal fun RcScope.renderRating(env: RenderEnv, node: Component.Rating, slot: 
                 restore()
             }
         }
+    }
+}
+
+/** Paints a linear or radial [gradient] across the enclosing component with themed [RcColor] stops. */
+internal fun RcScope.renderGradientCanvas(env: RenderEnv, gradient: Gradient) {
+    val stops = gradient.colors.map { raw -> env.brandColor(raw) ?: remoteColor(parseColor(raw)) }
+    canvasOperations(env.writer) {
+        val w = componentWidth()
+        val h = componentHeight()
+        val zero = remoteFloat(0f)
+        val cx = w / 2f
+        val cy = h / 2f
+        paint {
+            color(0xFFFFFFFF.toInt())
+            alpha(1f)
+            style(RcPaintStyle.Fill)
+            when (gradient.kind) {
+                GradientKind.Linear -> {
+                    val rad = Math.toRadians(gradient.angle.toDouble())
+                    val dx = w * (cos(rad) / 2.0).toFloat()
+                    val dy = h * (sin(rad) / 2.0).toFloat()
+                    linearGradient(cx - dx, cy - dy, cx + dx, cy + dy, stops)
+                }
+                GradientKind.Radial -> {
+                    val radius = max((cx * cx + cy * cy).sqrt(), 1f)
+                    radialGradient(cx, cy, radius, stops)
+                }
+            }
+        }
+        drawRect(zero, zero, w, h)
+        // Clear shader so gradient paint state does not leak to children or later nodes (behavior 22).
+        paint { clearShader() }
+        drawComponentContent()
     }
 }
 

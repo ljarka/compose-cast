@@ -12,8 +12,10 @@ import androidx.compose.remote.creation.dsl.visibility
 import androidx.compose.remote.creation.dsl.width
 import io.composecast.protocol.Component
 import io.composecast.protocol.Dimension
+import io.composecast.protocol.Padding
 import io.composecast.protocol.TextStyle
 import io.composecast.server.sdk.render.RemoteComposeRenderer.Companion.parseColor
+import io.composecast.protocol.Modifier as CcModifier
 
 /** Renders [children] in order, with [spacing] dp spacers between them along the slot's axis. */
 internal fun RcScope.renderChildren(env: RenderEnv, children: List<Component>, slot: Slot, spacing: Int = 0) {
@@ -32,6 +34,10 @@ internal fun RcScope.renderChildren(env: RenderEnv, children: List<Component>, s
 
 /** One component → RC operations. Groups live in Containers.kt, Images.kt and Interactive.kt. */
 internal fun RcScope.renderNode(env: RenderEnv, node: Component, slot: Slot) {
+    if (node.modifier.gradient != null) {
+        renderWithGradient(env, node, slot)
+        return
+    }
     when (node) {
         is Component.Text -> renderText(env, node, slot)
         is Component.Image -> renderImage(env, node, slot)
@@ -84,6 +90,73 @@ internal fun RcScope.renderNode(env: RenderEnv, node: Component, slot: Slot) {
         // BoundScreen expands repeats before rendering (T-006).
         is Component.Repeat -> error("repeat must be expanded before rendering")
     }
+}
+
+/**
+ * RC `Modifier.background` takes a single color only (no gradient), and `Modifier.drawWithContent`
+ * is dropped on layout managers in alpha25, so a gradient modifier wraps the component in a `Box`
+ * with a `Canvas(fillMaxSize)` underneath inside the component's clip shape (T-018).
+ */
+private fun RcScope.renderWithGradient(env: RenderEnv, node: Component, slot: Slot) {
+    val m = node.modifier
+    val gradient = m.gradient!!
+    val outer = m.copy(padding = null, background = null, gradient = null, scroll = null)
+    val innerMod = CcModifier(
+        padding = m.padding,
+        background = m.background,
+        scroll = m.scroll,
+        width = if (m.width == Dimension.Wrap) Dimension.Wrap else Dimension.Fill,
+    )
+    Box(
+        modifier = boxModel(
+            env,
+            outer,
+            slot,
+            defaultCornerRadius = if (node is Component.Card) CARD_RADIUS else null,
+        ),
+    ) {
+        renderGradientCanvas(env, gradient)
+        if (node is Component.Card) {
+            Column(
+                modifier = boxModel(
+                    env,
+                    innerMod,
+                    Slot(Axis.Stack),
+                    defaultPadding = Padding(CARD_PADDING),
+                ),
+            ) {
+                renderChildren(env, node.children, Slot(Axis.Vertical) { mod, w -> mod.weight(w) }, node.spacing)
+            }
+        } else {
+            renderNode(env, node.withModifier(innerMod), Slot(Axis.Stack))
+        }
+    }
+}
+
+private fun Component.withModifier(m: CcModifier): Component = when (this) {
+    is Component.Text -> copy(modifier = m)
+    is Component.Image -> copy(modifier = m)
+    is Component.Icon -> copy(modifier = m)
+    is Component.Divider -> copy(modifier = m)
+    is Component.Card -> copy(modifier = m)
+    is Component.Button -> copy(modifier = m)
+    is Component.Spacer -> copy(modifier = m)
+    is Component.Column -> copy(modifier = m)
+    is Component.Row -> copy(modifier = m)
+    is Component.Box -> copy(modifier = m)
+    is Component.FitBox -> copy(modifier = m)
+    is Component.Flow -> copy(modifier = m)
+    is Component.Grid -> copy(modifier = m)
+    is Component.Expandable -> copy(modifier = m)
+    is Component.Gauge -> copy(modifier = m)
+    is Component.Sparkline -> copy(modifier = m)
+    is Component.Progress -> copy(modifier = m)
+    is Component.Chart -> copy(modifier = m)
+    is Component.Rating -> copy(modifier = m)
+    is Component.Kpi -> copy(modifier = m)
+    is Component.Slider -> copy(modifier = m)
+    is Component.Custom -> copy(modifier = m)
+    is Component.Repeat -> this
 }
 
 private fun RcScope.renderText(env: RenderEnv, node: Component.Text, slot: Slot) {
