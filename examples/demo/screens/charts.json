@@ -171,6 +171,62 @@
           "height": 140
         }
       ]
+    },
+    {
+      "type": "spacer",
+      "height": 16
+    },
+    {
+      "type": "text",
+      "text": "Rating",
+      "style": "h2"
+    },
+    {
+      "type": "spacer",
+      "height": 12
+    },
+    {
+      "type": "card",
+      "children": [
+        {
+          "type": "row",
+          "children": [
+            {
+              "type": "rating",
+              "value": "4.5",
+              "size": 24,
+              "color": "#F59F00"
+            },
+            {
+              "type": "text",
+              "text": "4.5 / 5"
+            }
+          ],
+          "verticalAlignment": "center",
+          "spacing": 12
+        },
+        {
+          "type": "spacer",
+          "height": 12
+        },
+        {
+          "type": "row",
+          "children": [
+            {
+              "type": "rating",
+              "value": "3",
+              "size": 18
+            },
+            {
+              "type": "text",
+              "text": "3.0 / 5",
+              "style": "caption"
+            }
+          ],
+          "verticalAlignment": "center",
+          "spacing": 12
+        }
+      ]
     }
   ]
 }

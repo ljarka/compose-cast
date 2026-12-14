@@ -17,6 +17,9 @@ import io.composecast.protocol.Component
 import io.composecast.protocol.Dimension
 import io.composecast.protocol.NumberList
 import io.composecast.server.sdk.render.RemoteComposeRenderer.Companion.parseColor
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
 
 // Charts and indicators drawn on an RC Canvas (T-018), next to the dashboard components (T-047).
 // Canvas coordinates are pixels (behavior 9); everything is derived from componentWidth() /
@@ -31,6 +34,9 @@ private const val AREA_FILL_ALPHA = 0.22f
 private const val CHART_MAX_LABELS = 6
 private const val CHART_LABEL_GAP_DP = 6f
 private const val CHART_LABEL_SP = 11
+private const val STAR_POINTS = 5
+private const val STAR_INNER_RATIO = 0.382f
+private const val STAR_GAP_RATIO = 0.2f
 
 /**
  * Rounded track, then the fill: a pill `max(fill, height)` wide clipped to the fill width, so a
@@ -188,6 +194,72 @@ internal fun sampleChartLabels(labels: List<String>, maxCount: Int = CHART_MAX_L
     if (labels.size <= maxCount) return labels
     val step = (labels.size + maxCount - 1) / maxCount
     return labels.indices.step(step).map { labels[it] }
+}
+
+/**
+ * Row of [Component.Rating.max] 5-point stars drawn on one canvas, reusing a single unit star
+ * path. Fractional values (e.g. `4.5`) draw the track star underneath and clip the filled star to
+ * its fraction.
+ */
+internal fun RcScope.renderRating(env: RenderEnv, node: Component.Rating, slot: Slot) {
+    val count = node.max
+    val rating = (NumberList.single(node.value) ?: 0f).coerceIn(0f, count.toFloat())
+    val defaultWidthDp = ((count + (count - 1) * STAR_GAP_RATIO) * node.size).toInt().coerceAtLeast(node.size)
+    Canvas(
+        boxModel(
+            env,
+            node.modifier,
+            slot,
+            defaultWidth = Dimension.Dp(defaultWidthDp),
+            defaultHeight = Dimension.Dp(node.size),
+        ),
+    ) {
+        val w = componentWidth()
+        val h = componentHeight()
+        val starPx = min(h, w / (count + (count - 1) * STAR_GAP_RATIO))
+        val stepPx = starPx * (1f + STAR_GAP_RATIO)
+        val topPx = (h - starPx) / 2f
+        val starPath = remotePathData {
+            val vertices = STAR_POINTS * 2
+            for (v in 0 until vertices) {
+                val radius = if (v % 2 == 0) 0.5 else 0.5 * STAR_INNER_RATIO
+                val angle = -PI / 2.0 + v * PI / STAR_POINTS
+                val px = (0.5 + radius * cos(angle)).toFloat()
+                val py = (0.5 + radius * sin(angle)).toFloat()
+                if (v == 0) moveTo(px, py) else lineTo(px, py)
+            }
+            close()
+        }
+        for (i in 0 until count) {
+            val x = stepPx * i.toFloat()
+            val fillFraction = (rating - i).coerceIn(0f, 1f)
+            if (fillFraction < 1f) {
+                paint {
+                    useColor(env, node.trackColor, env.theme.outline)
+                    style(RcPaintStyle.Fill)
+                }
+                save()
+                translate(x, topPx)
+                scale(starPx, starPx)
+                drawPath(starPath)
+                restore()
+            }
+            if (fillFraction > 0f) {
+                paint {
+                    useColor(env, node.color, env.theme.primary)
+                    style(RcPaintStyle.Fill)
+                }
+                save()
+                if (fillFraction < 1f) {
+                    clipRect(x, topPx, x + starPx * fillFraction, topPx + starPx)
+                }
+                translate(x, topPx)
+                scale(starPx, starPx)
+                drawPath(starPath)
+                restore()
+            }
+        }
+    }
 }
 
 /** Paints with [raw] (a brand token or `#AARRGGBB`), or [default] (a themed color) when unset. */

@@ -248,6 +248,21 @@ public sealed interface Component {
         override val modifier: Modifier = Modifier.NONE,
     ) : Component
 
+    /**
+     * Star rating of [value] out of [max] (1..10, default 5), each star [size] dp (default 20),
+     * drawn on an RC canvas (T-018). Fractional values (e.g. `"4.5"`) clip the filled star.
+     */
+    @Serializable
+    @SerialName("rating")
+    public data class Rating(
+        val value: String,
+        val max: Int = 5,
+        val size: Int = 20,
+        val color: String? = null,
+        val trackColor: String? = null,
+        override val modifier: Modifier = Modifier.NONE,
+    ) : Component
+
     /** A key figure: small [label], big [value], optional [caption] below (T-047). All bindable. */
     @Serializable
     @SerialName("kpi")
@@ -299,6 +314,7 @@ public sealed interface Component {
         is Sparkline -> listOf("values" to values)
         is Progress -> listOf("value" to value)
         is Chart -> listOf("values" to values) + labels.mapIndexed { i, label -> "labels[$i]" to label }
+        is Rating -> listOf("value" to value)
         is Kpi -> listOf("value" to value, "label" to label, "caption" to caption)
         is Custom -> args.map { (k, v) -> "args.$k" to v }
         is Divider, is Card, is Spacer, is Repeat, is Column, is Row, is Box, is FitBox, is Flow, is Grid,
@@ -323,7 +339,7 @@ public sealed interface Component {
         is Expandable -> listOf("content" to content)
         is Repeat -> listOf("template" to template, "empty" to empty)
         is Text, is Image, is Icon, is Divider, is Button, is Spacer, is Gauge, is Sparkline, is Kpi,
-        is Progress, is Chart, is Slider, is Custom,
+        is Progress, is Chart, is Rating, is Slider, is Custom,
         -> emptyList()
     }
 

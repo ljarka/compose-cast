@@ -107,4 +107,36 @@ class ChartsRenderTest {
             assertFailsWith<IllegalArgumentException>("case $i") { composeCast { screen("a") { content(this) } } }
         }
     }
+
+    @Test
+    fun `rating draws 5-point stars and clips the half star`() {
+        val dump = composeCast { screen("r") { rating("3.5") } }.get("r")!!.describe()
+        assertEquals(1, Regex("CANVAS").findAll(dump).count(), dump)
+        // 3 full stars (3 draws) + 1 half star (track + clipped fill = 2 draws) + 1 empty star (1 draw) = 6 draws
+        assertEquals(6, Regex("DrawPath").findAll(dump).count(), dump)
+        assertEquals(1, Regex("ClipRect ").findAll(dump).count(), "half star uses clipRect:\n$dump")
+    }
+
+    @Test
+    fun `rating round-trips through JSON with defaults omitted`() {
+        val json = """{"id": "r", "components": [{"type": "rating", "value": "4.5", "size": 24}]}"""
+        val screen = ScreenJson.decode(json, "r.json")
+        val rating = screen.components.single() as Component.Rating
+        assertEquals(Component.Rating("4.5", size = 24), rating)
+        assertEquals(screen, ScreenJson.decode(ScreenJson.encode(screen), "r.json"))
+    }
+
+    @Test
+    fun `invalid rating fails at build time`() {
+        listOf<ComponentsBuilder.() -> Unit>(
+            { rating("great") },
+            { rating("3", max = 0) },
+            { rating("3", max = 11) },
+            { rating("3", size = 0) },
+            { rating("3", color = "gold") },
+            { rating("3", trackColor = "#12") },
+        ).forEachIndexed { i, content ->
+            assertFailsWith<IllegalArgumentException>("case $i") { composeCast { screen("a") { content(this) } } }
+        }
+    }
 }

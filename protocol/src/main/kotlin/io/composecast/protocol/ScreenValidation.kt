@@ -224,6 +224,17 @@ private fun componentProblems(
                 if (component.height <= 0) add("$at.height: must be > 0, was ${component.height}")
                 component.color?.let { screenColorProblem(it)?.let { problem -> add("$at.color: $problem") } }
             }
+            is Component.Rating -> {
+                if (!Template.hasBindings(component.value) && NumberList.single(component.value) == null) {
+                    add("$at.value: expected a number or a {{binding}}, was '${component.value}'")
+                }
+                if (component.max !in 1..MAX_RATING_STARS) {
+                    add("$at.max: must be between 1 and $MAX_RATING_STARS, was ${component.max}")
+                }
+                if (component.size <= 0) add("$at.size: must be > 0, was ${component.size}")
+                component.color?.let { screenColorProblem(it)?.let { problem -> add("$at.color: $problem") } }
+                component.trackColor?.let { screenColorProblem(it)?.let { problem -> add("$at.trackColor: $problem") } }
+            }
             is Component.Sparkline -> {
                 if (!Template.hasBindings(component.values) && NumberList.parse(component.values).size < 2) {
                     add("$at.values: expected at least 2 numbers or a {{binding}}, was '${component.values}'")
@@ -651,6 +662,7 @@ private fun urlProblem(url: String): String? {
 
 /** Deepest allowed nesting of component lists (containers, expandables) — keeps documents sane. */
 private const val MAX_DEPTH = 32
+private const val MAX_RATING_STARS = 10
 
 private val CUSTOM_ID = Regex("[A-Za-z0-9_-]+")
 private val COLOR = Regex("#([0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})")

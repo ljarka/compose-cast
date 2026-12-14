@@ -36,6 +36,7 @@ internal object Palette {
         "progress" to """{"value": "62"}""",
         "chart" to
             """{"kind": "bar", "values": "4, 7, 5, 9, 6, 8", "labels": ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]}""",
+        "rating" to """{"value": "4.5"}""",
         "sparkline" to """{"values": "3, 5, 4, 7, 6, 9"}""",
         "kpi" to """{"value": "1,284", "label": "Key figure"}""",
         "slider" to """{"controls": "value"}""",
@@ -49,7 +50,7 @@ internal object Palette {
         "Content" to listOf("text", "image", "icon", "button", "divider", "spacer"),
         "Layout" to listOf("column", "row", "box", "card", "grid", "flow", "fitBox", "expandable"),
         "Data" to listOf("repeat"),
-        "Dashboard" to listOf("gauge", "progress", "chart", "sparkline", "kpi", "slider"),
+        "Dashboard" to listOf("gauge", "progress", "chart", "rating", "sparkline", "kpi", "slider"),
     )
 
     /** Palette type of custom component [id] (T-049): `custom:<id>`. */

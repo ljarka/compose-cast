@@ -126,6 +126,18 @@ public open class ComponentsBuilder internal constructor(private val context: St
         components += Component.Chart(kind, values, labels, min, max, color, height, modifier)
     }
 
+    /** Star rating of [value] out of [max] (1..10, default 5), each star [size] dp (T-018). */
+    public fun rating(
+        value: String,
+        max: Int = 5,
+        size: Int = 20,
+        color: String? = null,
+        trackColor: String? = null,
+        modifier: Modifier = Modifier.NONE,
+    ) {
+        components += Component.Rating(value, max, size, color, trackColor, modifier)
+    }
+
     /** Line through [values] (`"3, 5, 2"` or a `{{binding}}` to a JSON array of numbers) (T-047). */
     public fun sparkline(
         values: String,

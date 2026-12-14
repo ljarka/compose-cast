@@ -1,5 +1,6 @@
 package io.composecast.server.demo
 
+import io.composecast.protocol.Alignment
 import io.composecast.protocol.ChartKind
 import io.composecast.protocol.Padding
 import io.composecast.server.sdk.RegistryBuilder
@@ -57,6 +58,20 @@ internal fun RegistryBuilder.chartsScreen() {
                 color = "{{brand.secondaryColor}}",
                 height = 140,
             )
+        }
+        spacer(16)
+        text("Rating", style = "h2")
+        spacer(12)
+        card {
+            row(spacing = 12, verticalAlignment = Alignment.Center) {
+                rating("4.5", size = 24, color = "#F59F00")
+                text("4.5 / 5", style = "body")
+            }
+            spacer(12)
+            row(spacing = 12, verticalAlignment = Alignment.Center) {
+                rating("3", max = 5, size = 18)
+                text("3.0 / 5", style = "caption")
+            }
         }
     }
 }

@@ -86,6 +86,14 @@ internal object ScreenAi {
             put("components", components)
         }}
 
+        ${schemaGuide()}
+        $newComponentsSection
+        $newImagesSection
+        $questionsSection
+        """.trimIndent()
+    }
+
+    private fun schemaGuide(): String = """
         Screen JSON uses a strict schema. Components have a "type" discriminator:
         - text: text, style (body|caption|h1|h2|h3), color, fontWeight, fontSize, textAlign, maxLines, overflow, marquee.
         - image: url, alt, contentScale (fit|crop|fillBounds|fillWidth|fillHeight|inside|none), alpha, aspectRatio.
@@ -101,6 +109,7 @@ internal object ScreenAi {
         - gauge: value and optional min, max, label, color, trackColor, size, thickness.
         - progress: a horizontal bar; value and optional min, max (default 0..100), color, trackColor, height. Use gauge for a ring.
         - chart: bar or area chart; kind (bar|area), values (numbers or binding), optional labels (string array, at most 6 shown), min, max, color, height. Use sparkline for a line chart.
+        - rating: star rating; value (number or binding, supports half stars like "4.5"), optional max (1..10, default 5), size (dp, default 20), color, trackColor.
         - sparkline: values and optional min, max, color, height, thickness.
         - kpi: value, label, caption, color. slider: controls (an existing screen value), step, color, trackColor.
         - custom: component (an available or newly created custom component id), args (object of string values for its params).
@@ -129,11 +138,7 @@ internal object ScreenAi {
         (it only has "height"; use the parent's "spacing" for gaps); fields that are not listed above.
         Do not wrap a custom component in a box just to size it: put width/height/weight in its own
         modifier.
-        $newComponentsSection
-        $newImagesSection
-        $questionsSection
-        """.trimIndent()
-    }
+    """.trimIndent()
 
     private fun newImagesGuide(): String = """
 

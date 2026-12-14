@@ -41,7 +41,7 @@ class FormSchemaTest {
         val types = FormSchema.componentTypes.keys
         val known = setOf("text", "image", "icon", "divider", "card", "button", "spacer", "column", "row") +
             setOf("box", "fitBox", "flow", "grid", "repeat", "expandable") +
-            setOf("gauge", "progress", "chart", "sparkline", "kpi", "slider") + setOf("custom")
+            setOf("gauge", "progress", "chart", "rating", "sparkline", "kpi", "slider") + setOf("custom")
         assertEquals(
             known,
             types,

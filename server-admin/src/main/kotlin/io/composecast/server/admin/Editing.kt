@@ -178,6 +178,12 @@ internal class Editing(
             "sparkline" -> "fill" to "${intProp("height", 64)} dp"
             "progress" -> "fill" to "${intProp("height", 8)} dp"
             "chart" -> "fill" to "${intProp("height", 160)} dp"
+            "rating" -> {
+                val max = intProp("max", 5)
+                val size = intProp("size", 20)
+                val w = ((max + (max - 1) * 0.2f) * size).toInt().coerceAtLeast(size)
+                "$w dp" to "$size dp"
+            }
             "kpi" -> "fill" to "wrap"
             "slider" -> "fill" to "44 dp"
             else -> slotWidth to "wrap"
