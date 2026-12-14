@@ -20,6 +20,7 @@ Upgrade RC **alone**, never together with other dependencies.
    grep -rln 'getDensityBehavior' remote-core                          # ADR 0004 table
    grep -n 'DOCUMENT_API_LEVEL =' remote-core/androidx/compose/remote/core/CoreDocument.java
    grep -n -A12 'getMaxScrollPosition(' remote-core/androidx/compose/remote/core/operations/layout/modifiers/ScrollModifierOperation.java  # behavior 31
+   grep -n -B2 -A4 'currentMaxWidth -=' remote-core/androidx/compose/remote/core/operations/layout/managers/RowLayout.java  # behavior 21 (wrap-height carousel)
    grep -c RestrictTo remote-creation-core/androidx/compose/remote/creation/dsl/RcDocCreator.kt
    ```
    For every file in the density list, read how DP mode treats constants vs expressions.
