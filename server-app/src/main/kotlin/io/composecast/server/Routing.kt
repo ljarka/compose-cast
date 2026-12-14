@@ -4,6 +4,7 @@ import io.composecast.protocol.BrandConfig
 import io.composecast.protocol.ErrorResponse
 import io.composecast.protocol.Headers
 import io.composecast.protocol.VersionInfo
+import io.composecast.server.sdk.ImageMode
 import io.composecast.server.sdk.RemoteScreen
 import io.composecast.server.sdk.RenderContext
 import io.ktor.http.ContentType
@@ -11,6 +12,7 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.Application
 import io.ktor.server.application.ApplicationCall
+import io.ktor.server.plugins.origin
 import io.ktor.server.response.header
 import io.ktor.server.response.respond
 import io.ktor.server.response.respondBytes
@@ -137,8 +139,28 @@ internal fun ApplicationCall.renderContext(id: String): RenderContext {
         )
     }
     val rcProfiles = request.headers[Headers.RC_PROFILES]?.toIntOrNull()
-    val clientImages = request.headers[Headers.CLIENT_IMAGES] == "1"
-    return RenderContext(params, rcApiLevel = rcApiLevel, rcProfiles = rcProfiles, clientImages = clientImages)
+    val imageMode = when (request.headers[Headers.CLIENT_IMAGES]) {
+        "1" -> ImageMode.ClientNamed
+        "url" -> ImageMode.ClientUrl
+        else -> ImageMode.Embedded
+    }
+    val imageBaseUrl = if (imageMode == ImageMode.ClientUrl) requestOrigin() else null
+    return RenderContext(
+        params = params,
+        rcApiLevel = rcApiLevel,
+        rcProfiles = rcProfiles,
+        imageMode = imageMode,
+        imageBaseUrl = imageBaseUrl,
+    )
+}
+
+private fun ApplicationCall.requestOrigin(): String {
+    val scheme = request.headers["X-Forwarded-Proto"]?.substringBefore(',')?.trim()?.ifEmpty { null }
+        ?: request.origin.scheme
+    val host = request.headers["X-Forwarded-Host"]?.substringBefore(',')?.trim()?.ifEmpty { null }
+        ?: request.headers[HttpHeaders.Host]?.ifEmpty { null }
+        ?: "${request.origin.serverHost}:${request.origin.serverPort}"
+    return "$scheme://$host"
 }
 
 /** `If-None-Match` may list several tags, weak (`W/`) ones or `*` (RFC 9110 §13.1.2). */

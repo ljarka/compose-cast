@@ -523,12 +523,37 @@ class RemoteComposeRendererTest {
                 image("https://example.com/a.jpg", alt = "A again")
             }
         }
-        val screen = assertNotNull(reg.render("gallery", RenderContext(clientImages = true)))
-        assertEquals(0, fetches, "clientImages mode must not fetch images on the server")
+        val screen = assertNotNull(reg.render("gallery", RenderContext(imageMode = ImageMode.ClientNamed)))
+        assertEquals(0, fetches, "ClientNamed mode must not fetch images on the server")
         val raw = String(screen.document, Charsets.ISO_8859_1)
         assertTrue("USER:image:https://example.com/a.jpg" in raw, "missing first USER:image in document")
         assertTrue("USER:image:https://example.com/b.jpg" in raw, "missing second USER:image in document")
         // Two unique URLs -> two 1x1 RGBA placeholders (8 bytes total), shared by the third image.
         assertEquals(8L, RemoteComposeRenderer.bitmapMemory(screen.document))
+    }
+
+    @Test
+    fun `ClientUrl mode emits absolute URL bitmaps without fetching`() {
+        var fetches = 0
+        val reg = composeCast(imageLoader = {
+            fetches++
+            error("must not fetch")
+        }) {
+            dynamicScreen("ios") {
+                image("/media/hero.png", alt = "Hero")
+                image("https://cdn.example.com/pic.jpg", alt = "Pic")
+            }
+        }
+        val screen = assertNotNull(
+            reg.render(
+                "ios",
+                RenderContext(imageMode = ImageMode.ClientUrl, imageBaseUrl = "https://cast.example.com"),
+            ),
+        )
+        assertEquals(0, fetches, "ClientUrl mode must not fetch images on the server")
+        val raw = String(screen.document, Charsets.ISO_8859_1)
+        assertTrue("https://cast.example.com/media/hero.png" in raw, "relative URL not absolutized")
+        assertTrue("https://cdn.example.com/pic.jpg" in raw, "absolute URL missing")
+        assertTrue(screen.document.size < 2048, "expected tiny URL-only document, got ${screen.document.size} bytes")
     }
 }

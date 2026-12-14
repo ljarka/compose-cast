@@ -64,9 +64,10 @@ public object Headers {
     public const val LIVE: String = "X-Composecast-Live"
 
     /**
-     * Sent by clients that load `USER:image:<url>` bitmaps themselves (e.g. via Coil, ADR 0049):
-     * `"1"` asks the server to emit lightweight 1×1 named placeholders instead of embedding full
-     * image bytes in the Remote Compose document.
+     * Sent by clients that load images themselves instead of embedding them in the document (ADR 0049):
+     * - `"1"`: server emits `USER:image:<url>` 1×1 placeholders (Coil + `setUserLocalBitmap` on AndroidX)
+     * - `"url"`: server emits 1×1 `ENCODING_URL` bitmaps with absolute URLs (`rc-players` on iOS)
+     * Absent: server embeds image bytes in the document (default for `preview-renderer` and older clients).
      */
     public const val CLIENT_IMAGES: String = "X-Composecast-Client-Images"
 }

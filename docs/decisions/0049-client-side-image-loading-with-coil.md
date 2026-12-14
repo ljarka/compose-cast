@@ -25,19 +25,19 @@ only checked against the `BitmapData` ops encoded in the document on `setDocumen
 
 Adopt a **hybrid, header-negotiated** image mode:
 
-1. Clients that load images themselves send `X-Composecast-Client-Images: 1` (`Headers.CLIENT_IMAGES`).
-   `sdk-android` sends it by default (`ComposeCastConfig.clientImages = true`), and `app-authoring`
-   sends it for chat turn previews.
-2. When `RenderContext.clientImages` is true, `sdk-server` skips fetching images and emits a
-   distinct 1×1 transparent PNG placeholder per unique URL named `USER:image:<url>`.
-3. `sdk-android` (`ClientImages.kt`, invoked by `ComposeCastScreen`) inspects `NamedVariable`
-   entries starting with `USER:image:`, resolves server-relative paths (`/media/…`) against
-   `serverUrl`, loads each image asynchronously with **Coil 3** (`coil` + `coil-network-okhttp`,
-   downsampled to fit the device screen width, software `ARGB_8888`, disk + memory cached), and
-   injects it with `player.setUserLocalBitmap(...)` + `requestLayout()` + `invalidate()`.
-4. Callers that do not send `X-Composecast-Client-Images: 1` — `preview-renderer` (admin panel
+1. Clients that load images themselves send `X-Composecast-Client-Images` (`Headers.CLIENT_IMAGES`):
+   - `"1"` (`ImageMode.ClientNamed`, default for `sdk-android` and `app-authoring`): `sdk-server`
+     skips fetching images and emits a distinct 1×1 transparent PNG placeholder per unique URL
+     named `USER:image:<url>`. `sdk-android` (`ClientImages.kt`) loads each via **Coil 3**
+     (`coil` + `coil-network-okhttp`, downsampled to the device screen width, software `ARGB_8888`)
+     and injects it with `player.setUserLocalBitmap(...)` + `requestLayout()` + `invalidate()`.
+   - `"url"` (`ImageMode.ClientUrl`, used by `examples/ios-preview` on `yschimke/rc-players`):
+     `sdk-server` resolves server-relative `/media/…` paths against the request origin
+     (`X-Forwarded-Proto` + `Host`) and emits 1×1 `ENCODING_URL` bitmaps (`remoteNamedBitmapUrl`),
+     which `rc-players` loads asynchronously via its built-in Coil 3 + Darwin `RcImageLoader`.
+2. Callers that do not send `X-Composecast-Client-Images` — `preview-renderer` (admin panel
    phone preview), `compat-tests` goldens, and older SDK builds — continue to receive
-   server-embedded images (with the 18 MB per-document bitmap cap in `Images.kt`).
+   server-embedded images (`ImageMode.Embedded`, with the 18 MB per-document bitmap cap in `Images.kt`).
 
 ## Consequences
 

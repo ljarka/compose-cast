@@ -51,6 +51,18 @@ public class RemoteScreen internal constructor(
     internal fun sameBytes(other: RemoteScreen): Boolean = bytes.contentEquals(other.bytes)
 }
 
+/** How images are delivered in rendered Remote Compose documents (ADR 0003, ADR 0049). */
+public enum class ImageMode {
+    /** Fetch on the server and embed bytes in the document (default; preview-renderer, older SDKs). */
+    Embedded,
+
+    /** Emit 1×1 `USER:image:<url>` placeholders for `setUserLocalBitmap` (Coil on Android). */
+    ClientNamed,
+
+    /** Emit 1×1 `ENCODING_URL` bitmaps with absolute URLs (`rc-players` on iOS). */
+    ClientUrl,
+}
+
 /**
  * What a render may depend on. Today the request's query parameters; README Etap 12 (targeting)
  * will add client attributes. No cache key needs maintaining: [RemoteScreen.etag] hashes the output.
@@ -59,11 +71,10 @@ public data class RenderContext(
     public val params: Map<String, String> = emptyMap(),
     public val rcApiLevel: Int? = null,
     public val rcProfiles: Int? = null,
-    /**
-     * When true, the client loads `USER:image:<url>` bitmaps itself (e.g. via Coil, ADR 0049) so
-     * the server emits 1×1 named placeholders instead of fetching and embedding image bytes.
-     */
-    public val clientImages: Boolean = false,
+    /** How images are delivered in the rendered document (ADR 0049). */
+    public val imageMode: ImageMode = ImageMode.Embedded,
+    /** Server origin (e.g. `https://cast.example.com`) used to absolutize `/media/…` URLs in [ImageMode.ClientUrl]. */
+    public val imageBaseUrl: String? = null,
 ) {
     /** A required parameter; missing → [ScreenParameterException] (the server answers 400). */
     public fun param(name: String): String = params[name] ?: throw ScreenParameterException("Missing parameter '$name'")
@@ -125,7 +136,13 @@ public class ScreenRegistry internal constructor(
     /** Rendered per request from data sources/params (T-006). */
     public fun isBound(id: String): Boolean = id in bound
 
-    private data class RenderKey(val id: String, val apiLevel: Int, val profiles: Int, val clientImages: Boolean)
+    private data class RenderKey(
+        val id: String,
+        val apiLevel: Int,
+        val profiles: Int,
+        val imageMode: ImageMode,
+        val imageBaseUrl: String?,
+    )
 
     private val staticByVersion = ConcurrentHashMap<RenderKey, RemoteScreen>()
 
@@ -152,19 +169,23 @@ public class ScreenRegistry internal constructor(
         static[id]?.let { defaultScreen ->
             if (targetLevel == RemoteComposeRenderer.MAX_API_LEVEL &&
                 profiles == RemoteComposeRenderer.DEFAULT_PROFILES &&
-                !context.clientImages
+                context.imageMode == ImageMode.Embedded
             ) {
                 return defaultScreen
             }
-            return staticByVersion.computeIfAbsent(RenderKey(id, targetLevel, profiles, context.clientImages)) {
-                render(defaultScreen.definition, targetLevel, profiles, context.clientImages)
+            val baseUrl = if (context.imageMode == ImageMode.ClientUrl) context.imageBaseUrl else null
+            val key = RenderKey(id, targetLevel, profiles, context.imageMode, baseUrl)
+            return staticByVersion.computeIfAbsent(key) {
+                render(defaultScreen.definition, targetLevel, profiles, context.imageMode, baseUrl)
             }
         }
-        bound[id]?.let { return render(it.bind(context), targetLevel, profiles, context.clientImages) }
+        bound[id]?.let {
+            return render(it.bind(context), targetLevel, profiles, context.imageMode, context.imageBaseUrl)
+        }
         val build = dynamic[id] ?: return null
         val definition = build(context).also { it.validate() }
         val resolved = if (definition.isBound) BoundScreen(definition, fetcher).bind(context) else definition
-        return render(resolved, targetLevel, profiles, context.clientImages)
+        return render(resolved, targetLevel, profiles, context.imageMode, context.imageBaseUrl)
     }
 
     /**
@@ -180,12 +201,21 @@ public class ScreenRegistry internal constructor(
             apiLevel,
             profiles,
             dataUpdate = true,
-            clientImages = context.clientImages,
+            imageMode = context.imageMode,
+            imageBaseUrl = context.imageBaseUrl,
         )
     }
 
-    private fun render(definition: ScreenDefinition, apiLevel: Int, profiles: Int, clientImages: Boolean) =
-        RemoteScreen(definition, renderer.render(definition, apiLevel, profiles, clientImages = clientImages))
+    private fun render(
+        definition: ScreenDefinition,
+        apiLevel: Int,
+        profiles: Int,
+        imageMode: ImageMode,
+        imageBaseUrl: String?,
+    ) = RemoteScreen(
+        definition,
+        renderer.render(definition, apiLevel, profiles, imageMode = imageMode, imageBaseUrl = imageBaseUrl),
+    )
 }
 
 @ScreenDslMarker

@@ -57,10 +57,10 @@ internal fun prepareDocumentImages(
 }
 
 /**
- * Pre-allocated `USER:image:<url>` RC images for one render pass in `clientImages = true` mode
- * (ADR 0049). Allocated in `scope.global { }` (behavior 18) so `NamedVariable` lives at document
- * level where `CoreDocument` and `RemoteComposePlayer.setUserLocalBitmap` register it.
- * Each URL gets a distinct [EncodedImage] placeholder instance so `storeBitmap` assigns separate ids.
+ * Pre-allocated client-loaded RC images for one render pass (ADR 0049). Allocated in `scope.global { }`
+ * (behavior 18) so `NamedVariable` lives at document level.
+ * - [allocateNamed]: 1×1 transparent PNG placeholders named `USER:image:<url>` (AndroidX + Coil).
+ * - [allocateUrl]: 1×1 `ENCODING_URL` bitmaps with absolute URLs (`rc-players` + Coil/Darwin on iOS).
  */
 internal class ClientImageRefs private constructor(private val refs: Map<String, RcImage>) {
     operator fun get(url: String): RcImage? = refs[url]
@@ -68,7 +68,7 @@ internal class ClientImageRefs private constructor(private val refs: Map<String,
     companion object {
         val EMPTY = ClientImageRefs(emptyMap())
 
-        fun allocate(scope: RcScope, screen: ScreenDefinition): ClientImageRefs {
+        fun allocateNamed(scope: RcScope, screen: ScreenDefinition): ClientImageRefs {
             val urls = collectImageUrls(screen.components)
             if (urls.isEmpty()) return EMPTY
             val refs = linkedMapOf<String, RcImage>()
@@ -81,6 +81,25 @@ internal class ClientImageRefs private constructor(private val refs: Map<String,
                 }
             }
             return ClientImageRefs(refs)
+        }
+
+        fun allocateUrl(scope: RcScope, screen: ScreenDefinition, baseUrl: String?): ClientImageRefs {
+            val urls = collectImageUrls(screen.components)
+            if (urls.isEmpty()) return EMPTY
+            val refs = linkedMapOf<String, RcImage>()
+            scope.global {
+                for (url in urls) {
+                    val resolved = resolveUrl(url, baseUrl)
+                    refs[url] = remoteNamedBitmapUrl("$IMAGE_NAME_PREFIX$url", resolved)
+                }
+            }
+            return ClientImageRefs(refs)
+        }
+
+        private fun resolveUrl(url: String, baseUrl: String?): String = when {
+            url.startsWith("http://") || url.startsWith("https://") -> url
+            url.startsWith("/") && !baseUrl.isNullOrBlank() -> baseUrl.trimEnd('/') + url
+            else -> url
         }
     }
 }

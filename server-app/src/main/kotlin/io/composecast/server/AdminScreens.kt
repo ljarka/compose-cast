@@ -16,6 +16,7 @@ import io.composecast.server.sdk.DataLoader
 import io.composecast.server.sdk.HttpDataLoader
 import io.composecast.server.sdk.HttpImageLoader
 import io.composecast.server.sdk.ImageLoader
+import io.composecast.server.sdk.ImageMode
 import io.composecast.server.sdk.RemoteScreen
 import io.composecast.server.sdk.RenderContext
 import io.composecast.server.sdk.ScreenRegistry
@@ -167,8 +168,9 @@ class AdminScreens(
             screen(definition)
         }
         val defaults = definition.params.mapValues { it.value.default.orEmpty() }
+        val mode = if (clientImages) ImageMode.ClientNamed else ImageMode.Embedded
         return requireNotNull(
-            registry.render(definition.id, RenderContext(params = defaults, clientImages = clientImages)),
+            registry.render(definition.id, RenderContext(params = defaults, imageMode = mode)),
         )
     }
 

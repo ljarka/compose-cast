@@ -33,6 +33,7 @@ import io.composecast.protocol.Padding
 import io.composecast.protocol.ScreenDefinition
 import io.composecast.server.sdk.ImageCache
 import io.composecast.server.sdk.ImageLoader
+import io.composecast.server.sdk.ImageMode
 import io.composecast.server.sdk.UnsupportedClientVersionException
 import java.io.ByteArrayInputStream
 import java.security.MessageDigest
@@ -156,7 +157,8 @@ internal class RemoteComposeRenderer(
         apiLevel: Int = MAX_API_LEVEL,
         profiles: Int = DEFAULT_PROFILES,
         dataUpdate: Boolean = false,
-        clientImages: Boolean = false,
+        imageMode: ImageMode = ImageMode.Embedded,
+        imageBaseUrl: String? = null,
     ): ByteArray {
         if (apiLevel < MIN_API_LEVEL) {
             throw UnsupportedClientVersionException(
@@ -176,14 +178,14 @@ internal class RemoteComposeRenderer(
                     val values = ScreenValues.allocate(this, writer, screen)
                     val host = HostStates.allocate(this, screen)
                     val visibility = VisibilityStates.allocate(this, screen)
-                    val clientImageRefs = if (clientImages) {
-                        ClientImageRefs.allocate(this, screen)
-                    } else {
-                        ClientImageRefs.EMPTY
+                    val clientImageRefs = when (imageMode) {
+                        ImageMode.Embedded -> ClientImageRefs.EMPTY
+                        ImageMode.ClientNamed -> ClientImageRefs.allocateNamed(this, screen)
+                        ImageMode.ClientUrl -> ClientImageRefs.allocateUrl(this, screen, imageBaseUrl)
                     }
                     val custom = CustomContext(components, brandColors, darkBrandColors, targetLevel, ::scratchWriter)
                     val pad = screen.padding ?: Padding(0)
-                    val documentImages = if (clientImages) {
+                    val documentImages = if (imageMode != ImageMode.Embedded) {
                         { _: String -> null }
                     } else {
                         prepareDocumentImages(screen) { url -> images.get(url, ::fetch) }

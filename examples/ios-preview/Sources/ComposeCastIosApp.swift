@@ -246,7 +246,10 @@ struct PreviewRootView: View {
     guard let url = screenURL(for: path) else {
       throw URLError(.badURL)
     }
-    let (data, response) = try await URLSession.shared.data(from: url)
+    var request = URLRequest(url: url)
+    // rc-players loads 1x1 URL bitmaps asynchronously via Coil 3 + Darwin (ADR 0049).
+    request.setValue("url", forHTTPHeaderField: "X-Composecast-Client-Images")
+    let (data, response) = try await URLSession.shared.data(for: request)
     if let http = response as? HTTPURLResponse {
       guard http.statusCode == 200 else {
         throw ScreenFetchError.httpStatus(http.statusCode)
@@ -278,7 +281,9 @@ struct PreviewRootView: View {
     guard let wsUrl = liveWebSocketURL(for: path) else { return }
     var attempt = 0
     while !Task.isCancelled && screenPath == path && isLive {
-      let wsTask = URLSession.shared.webSocketTask(with: wsUrl)
+      var wsRequest = URLRequest(url: wsUrl)
+      wsRequest.setValue("url", forHTTPHeaderField: "X-Composecast-Client-Images")
+      let wsTask = URLSession.shared.webSocketTask(with: wsRequest)
       // Default URLSessionWebSocketTask maximumMessageSize is 1 MiB, which truncates/fails
       // screens with embedded images (e.g. >1 MiB full RC documents).
       wsTask.maximumMessageSize = 32 * 1024 * 1024

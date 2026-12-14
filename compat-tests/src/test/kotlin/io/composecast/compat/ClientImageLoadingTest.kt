@@ -12,6 +12,7 @@ import com.sun.net.httpserver.HttpServer
 import io.composecast.android.ComposeCastScreen
 import io.composecast.android.ScreenDocument
 import io.composecast.protocol.Dimension
+import io.composecast.server.sdk.ImageMode
 import io.composecast.server.sdk.RenderContext
 import io.composecast.server.sdk.composeCast
 import org.junit.Assert.assertTrue
@@ -83,7 +84,7 @@ class ClientImageLoadingTest {
                     )
                 }
             }
-            val rendered = registry.render("client-imgs", RenderContext(clientImages = true))!!
+            val rendered = registry.render("client-imgs", RenderContext(imageMode = ImageMode.ClientNamed))!!
             val document = ScreenDocument.fromBytes(
                 rendered.id,
                 rendered.title,
