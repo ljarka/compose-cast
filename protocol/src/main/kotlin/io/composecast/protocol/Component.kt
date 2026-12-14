@@ -1,7 +1,18 @@
 package io.composecast.protocol
 
+import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.SerializationException
+import kotlinx.serialization.descriptors.PrimitiveKind
+import kotlinx.serialization.descriptors.PrimitiveSerialDescriptor
+import kotlinx.serialization.descriptors.SerialDescriptor
+import kotlinx.serialization.encoding.Decoder
+import kotlinx.serialization.encoding.Encoder
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonDecoder
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonPrimitive
 
 /** A building block of a screen. New components: docs/playbooks/add-component.md. */
 @Serializable
@@ -262,6 +273,7 @@ public sealed interface Component {
     @Serializable
     @SerialName("sparkline")
     public data class Sparkline(
+        @Serializable(with = NumberListStringSerializer::class)
         val values: String,
         val min: Float? = null,
         val max: Float? = null,
@@ -297,6 +309,7 @@ public sealed interface Component {
     @SerialName("chart")
     public data class Chart(
         val kind: ChartKind = ChartKind.Bar,
+        @Serializable(with = NumberListStringSerializer::class)
         val values: String,
         val labels: List<String> = emptyList(),
         val min: Float? = null,
@@ -427,6 +440,34 @@ public object NumberList {
 
     /** The single number in [text], or null when it is not exactly one number. */
     public fun single(text: String): Float? = text.trim().toFloatOrNull()?.takeIf { it.isFinite() }
+}
+
+/**
+ * Decodes [Component.Chart.values] and [Component.Sparkline.values] from either a canonical
+ * comma-separated / binding string (`"120, 150, 180"`, `"{{metrics.history}}"`) or a JSON array
+ * of numbers (`[120, 150, 180]`), and always encodes back as a plain string.
+ */
+internal object NumberListStringSerializer : KSerializer<String> {
+    override val descriptor: SerialDescriptor =
+        PrimitiveSerialDescriptor("io.composecast.protocol.NumberListString", PrimitiveKind.STRING)
+
+    override fun serialize(encoder: Encoder, value: String) = encoder.encodeString(value)
+
+    override fun deserialize(decoder: Decoder): String {
+        val jsonDecoder = decoder as? JsonDecoder ?: return decoder.decodeString()
+        return when (val element = jsonDecoder.decodeJsonElement()) {
+            is JsonNull -> throw SerializationException("Expected a string or array of numbers for values, got null")
+            is JsonPrimitive -> element.content
+            is JsonArray -> element.joinToString(", ") { item ->
+                if (item is JsonPrimitive && item !is JsonNull) {
+                    item.content
+                } else {
+                    throw SerializationException("Expected a string or array of numbers for values")
+                }
+            }
+            else -> throw SerializationException("Expected a string or array of numbers for values")
+        }
+    }
 }
 
 /** The bindable string fields of an action, by field path. */

@@ -111,9 +111,9 @@ internal object ScreenAi {
         - repeat: items is a data source name or object of data-path arrays; optional "as", limit, template, empty.
         - gauge: value and optional min, max, label, color, trackColor, size, thickness.
         - progress: a horizontal bar; value and optional min, max (default 0..100), color, trackColor, height. Use gauge for a ring.
-        - chart: bar or area chart; kind (bar|area), values (numbers or binding), optional labels (string array, at most 6 shown), min, max, color, height. Use sparkline for a line chart.
+        - chart: bar or area chart; kind (bar|area), values (comma-separated string like "120, 150, 180" or "{{binding}}"), optional labels (string array, at most 6 shown), min, max, color, height. Use sparkline for a line chart.
         - rating: star rating; value (number or binding, supports half stars like "4.5"), optional max (1..10, default 5), size (dp, default 20), color, trackColor.
-        - sparkline: values and optional min, max, color, height, thickness.
+        - sparkline: values (comma-separated string like "3, 5, 2, 8" or "{{binding}}") and optional min, max, color, height, thickness.
         - kpi: value, label, caption, color. slider: controls (an existing screen value), step, color, trackColor.
         - custom: component (an available or newly created custom component id), args (object of string values for its params).
         Containers use "children" arrays; nested component lists are allowed to depth 32.

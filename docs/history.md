@@ -924,3 +924,11 @@ README roadmap's "Etap" numbers.
      `onClick { setValue(...) }` so dynamic texts and `Action.Event` observe the toggled value with
      zero network requests. Added `controls` demo screen + light/dark goldens + `StatefulControlsTest`
      + Android Maestro & iOS Simulator verification. Next `ready`: T-020.
+179. **Phone chat & dark toolbar fixes** (2026-12-14): (1) `NumberListStringSerializer` in `protocol`
+     so `Chart.values` and `Sparkline.values` decode both comma-separated/binding strings and JSON
+     number arrays (`[120, 150, 180]`) while encoding canonically as strings, plus clarified
+     `ScreenAi.kt` prompt; (2) dark-mode `TopAppBar` in `app-shell` and `app-authoring` uses dark
+     `surface`/`onSurface` instead of the lifted `darkPrimary`, with matching dark status bar icons;
+     (3) failed AI chat turns in `MobileChat.kt` / `ChatA2ui.kt` now show an `Undo` action that
+     dismisses them without touching the saved draft, and failed turns are excluded from
+     `modelHistory()` so broken JSON never poisons subsequent turns.

@@ -3,6 +3,7 @@ package io.composecast.shell
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.pm.ApplicationInfo
+import android.content.res.Configuration
 import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -97,13 +98,13 @@ class ComposeCastActivity : ComponentActivity() {
         openRequest = launch.openRequest
         serverUrl = launch.serverUrl
         lastServerUrl = serverUrl
-        // Status bar sits on the top app bar (frame primary color): light or dark icons to match.
-        val statusBar = framePrimary.let {
-            if (it.luminance() > 0.5f) {
-                SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT)
-            } else {
-                SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
-            }
+        // Status bar sits on the top app bar: dark surface in dark mode, framePrimary in light mode.
+        val nightMode =
+            (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+        val statusBar = if (!nightMode && framePrimary.luminance() > 0.5f) {
+            SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT)
+        } else {
+            SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
         }
         enableEdgeToEdge(statusBarStyle = statusBar)
         setContent {

@@ -346,4 +346,36 @@ class ScreenJsonTest {
         assertTrue(invalid.problems.any { it.startsWith("id:") })
         assertTrue(invalid.problems.any { it.startsWith("components[0]") }, invalid.problems.toString())
     }
+
+    @Test
+    fun `chart and sparkline values accept both strings and JSON number arrays`() {
+        val raw = """
+            {
+              "id": "charts",
+              "components": [
+                { "type": "chart", "kind": "bar", "values": [120, 150, 180.5], "labels": ["A", "B", "C"] },
+                { "type": "sparkline", "values": [3, 5, 2, 8] },
+                { "type": "chart", "kind": "area", "values": "10, 20, 30" }
+              ]
+            }
+        """.trimIndent()
+        val decoded = ScreenJson.decode(raw, "charts.json")
+        assertEquals("120, 150, 180.5", (decoded.components[0] as Component.Chart).values)
+        assertEquals("3, 5, 2, 8", (decoded.components[1] as Component.Sparkline).values)
+        assertEquals("10, 20, 30", (decoded.components[2] as Component.Chart).values)
+        // Canonical encoding uses a plain string and round-trips identically.
+        val encoded = ScreenJson.encode(decoded)
+        assertTrue(""""values": "120, 150, 180.5"""" in encoded, encoded)
+        assertEquals(decoded, ScreenJson.decode(encoded, "charts.json"))
+
+        // Non-primitive entries or null are rejected.
+        assertEquals(
+            null,
+            ScreenJson.check("""{"id":"a","components":[{"type":"chart","values":[1,{"x":2}]}]}""").screen,
+        )
+        assertEquals(
+            null,
+            ScreenJson.check("""{"id":"a","components":[{"type":"sparkline","values":null}]}""").screen,
+        )
+    }
 }

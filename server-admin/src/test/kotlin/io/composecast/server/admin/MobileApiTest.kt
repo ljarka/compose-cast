@@ -324,7 +324,14 @@ class MobileApiTest {
             assertEquals(before, host.screens.get("events")!!.draftJson)
             val agent = state["turns"]!!.jsonArray.last().jsonObject
             assertTrue(agent["problems"]!!.jsonArray.isNotEmpty())
-            assertEquals(emptyList(), events(agent["a2ui"]!!.jsonArray.map { it.jsonObject }))
+            assertEquals(
+                listOf(ChatA2ui.UNDO),
+                events(
+                    agent["a2ui"]!!.jsonArray.map {
+                        it.jsonObject
+                    },
+                ).map { it.first },
+            )
         }
     }
 
@@ -609,6 +616,53 @@ class MobileApiTest {
             clarifyingQuestions(mixed),
         )
     }
+
+    @Test
+    fun `failed chat turn offers undo without reverting the draft and stays out of model history`() =
+        host.run(aiClient = ai) { client ->
+            configureAi()
+            seedScreen()
+            val token = client.signIn()
+
+            // Turn 1: valid draft saved.
+            replies += reply("Hello world")
+            val valid = client.chat(token, "Add greeting")
+            assertEquals(HttpStatusCode.OK, valid.status, valid.bodyAsText())
+            val savedDraft = host.screens.get("events")!!.draftJson
+            assertNotNull(savedDraft)
+
+            // Turn 2: AI returns invalid JSON (unknown component field) -> fails validation, nothing saved.
+            replies +=
+                "Broken attempt.\n```json\n{\"title\":\"Events\",\"components\":[{\"type\":\"text\",\"bogus\":123}]}\n```"
+            val failed = client.chat(token, "Break it")
+            assertEquals(HttpStatusCode.OK, failed.status, failed.bodyAsText())
+            val failedTurns = json(failed.bodyAsText())["turns"]!!.jsonArray.map { it.jsonObject }
+            val failedAgent = failedTurns.last()
+            assertTrue(failedAgent["problems"]!!.jsonArray.isNotEmpty())
+            val failedEvents = events(failedAgent["a2ui"]!!.jsonArray.map { it.jsonObject }).map { it.first }
+            assertEquals(listOf(ChatA2ui.UNDO), failedEvents)
+            assertEquals(savedDraft, host.screens.get("events")!!.draftJson)
+
+            // Undoing the failed turn marks it undone without touching the previous valid draft,
+            // and restores Undo + Publish on the previous valid turn.
+            val undone = client.call(HttpMethod.Post, "/screens/events/undo", token)
+            assertEquals(HttpStatusCode.OK, undone.status, undone.bodyAsText())
+            assertEquals(savedDraft, host.screens.get("events")!!.draftJson)
+            val afterUndoTurns = json(undone.bodyAsText())["turns"]!!.jsonArray.map { it.jsonObject }
+            assertEquals(true, afterUndoTurns.last()["undone"]!!.jsonPrimitive.content.toBoolean())
+            val prevValidAgent = afterUndoTurns[1]
+            val prevEvents = events(prevValidAgent["a2ui"]!!.jsonArray.map { it.jsonObject }).map { it.first }
+            assertEquals(listOf(ChatA2ui.UNDO, ChatA2ui.PUBLISH), prevEvents)
+
+            // Next message must NOT send the broken JSON (or the failed prompt) back to the model.
+            replies += reply("Updated cleanly")
+            val next = client.chat(token, "Update greeting")
+            assertEquals(HttpStatusCode.OK, next.status, next.bodyAsText())
+            val lastRequest = sentToModel.last()
+            assertFalse("bogus" in lastRequest, "Broken JSON leaked into model history: $lastRequest")
+            assertFalse("Break it" in lastRequest, "Failed prompt leaked into model history: $lastRequest")
+            assertContains(lastRequest, "Add greeting")
+        }
 
     /** (event name, context) of every Button in a turn's A2UI messages, in order. */
     private fun events(messages: List<JsonObject>): List<Pair<String, Map<String, String>>> = messages

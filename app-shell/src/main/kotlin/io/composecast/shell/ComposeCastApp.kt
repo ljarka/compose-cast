@@ -95,6 +95,28 @@ internal fun frameColorScheme(primary: Color, background: Color, darkTheme: Bool
 /** Black or white, whichever reads better on [color]. */
 private fun contentColorFor(color: Color): Color = if (color.luminance() > 0.5f) Color.Black else Color.White
 
+/**
+ * Top app bar colors: brand `primary` in light mode, dark `surface` in dark mode so a dark-mode
+ * lifted `primary` never paints a bright toolbar.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun frameTopAppBarColors() = if (isSystemInDarkTheme()) {
+    TopAppBarDefaults.topAppBarColors(
+        containerColor = MaterialTheme.colorScheme.surface,
+        titleContentColor = MaterialTheme.colorScheme.onSurface,
+        navigationIconContentColor = MaterialTheme.colorScheme.onSurface,
+        actionIconContentColor = MaterialTheme.colorScheme.onSurface,
+    )
+} else {
+    TopAppBarDefaults.topAppBarColors(
+        containerColor = MaterialTheme.colorScheme.primary,
+        titleContentColor = MaterialTheme.colorScheme.onPrimary,
+        navigationIconContentColor = MaterialTheme.colorScheme.onPrimary,
+        actionIconContentColor = MaterialTheme.colorScheme.onPrimary,
+    )
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun ComposeCastApp(
@@ -150,11 +172,7 @@ internal fun ComposeCastApp(
     Scaffold(
         topBar = {
             TopAppBar(
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    titleContentColor = MaterialTheme.colorScheme.onPrimary,
-                    actionIconContentColor = MaterialTheme.colorScheme.onPrimary,
-                ),
+                colors = frameTopAppBarColors(),
                 title = {
                     Text(
                         frameTitle(
@@ -299,11 +317,7 @@ private fun PreviewSettingsScreen(serverUrl: String, onBack: () -> Unit, onChang
     Scaffold(
         topBar = {
             TopAppBar(
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    titleContentColor = MaterialTheme.colorScheme.onPrimary,
-                    navigationIconContentColor = MaterialTheme.colorScheme.onPrimary,
-                ),
+                colors = frameTopAppBarColors(),
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = "Back")

@@ -73,11 +73,16 @@ internal suspend fun ApplicationCall.undoTurn(deps: MobileApi) {
     val turns = deps.chat.turns(stored.id, adminUser.id)
     val turn = undoableTurn(turns)
         ?: return error(HttpStatusCode.Conflict, "nothing_to_undo", "There is no AI change to undo.")
-    val req = Json.decodeFromString(ScreenAiUndoRequest.serializer(), turn.undo!!)
-    when (val outcome = undoScreenAiChange(deps.screens, deps.publishing, req)) {
-        is ScreenAiUndoOutcome.Failure ->
-            return error(outcome.failure.status, failureCode(outcome.failure.status), outcome.failure.message)
-        is ScreenAiUndoOutcome.Restored -> deps.chat.markUndone(turn.id)
+    val undoJson = turn.undo
+    if (undoJson != null) {
+        val req = Json.decodeFromString(ScreenAiUndoRequest.serializer(), undoJson)
+        when (val outcome = undoScreenAiChange(deps.screens, deps.publishing, req)) {
+            is ScreenAiUndoOutcome.Failure ->
+                return error(outcome.failure.status, failureCode(outcome.failure.status), outcome.failure.message)
+            is ScreenAiUndoOutcome.Restored -> deps.chat.markUndone(turn.id)
+        }
+    } else {
+        deps.chat.markUndone(turn.id)
     }
     respondJson(chatState(deps, deps.screens.get(stored.id) ?: stored))
 }
@@ -101,17 +106,16 @@ private const val ROLE_EVENT = "event"
 private const val EVENT_PUBLISHED = "published"
 
 /**
- * The stored turns as the model's history: events and undone exchanges (the agent turn and the user
- * message before it) left out, newest [MAX_CHAT_HISTORY] kept, starting with a user message.
+ * The stored turns as the model's history: events, undone exchanges, and failed turns (with their
+ * broken JSON and the user message before them) left out, newest [MAX_CHAT_HISTORY] kept, starting
+ * with a user message.
  */
 internal fun modelHistory(turns: List<ScreenChatStore.Turn>): List<AiChatMessage> {
     val kept = mutableListOf<ScreenChatStore.Turn>()
     turns.forEach { turn ->
         when {
-            turn.role == ROLE_AGENT && turn.undone -> if (kept.lastOrNull()?.role ==
-                ROLE_USER
-            ) {
-                kept.removeAt(kept.lastIndex)
+            turn.role == ROLE_AGENT && (turn.undone || !turn.problems.isNullOrBlank()) -> {
+                if (kept.lastOrNull()?.role == ROLE_USER) kept.removeAt(kept.lastIndex)
             }
             turn.role == ROLE_USER || turn.role == ROLE_AGENT -> kept += turn
         }
@@ -121,10 +125,17 @@ internal fun modelHistory(turns: List<ScreenChatStore.Turn>): List<AiChatMessage
         .dropWhile { it.role != "user" }
 }
 
-/** The newest AI change that is still the draft: not undone, nothing published since. */
+/**
+ * The newest AI turn that can be undone: either an un-dismissed failed turn (dismissing it without
+ * touching the draft) or the latest saved draft change (not undone, nothing published since).
+ */
 private fun undoableTurn(turns: List<ScreenChatStore.Turn>): ScreenChatStore.Turn? {
-    val last = turns.lastOrNull { it.undo != null || (it.role == ROLE_EVENT && it.content == EVENT_PUBLISHED) }
-    return last?.takeIf { it.undo != null && !it.undone }
+    val last = turns.lastOrNull {
+        it.undo != null ||
+            (it.role == ROLE_AGENT && !it.problems.isNullOrBlank() && !it.undone) ||
+            (it.role == ROLE_EVENT && it.content == EVENT_PUBLISHED)
+    }
+    return last?.takeIf { !it.undone && (it.undo != null || !it.problems.isNullOrBlank()) }
 }
 
 /**
@@ -177,7 +188,7 @@ internal fun ApplicationCall.chatState(deps: MobileApi, stored: ScreenStore.Stor
                                         emptyList()
                                     },
                                     canUndo = current,
-                                    canPublish = current && stored.draftJson != null,
+                                    canPublish = current && turn.undo != null && stored.draftJson != null,
                                 ),
                             )
                         },

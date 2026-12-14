@@ -161,16 +161,16 @@ internal object ChatA2ui {
 
     private fun questionKey(question: ClarifyingQuestion): String = "q_${question.id}"
 
-    /** The publish confirmation: the user's tap on Publish is the explicit act (ADR 0036). */
+    /** The publish confirmation (or failed-turn undo): the user's tap on Publish is the explicit act (ADR 0036). */
     private fun draftCard(turn: AgentTurn) = buildList {
         add(component("draft", "Card") { put("child", "draft-body") })
         add(container("draft-body", "Column", listOf("draft-text", "draft-actions")))
-        add(
-            text(
-                "draft-text",
-                if (turn.canPublish) "Draft saved. Publish “${turn.screenId}” to every app?" else "Draft saved.",
-            ),
-        )
+        val message = when {
+            turn.problems.isNotEmpty() -> "Nothing was saved. Undo this failed turn to keep editing cleanly."
+            turn.canPublish -> "Draft saved. Publish “${turn.screenId}” to every app?"
+            else -> "Draft saved."
+        }
+        add(text("draft-text", message))
         add(
             container(
                 "draft-actions",
