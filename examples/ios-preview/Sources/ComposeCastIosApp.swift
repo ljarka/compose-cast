@@ -17,7 +17,7 @@ private let defaultServerUrl = "http://127.0.0.1:8080"
 private let savedServerUrlKey = "composecast.serverUrl"
 
 private let demoScreenIds = [
-  "main", "dashboard", "custom", "interactive", "collections",
+  "main", "dashboard", "charts", "custom", "interactive", "collections",
   "layouts", "components", "adaptive", "onboarding", "actions",
   "data", "live", "host",
 ]
@@ -34,6 +34,7 @@ private struct LiveSessionKey: Equatable {
 }
 
 struct PreviewRootView: View {
+  @Environment(\.colorScheme) private var colorScheme
   @Environment(\.openURL) private var openURL
   @Environment(\.scenePhase) private var scenePhase
   @State private var screenPath: String =
@@ -57,13 +58,13 @@ struct PreviewRootView: View {
         if let data = documentData {
           RemoteComposePlayerView(
             data: data,
-            configuration: .init(theme: .light),
+            configuration: .init(theme: colorScheme == .dark ? .dark : .light),
             onEvent: handleEvent,
             onError: { err in
               errorMessage = "Player error: \(err)"
             }
           )
-          .id("\(serverUrl)|\(screenPath)")
+          .id("\(serverUrl)|\(screenPath)|\(colorScheme)")
         } else if let errorMessage {
           VStack(spacing: 12) {
             Text(errorMessage).foregroundStyle(.red).multilineTextAlignment(.center).padding()
