@@ -76,7 +76,7 @@ internal fun validateScreenProposal(
         addAll(componentProblems)
         addAll(imageProblems)
         if (next == null || next.id != screenId) {
-            val probs = checked?.problems?.takeIf { it.isNotEmpty() }
+            val probs = checked?.problems?.takeIf { it.isNotEmpty() }?.map(::readableProblem)
                 ?: listOf("AI response must contain a JSON object with a string title and a components array.")
             addAll(probs)
         } else {
@@ -91,6 +91,18 @@ internal fun validateScreenProposal(
     }
     return ScreenProposal(next, candidateJson, newDefinitions, newImages, problems)
 }
+
+private val JSON_TOKEN_OFFSET = Regex("""^Unexpected JSON token at offset \d+:\s*""")
+
+/**
+ * A decoder message the model and the user can act on: kotlinx's offset counts in the server's merged
+ * JSON (which neither saw) and its "JSON input" tail repeats that JSON, so both go; "at path" stays.
+ */
+internal fun readableProblem(problem: String): String = problem
+    .substringBefore("\nJSON input:")
+    .replace(JSON_TOKEN_OFFSET, "")
+    .trim()
+    .ifEmpty { problem }
 
 internal fun parseNewImages(
     raw: kotlinx.serialization.json.JsonElement?,

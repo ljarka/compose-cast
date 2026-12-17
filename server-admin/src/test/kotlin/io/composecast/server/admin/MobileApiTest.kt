@@ -325,13 +325,52 @@ class MobileApiTest {
             val agent = state["turns"]!!.jsonArray.last().jsonObject
             assertTrue(agent["problems"]!!.jsonArray.isNotEmpty())
             assertEquals(
-                listOf(ChatA2ui.UNDO),
+                listOf(ChatA2ui.UNDO, ChatA2ui.SUGGEST),
                 events(
                     agent["a2ui"]!!.jsonArray.map {
                         it.jsonObject
                     },
                 ).map { it.first },
             )
+        }
+    }
+
+    @Test
+    fun `Fix errors sends the problems and the model sees its failed answer with them`() {
+        configureAi()
+        seedScreen()
+        // A wrong type: the decoder's own message, without offset and the "JSON input" dump.
+        replies +=
+            "Broken.\n```json\n{\"title\":\"Events\",\"components\":[{\"type\":\"text\",\"text\":{\"a\":1}}]}\n```"
+        replies += reply("Fixed")
+        host.run(aiClient = ai) { client ->
+            val token = client.signIn()
+            val failed = json(client.chat(token, "make it").bodyAsText())["turns"]!!.jsonArray.last().jsonObject
+            val problems = failed["problems"]!!.jsonArray.map { it.jsonPrimitive.content }
+            assertTrue(problems.isNotEmpty())
+            problems.forEach {
+                assertFalse("JSON input" in it, it)
+                assertFalse("at offset" in it, it)
+            }
+            val fix = events(failed["a2ui"]!!.jsonArray.map { it.jsonObject }).single { it.first == ChatA2ui.SUGGEST }
+            val fixText = fix.second.getValue("text")
+            assertTrue(fixText.length <= MAX_CHAT_MESSAGE)
+            problems.forEach { assertContains(fixText, it) }
+
+            val fixed = client.chat(token, fixText)
+            assertEquals(HttpStatusCode.OK, fixed.status, fixed.bodyAsText())
+            val sent = sentToModel.last()
+            assertContains(sent, "Broken.", message = "the failed answer is in the history")
+            assertContains(sent, "this answer was rejected")
+            assertNotNull(host.screens.get("events")!!.draftJson)
+            // Answered: the old failure has no Fix button any more and leaves the history.
+            val turns = json(fixed.bodyAsText())["turns"]!!.jsonArray.map { it.jsonObject }
+            assertTrue(
+                events(turns[1]["a2ui"]!!.jsonArray.map { it.jsonObject }).none { it.first == ChatA2ui.SUGGEST },
+            )
+            replies += reply("Again")
+            client.chat(token, "next")
+            assertFalse("Broken." in sentToModel.last())
         }
     }
 
@@ -428,8 +467,17 @@ class MobileApiTest {
 
     @Test
     fun `model history drops events and undone exchanges and starts with the user`() {
-        fun turn(id: Int, role: String, content: String, undone: Boolean = false) =
-            ScreenChatStore.Turn(id, "s", 1, role, content, undone = undone, createdAt = Instant.EPOCH)
+        fun turn(id: Int, role: String, content: String, undone: Boolean = false, problems: String? = null) =
+            ScreenChatStore.Turn(
+                id,
+                "s",
+                1,
+                role,
+                content,
+                problems = problems,
+                undone = undone,
+                createdAt = Instant.EPOCH,
+            )
         val history = modelHistory(
             listOf(
                 turn(1, "user", "a"),
@@ -441,6 +489,25 @@ class MobileApiTest {
             ),
         )
         assertEquals(listOf("user:a", "assistant:A", "user:c"), history.map { "${it.role}:${it.content}" })
+        val failedNewest = modelHistory(
+            listOf(
+                turn(1, "user", "a"),
+                turn(2, "agent", "A"),
+                turn(3, "user", "b"),
+                turn(4, "agent", "B", problems = "[\"bad type\"]"),
+            ),
+        )
+        assertEquals(4, failedNewest.size, "the newest failed exchange is kept so it can be fixed")
+        assertContains(failedNewest.last().content, "bad type")
+        val failedOlder = modelHistory(
+            listOf(
+                turn(1, "user", "b"),
+                turn(2, "agent", "B", problems = "[\"bad type\"]"),
+                turn(3, "user", "c"),
+                turn(4, "agent", "C"),
+            ),
+        )
+        assertEquals(listOf("user:c", "assistant:C"), failedOlder.map { "${it.role}:${it.content}" })
         val long = (1..30).flatMap { listOf(turn(it * 2, "user", "u$it"), turn(it * 2 + 1, "agent", "a$it")) }
         val trimmed = modelHistory(long)
         assertTrue(trimmed.size <= MAX_CHAT_HISTORY)
@@ -459,6 +526,7 @@ class MobileApiTest {
                 hasPreview = true,
                 suggestions = listOf("Darker"),
                 canUndo = true,
+                canFix = true,
                 canPublish = true,
             ),
         )
@@ -618,7 +686,7 @@ class MobileApiTest {
     }
 
     @Test
-    fun `failed chat turn offers undo without reverting the draft and stays out of model history`() =
+    fun `failed chat turn offers undo and fix without reverting the draft, undone it stays out of model history`() =
         host.run(aiClient = ai) { client ->
             configureAi()
             seedScreen()
@@ -640,7 +708,7 @@ class MobileApiTest {
             val failedAgent = failedTurns.last()
             assertTrue(failedAgent["problems"]!!.jsonArray.isNotEmpty())
             val failedEvents = events(failedAgent["a2ui"]!!.jsonArray.map { it.jsonObject }).map { it.first }
-            assertEquals(listOf(ChatA2ui.UNDO), failedEvents)
+            assertEquals(listOf(ChatA2ui.UNDO, ChatA2ui.SUGGEST), failedEvents)
             assertEquals(savedDraft, host.screens.get("events")!!.draftJson)
 
             // Undoing the failed turn marks it undone without touching the previous valid draft,

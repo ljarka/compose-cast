@@ -69,6 +69,7 @@ Root `Column` of a surface, top to bottom:
 | `Card` `questions`: `ChoicePicker` (chips) / `TextField` + `Continue` (`answer`) | latest turn asked clarifying questions | initializes surface data model via `updateDataModel`; `Continue` sends resolved answers as the next message |
 | Suggestion `Button`s (≤ 3) | last agent turn | event `suggest`, context `{text}` → sends `text` as the next message |
 | `Card`: "Publish “id” to every app?" + Undo (`undo`) + Publish (`publish`, context `{screenId}`) | the turn whose change is still the draft | `POST …/undo`, `POST …/publish` |
+| `Card`: "Nothing was saved…" + Undo (`undo`) + **Fix errors** (`suggest`, context `{text}` = "Fix these errors…" + the problems, ≤ 4000 chars) | the newest turn, when it failed validation | `POST …/undo` / sends `text` as the next message |
 
 The card is the confirmation: the user's tap on Publish is the explicit act (ADR 0036: the AI never publishes).
 
@@ -89,7 +90,12 @@ The card is the confirmation: the user's tap on Publish is the explicit act (ADR
   without events and without undone exchanges, the newest 20 (`MAX_CHAT_HISTORY`). Deleting a screen
   or a user deletes its turns.
 - **Invalid answers stay, failures don't:** an answer with `problems` is stored (the model can fix it
-  next turn, like the editor chat); a failure (no AI configured, provider error, conflict) stores
+  next turn, like the editor chat: while it is the newest turn, `modelHistory` sends it with the
+  problems appended; older or undone failures are left out so broken JSON does not spread. Before
+  2026-12-17 every failure was left out, so the model never learnt why it was refused and repeated
+  the same "Unexpected JSON token" error on every message). Decoder problems are shown without
+  kotlinx's offset and "JSON input" dump (`readableProblem`): the offset counts in the server's
+  merged JSON, which neither the model nor the user saw; "at path" stays; a failure (no AI configured, provider error, conflict) stores
   nothing and the app keeps the typed text.
 - **Each turn keeps its screen** (`screen_chat_turns.screen_json`): its document is rendered on
   request, so old turns show the version they made even after later changes or a publish.

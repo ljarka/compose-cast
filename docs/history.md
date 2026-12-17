@@ -932,3 +932,10 @@ README roadmap's "Etap" numbers.
      (3) failed AI chat turns in `MobileChat.kt` / `ChatA2ui.kt` now show an `Undo` action that
      dismisses them without touching the saved draft, and failed turns are excluded from
      `modelHistory()` so broken JSON never poisons subsequent turns.
+180. **Phone chat: "Fix errors"** (2026-12-17, owner: screen `hive-mind` kept failing with
+     "Unexpected JSON token at offset…" and no message could fix it). Cause: `modelHistory()` dropped
+     every failed turn, so the model never saw why its answer was refused. Now the newest failed turn
+     (not undone) goes to the model with the server's problems appended; its A2UI card has a
+     **Fix errors** button (`suggest` event, text = the problems, `ChatA2ui.fixMessage`); decoder
+     problems lose the meaningless offset and the "JSON input" dump (`readableProblem`).
+     Server-only: the app already sends `suggest` texts. Docs: `docs/mobile-api.md`.

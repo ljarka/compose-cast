@@ -22,7 +22,8 @@ import kotlinx.serialization.json.putJsonObject
  * component only says where the RC preview goes.
  *
  * The app answers taps with the event names below: [SUGGEST] (context `text`: send it as the next
- * message), [UNDO] (`POST …/undo`), [PUBLISH] (context `screenId`: `POST …/publish`).
+ * message), [UNDO] (`POST …/undo`), [PUBLISH] (context `screenId`: `POST …/publish`). "Fix errors" on a
+ * failed turn is a [SUGGEST] too: its text is [fixMessage], so the app needs no extra event.
  */
 internal object ChatA2ui {
     const val VERSION = "v0.9"
@@ -45,7 +46,25 @@ internal object ChatA2ui {
         val questions: List<ClarifyingQuestion> = emptyList(),
         val canUndo: Boolean = false,
         val canPublish: Boolean = false,
+        val canFix: Boolean = false,
     )
+
+    /**
+     * The message the "Fix errors" button sends: the problems, so the model (which also gets its
+     * failed answer, see `modelHistory`) knows what to repair. Fits [MAX_CHAT_MESSAGE].
+     */
+    fun fixMessage(problems: List<String>): String {
+        val head = "Fix these errors in your last answer and send the whole screen JSON again:"
+        val out = StringBuilder(head)
+        for (problem in problems) {
+            val line = "\n- " + problem.take(MAX_FIX_PROBLEM)
+            if (out.length + line.length > MAX_CHAT_MESSAGE) break
+            out.append(line)
+        }
+        return out.toString()
+    }
+
+    private const val MAX_FIX_PROBLEM = 400
 
     /** The `createSurface` (+ optional `updateDataModel`) + `updateComponents` messages of [turn]'s surface. */
     fun surface(turn: AgentTurn): List<JsonObject> {
@@ -75,7 +94,7 @@ internal object ChatA2ui {
                 components.addAll(button("suggestion-$i", suggestion, "default", event(SUGGEST, "text" to suggestion)))
             }
         }
-        if (turn.canUndo || turn.canPublish) {
+        if (turn.canUndo || turn.canPublish || turn.canFix) {
             root += "draft"
             components.addAll(draftCard(turn))
         }
@@ -166,6 +185,8 @@ internal object ChatA2ui {
         add(component("draft", "Card") { put("child", "draft-body") })
         add(container("draft-body", "Column", listOf("draft-text", "draft-actions")))
         val message = when {
+            turn.problems.isNotEmpty() && turn.canFix ->
+                "Nothing was saved. Let the AI fix these errors, or undo this failed turn."
             turn.problems.isNotEmpty() -> "Nothing was saved. Undo this failed turn to keep editing cleanly."
             turn.canPublish -> "Draft saved. Publish “${turn.screenId}” to every app?"
             else -> "Draft saved."
@@ -175,10 +196,17 @@ internal object ChatA2ui {
             container(
                 "draft-actions",
                 "Row",
-                listOfNotNull("undo".takeIf { turn.canUndo }, "publish".takeIf { turn.canPublish }),
+                listOfNotNull(
+                    "undo".takeIf { turn.canUndo },
+                    "fix".takeIf { turn.canFix },
+                    "publish".takeIf { turn.canPublish },
+                ),
             ),
         )
         if (turn.canUndo) addAll(button("undo", "Undo", "borderless", event(UNDO)))
+        if (turn.canFix) {
+            addAll(button("fix", "Fix errors", "primary", event(SUGGEST, "text" to fixMessage(turn.problems))))
+        }
         if (turn.canPublish) {
             addAll(
                 button("publish", "Publish", "primary", event(PUBLISH, "screenId" to turn.screenId)),

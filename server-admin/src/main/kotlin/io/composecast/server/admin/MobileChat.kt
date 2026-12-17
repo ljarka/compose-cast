@@ -108,19 +108,38 @@ private const val EVENT_PUBLISHED = "published"
 /**
  * The stored turns as the model's history: events, undone exchanges, and failed turns (with their
  * broken JSON and the user message before them) left out, newest [MAX_CHAT_HISTORY] kept, starting
- * with a user message.
+ * with a user message. Exception: the **newest** turn, if it failed and was not undone, stays, with
+ * the server's problems appended, so the next message (e.g. "Fix errors") can repair it. Without
+ * this the model never learnt why its answer was refused and repeated the same error (owner,
+ * 2026-12-17, screen `hive-mind`).
  */
 internal fun modelHistory(turns: List<ScreenChatStore.Turn>): List<AiChatMessage> {
     val kept = mutableListOf<ScreenChatStore.Turn>()
+    val newest = turns.lastOrNull()
     turns.forEach { turn ->
+        val failed = !turn.problems.isNullOrBlank()
         when {
-            turn.role == ROLE_AGENT && (turn.undone || !turn.problems.isNullOrBlank()) -> {
+            turn.role == ROLE_AGENT && failed && !turn.undone && turn.id == newest?.id -> kept += turn
+            turn.role == ROLE_AGENT && (turn.undone || failed) -> {
                 if (kept.lastOrNull()?.role == ROLE_USER) kept.removeAt(kept.lastIndex)
             }
             turn.role == ROLE_USER || turn.role == ROLE_AGENT -> kept += turn
         }
     }
-    return kept.map { AiChatMessage(if (it.role == ROLE_USER) "user" else "assistant", it.content) }
+    return kept.map { turn ->
+        if (turn.role == ROLE_USER) {
+            AiChatMessage("user", turn.content)
+        } else {
+            val problems = list(turn.problems)
+            val content = if (problems.isEmpty()) {
+                turn.content
+            } else {
+                turn.content + "\n\n[compose-cast server: this answer was rejected, nothing was saved. Problems:\n- " +
+                    problems.joinToString("\n- ") + "]"
+            }
+            AiChatMessage("assistant", content)
+        }
+    }
         .takeLast(MAX_CHAT_HISTORY)
         .dropWhile { it.role != "user" }
 }
@@ -188,6 +207,8 @@ internal fun ApplicationCall.chatState(deps: MobileApi, stored: ScreenStore.Stor
                                         emptyList()
                                     },
                                     canUndo = current,
+                                    // Only the newest turn: older failures were answered already.
+                                    canFix = turn.id == lastTurn?.id && !turn.undone && turn.problems != null,
                                     canPublish = current && turn.undo != null && stored.draftJson != null,
                                 ),
                             )
