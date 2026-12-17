@@ -13,6 +13,7 @@ import androidx.compose.remote.creation.dsl.RcStrokeCap
 import androidx.compose.remote.creation.dsl.RcTextAlign
 import androidx.compose.remote.creation.dsl.RcTextOverflow
 import androidx.compose.remote.creation.dsl.RcVerticalPositioning
+import androidx.compose.remote.creation.dsl.animationSpec
 import androidx.compose.remote.creation.dsl.background
 import androidx.compose.remote.creation.dsl.border
 import androidx.compose.remote.creation.dsl.clip
@@ -133,6 +134,15 @@ internal fun RcScope.renderTabs(env: RenderEnv, node: Component.Tabs, slot: Slot
     }
 }
 
+/**
+ * A branch of a control's `StateLayout` swaps at once. By default every RC component has
+ * `AnimationSpec.DEFAULT` (300 ms `FADE_OUT` of the old branch + `FADE_IN` of the new one), so both
+ * copies of the control showed half transparent on every tap: the switch "blinked" (owner,
+ * 2026-12-17, screen `radisson`). `animationId = 0` = animation disabled
+ * (`AnimationSpec.isAnimationEnabled`). Verified alpha25, `docs/remote-compose.md` behavior 32.
+ */
+private fun Modifier.instantSwap(): Modifier = animationSpec(animationId = 0)
+
 /** On-device toggle switch: label on the start, pill track + circular thumb on the end. */
 internal fun RcScope.renderSwitch(env: RenderEnv, node: Component.Switch, slot: Slot) {
     val state = remoteInteger(0)
@@ -149,6 +159,7 @@ internal fun RcScope.renderSwitch(env: RenderEnv, node: Component.Switch, slot: 
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .instantSwap()
                         .ripple()
                         .onClick {
                             setValue(state, branchOf[next])
@@ -215,6 +226,7 @@ internal fun RcScope.renderCheckbox(env: RenderEnv, node: Component.Checkbox, sl
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .instantSwap()
                         .ripple()
                         .onClick {
                             setValue(state, branchOf[next])
@@ -292,7 +304,7 @@ internal fun RcScope.renderRadioGroup(env: RenderEnv, node: Component.RadioGroup
     Box(modifier = boxModel(env, node.modifier, slot, defaultWidth = Dimension.Fill)) {
         StateLayout(state, modifier = Modifier.fillMaxWidth()) {
             for (activeIndex in order) {
-                Column(modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.fillMaxWidth().instantSwap()) {
                     node.options.forEachIndexed { i, option ->
                         val isSelected = i == activeIndex
                         Row(
@@ -379,6 +391,7 @@ internal fun RcScope.renderSegmented(env: RenderEnv, node: Component.Segmented, 
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .instantSwap()
                         .clip(outerShape)
                         .background(env.theme.surface)
                         .border(1f, SEGMENT_OUTER_RADIUS, env.theme.outline, RcBorderShape.RoundedRectangle)

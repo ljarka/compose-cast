@@ -122,9 +122,9 @@ history — do not edit by hand (`check-docs.sh` fails when it is stale). Detail
 
 ## Recent work (docs/history.md)
 
+- Switches no longer blink
 - Inspiration photos in the phone chat
 - Navigation targets in the AI chat
 - AI lessons
 - Phone chat: "Fix errors"
 - Phone chat & dark toolbar fixes
-- iOS Preview darkTheme + T-017 done: on-device tabs, switch, checkbox, radioGroup, segmented

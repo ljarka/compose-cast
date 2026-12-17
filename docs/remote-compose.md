@@ -605,6 +605,14 @@ all goldens.
     **No renderer workaround added** (owner decision 2026-12-14: keep `sdk-server` clean and
     re-check on the next RC upgrade; screen authors can avoid it by placing sections or a trailing
     `spacer` directly in top-level `components`).
+32. **`StateLayout` cross-fades its branches by default** (verified alpha25 sources `StateLayout.java`
+    `paintStateContent`/`measure`, `Component.applyLegacyLayout`, `AnimationSpec`, 2026-12-17): every
+    component starts with `AnimationSpec.DEFAULT` (motion + visibility 300 ms, `FADE_IN`/`FADE_OUT`).
+    On a state change the old branch fades out while the new one fades in, painted on top of each
+    other, so a switch/checkbox built as two branches "blinks" (owner, screen `radisson`).
+    `Modifier.animationSpec(animationId = 0)` on each branch disables it
+    (`isAnimationEnabled() = mAnimationId != 0`): the swap is instant. `Stateful.kt` `instantSwap()`
+    does this for switch, checkbox, radioGroup and segmented (tabs keep the fade). Re-check on upgrades.
 
 ## RC JSON (`RemoteComposeJsonParser`) — spike for custom components (verified alpha23, 2026-11-26)
 

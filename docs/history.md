@@ -957,3 +957,10 @@ README roadmap's "Etap" numbers.
      keeps it with the user turn (`screen_chat_turns.image`, schema v7), serves it back at
      `…/turns/{turn}/image` for the bubble and sends only the newest image to the model. Verified with
      Maestro `image.yaml` on the emulator.
+184. **Switches no longer blink** (2026-12-17, owner: the switch on screen `radisson` blinked on
+     every tap). Cause, read in the alpha25 sources: `StateLayout` cross-fades its branches with every
+     component's default `AnimationSpec` (300 ms fade out + fade in), so the old and the new copy of
+     the control showed half transparent and offset. `Stateful.kt` `instantSwap()`
+     (`animationSpec(animationId = 0)`) on the branches of switch, checkbox, radioGroup and segmented;
+     goldens unchanged (first frame identical). Emulator: screen recording frame by frame, before =
+     ~9 overlapping frames, after = one clean change per tap. RC behavior 32 in `docs/remote-compose.md`.
