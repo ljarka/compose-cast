@@ -39,6 +39,8 @@ internal data class ScreenProposal(
     val newComponents: List<ComponentDefinition>,
     val newImages: List<NewImageSpec>,
     val problems: List<String>,
+    /** T-082: empty screens to create as navigate targets. */
+    val newScreens: List<NewScreenSpec> = emptyList(),
 )
 
 internal fun validateScreenProposal(
@@ -49,6 +51,7 @@ internal fun validateScreenProposal(
     componentStore: ComponentStore?,
     canGenerateImages: Boolean,
     settings: SettingsStore,
+    existingScreens: Set<String> = emptySet(),
 ): ScreenProposal {
     val generated = ComponentAiClient.extractJsonObject(reply)
         ?.let { runCatching { Json.parseToJsonElement(it) as? JsonObject }.getOrNull() }
@@ -60,6 +63,7 @@ internal fun validateScreenProposal(
         settings,
     )
     val (newImages, imageProblems) = parseNewImages(generated?.get("newImages"), canGenerateImages)
+    val (newScreens, screenProblems) = parseNewScreens(generated?.get("newScreens"), existingScreens)
     val candidate = if (proposedTitle?.isString == true && proposedComponents != null) {
         JsonObject(root + mapOf("title" to proposedTitle, "components" to proposedComponents))
     } else {
@@ -75,6 +79,14 @@ internal fun validateScreenProposal(
     val problems = buildList {
         addAll(componentProblems)
         addAll(imageProblems)
+        addAll(screenProblems)
+        addAll(
+            unknownNavigationProblems(
+                proposedComponents,
+                root["components"],
+                existingScreens + newScreens.map { it.id } + screenId,
+            ),
+        )
         if (next == null || next.id != screenId) {
             val probs = checked?.problems?.takeIf { it.isNotEmpty() }?.map(::readableProblem)
                 ?: listOf("AI response must contain a JSON object with a string title and a components array.")
@@ -89,7 +101,7 @@ internal fun validateScreenProposal(
             }
         }
     }
-    return ScreenProposal(next, candidateJson, newDefinitions, newImages, problems)
+    return ScreenProposal(next, candidateJson, newDefinitions, newImages, problems, newScreens)
 }
 
 private val JSON_TOKEN_OFFSET = Regex("""^Unexpected JSON token at offset \d+:\s*""")

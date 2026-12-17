@@ -71,6 +71,7 @@ Root `Column` of a surface, top to bottom:
 | Suggestion `Button`s (≤ 3) | last agent turn | event `suggest`, context `{text}` → sends `text` as the next message |
 | `Card`: "Publish “id” to every app?" + Undo (`undo`) + Publish (`publish`, context `{screenId}`) | the turn whose change is still the draft | `POST …/undo`, `POST …/publish` |
 | `Card` `lesson`: the rule, optional "Suggested protocol change…", Dismiss (`lesson_dismiss`) + Remember (`lesson_approve`), context `{lessonId}`; approved: caption "Lesson saved: …" | the turn that fixed a refused answer and taught the AI a lesson (T-080) | `POST …/lessons/{id}/dismiss` / `…/approve` |
+| `ChoicePicker` `target` = the app's screen ids + "New empty screen", `TextField` for the new name | the AI asks where a tap should navigate (T-082, ADR 0051) | the answer is sent as the next message |
 | `Card`: "Nothing was saved…" + Undo (`undo`) + **Fix errors** (`suggest`, context `{text}` = "Fix these errors…" + the problems, ≤ 4000 chars) | the newest turn, when it failed validation | `POST …/undo` / sends `text` as the next message |
 
 The card is the confirmation: the user's tap on Publish is the explicit act (ADR 0036: the AI never publishes).
@@ -107,6 +108,10 @@ The card is the confirmation: the user's tap on Publish is the explicit act (ADR
   screen right after a refused one asks the model for one rule about the error (signature
   `<type>.<field>` from the validator path); pending until the chat's author taps Remember (or an
   editor approves it in Settings). Approved ones (≤ 20, least used replaced) are in every screen prompt.
+- **Navigate targets** ([ADR 0051](decisions/0051-ai-creates-empty-navigate-targets.md)): the prompt
+  lists the app's screens; an answer may add `"newScreens"`, created as empty unpublished drafts
+  after the change is saved (event `created_screen:<id>` in the chat; undo removes them while
+  untouched). New links to unknown screens are refused.
 - **Suggestions**: the model may add `"suggestions"` to its JSON; the server keeps ≤ 3, each ≤ 60
   characters (`screenSuggestions`).
 - Tokens never appear in answers, logs (`CallLogging` logs method, path and status only) or the

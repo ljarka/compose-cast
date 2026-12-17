@@ -1,0 +1,46 @@
+# T-082: "a tap opens another screen" → the AI asks which one (the app's screens + "New empty
+# screen", A2UI chips) → the user picks a new one and names it → the server creates it empty.
+# Needs a fake AI that answers a message containing "opens another screen" with those questions
+# and the answer (containing "New empty screen") with a navigate action + "newScreens": [{"id": "offers", …}].
+#   maestro test -e SERVER=http://10.0.2.2:8095 -e EMAIL=… -e PASSWORD=… -e SCREEN=<new id> \
+#     app-preview/maestro/navigation.yaml
+appId: io.composecast.preview
+---
+- launchApp:
+    clearState: true
+- openLink: composecast://connect?url=${SERVER}
+- tapOn: "Create screens with AI"
+- tapOn: "E-mail"
+- inputText: ${EMAIL}
+- tapOn: "Password"
+- inputText: ${PASSWORD}
+- hideKeyboard
+- tapOn: "Sign in"
+- tapOn: "New screen"
+- tapOn: "Id (a–z, 0–9, - and _)"
+- inputText: ${SCREEN}
+- tapOn: "Create"
+- tapOn: "Describe a change"
+- inputText: "Tapping the card opens another screen"
+- tapOn: "Send"
+- extendedWaitUntil:
+    visible: "New empty screen"
+    timeout: 30000
+- takeScreenshot: navigation-1-question
+- tapOn: "New empty screen"
+- tapOn: "Name of the new screen (only for a new one)"
+- inputText: "Offers"
+- hideKeyboard
+- scrollUntilVisible:
+    element: "Continue"
+    direction: DOWN
+- tapOn: "Continue"
+- extendedWaitUntil:
+    visible: "Created the empty screen “offers”. Design it in its own chat (screen list), then publish both."
+    timeout: 30000
+- takeScreenshot: navigation-2-created
+- back
+- extendedWaitUntil:
+    visible: "offers"
+    timeout: 10000
+- takeScreenshot: navigation-3-list

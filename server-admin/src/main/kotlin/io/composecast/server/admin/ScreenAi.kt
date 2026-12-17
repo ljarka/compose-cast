@@ -20,6 +20,8 @@ internal data class ScreenAiUndoRequest(
     val previousWasDraft: Boolean,
     val createdComponents: List<String> = emptyList(),
     val createdImages: List<String> = emptyList(),
+    /** T-082: empty screens this change created (id → their JSON), removed by undo while untouched. */
+    val createdScreens: Map<String, String> = emptyMap(),
 )
 
 /** Builds a screen prompt without passing data-source URLs, headers, or other credentials to the model. */
@@ -239,7 +241,7 @@ private const val MAX_SUGGESTION_LENGTH = 60
 
 /** Limits for clarifying questions rendered as A2UI `ChoicePicker` / `TextField` (T-079). */
 internal const val MAX_QUESTIONS = 3
-internal const val MAX_QUESTION_OPTIONS = 6
+internal const val MAX_QUESTION_OPTIONS = 10 // T-082: the screens to navigate to + "New empty screen"
 private const val MAX_QUESTION_LABEL = 80
 private const val MAX_QUESTION_OPTION_LENGTH = 40
 private val QUESTION_ID = Regex("^[a-z0-9][a-z0-9_-]{0,31}$")

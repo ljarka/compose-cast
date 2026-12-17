@@ -1,6 +1,7 @@
 package io.composecast.server.admin
 
 import io.composecast.protocol.BrandConfig
+import io.composecast.protocol.ScreenDefinition
 import io.composecast.protocol.ScreenJson
 import io.composecast.server.store.MediaStore
 import io.composecast.server.store.ScreenStore
@@ -35,6 +36,8 @@ internal sealed interface ScreenAiOutcome {
         val previousWasDraft: Boolean,
         val createdComponents: List<String>,
         val createdImages: List<SavedGeneratedImage>,
+        /** T-082: the empty screens created as navigate targets (id → JSON). */
+        val createdScreens: Map<String, String> = emptyMap(),
         /** The designer prompt of the turn (T-080: the lesson prompt quotes its rules). */
         val systemPrompt: String = "",
     ) : ScreenAiOutcome {
@@ -46,6 +49,7 @@ internal sealed interface ScreenAiOutcome {
                 previousWasDraft = previousWasDraft,
                 createdComponents = createdComponents,
                 createdImages = createdImages.map { it.id },
+                createdScreens = createdScreens,
             )
     }
 
@@ -112,6 +116,7 @@ internal suspend fun ApplicationCall.screenAiTurn(
     val mediaStore = application.attributes.getOrNull(MediaStoreKey)
     val imageConfig = if (mediaStore != null) ImageAiConfig.from(settings) else null
     val existingComponents = customComponents()
+    val allScreens = screens.list().associate { it.id to screenTitle(it) }
     val basePrompt = ScreenAi.systemPrompt(
         title = initialScreen.title,
         components = root["components"] as? JsonArray ?: JsonArray(emptyList()),
@@ -123,7 +128,7 @@ internal suspend fun ApplicationCall.screenAiTurn(
         canGenerateImages = imageConfig != null,
         canAskQuestions = canAskQuestions,
         brandColorsJson = brandColors(brand),
-    )
+    ) + screensPromptSection(allScreens, stored.id, canAskQuestions)
     // T-080: approved lessons go into every screen prompt; their counters see every turn.
     val lessonStore = application.attributes.getOrNull(AiLessonStoreKey)
     val lessons = lessonStore?.approved().orEmpty()
@@ -146,6 +151,7 @@ internal suspend fun ApplicationCall.screenAiTurn(
         componentStore = componentStore,
         canGenerateImages = imageConfig != null,
         settings = settings,
+        existingScreens = allScreens.keys,
     )
     lessonStore?.let { recordLessonUses(it, lessons, reply, proposal.problems) }
     if (proposal.problems.isNotEmpty() || proposal.screen == null || proposal.candidateJson == null) {
@@ -222,6 +228,12 @@ private suspend fun ApplicationCall.applyScreenProposal(
     val saved = ScreenJson.encode(finalScreen)
     draftUndoHistory.record(stored.id, DraftUndoHistory.Snapshot(canonicalInitial, ""), saved)
     screens.saveDraft(stored.id, saved)
+    // T-082: navigate targets that do not exist yet become empty drafts, designed in their own chat.
+    val createdScreens = proposal.newScreens.filter { screens.get(it.id) == null }.associate { spec ->
+        val json = ScreenJson.encode(ScreenDefinition(id = spec.id, title = spec.title))
+        screens.saveDraft(spec.id, json)
+        spec.id to json
+    }
     publishing.updatePreview(saved, adminUser.previewOwner)
     return ScreenAiOutcome.Applied(
         reply = reply,
@@ -230,6 +242,7 @@ private suspend fun ApplicationCall.applyScreenProposal(
         previousWasDraft = stored.draftJson != null,
         createdComponents = createdIds,
         createdImages = generatedImages.map { it.second },
+        createdScreens = createdScreens,
     )
 }
 
@@ -279,6 +292,11 @@ internal fun ApplicationCall.undoScreenAiChange(
                 runCatching { mediaStore.delete(mediaId) }
             }
         }
+    }
+    // T-082: empty screens this change created go too, unless someone published or edited them meanwhile.
+    req.createdScreens.forEach { (id, json) ->
+        val created = screens.get(id)
+        if (created != null && created.liveJson == null && created.draftJson == json) screens.delete(id)
     }
     val restored = screens.get(stored.id)?.let { it.draftJson ?: it.liveJson.orEmpty() }.orEmpty()
     publishing.updatePreview(restored, adminUser.previewOwner)

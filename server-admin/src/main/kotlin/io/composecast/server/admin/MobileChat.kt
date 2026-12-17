@@ -65,6 +65,9 @@ internal suspend fun ApplicationCall.chatTurn(deps: MobileApi) {
                 screenJson = outcome.savedJson,
             )
             learnFromPreviousFailure(deps, before, outcome, agent.id)
+            outcome.createdScreens.keys.forEach { id ->
+                deps.chat.append(stored.id, user.id, ROLE_EVENT, "$EVENT_CREATED_SCREEN$id")
+            }
         }
     }
     respondJson(chatState(deps, deps.screens.get(stored.id) ?: stored))
@@ -121,7 +124,12 @@ internal suspend fun ApplicationCall.undoTurn(deps: MobileApi) {
         when (val outcome = undoScreenAiChange(deps.screens, deps.publishing, req)) {
             is ScreenAiUndoOutcome.Failure ->
                 return error(outcome.failure.status, failureCode(outcome.failure.status), outcome.failure.message)
-            is ScreenAiUndoOutcome.Restored -> deps.chat.markUndone(turn.id)
+            is ScreenAiUndoOutcome.Restored -> {
+                deps.chat.markUndone(turn.id)
+                // T-082: its "created the empty screen" notes say the screen is gone again.
+                turns.filter { it.id > turn.id && it.role == ROLE_EVENT && it.content.startsWith(EVENT_CREATED_SCREEN) }
+                    .forEach { deps.chat.markUndone(it.id) }
+            }
         }
     } else {
         deps.chat.markUndone(turn.id)
@@ -146,6 +154,9 @@ private const val ROLE_USER = "user"
 private const val ROLE_AGENT = "agent"
 private const val ROLE_EVENT = "event"
 private const val EVENT_PUBLISHED = "published"
+
+/** T-082: `created_screen:<id>`, an empty screen the AI created as a navigate target. */
+private const val EVENT_CREATED_SCREEN = "created_screen:"
 
 /**
  * The stored turns as the model's history: events, undone exchanges, and failed turns (with their
@@ -293,12 +304,16 @@ private fun displayText(turn: ScreenChatStore.Turn): String = when (turn.role) {
             else -> "Screen draft updated."
         }
     }
-    ROLE_EVENT -> if (turn.content ==
-        EVENT_PUBLISHED
-    ) {
-        "Published: apps get this version from their next request."
-    } else {
-        turn.content
+    ROLE_EVENT -> when {
+        turn.content == EVENT_PUBLISHED -> "Published: apps get this version from their next request."
+        turn.content.startsWith(EVENT_CREATED_SCREEN) && turn.undone ->
+            "Undone: the empty screen “" +
+                turn.content.removePrefix(EVENT_CREATED_SCREEN) + "” was removed."
+        turn.content.startsWith(EVENT_CREATED_SCREEN) ->
+            "Created the empty screen “" +
+                turn.content.removePrefix(EVENT_CREATED_SCREEN) +
+                "”. Design it in its own chat (screen list), then publish both."
+        else -> turn.content
     }
     else -> turn.content
 }

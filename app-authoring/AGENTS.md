@@ -57,6 +57,8 @@ maestro test -e SERVER=http://10.0.2.2:8095 -e EMAIL=… -e PASSWORD=… -e SCRE
 # T-080: refused answer → Fix errors → lesson card → Remember (fake AI: see the flow's header)
 maestro test -e SERVER=… -e EMAIL=… -e PASSWORD=… -e SCREEN=<new id> -e LESSON="<lesson text>" \
   app-preview/maestro/lessons.yaml
+# T-082: "opens another screen" → target question → New empty screen (fake AI: the flow's header)
+maestro test -e SERVER=… -e EMAIL=… -e PASSWORD=… -e SCREEN=<new id> app-preview/maestro/navigation.yaml
 ```
 
 A fake AI provider is enough for the flow (it checks the app, not the model): any HTTP server that

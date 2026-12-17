@@ -28,67 +28,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /** T-080 (ADR 0050): lessons in the phone chat: learnt after a fix, approved by the author, counted. */
-class MobileLessonsTest {
-    private val host = AdminTestHost()
-    private val api = AdminPanelTest.MOBILE_API
-    private val replies = ArrayDeque<String>()
-    private val sentToModel = mutableListOf<String>()
-    private val ai = ComponentAiClient(
-        AiHttpTransport { _, _, body ->
-            sentToModel += body
-            200 to
-                buildJsonObject { put("message", buildJsonObject { put("content", replies.removeFirst()) }) }.toString()
-        },
-    )
-
-    private fun configureAi() {
-        host.settings[AppKeys.AI_PROVIDER] = "ollama"
-        host.settings[AppKeys.AI_BASE_URL] = "http://ai.example.com"
-        host.settings[AppKeys.AI_MODEL] = "test-model"
-    }
-
-    private fun json(response: String) = Json.parseToJsonElement(response).jsonObject
-
-    private suspend fun HttpClient.signIn(email: String = "editor@example.com"): String {
-        host.auth.createUser(email, host.password, Role.EDITOR)
-        val response = post("$api/login") {
-            contentType(ContentType.Application.Json)
-            setBody("""{"email":"$email","password":"${host.password}"}""")
-        }
-        return json(response.bodyAsText())["token"]!!.jsonPrimitive.content
-    }
-
-    private suspend fun HttpClient.call(
-        method: HttpMethod,
-        path: String,
-        token: String,
-        body: String? = null,
-    ): HttpResponse = request("$api$path") {
-        this.method = method
-        header(HttpHeaders.Authorization, "Bearer $token")
-        body?.let {
-            contentType(ContentType.Application.Json)
-            setBody(it)
-        }
-    }
-
-    private suspend fun HttpClient.chat(token: String, message: String) =
-        call(HttpMethod.Post, "/screens/events/chat", token, """{"message":"$message"}""")
-
-    private fun seedScreen() =
-        host.screens.saveDraft("events", ScreenJson.encode(ScreenDefinition(id = "events", title = "Events")))
-
-    private fun events(messages: List<JsonObject>): List<Pair<String, Map<String, String>>> = messages
-        .mapNotNull { it["updateComponents"]?.jsonObject?.get("components")?.jsonArray }
-        .flatten()
-        .map { it.jsonObject }
-        .filter { it["component"]!!.jsonPrimitive.content == "Button" }
-        .map { button ->
-            val event = button["action"]!!.jsonObject["event"]!!.jsonObject
-            event["name"]!!.jsonPrimitive.content to
-                (event["context"]?.jsonObject?.mapValues { it.value.jsonPrimitive.content } ?: emptyMap())
-        }
-
+internal class MobileLessonsTest : MobileChatTestBase() {
     @Test
     fun `a fixed mistake becomes a lesson the author approves, used and counted in later prompts`() {
         configureAi()

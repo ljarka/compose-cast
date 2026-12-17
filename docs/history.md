@@ -946,3 +946,8 @@ README roadmap's "Etap" numbers.
      signature `<type>.<field>`, optional protocol change suggestion); the author approves it on the
      A2UI card in the chat, editors also in Settings → AI lessons; approved lessons (≤ 20, least used
      replaced) go into every screen prompt, with uses/repeats counted. `ai_lessons` = schema v6.
+182. **Navigation targets in the AI chat** (T-082, [ADR 0051](decisions/0051-ai-creates-empty-navigate-targets.md),
+     owner 2026-12-17): the screen prompt lists the app's screens; in the phone chat the AI asks
+     which screen a tap opens (chips + "New empty screen" + a name); `newScreens` become empty
+     unpublished drafts designed in their own chat; undo removes them while untouched; new links
+     to unknown screens are refused. Verified with Maestro `navigation.yaml` on the emulator.
