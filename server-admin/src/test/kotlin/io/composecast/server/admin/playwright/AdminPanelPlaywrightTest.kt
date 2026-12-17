@@ -281,6 +281,40 @@ class AdminPanelPlaywrightTest {
         }
     }
 
+    @Test
+    fun `settings lists AI lessons and approving one moves it to approved`() {
+        AdminPlaywrightHarness().use { env ->
+            val lesson = env.host.lessons.add(
+                "gauge.value",
+                "gauge: write value as a string",
+                "Accept JSON numbers in gauge.value",
+                "Unexpected JSON token at path: \$.components[0].value",
+                "events",
+                2,
+                1,
+                20,
+            )
+            env.newContext().use { context ->
+                val page = context.newPage()
+                env.loginAsAdmin(page)
+
+                page.navigate("/admin/settings")
+                val row = page.locator("#lessons tr[data-lesson='gauge.value']")
+                assertTrue(row.textContent()!!.contains("waiting for approval"))
+                assertTrue(row.textContent()!!.contains("Accept JSON numbers in gauge.value"))
+                row.locator("form[action$='/approve'] button").click()
+                page.waitForURL("**/admin/settings#lessons")
+
+                assertTrue(env.host.lessons.get(lesson.id)!!.approved)
+                assertTrue(page.locator("#lessons tr[data-lesson='gauge.value']").textContent()!!.contains("used 0×"))
+                page.locator("#lessons tr[data-lesson='gauge.value'] form[action$='/delete'] button").click()
+                page.waitForURL("**/admin/settings#lessons")
+                assertEquals(null, env.host.lessons.get(lesson.id))
+                assertTrue(page.locator("#lessons").textContent()!!.contains("No lessons yet"))
+            }
+        }
+    }
+
     /** PLAYWRIGHT_SCREENSHOTS only: the accent (the logo's teal) in both themes on Screens, the editor, the designer. */
     private fun screenshotThemes(page: com.microsoft.playwright.Page) {
         val pages = listOf(

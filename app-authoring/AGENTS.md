@@ -23,7 +23,7 @@ Branded apps never contain it: `scripts/verify-app-repository.sh` fails if their
 | `AuthoringScreen.kt` | Login form → screen list (+ "New screen" dialog) → chat; top bar title + subtitle (`screenId · status`), the rounded message field with the send button inside, `FullPreview` (a turn's document or the current draft on the whole screen); `statusText` |
 | `ChatTranscript.kt` | The conversation like a coding-agent chat (owner: "like opencode"): user messages in quiet bubbles on the right, each agent turn full width as its **A2UI surface**, publish notes, "Working…"; `TurnPreview` (fetches a turn's RC bytes, `ScreenDocument.fromBytes`, `ComposeCastScreen`), `PreviewFrame` (rounded outlined frame + "Open"), `PreviewTarget` |
 | `ChatControls.kt` | The chat catalog `urn:composecast:a2ui:chat:v1` = Material basic catalog components/functions + `ScreenPreviewComponent` (`A2uiComponent`, property `turn`); `rememberChatSurfaces`: a fresh `A2uiMessageProcessor` per chat state fed every turn's messages, events → `ChatEvent` |
-| `AuthoringController.kt` | State without views (`mutableStateOf`): session, screens, chat, busy, error, unsent text; login/logout/open/create/send/undo/publish; `ChatEvent.of(name, context)` (`suggest`/`undo`/`publish`, unknown → ignored); turn documents cached per screen; 401 `unauthorized` → back to the login form |
+| `AuthoringController.kt` | State without views (`mutableStateOf`): session, screens, chat, busy, error, unsent text; login/logout/open/create/send/undo/publish; `ChatEvent.of(name, context)` (`suggest`/`answer`/`undo`/`publish`/`lesson_approve`/`lesson_dismiss`, unknown → ignored); turn documents cached per screen; 401 `unauthorized` → back to the login form |
 | `AuthoringApi.kt` | Ktor (OkHttp) client of `/admin/api/mobile` with `Authorization: Bearer`; DTOs (`LoginResult`, `ScreenEntry`, `ChatState`, `Turn`); errors → `AuthoringException(status, code, message)`, unreachable = `network`; 180 s request + socket timeout (an AI turn can be slow) |
 | `TokenStore.kt` | `SessionStore` per server URL (SHA-256 key) in SharedPreferences; the token AES-GCM-encrypted with an Android Keystore key (`security-crypto` is deprecated) |
 | `res/drawable/ic_*.xml` | Icons: chat (app bar), send, back, sign out, add, overflow menu |
@@ -54,6 +54,9 @@ Branded apps never contain it: `scripts/verify-app-repository.sh` fails if their
 # On the emulator (server in admin mode with an AI provider, COMPOSECAST_ADMIN_ALLOW_HTTP=true):
 maestro test -e SERVER=http://10.0.2.2:8095 -e EMAIL=… -e PASSWORD=… -e SCREEN=<new id> \
   -e REPLY="<first AI reply text>" -e DARKER="<reply to 'Darker header'>" app-preview/maestro/authoring.yaml
+# T-080: refused answer → Fix errors → lesson card → Remember (fake AI: see the flow's header)
+maestro test -e SERVER=… -e EMAIL=… -e PASSWORD=… -e SCREEN=<new id> -e LESSON="<lesson text>" \
+  app-preview/maestro/lessons.yaml
 ```
 
 A fake AI provider is enough for the flow (it checks the app, not the model): any HTTP server that

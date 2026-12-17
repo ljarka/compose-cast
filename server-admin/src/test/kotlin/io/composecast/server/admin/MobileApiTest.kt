@@ -359,7 +359,7 @@ class MobileApiTest {
 
             val fixed = client.chat(token, fixText)
             assertEquals(HttpStatusCode.OK, fixed.status, fixed.bodyAsText())
-            val sent = sentToModel.last()
+            val sent = sentToModel[1] // [2] asked for a lesson (no answer queued: none learnt)
             assertContains(sent, "Broken.", message = "the failed answer is in the history")
             assertContains(sent, "this answer was rejected")
             assertNotNull(host.screens.get("events")!!.draftJson)

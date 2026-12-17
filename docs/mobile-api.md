@@ -22,6 +22,7 @@ All bodies are JSON. Every route except `login` and `logout` needs `Authorizatio
 | `POST /admin/api/mobile/screens/{id}/publish` | – | chat state after publishing the draft |
 | `POST /admin/api/mobile/screens/{id}/home` | – | sets a published screen as home; answers `{screens: […]}` (422 `not_published` for an unpublished draft) |
 | `DELETE /admin/api/mobile/screens/{id}` | – | removes a non-home screen (and its chat history); answers `{screens: […]}` (422 `cannot_delete` for the home screen) |
+| `POST /admin/api/mobile/screens/{id}/lessons/{lesson}/approve` · `…/dismiss` | – | chat state after Remember / Dismiss of a lesson of this chat (T-080, ADR 0050); 404 for another user's lesson |
 | `GET /admin/api/mobile/screens/{id}/turns/{turn}/document` | – | the Remote Compose document of the screen as that turn saved it (`application/octet-stream`, rendered by `ScreenPublishing.document`: live brand, real data); 404 for another user's turn or a turn without a screen |
 
 **Chat state** = the whole conversation of the signed-in user about the screen, so the app just
@@ -69,6 +70,7 @@ Root `Column` of a surface, top to bottom:
 | `Card` `questions`: `ChoicePicker` (chips) / `TextField` + `Continue` (`answer`) | latest turn asked clarifying questions | initializes surface data model via `updateDataModel`; `Continue` sends resolved answers as the next message |
 | Suggestion `Button`s (≤ 3) | last agent turn | event `suggest`, context `{text}` → sends `text` as the next message |
 | `Card`: "Publish “id” to every app?" + Undo (`undo`) + Publish (`publish`, context `{screenId}`) | the turn whose change is still the draft | `POST …/undo`, `POST …/publish` |
+| `Card` `lesson`: the rule, optional "Suggested protocol change…", Dismiss (`lesson_dismiss`) + Remember (`lesson_approve`), context `{lessonId}`; approved: caption "Lesson saved: …" | the turn that fixed a refused answer and taught the AI a lesson (T-080) | `POST …/lessons/{id}/dismiss` / `…/approve` |
 | `Card`: "Nothing was saved…" + Undo (`undo`) + **Fix errors** (`suggest`, context `{text}` = "Fix these errors…" + the problems, ≤ 4000 chars) | the newest turn, when it failed validation | `POST …/undo` / sends `text` as the next message |
 
 The card is the confirmation: the user's tap on Publish is the explicit act (ADR 0036: the AI never publishes).
@@ -101,6 +103,10 @@ The card is the confirmation: the user's tap on Publish is the explicit act (ADR
   request, so old turns show the version they made even after later changes or a publish.
 - **Undo** is ADR 0036's guarded undo: only the newest AI change, only while the draft is still what
   the AI saved, and not after a publish. The snapshot it needs is stored with the turn.
+- **Lessons** ([ADR 0050](decisions/0050-ai-lessons-approved-by-people.md)): a turn that saves a
+  screen right after a refused one asks the model for one rule about the error (signature
+  `<type>.<field>` from the validator path); pending until the chat's author taps Remember (or an
+  editor approves it in Settings). Approved ones (≤ 20, least used replaced) are in every screen prompt.
 - **Suggestions**: the model may add `"suggestions"` to its JSON; the server keeps ≤ 3, each ≤ 60
   characters (`screenSuggestions`).
 - Tokens never appear in answers, logs (`CallLogging` logs method, path and status only) or the

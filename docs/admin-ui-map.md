@@ -108,4 +108,5 @@ headings in `server-admin`.
 | `admin:settings.brand` | `settings.ftl` | `SettingsPages.kt` | Brand color inputs (primary, secondary, background, surface, text, outline) |
 | `admin:settings.brandDark` | `settings.ftl` | `SettingsPages.kt` | Optional dark-mode brand color overrides |
 | `admin:settings.ai` | `settings.ftl` | `SettingsPages.kt` | AI Assistant provider configuration (Ollama or OpenAI-compatible URL, model, optional API key) |
+| `admin:settings.lessons` | `settings.ftl` | `SettingsPages.kt` | AI lessons (T-080): rule, signature, protocol suggestion, status, used/helped/repeated, Approve/Delete for editors |
 | `admin:settings.developer` | `settings.ftl` | `SettingsPages.kt` | Debug mode toggle (enables/hides AI reference ID copy buttons) |

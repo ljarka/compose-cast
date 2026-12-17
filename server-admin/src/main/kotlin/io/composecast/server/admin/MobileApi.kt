@@ -74,6 +74,8 @@ internal fun Route.mobileApi(deps: MobileApi) = route("/api/mobile") {
                 post("/publish") { call.publishDraft(deps) }
                 post("/home") { call.setHome(deps) }
                 get("/turns/{turn}/document") { call.turnDocument(deps) }
+                post("/lessons/{lesson}/approve") { call.decideLesson(deps, approve = true) }
+                post("/lessons/{lesson}/dismiss") { call.decideLesson(deps, approve = false) }
             }
         }
     }

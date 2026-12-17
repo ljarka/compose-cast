@@ -87,10 +87,14 @@ class StoreDatabase private constructor(private val database: Database) {
             }
             exec("PRAGMA user_version = 5", explicitStatementType = StatementType.UPDATE)
         }
+        if (current < 6) {
+            SchemaUtils.create(AiLessons) // T-080: lessons of the screen AI
+            exec("PRAGMA user_version = 6", explicitStatementType = StatementType.UPDATE)
+        }
     }
 
     companion object {
-        const val SCHEMA_VERSION: Int = 5
+        const val SCHEMA_VERSION: Int = 6
 
         fun open(file: Path): StoreDatabase {
             file.toAbsolutePath().parent?.createDirectories()

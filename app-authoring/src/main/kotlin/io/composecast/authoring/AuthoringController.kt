@@ -16,6 +16,9 @@ internal sealed interface ChatEvent {
 
     data object Publish : ChatEvent
 
+    /** T-080: Remember ([approve]) or Dismiss the lesson the AI learnt by fixing its mistake. */
+    data class Lesson(val id: Int, val approve: Boolean) : ChatEvent
+
     companion object {
         /** Null for an event this app does not know (a newer server) or an empty answer: ignored. */
         fun of(name: String, context: Map<String, Any?>): ChatEvent? = when (name) {
@@ -23,6 +26,8 @@ internal sealed interface ChatEvent {
             "answer" -> formatAnswers(context)?.let(::Answer)
             "undo" -> Undo
             "publish" -> Publish
+            "lesson_approve", "lesson_dismiss" ->
+                (context["lessonId"] as? String)?.toIntOrNull()?.let { Lesson(it, approve = name == "lesson_approve") }
             else -> null
         }
 
@@ -122,6 +127,7 @@ internal class AuthoringController(
             is ChatEvent.Answer -> send(event.text)
             ChatEvent.Undo -> run { chat = api.undo(screen) }
             ChatEvent.Publish -> run { chat = api.publish(screen) }
+            is ChatEvent.Lesson -> run { chat = api.lesson(screen, event.id, event.approve) }
         }
     }
 

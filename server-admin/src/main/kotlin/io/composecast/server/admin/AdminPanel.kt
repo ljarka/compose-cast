@@ -4,6 +4,7 @@ import freemarker.cache.ClassTemplateLoader
 import freemarker.core.HTMLOutputFormat
 import freemarker.template.Configuration
 import freemarker.template.TemplateExceptionHandler
+import io.composecast.server.store.AiLessonStore
 import io.composecast.server.store.ComponentStore
 import io.composecast.server.store.MediaStore
 import io.composecast.server.store.ScreenChatStore
@@ -64,7 +65,7 @@ fun Application.adminPanel(
     components: ComponentStore? = null,
     media: MediaStore? = null,
     trustedProxyCidrs: Set<String> = emptySet(),
-    chat: ScreenChatStore? = null,
+    authoring: AuthoringStores = AuthoringStores(),
 ) {
     install(FreeMarker) { adminFreeMarker() }
     routing {
@@ -78,7 +79,7 @@ fun Application.adminPanel(
             phoneRenderer = phoneRenderer,
             components = components,
             rateLimiter = LoginRateLimiter(trustedProxyCidrs = trustedProxyCidrs),
-            ai = AdminAiSupport(media = media, chatHistory = chat),
+            ai = AdminAiSupport(media = media, chatHistory = authoring.chat, lessons = authoring.lessons),
         )
     }
 }
@@ -97,6 +98,12 @@ internal data class AdminSession(val token: String)
 
 internal const val SESSION_COOKIE = "composecast_admin"
 
+/**
+ * The stores of AI authoring: [chat] = the phone chat's history (T-079; null = no
+ * `/admin/api/mobile`), [lessons] = the screen AI's lessons (T-080; null = it learns nothing).
+ */
+class AuthoringStores(val chat: ScreenChatStore? = null, val lessons: AiLessonStore? = null)
+
 /** AI clients and media store injected into admin routes (defaults use real HTTP; tests inject fakes). */
 internal data class AdminAiSupport(
     val chat: ComponentAiClient = ComponentAiClient(),
@@ -104,6 +111,8 @@ internal data class AdminAiSupport(
     val media: MediaStore? = null,
     /** T-079: history of the phone authoring chat; null = no `/admin/api/mobile`. */
     val chatHistory: ScreenChatStore? = null,
+    /** T-080: lessons of the screen AI; null = it learns nothing. */
+    val lessons: AiLessonStore? = null,
 )
 
 /** [extra] adds routes behind the login (tests use it to check the role policy on mutating routes). */
@@ -123,6 +132,7 @@ internal fun Route.adminRoutes(
     phoneRenderer?.let { application.attributes.put(PhoneRendererKey, it) } // T-048: editors show the phone frame
     components?.let { application.attributes.put(ComponentStoreKey, it) } // T-049: palette "My components"
     ai.media?.let { application.attributes.put(MediaStoreKey, it) }
+    ai.lessons?.let { application.attributes.put(AiLessonStoreKey, it) }
     application.attributes.put(ImageAiClientKey, ai.image)
     application.attributes.put(SettingsStoreKey, settings)
     application.attributes.put(DraftUndoHistoryKey, DraftUndoHistory())
@@ -193,7 +203,7 @@ internal fun Route.adminRoutes(
             get { call.seeOther(if (screens.isEmpty()) "/admin/templates" else "/admin/screens") }
             screenPages(screens, settings, publishing)
             visualPages(screens, probe, publishing, settings, ai.chat)
-            settingsPages(settings, publishing)
+            settingsPages(settings, publishing, ai.lessons)
             usersPages(auth)
             templatesPages(screens, settings, publishing)
             phoneRenderer?.let { phonePreview(screens, publishing, it) }

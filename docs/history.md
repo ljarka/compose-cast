@@ -939,3 +939,10 @@ README roadmap's "Etap" numbers.
      **Fix errors** button (`suggest` event, text = the problems, `ChatA2ui.fixMessage`); decoder
      problems lose the meaningless offset and the "JSON input" dump (`readableProblem`).
      Server-only: the app already sends `suggest` texts. Docs: `docs/mobile-api.md`.
+181. **AI lessons** (T-080, [ADR 0050](decisions/0050-ai-lessons-approved-by-people.md), owner
+     2026-12-17). Error analysis of 11 refused phone-chat turns: 10 were the prompt and the protocol
+     disagreeing (`gauge`/`progress` `value` as numbers, `{{brand.*}}` in custom `args`) → T-081 for
+     the owner. After a turn fixes a refused one the AI proposes a lesson (one rule per error
+     signature `<type>.<field>`, optional protocol change suggestion); the author approves it on the
+     A2UI card in the chat, editors also in Settings → AI lessons; approved lessons (≤ 20, least used
+     replaced) go into every screen prompt, with uses/repeats counted. `ai_lessons` = schema v6.

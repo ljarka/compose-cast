@@ -1,0 +1,45 @@
+# T-080 (ADR 0050): a refused AI answer → "Fix errors" → the AI's lesson card → Remember.
+# Needs the server in admin mode (COMPOSECAST_ADMIN_ALLOW_HTTP=true) with a fake AI provider whose
+# first answer is refused (e.g. `"value": 68` on a progress), whose answer to "Fix these errors…" is
+# valid, and which answers the lesson prompt ("You keep short lessons…") with {"lesson", "protocolChange"}.
+#   maestro test -e SERVER=http://10.0.2.2:8095 -e EMAIL=… -e PASSWORD=… -e SCREEN=<new id> \
+#     -e LESSON="<the fake's lesson text>" app-preview/maestro/lessons.yaml
+appId: io.composecast.preview
+---
+- launchApp:
+    clearState: true
+- openLink: composecast://connect?url=${SERVER}
+- tapOn: "Create screens with AI"
+- tapOn: "E-mail"
+- inputText: ${EMAIL}
+- tapOn: "Password"
+- inputText: ${PASSWORD}
+- hideKeyboard
+- tapOn: "Sign in"
+- tapOn: "New screen"
+- tapOn: "Id (a–z, 0–9, - and _)"
+- inputText: ${SCREEN}
+- tapOn: "Create"
+- tapOn: "Describe a change"
+- inputText: "A progress screen"
+- tapOn: "Send"
+- extendedWaitUntil:             # refused: the card offers the fix
+    visible: "Fix errors"
+    timeout: 30000
+- takeScreenshot: lessons-1-refused
+- tapOn: "Fix errors"
+- extendedWaitUntil:             # fixed: the lesson card waits for the author
+    visible: "Remember"
+    timeout: 30000
+- scrollUntilVisible:
+    element: ${LESSON}
+    direction: UP
+- takeScreenshot: lessons-2-card
+- scrollUntilVisible:
+    element: "Remember"
+    direction: DOWN
+- tapOn: "Remember"
+- extendedWaitUntil:
+    visible: "Lesson saved: ${LESSON}"
+    timeout: 15000
+- takeScreenshot: lessons-3-saved

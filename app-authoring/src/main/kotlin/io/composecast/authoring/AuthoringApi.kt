@@ -130,6 +130,13 @@ internal class AuthoringApi(serverUrl: String, engine: HttpClientEngine? = null)
     suspend fun publish(screenId: String): ChatState =
         call(HttpMethod.Post, "/screens/$screenId/publish", ChatState.serializer())
 
+    /** T-080: approves (Remember) or dismisses a lesson of this chat. */
+    suspend fun lesson(screenId: String, lessonId: Int, approve: Boolean): ChatState = call(
+        HttpMethod.Post,
+        "/screens/$screenId/lessons/$lessonId/${if (approve) "approve" else "dismiss"}",
+        ChatState.serializer(),
+    )
+
     suspend fun setHome(screenId: String): List<ScreenEntry> =
         call(HttpMethod.Post, "/screens/$screenId/home", ScreensResponse.serializer()).screens
 

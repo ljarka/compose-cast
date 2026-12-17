@@ -115,3 +115,29 @@ internal object ScreenChatTurns : Table("screen_chat_turns") {
         index(false, screenId, userId)
     }
 }
+
+/**
+ * Lessons the screen AI learnt from its own fixed mistakes (T-080, ADR 0050): one rule per error
+ * signature (`<component type>.<field>`), pending until a person approves it; counters say how often
+ * an approved lesson was relevant (`uses`) and how often the error came back anyway (`repeats`).
+ */
+internal object AiLessons : Table("ai_lessons") {
+    val id = integer("id").autoIncrement()
+    val signature = varchar("signature", 128)
+    val text = text("text")
+    val protocolSuggestion = text("protocol_suggestion").nullable()
+    val problem = text("problem")
+
+    /** `pending` | `approved`; interpreted by `server-admin`. */
+    val status = varchar("status", 16)
+    val screenId = varchar("screen_id", 128)
+    val turnId = integer("turn_id").nullable()
+    val userId = integer("user_id")
+    val occurrences = integer("occurrences").default(1)
+    val uses = integer("uses").default(0)
+    val repeats = integer("repeats").default(0)
+    val createdAt = varchar("created_at", 40)
+    val approvedAt = varchar("approved_at", 40).nullable()
+    val lastUsedAt = varchar("last_used_at", 40).nullable()
+    override val primaryKey = PrimaryKey(id)
+}

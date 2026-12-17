@@ -53,7 +53,12 @@ internal class AdminPlaywrightHarness(
                     allowHttp = true,
                     probe = host.probe,
                     components = host.components,
-                    ai = AdminAiSupport(chat = aiClient, image = imageAiClient, media = host.media),
+                    ai = AdminAiSupport(
+                        chat = aiClient,
+                        image = imageAiClient,
+                        media = host.media,
+                        lessons = host.lessons,
+                    ),
                     phoneRenderer = phoneRenderer,
                 )
             }

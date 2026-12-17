@@ -35,6 +35,8 @@ internal sealed interface ScreenAiOutcome {
         val previousWasDraft: Boolean,
         val createdComponents: List<String>,
         val createdImages: List<SavedGeneratedImage>,
+        /** The designer prompt of the turn (T-080: the lesson prompt quotes its rules). */
+        val systemPrompt: String = "",
     ) : ScreenAiOutcome {
         /** What [undoScreenAiChange] needs to put the screen back. */
         val undo: ScreenAiUndoRequest
@@ -110,7 +112,7 @@ internal suspend fun ApplicationCall.screenAiTurn(
     val mediaStore = application.attributes.getOrNull(MediaStoreKey)
     val imageConfig = if (mediaStore != null) ImageAiConfig.from(settings) else null
     val existingComponents = customComponents()
-    val prompt = ScreenAi.systemPrompt(
+    val basePrompt = ScreenAi.systemPrompt(
         title = initialScreen.title,
         components = root["components"] as? JsonArray ?: JsonArray(emptyList()),
         dataSourceNames = initialScreen.data.keys.sorted(),
@@ -122,6 +124,10 @@ internal suspend fun ApplicationCall.screenAiTurn(
         canAskQuestions = canAskQuestions,
         brandColorsJson = brandColors(brand),
     )
+    // T-080: approved lessons go into every screen prompt; their counters see every turn.
+    val lessonStore = application.attributes.getOrNull(AiLessonStoreKey)
+    val lessons = lessonStore?.approved().orEmpty()
+    val prompt = basePrompt + lessonsPromptSection(lessons)
     val reply = try {
         withContext(Dispatchers.IO) { aiClient.chat(config, prompt, messages) }
     } catch (e: Exception) {
@@ -141,6 +147,7 @@ internal suspend fun ApplicationCall.screenAiTurn(
         canGenerateImages = imageConfig != null,
         settings = settings,
     )
+    lessonStore?.let { recordLessonUses(it, lessons, reply, proposal.problems) }
     if (proposal.problems.isNotEmpty() || proposal.screen == null || proposal.candidateJson == null) {
         return ScreenAiOutcome.Invalid(reply, proposal.problems)
     }
@@ -164,7 +171,7 @@ internal suspend fun ApplicationCall.screenAiTurn(
         mediaStore = mediaStore,
         screens = screens,
         publishing = publishing,
-    )
+    ).let { if (it is ScreenAiOutcome.Applied) it.copy(systemPrompt = basePrompt) else it }
 }
 
 private suspend fun ApplicationCall.applyScreenProposal(

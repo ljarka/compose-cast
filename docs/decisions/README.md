@@ -55,6 +55,7 @@ one (never silently contradict an accepted ADR).
 | [0047](0047-a2ui-only-for-the-authoring-chat.md) | A2UI only for the authoring chat in the Preview app; screens stay Remote Compose | Accepted (scope widened by 0048) |
 | [0048](0048-agent-turns-as-a2ui-surfaces.md) | Agent turns as A2UI surfaces with a compose-cast chat catalog (`ScreenPreview` plays each turn's RC document) | Accepted |
 | [0049](0049-client-side-image-loading-with-coil.md) | Client-side image loading with Coil and `USER:image:` named bitmaps (amends 0003) | Accepted |
+| [0050](0050-ai-lessons-approved-by-people.md) | The screen AI keeps lessons from its fixed mistakes, approved by people | Accepted |
 
 ## Template
 

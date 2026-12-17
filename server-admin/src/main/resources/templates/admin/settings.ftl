@@ -111,5 +111,40 @@
       <button type="submit">Save settings</button>
     </#if>
   </form>
+  <#if hasLessons>
+  <section class="card" id="lessons">
+    <h2>AI lessons<@layout.uid "admin:settings.lessons"/></h2>
+    <p class="muted">Rules the screen AI wrote after fixing its own mistakes. Approved lessons (at most ${maxLessons}) go into every screen prompt; approving one more replaces the least used. “Used” counts turns that concerned the lesson's component, “repeated” the ones where the error came back anyway.</p>
+    <#if lessons?has_content>
+    <table>
+      <thead><tr><th>Lesson</th><th>Status</th><th>Effect</th><#if canEdit><th>Actions</th></#if></tr></thead>
+      <tbody>
+      <#list lessons as l>
+        <tr data-lesson="${l.signature}">
+          <td>
+            ${l.text}
+            <div class="muted"><code>${l.signature}</code> · from <code>${l.screenId}</code> · seen ${l.occurrences}×</div>
+            <#if l.protocolSuggestion?has_content><div class="muted">Suggested protocol change: ${l.protocolSuggestion}</div></#if>
+            <details><summary class="muted">Original error</summary><code>${l.problem}</code></details>
+          </td>
+          <td><span class="status">${l.approved?then("approved", "waiting for approval")}</span></td>
+          <td class="muted"><#if l.approved>used ${l.uses}× · helped ${l.helped} · repeated ${l.repeats}<#if l.lastUsedAt?has_content><br>last ${l.lastUsedAt}</#if><#else>–</#if></td>
+          <#if canEdit>
+          <td>
+            <div class="toolbar" style="margin: 0">
+              <#if !l.approved><form method="post" action="/admin/settings/lessons/${l.id?c}/approve" style="margin: 0"><button type="submit">Approve</button></form></#if>
+              <form method="post" action="/admin/settings/lessons/${l.id?c}/delete" style="margin: 0"><button type="submit" class="chip">Delete</button></form>
+            </div>
+          </td>
+          </#if>
+        </tr>
+      </#list>
+      </tbody>
+    </table>
+    <#else>
+    <p class="muted">No lessons yet. When the AI fixes a refused screen in the phone chat, it proposes one there.</p>
+    </#if>
+  </section>
+  </#if>
 </main>
 </@layout.page>

@@ -33,6 +33,11 @@ internal object ChatA2ui {
     const val ANSWER = "answer"
     const val UNDO = "undo"
     const val PUBLISH = "publish"
+    const val LESSON_APPROVE = "lesson_approve"
+    const val LESSON_DISMISS = "lesson_dismiss"
+
+    /** T-080: a lesson the AI learnt in this turn; pending ones ask the person to approve them. */
+    data class Lesson(val id: Int, val text: String, val protocolSuggestion: String?, val approved: Boolean)
 
     /** What one agent turn shows; [canUndo]/[canPublish] only on the turn whose change is the draft. */
     data class AgentTurn(
@@ -47,6 +52,7 @@ internal object ChatA2ui {
         val canUndo: Boolean = false,
         val canPublish: Boolean = false,
         val canFix: Boolean = false,
+        val lesson: Lesson? = null,
     )
 
     /**
@@ -93,6 +99,10 @@ internal object ChatA2ui {
             turn.suggestions.forEachIndexed { i, suggestion ->
                 components.addAll(button("suggestion-$i", suggestion, "default", event(SUGGEST, "text" to suggestion)))
             }
+        }
+        turn.lesson?.let { lesson ->
+            root += "lesson"
+            components.addAll(lessonCard(lesson))
         }
         if (turn.canUndo || turn.canPublish || turn.canFix) {
             root += "draft"
@@ -179,6 +189,34 @@ internal object ChatA2ui {
     }
 
     private fun questionKey(question: ClarifyingQuestion): String = "q_${question.id}"
+
+    /**
+     * T-080: the lesson card. Pending: the rule, the suggested protocol change (if any), Remember
+     * ([LESSON_APPROVE]) and Dismiss ([LESSON_DISMISS]), context `lessonId`. Approved: one caption.
+     */
+    private fun lessonCard(lesson: Lesson) = buildList {
+        if (lesson.approved) {
+            add(text("lesson", "Lesson saved: ${lesson.text}", variant = "caption"))
+            return@buildList
+        }
+        add(component("lesson", "Card") { put("child", "lesson-body") })
+        val body = listOfNotNull(
+            "lesson-title",
+            "lesson-text",
+            "lesson-protocol".takeIf { lesson.protocolSuggestion != null },
+            "lesson-actions",
+        )
+        add(container("lesson-body", "Column", body))
+        add(text("lesson-title", "The AI learnt a lesson. Remember it for future screens?"))
+        add(text("lesson-text", lesson.text))
+        lesson.protocolSuggestion?.let {
+            add(text("lesson-protocol", "Suggested protocol change for the developers: $it", variant = "caption"))
+        }
+        add(container("lesson-actions", "Row", listOf("lesson-dismiss", "lesson-approve")))
+        val context = "lessonId" to lesson.id.toString()
+        addAll(button("lesson-dismiss", "Dismiss", "borderless", event(LESSON_DISMISS, context)))
+        addAll(button("lesson-approve", "Remember", "primary", event(LESSON_APPROVE, context)))
+    }
 
     /** The publish confirmation (or failed-turn undo): the user's tap on Publish is the explicit act (ADR 0036). */
     private fun draftCard(turn: AgentTurn) = buildList {

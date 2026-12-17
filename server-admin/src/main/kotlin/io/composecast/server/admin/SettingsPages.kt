@@ -1,6 +1,7 @@
 package io.composecast.server.admin
 
 import io.composecast.protocol.BrandConfig
+import io.composecast.server.store.AiLessonStore
 import io.composecast.server.store.SettingsStore
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.content.PartData
@@ -22,11 +23,30 @@ import java.net.URI
  * name, applicationId, server URL), kept in `app_settings`. Admins only may change them. No logo:
  * developers set the launcher icon in their own app (ADR 0045).
  */
-internal fun Route.settingsPages(settings: SettingsStore, publishing: ScreenPublishing) {
+internal fun Route.settingsPages(
+    settings: SettingsStore,
+    publishing: ScreenPublishing,
+    lessons: AiLessonStore? = null,
+) {
     route("/settings") {
         get {
             val form = SettingsForm.current(settings)
             call.settingsPage(settings, form, problems = emptyList(), saved = "saved" in call.request.queryParameters)
+        }
+        // T-080: the screen AI's lessons; the people who create screens (editors) approve or remove them.
+        lessons?.let { store ->
+            post("/lessons/{lesson}/{decision}") {
+                if (!call.adminUser.role.canEdit) return@post call.respond(HttpStatusCode.Forbidden)
+                val id = call.parameters["lesson"]?.toIntOrNull()
+                    ?: return@post call.respond(HttpStatusCode.NotFound)
+                when (call.parameters["decision"]) {
+                    "approve" -> store.approve(id, MAX_AI_LESSONS).first
+                        ?: return@post call.respond(HttpStatusCode.NotFound)
+                    "delete" -> if (!store.delete(id)) return@post call.respond(HttpStatusCode.NotFound)
+                    else -> return@post call.respond(HttpStatusCode.NotFound)
+                }
+                call.seeOther("/admin/settings#lessons")
+            }
         }
         post {
             if (call.adminUser.role != Role.ADMIN) return@post call.respond(HttpStatusCode.Forbidden)
@@ -272,5 +292,24 @@ private suspend fun ApplicationCall.settingsPage(
         "hasAiImageApiKey" to !settings[AppKeys.AI_IMAGE_API_KEY].isNullOrEmpty(),
         "problems" to problems,
         "saved" to saved,
+        "hasLessons" to application.attributes.contains(AiLessonStoreKey),
+        "lessons" to application.attributes.getOrNull(AiLessonStoreKey)?.list().orEmpty().map(::lessonRow),
+        "maxLessons" to MAX_AI_LESSONS,
     ),
+)
+
+/** One row of the Settings lessons table (T-080). */
+private fun lessonRow(lesson: AiLessonStore.Lesson) = mapOf(
+    "id" to lesson.id,
+    "approved" to lesson.approved,
+    "text" to lesson.text,
+    "signature" to lesson.signature,
+    "protocolSuggestion" to lesson.protocolSuggestion.orEmpty(),
+    "problem" to lesson.problem,
+    "screenId" to lesson.screenId,
+    "occurrences" to lesson.occurrences,
+    "uses" to lesson.uses,
+    "helped" to lesson.helped,
+    "repeats" to lesson.repeats,
+    "lastUsedAt" to lesson.lastUsedAt?.toString()?.take(16)?.replace('T', ' ').orEmpty(),
 )

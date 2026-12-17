@@ -2,6 +2,7 @@ package io.composecast.server
 
 import io.composecast.protocol.UpgradeRequiredResponse
 import io.composecast.server.admin.AdminAuth
+import io.composecast.server.admin.AuthoringStores
 import io.composecast.server.admin.CachingPhoneRenderer
 import io.composecast.server.admin.HttpPhoneRenderer
 import io.composecast.server.admin.PhoneRenderer
@@ -12,6 +13,7 @@ import io.composecast.server.sdk.HttpDataLoader
 import io.composecast.server.sdk.HttpImageLoader
 import io.composecast.server.sdk.ScreenParameterException
 import io.composecast.server.sdk.UnsupportedClientVersionException
+import io.composecast.server.store.AiLessonStore
 import io.composecast.server.store.ComponentStore
 import io.composecast.server.store.MediaStore
 import io.composecast.server.store.ScreenChatStore
@@ -134,7 +136,7 @@ fun main() {
                         .filter(String::isNotEmpty)
                         .toSet(),
                     pruneExpiredSessions = userStore::deleteExpiredSessions,
-                    chat = ScreenChatStore(database),
+                    authoring = AuthoringStores(ScreenChatStore(database), AiLessonStore(database)),
                 )
             }
         }
@@ -162,8 +164,8 @@ class AdminPanelConfig(
     val pruneExpiredSessions: (() -> Int)? = null,
     /** CIDRs allowed to supply X-Forwarded-For for the admin login limiter. */
     val trustedProxyCidrs: Set<String> = emptySet(),
-    /** T-079: history of the phone authoring chat; null = no `/admin/api/mobile`. */
-    val chat: ScreenChatStore? = null,
+    /** T-079 phone chat history and T-080 lessons of the screen AI. */
+    val authoring: AuthoringStores = AuthoringStores(),
 )
 
 fun Application.module(
@@ -212,7 +214,7 @@ fun Application.module(
             it.components,
             it.media,
             it.trustedProxyCidrs,
-            it.chat,
+            it.authoring,
         )
         it.media?.let { mediaStore ->
             routing {

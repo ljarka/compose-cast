@@ -161,6 +161,8 @@ class AuthoringControllerTest {
         answer(HttpMethod.Post, "/screens/events/undo", chatState)
         answer(HttpMethod.Post, "/screens/events/publish", chatState.replace("unpublished", "published"))
         answer(HttpMethod.Post, "/screens/events/chat", chatState)
+        answer(HttpMethod.Post, "/screens/events/lessons/7/approve", chatState)
+        answer(HttpMethod.Post, "/screens/events/lessons/8/dismiss", chatState)
         val controller = controller()
         controller.open("events")
         settle()
@@ -172,11 +174,15 @@ class AuthoringControllerTest {
         assertEquals("published", controller.chat?.status)
         controller.onEvent(ChatEvent.of("suggest", mapOf("text" to "Darker header"))!!)
         settle()
+        assertEquals("""{"message":"Darker header"}""", (requests.last().body as TextContent).text)
+        controller.onEvent(ChatEvent.of("lesson_approve", mapOf("lessonId" to "7"))!!)
+        settle()
+        controller.onEvent(ChatEvent.of("lesson_dismiss", mapOf("lessonId" to "8"))!!)
+        settle()
         assertEquals(
-            listOf("/undo", "/publish", "/chat"),
+            listOf("/undo", "/publish", "/chat", "/lessons/7/approve", "/lessons/8/dismiss"),
             requests.drop(1).map { it.url.encodedPath.substringAfterLast("/events") },
         )
-        assertEquals("""{"message":"Darker header"}""", (requests.last().body as TextContent).text)
     }
 
     @Test
@@ -186,6 +192,8 @@ class AuthoringControllerTest {
         assertNull(ChatEvent.of("suggest", mapOf("text" to " ")))
         assertNull(ChatEvent.of("answer", mapOf("Style" to emptyList<String>(), "Notes" to "  ")))
         assertEquals(ChatEvent.Undo, ChatEvent.of("undo", mapOf("x" to 1)))
+        assertNull(ChatEvent.of("lesson_approve", emptyMap()))
+        assertNull(ChatEvent.of("lesson_dismiss", mapOf("lessonId" to "x")))
     }
 
     @Test

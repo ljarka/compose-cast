@@ -31,7 +31,8 @@ internal suspend fun ApplicationCall.chatTurn(deps: MobileApi) {
         return error(HttpStatusCode.BadRequest, "ai_not_configured", ScreenAiOutcome.notConfigured.message)
     }
     val user = adminUser
-    val history = modelHistory(deps.chat.turns(stored.id, user.id))
+    val before = deps.chat.turns(stored.id, user.id)
+    val history = modelHistory(before)
     val outcome = screenAiTurn(
         deps.screens,
         deps.settings,
@@ -54,7 +55,7 @@ internal suspend fun ApplicationCall.chatTurn(deps: MobileApi) {
         }
         is ScreenAiOutcome.Applied -> {
             deps.chat.append(stored.id, user.id, ROLE_USER, message)
-            deps.chat.append(
+            val agent = deps.chat.append(
                 stored.id,
                 user.id,
                 ROLE_AGENT,
@@ -63,9 +64,50 @@ internal suspend fun ApplicationCall.chatTurn(deps: MobileApi) {
                 undo = Json.encodeToString(ScreenAiUndoRequest.serializer(), outcome.undo),
                 screenJson = outcome.savedJson,
             )
+            learnFromPreviousFailure(deps, before, outcome, agent.id)
         }
     }
     respondJson(chatState(deps, deps.screens.get(stored.id) ?: stored))
+}
+
+/**
+ * T-080: this turn fixed the refused answer right before it, so the AI may have learnt a lesson; it
+ * waits on this turn's card for the person's approval.
+ */
+private suspend fun ApplicationCall.learnFromPreviousFailure(
+    deps: MobileApi,
+    before: List<ScreenChatStore.Turn>,
+    outcome: ScreenAiOutcome.Applied,
+    turnId: Int,
+) {
+    val store = application.attributes.getOrNull(AiLessonStoreKey) ?: return
+    val failed = before.lastOrNull()
+        ?.takeIf { it.role == ROLE_AGENT && !it.undone && !it.problems.isNullOrBlank() } ?: return
+    val config = AiConfig.from(deps.settings) ?: return
+    learnFromFix(
+        store = store,
+        aiClient = deps.aiClient,
+        config = config,
+        designerPrompt = outcome.systemPrompt,
+        failedReply = failed.content,
+        problems = list(failed.problems),
+        fixedJson = outcome.savedJson,
+        screenId = screenId,
+        turnId = turnId,
+        userId = adminUser.id,
+    )
+}
+
+/** T-080: Remember ([approve]) or Dismiss a lesson of this chat; only the person who chatted decides here. */
+internal suspend fun ApplicationCall.decideLesson(deps: MobileApi, approve: Boolean) {
+    val stored = deps.screens.get(screenId) ?: return noScreen()
+    val store = application.attributes.getOrNull(AiLessonStoreKey)
+    val lessonId = (this as io.ktor.server.routing.RoutingCall).pathParameters["lesson"]?.toIntOrNull()
+    val lesson = lessonId?.let { store?.get(it) }
+        ?.takeIf { it.screenId == stored.id && it.userId == adminUser.id }
+        ?: return error(HttpStatusCode.NotFound, "not_found", "No such lesson.")
+    if (approve) store!!.approve(lesson.id, MAX_AI_LESSONS) else store!!.delete(lesson.id)
+    respondJson(chatState(deps, stored))
 }
 
 internal suspend fun ApplicationCall.undoTurn(deps: MobileApi) {
@@ -164,6 +206,10 @@ private fun undoableTurn(turns: List<ScreenChatStore.Turn>): ScreenChatStore.Tur
 internal fun ApplicationCall.chatState(deps: MobileApi, stored: ScreenStore.StoredScreen): JsonObject {
     val user = adminUser
     val turns = deps.chat.turns(stored.id, user.id)
+    val turnIds = turns.map { it.id }.toSet()
+    val lessons = application.attributes.getOrNull(AiLessonStoreKey)?.list().orEmpty()
+        .filter { it.userId == user.id && it.screenId == stored.id && it.turnId in turnIds }
+        .associateBy { it.turnId }
     val undoable = undoableTurn(turns)
     val lastTurn = turns.lastOrNull()
     val lastAgent = turns.lastOrNull { it.role == ROLE_AGENT }
@@ -210,6 +256,9 @@ internal fun ApplicationCall.chatState(deps: MobileApi, stored: ScreenStore.Stor
                                     // Only the newest turn: older failures were answered already.
                                     canFix = turn.id == lastTurn?.id && !turn.undone && turn.problems != null,
                                     canPublish = current && turn.undo != null && stored.draftJson != null,
+                                    lesson = lessons[turn.id]?.let {
+                                        ChatA2ui.Lesson(it.id, it.text, it.protocolSuggestion, it.approved)
+                                    },
                                 ),
                             )
                         },
