@@ -1,0 +1,60 @@
+# T-083: a photo as inspiration → the system photo picker → the thumbnail above the field → Send →
+# the image in the user's bubble and an AI answer that saw it. Push a photo first (it must be the
+# newest one: the picker lists newest first):
+#   adb push photo.jpg /sdcard/Pictures/ && adb shell am broadcast \
+#     -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Pictures/photo.jpg
+# Needs a fake AI that answers a message with an image with REPLY (the flow's -e REPLY=…).
+#   maestro test -e SERVER=http://10.0.2.2:8095 -e EMAIL=… -e PASSWORD=… -e SCREEN=<new id> \
+#     -e REPLY="<the AI's prose>" app-preview/maestro/image.yaml
+appId: io.composecast.preview
+---
+- launchApp:
+    clearState: true
+- openLink: composecast://connect?url=${SERVER}
+- tapOn: "Create screens with AI"
+- tapOn: "E-mail"
+- inputText: ${EMAIL}
+- tapOn: "Password"
+- inputText: ${PASSWORD}
+- hideKeyboard
+- tapOn: "Sign in"
+- tapOn: "New screen"
+- tapOn: "Id (a–z, 0–9, - and _)"
+- inputText: ${SCREEN}
+- tapOn: "Create"
+- tapOn: "Add an inspiration image"
+- extendedWaitUntil:
+    visible: "Photo taken on .*"
+    timeout: 15000
+- takeScreenshot: image-1-picker
+# Newest first: the pushed photo.
+- tapOn:
+    text: "Photo taken on .*"
+    index: 0
+# Newer photo pickers (API 37) want a "Done" even for a single photo.
+- runFlow:
+    when:
+      visible: "Done"
+    commands:
+      - tapOn: "Done"
+- extendedWaitUntil:
+    visible: "Inspiration image"
+    timeout: 15000
+- tapOn: "What to take from the image?"
+- inputText: "A welcome screen like this"
+- hideKeyboard
+- takeScreenshot: image-2-attached
+- tapOn: "Send"
+- extendedWaitUntil:
+    visible: ${REPLY}
+    timeout: 30000
+- assertVisible: "A welcome screen like this"
+- assertNotVisible: "What to take from the image?"
+- takeScreenshot: image-3-sent
+# The photo sits above the user's bubble, kept on the server. Swipe on the text: the screen
+# preview below takes its own gestures.
+- swipe:
+    start: 50%, 18%
+    end: 50%, 75%
+- assertVisible: "Inspiration image"
+- takeScreenshot: image-4-bubble

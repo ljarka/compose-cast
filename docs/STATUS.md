@@ -23,6 +23,7 @@ history — do not edit by hand (`check-docs.sh` fails when it is stale). Detail
 | [T-079 Create and publish screens from the phone: AI chat in the Preview app (A2UI for the chat)](tasks/T-079-phone-authoring-chat.md) | showcase (owner idea 2026-12-12) | done (`7160b7f`) |
 | [T-080 The screen AI learns from its fixed mistakes (lessons approved by people)](tasks/T-080-ai-lessons.md) | T-079 follow-up (owner 2026-12-17) | done (`f578f40`) |
 | [T-082 Navigation in the AI chat: ask for the target screen, create an empty one](tasks/T-082-ai-navigation-targets.md) | T-079 follow-up (owner 2026-12-17) | done (`d4c5d4e`) |
+| [T-083 An inspiration photo in the phone chat](tasks/T-083-inspiration-images.md) | T-079 follow-up (owner 2026-12-17) | done |
 | [T-081 Numbers in `value` fields, brand colors in custom `args`](tasks/T-081-numbers-in-value-fields.md) | quality (T-080 error analysis) | waiting for the owner |
 | [T-018 Canvas: progress bar, bar/area charts, rating, gradient backgrounds](tasks/T-018-canvas-charts.md) | Roadmap S3 | done (`8c2655e`) |
 | [T-017 Stateful components (tabs, toggles, visibility)](tasks/T-017-stateful-components.md) | Roadmap S4 | done (`a5ff2fe`) |
@@ -108,7 +109,7 @@ history — do not edit by hand (`check-docs.sh` fails when it is stale). Detail
 | Etap 5 — Components for real apps | 21/26 |
 | Etap 6 — Distribution: server on a VPS, apps in their own repositories | 6/7 |
 | Etap 7 — App shells & SDKs | 8/12 |
-| Etap 8 — Admin panel MVP | 19/23 |
+| Etap 8 — Admin panel MVP | 20/24 |
 | Etap 9 — White-label app export + TV shows milestone (deferred / dropped by ADR 0040) | 1/6 |
 | Etap 10 — Interactivity (DivKit core) | 1/8 |
 | Etap 11 — Release 0.1.0-alpha | 0/2 |
@@ -121,9 +122,9 @@ history — do not edit by hand (`check-docs.sh` fails when it is stale). Detail
 
 ## Recent work (docs/history.md)
 
+- Inspiration photos in the phone chat
 - Navigation targets in the AI chat
 - AI lessons
 - Phone chat: "Fix errors"
 - Phone chat & dark toolbar fixes
 - iOS Preview darkTheme + T-017 done: on-device tabs, switch, checkbox, radioGroup, segmented
-- T-018 done: Canvas progress, bar/area charts, star rating, themed gradient modifier

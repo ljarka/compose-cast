@@ -311,4 +311,49 @@ class AuthoringControllerTest {
         assertEquals(180_000L, timeout?.requestTimeoutMillis)
         assertEquals(180_000L, timeout?.socketTimeoutMillis)
     }
+
+    @Test
+    fun `an inspiration image goes with the next message and stays when the server refuses it`() {
+        store.put(server, Session("t", "e@x.com"))
+        answer(HttpMethod.Get, "/screens/events/chat", chatState)
+        answer(
+            HttpMethod.Post,
+            "/screens/events/chat",
+            """{"error":"bad","code":"invalid_image"}""",
+            HttpStatusCode.BadRequest,
+        )
+        val controller = controller()
+        controller.open("events")
+        settle()
+        controller.attach(ChatImage(byteArrayOf(1, 2, 3), "image/jpeg"))
+
+        controller.send("") // an image alone may be sent
+        settle()
+        assertEquals(
+            """{"message":"","imageBase64":"AQID","imageMime":"image/jpeg"}""",
+            (requests.last().body as TextContent).text,
+        )
+        assertEquals("image/jpeg", controller.attachment?.mime, "refused: the image stays for another try")
+
+        answer(
+            HttpMethod.Post,
+            "/screens/events/chat",
+            chatState.replace("\"text\":\"hi\"", "\"text\":\"hi\",\"hasImage\":true"),
+        )
+        controller.send("like this")
+        settle()
+        assertNull(controller.attachment, "sent")
+        assertTrue(controller.chat!!.turns.first().hasImage)
+
+        controller.send("")
+        settle()
+        assertEquals(2, requests.count { it.method == HttpMethod.Post }, "nothing to send without text or image")
+    }
+
+    @Test
+    fun `big images shrink to the longest side, small ones stay`() {
+        assertEquals(1f, downscale(800, 600))
+        assertEquals(0.5f, downscale(2560, 1000))
+        assertEquals(0.5f, downscale(1000, 2560))
+    }
 }

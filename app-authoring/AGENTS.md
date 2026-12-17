@@ -25,8 +25,9 @@ Branded apps never contain it: `scripts/verify-app-repository.sh` fails if their
 | `ChatControls.kt` | The chat catalog `urn:composecast:a2ui:chat:v1` = Material basic catalog components/functions + `ScreenPreviewComponent` (`A2uiComponent`, property `turn`); `rememberChatSurfaces`: a fresh `A2uiMessageProcessor` per chat state fed every turn's messages, events → `ChatEvent` |
 | `AuthoringController.kt` | State without views (`mutableStateOf`): session, screens, chat, busy, error, unsent text; login/logout/open/create/send/undo/publish; `ChatEvent.of(name, context)` (`suggest`/`answer`/`undo`/`publish`/`lesson_approve`/`lesson_dismiss`, unknown → ignored); turn documents cached per screen; 401 `unauthorized` → back to the login form |
 | `AuthoringApi.kt` | Ktor (OkHttp) client of `/admin/api/mobile` with `Authorization: Bearer`; DTOs (`LoginResult`, `ScreenEntry`, `ChatState`, `Turn`); errors → `AuthoringException(status, code, message)`, unreachable = `network`; 180 s request + socket timeout (an AI turn can be slow) |
+| `ChatImage.kt` | T-083 ([ADR 0052](../docs/decisions/0052-inspiration-images-in-the-phone-chat.md)): an inspiration image to send; `loadChatImage` shrinks a picked photo to 1280 px (JPEG 85, PNG with transparency; `ImageDecoder` applies EXIF rotation); the picker button, thumbnail and the image above the user's bubble live in `AuthoringScreen`/`ChatTranscript` |
 | `TokenStore.kt` | `SessionStore` per server URL (SHA-256 key) in SharedPreferences; the token AES-GCM-encrypted with an Android Keystore key (`security-crypto` is deprecated) |
-| `res/drawable/ic_*.xml` | Icons: chat (app bar), send, back, sign out, add, overflow menu |
+| `res/drawable/ic_*.xml` | Icons: chat (app bar), send, back, sign out, add, overflow menu, add photo, close |
 
 ## Decisions
 
@@ -59,6 +60,8 @@ maestro test -e SERVER=… -e EMAIL=… -e PASSWORD=… -e SCREEN=<new id> -e LE
   app-preview/maestro/lessons.yaml
 # T-082: "opens another screen" → target question → New empty screen (fake AI: the flow's header)
 maestro test -e SERVER=… -e EMAIL=… -e PASSWORD=… -e SCREEN=<new id> app-preview/maestro/navigation.yaml
+# T-083: photo picker → thumbnail → Send → image above the bubble (photo push + fake AI: the header)
+maestro test -e SERVER=… -e EMAIL=… -e PASSWORD=… -e SCREEN=<new id> -e REPLY="<prose>" app-preview/maestro/image.yaml
 ```
 
 A fake AI provider is enough for the flow (it checks the app, not the model): any HTTP server that

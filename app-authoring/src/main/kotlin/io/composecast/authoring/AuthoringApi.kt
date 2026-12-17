@@ -25,6 +25,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import java.io.Closeable
+import java.util.Base64
 
 /** A successful sign-in (T-079): the bearer token for [serverUrl]'s `/admin/api/mobile`. */
 @Serializable
@@ -47,6 +48,8 @@ internal data class Turn(
     val createdAt: String = "",
     /** The turn saved a screen: [AuthoringApi.document] plays it (the A2UI `ScreenPreview`). */
     val hasPreview: Boolean = false,
+    /** T-083: the user sent an inspiration image with this message: [AuthoringApi.image]. */
+    val hasImage: Boolean = false,
     val a2ui: List<JsonObject> = emptyList(),
 )
 
@@ -117,11 +120,18 @@ internal class AuthoringApi(serverUrl: String, engine: HttpClientEngine? = null)
     suspend fun chat(screenId: String): ChatState =
         call(HttpMethod.Get, "/screens/$screenId/chat", ChatState.serializer())
 
-    suspend fun send(screenId: String, message: String): ChatState = call(
+    /** One message, with an optional inspiration [image] (T-083). */
+    suspend fun send(screenId: String, message: String, image: ChatImage? = null): ChatState = call(
         HttpMethod.Post,
         "/screens/$screenId/chat",
         ChatState.serializer(),
-        buildJsonObject { put("message", message) },
+        buildJsonObject {
+            put("message", message)
+            if (image != null) {
+                put("imageBase64", Base64.getEncoder().encodeToString(image.bytes))
+                put("imageMime", image.mime)
+            }
+        },
     )
 
     suspend fun undo(screenId: String): ChatState =
@@ -153,6 +163,10 @@ internal class AuthoringApi(serverUrl: String, engine: HttpClientEngine? = null)
         )
         return response.readRawBytes()
     }
+
+    /** T-083: the inspiration image the user sent with turn [turnId]. */
+    suspend fun image(screenId: String, turnId: Int): ByteArray =
+        send(HttpMethod.Get, "/screens/$screenId/turns/$turnId/image", body = null).readRawBytes()
 
     override fun close() = http.close()
 

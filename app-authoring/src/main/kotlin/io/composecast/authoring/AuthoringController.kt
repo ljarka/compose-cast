@@ -81,6 +81,23 @@ internal class AuthoringController(
     var unsent by mutableStateOf<String?>(null)
         private set
 
+    /** T-083: the inspiration image the next message sends; kept when the server did not take it. */
+    var attachment by mutableStateOf<ChatImage?>(null)
+        private set
+
+    fun attach(image: ChatImage) {
+        attachment = image
+    }
+
+    fun removeAttachment() {
+        attachment = null
+    }
+
+    /** A failure outside a call (e.g. the picked image could not be read), for the message. */
+    fun showError(message: String) {
+        error = message
+    }
+
     fun login(email: String, password: String) = run {
         val result = api.login(email.trim(), password)
         session = Session(result.token, result.email).also { sessions.put(serverUrl, it) }
@@ -108,16 +125,23 @@ internal class AuthoringController(
 
     fun closeChat() {
         chat = null
+        attachment = null
         documents.clear()
+        images.clear()
         error = null
         loadScreens()
     }
 
+    /** Sends [message] with the [attachment], if any (then the text may be empty). */
     fun send(message: String) {
         val screen = chat?.screenId ?: return
-        if (message.isBlank()) return
+        val image = attachment
+        if (message.isBlank() && image == null) return
         unsent = null
-        run(onFailure = { unsent = message }) { chat = api.send(screen, message.trim()) }
+        run(onFailure = { unsent = message }) {
+            chat = api.send(screen, message.trim(), image)
+            if (attachment === image) attachment = null
+        }
     }
 
     fun onEvent(event: ChatEvent) {
@@ -146,6 +170,20 @@ internal class AuthoringController(
         }
     }
 
+    /** Inspiration images already fetched (T-083); a sent image never changes. */
+    private val images = mutableMapOf<Pair<String, Int>, ByteArray>()
+
+    /** The image sent with [turnId]; null when it cannot be loaded (no snackbar: the bubble says so). */
+    suspend fun image(screenId: String, turnId: Int): ByteArray? {
+        images[screenId to turnId]?.let { return it }
+        return try {
+            api.image(screenId, turnId).also { images[screenId to turnId] = it }
+        } catch (e: AuthoringException) {
+            if (e.signedOut) signedOut()
+            null
+        }
+    }
+
     fun dismissError() {
         error = null
     }
@@ -153,6 +191,8 @@ internal class AuthoringController(
     private fun signedOut() {
         sessions.clear(serverUrl)
         documents.clear()
+        images.clear()
+        attachment = null
         api.token = null
         session = null
         screens = null

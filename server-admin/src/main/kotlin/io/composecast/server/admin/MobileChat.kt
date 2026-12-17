@@ -22,7 +22,11 @@ import kotlinx.serialization.json.putJsonArray
 
 internal suspend fun ApplicationCall.chatTurn(deps: MobileApi) {
     val stored = deps.screens.get(screenId) ?: return noScreen()
-    val message = (decode(ChatRequest.serializer()) ?: return).message.trim()
+    val request = decode(ChatRequest.serializer()) ?: return
+    val image = chatImage(request.imageBase64, request.imageMime)?.getOrElse {
+        return error(HttpStatusCode.BadRequest, "invalid_image", INVALID_IMAGE)
+    }
+    val message = request.message.trim().ifEmpty { if (image != null) IMAGE_ONLY_MESSAGE else "" }
     if (message.isEmpty()) return error(HttpStatusCode.BadRequest, "empty", "Message cannot be empty.")
     if (message.length > MAX_CHAT_MESSAGE) {
         return error(HttpStatusCode.BadRequest, "too_long", "A message may have at most $MAX_CHAT_MESSAGE characters.")
@@ -32,13 +36,22 @@ internal suspend fun ApplicationCall.chatTurn(deps: MobileApi) {
     }
     val user = adminUser
     val before = deps.chat.turns(stored.id, user.id)
-    val history = modelHistory(before)
+    // T-083: only the newest image goes to the model (a vision request per image is costly).
+    val history = modelHistory(before, image = {
+        if (image ==
+            null
+        ) {
+            deps.chat.image(stored.id, user.id, it.id)
+        } else {
+            null
+        }
+    })
     val outcome = screenAiTurn(
         deps.screens,
         deps.settings,
         deps.publishing,
         deps.aiClient,
-        history + AiChatMessage("user", message),
+        history + AiChatMessage("user", message, image?.base64(), image?.mime),
         expectedJson = null,
         canAskQuestions = true,
     )
@@ -46,15 +59,15 @@ internal suspend fun ApplicationCall.chatTurn(deps: MobileApi) {
         // Nothing asked or saved: the phone keeps the text in the input field.
         is ScreenAiOutcome.Failure -> return error(outcome.status, failureCode(outcome.status), outcome.message)
         is ScreenAiOutcome.Question -> {
-            deps.chat.append(stored.id, user.id, ROLE_USER, message)
+            deps.chat.append(stored.id, user.id, ROLE_USER, message, image = image)
             deps.chat.append(stored.id, user.id, ROLE_AGENT, outcome.reply)
         }
         is ScreenAiOutcome.Invalid -> {
-            deps.chat.append(stored.id, user.id, ROLE_USER, message)
+            deps.chat.append(stored.id, user.id, ROLE_USER, message, image = image)
             deps.chat.append(stored.id, user.id, ROLE_AGENT, outcome.reply, problems = jsonList(outcome.problems))
         }
         is ScreenAiOutcome.Applied -> {
-            deps.chat.append(stored.id, user.id, ROLE_USER, message)
+            deps.chat.append(stored.id, user.id, ROLE_USER, message, image = image)
             val agent = deps.chat.append(
                 stored.id,
                 user.id,
@@ -166,7 +179,10 @@ private const val EVENT_CREATED_SCREEN = "created_screen:"
  * this the model never learnt why its answer was refused and repeated the same error (owner,
  * 2026-12-17, screen `hive-mind`).
  */
-internal fun modelHistory(turns: List<ScreenChatStore.Turn>): List<AiChatMessage> {
+internal fun modelHistory(
+    turns: List<ScreenChatStore.Turn>,
+    image: (ScreenChatStore.Turn) -> ScreenChatStore.Image? = { null },
+): List<AiChatMessage> {
     val kept = mutableListOf<ScreenChatStore.Turn>()
     val newest = turns.lastOrNull()
     turns.forEach { turn ->
@@ -179,9 +195,17 @@ internal fun modelHistory(turns: List<ScreenChatStore.Turn>): List<AiChatMessage
             turn.role == ROLE_USER || turn.role == ROLE_AGENT -> kept += turn
         }
     }
+    // T-083: the newest image of the history travels with its message; older ones are only mentioned.
+    val imageTurn = kept.lastOrNull { it.role == ROLE_USER && it.imageMime != null }
+    val newestImage = imageTurn?.let(image)
     return kept.map { turn ->
         if (turn.role == ROLE_USER) {
-            AiChatMessage("user", turn.content)
+            when {
+                turn.imageMime == null -> AiChatMessage("user", turn.content)
+                turn.id == imageTurn?.id && newestImage != null ->
+                    AiChatMessage("user", turn.content, newestImage.base64(), newestImage.mime)
+                else -> AiChatMessage("user", turn.content + "\n\n" + EARLIER_IMAGE_NOTE)
+            }
         } else {
             val problems = list(turn.problems)
             val content = if (problems.isEmpty()) {
@@ -288,6 +312,8 @@ private fun turnJson(turn: ScreenChatStore.Turn, controls: List<JsonObject>) = b
     put("undone", turn.undone)
     // The app fetches it from `…/turns/{id}/document`: each AI turn shows its own version (owner 2026-12-12).
     put("hasPreview", turn.screenJson != null)
+    // T-083: the app fetches it from `…/turns/{id}/image` for the user's bubble.
+    put("hasImage", turn.imageMime != null)
     put("createdAt", turn.createdAt.toString())
     put("a2ui", ChatA2ui.array(controls))
 }

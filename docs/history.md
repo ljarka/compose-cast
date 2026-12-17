@@ -951,3 +951,9 @@ README roadmap's "Etap" numbers.
      which screen a tap opens (chips + "New empty screen" + a name); `newScreens` become empty
      unpublished drafts designed in their own chat; undo removes them while untouched; new links
      to unknown screens are refused. Verified with Maestro `navigation.yaml` on the emulator.
+183. **Inspiration photos in the phone chat** (T-083, [ADR 0052](decisions/0052-inspiration-images-in-the-phone-chat.md),
+     owner 2026-12-17): a photo picker button in the Preview app's message field; the app shrinks the
+     photo to 1280 px and sends it with the message (or alone); the server checks the file signature,
+     keeps it with the user turn (`screen_chat_turns.image`, schema v7), serves it back at
+     `…/turns/{turn}/image` for the bubble and sends only the newest image to the model. Verified with
+     Maestro `image.yaml` on the emulator.

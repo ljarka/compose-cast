@@ -74,6 +74,7 @@ internal fun Route.mobileApi(deps: MobileApi) = route("/api/mobile") {
                 post("/publish") { call.publishDraft(deps) }
                 post("/home") { call.setHome(deps) }
                 get("/turns/{turn}/document") { call.turnDocument(deps) }
+                get("/turns/{turn}/image") { call.turnImage(deps) }
                 post("/lessons/{lesson}/approve") { call.decideLesson(deps, approve = true) }
                 post("/lessons/{lesson}/dismiss") { call.decideLesson(deps, approve = false) }
             }
@@ -88,7 +89,12 @@ private data class LoginRequest(val email: String = "", val password: String = "
 private data class NewScreenRequest(val id: String = "", val title: String = "")
 
 @Serializable
-internal data class ChatRequest(val message: String = "")
+internal data class ChatRequest(
+    val message: String = "",
+    /** T-083: an optional inspiration image (base64 of a PNG, JPEG or WebP) and its type. */
+    val imageBase64: String? = null,
+    val imageMime: String? = null,
+)
 
 private val RequestJson = Json { ignoreUnknownKeys = true }
 

@@ -17,12 +17,13 @@ All bodies are JSON. Every route except `login` and `logout` needs `Authorizatio
 | `GET /admin/api/mobile/screens` | – | `{screens: [{id, title, status, home}]}` in the panel's order; `status` = `published` \| `draft` \| `unpublished` |
 | `POST /admin/api/mobile/screens` | `{id, title?}` | 201 + one screen entry (an empty unpublished draft) |
 | `GET /admin/api/mobile/screens/{id}/chat` | – | chat state (below) |
-| `POST /admin/api/mobile/screens/{id}/chat` | `{message}` (≤ 4000 chars) | chat state after one AI turn |
+| `POST /admin/api/mobile/screens/{id}/chat` | `{message, imageBase64?, imageMime?}` (≤ 4000 chars; image: PNG/JPEG/WebP ≤ 5 MB, then the text may be empty, T-083) | chat state after one AI turn |
 | `POST /admin/api/mobile/screens/{id}/undo` | – | chat state after undoing the newest AI change |
 | `POST /admin/api/mobile/screens/{id}/publish` | – | chat state after publishing the draft |
 | `POST /admin/api/mobile/screens/{id}/home` | – | sets a published screen as home; answers `{screens: […]}` (422 `not_published` for an unpublished draft) |
 | `DELETE /admin/api/mobile/screens/{id}` | – | removes a non-home screen (and its chat history); answers `{screens: […]}` (422 `cannot_delete` for the home screen) |
 | `POST /admin/api/mobile/screens/{id}/lessons/{lesson}/approve` · `…/dismiss` | – | chat state after Remember / Dismiss of a lesson of this chat (T-080, ADR 0050); 404 for another user's lesson |
+| `GET /admin/api/mobile/screens/{id}/turns/{turn}/image` | – | the inspiration image sent with that user message (its own type; T-083, [ADR 0052](decisions/0052-inspiration-images-in-the-phone-chat.md)); 404 for another user's turn or a message without one |
 | `GET /admin/api/mobile/screens/{id}/turns/{turn}/document` | – | the Remote Compose document of the screen as that turn saved it (`application/octet-stream`, rendered by `ScreenPublishing.document`: live brand, real data); 404 for another user's turn or a turn without a screen |
 
 **Chat state** = the whole conversation of the signed-in user about the screen, so the app just
@@ -43,13 +44,15 @@ re-renders it after every call:
   `previewError` when it cannot render.
 - `hasPreview`: the turn saved a screen; its own version is `…/turns/{id}/document` (the A2UI
   `ScreenPreview` below). So the history shows every version, each as a real RC document.
+- `hasImage` (user turns): the user sent an inspiration image with it: `…/turns/{id}/image`. Only
+  the newest image of the conversation goes to the model (with its message, on every turn).
 - `text` of an agent turn is the model's prose without its fenced JSON (like `screen-ai.js`).
 - `problems`: the model's answer was not a valid screen; nothing was saved.
 
 **Errors**: `{"error": "<message for people>", "code": "<for the app>"}`. Codes: `https_required`
 (400), `rate_limited` (429), `wrong_credentials` (401), `needs_editor` (403), `unauthorized` (401,
 sign in again), `not_found`, `exists` (409), `invalid_id` (422), `empty` / `too_long` (400),
-`ai_not_configured` (400), `ai_failed` (502), `conflict` (409, the screen changed meanwhile),
+`invalid_image` (400), `ai_not_configured` (400), `ai_failed` (502), `conflict` (409, the screen changed meanwhile),
 `nothing_to_undo` / `nothing_to_publish` (409), `publish_failed` / `invalid` / `not_published` / `cannot_delete` (422).
 
 ## A2UI: every agent turn is a surface ([ADR 0048](decisions/0048-agent-turns-as-a2ui-surfaces.md))

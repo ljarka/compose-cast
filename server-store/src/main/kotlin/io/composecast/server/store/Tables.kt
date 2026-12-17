@@ -108,6 +108,10 @@ internal object ScreenChatTurns : Table("screen_chat_turns") {
 
     /** The screen JSON this turn saved as the draft (its own preview in the chat); null = none. */
     val screenJson = text("screen_json").nullable()
+
+    /** T-083: an inspiration image the user sent with this message (PNG/JPEG/WebP); null = none. */
+    val image = binary("image").nullable()
+    val imageMime = varchar("image_mime", 32).nullable()
     val createdAt = varchar("created_at", 40)
     override val primaryKey = PrimaryKey(id)
 

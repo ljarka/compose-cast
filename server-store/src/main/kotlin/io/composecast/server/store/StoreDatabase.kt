@@ -71,15 +71,7 @@ class StoreDatabase private constructor(private val database: Database) {
         if (current < 5) {
             // T-079: each chat turn keeps its screen (a preview per turn). A table created by v4 in
             // this same run already has the column.
-            val hasScreenJson =
-                exec("PRAGMA table_info(screen_chat_turns)", explicitStatementType = StatementType.SELECT) { rs ->
-                    var found = false
-                    while (rs.next()) {
-                        if (rs.getString("name") == "screen_json") found = true
-                    }
-                    found
-                } ?: false
-            if (!hasScreenJson) {
+            if (!hasColumn("screen_chat_turns", "screen_json")) {
                 exec(
                     "ALTER TABLE screen_chat_turns ADD COLUMN screen_json TEXT",
                     explicitStatementType = StatementType.UPDATE,
@@ -91,10 +83,33 @@ class StoreDatabase private constructor(private val database: Database) {
             SchemaUtils.create(AiLessons) // T-080: lessons of the screen AI
             exec("PRAGMA user_version = 6", explicitStatementType = StatementType.UPDATE)
         }
+        if (current < 7) {
+            // T-083: inspiration images in the phone chat. A table created by v4 in this run has them.
+            if (!hasColumn("screen_chat_turns", "image")) {
+                exec(
+                    "ALTER TABLE screen_chat_turns ADD COLUMN image BLOB",
+                    explicitStatementType = StatementType.UPDATE,
+                )
+                exec(
+                    "ALTER TABLE screen_chat_turns ADD COLUMN image_mime VARCHAR(32)",
+                    explicitStatementType = StatementType.UPDATE,
+                )
+            }
+            exec("PRAGMA user_version = 7", explicitStatementType = StatementType.UPDATE)
+        }
     }
 
+    private fun JdbcTransaction.hasColumn(table: String, column: String): Boolean =
+        exec("PRAGMA table_info($table)", explicitStatementType = StatementType.SELECT) { rs ->
+            var found = false
+            while (rs.next()) {
+                if (rs.getString("name") == column) found = true
+            }
+            found
+        } ?: false
+
     companion object {
-        const val SCHEMA_VERSION: Int = 6
+        const val SCHEMA_VERSION: Int = 7
 
         fun open(file: Path): StoreDatabase {
             file.toAbsolutePath().parent?.createDirectories()

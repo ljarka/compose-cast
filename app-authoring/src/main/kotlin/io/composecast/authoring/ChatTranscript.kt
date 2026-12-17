@@ -1,7 +1,9 @@
 package io.composecast.authoring
 
+import android.graphics.BitmapFactory
 import androidx.a2ui.model.processor.A2uiSurfaceModel
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -9,6 +11,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -32,6 +35,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -89,7 +95,7 @@ internal fun ChatTranscript(
         item(key = "start") { ChatStart(chat, client) { onOpenPreview(PreviewTarget.Current) } }
         items(chat.turns, key = { it.id }) { turn ->
             when (turn.role) {
-                "user" -> UserMessage(turn.text)
+                "user" -> UserMessage(turn, chat.screenId, controller)
                 "event" -> EventNote(turn.text)
                 else -> surfaces["turn-${turn.id}"]?.let { A2uiSurface(it, Modifier.fillMaxWidth()) }
                     ?: Text(turn.text, style = MaterialTheme.typography.bodyLarge) // until the surface is ready
@@ -225,20 +231,42 @@ internal fun PreviewFrame(
 }
 
 @Composable
-private fun UserMessage(text: String) {
-    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
+private fun UserMessage(turn: Turn, screenId: String, controller: AuthoringController) {
+    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.End) {
+        if (turn.hasImage) SentImage(screenId, turn.id, controller)
         Surface(
             color = MaterialTheme.colorScheme.surfaceVariant,
             shape = RoundedCornerShape(20.dp),
             modifier = Modifier.widthIn(max = 300.dp),
         ) {
             Text(
-                text,
+                turn.text,
                 style = MaterialTheme.typography.bodyLarge,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
             )
         }
     }
+}
+
+/** T-083: the inspiration image sent with a message, above its bubble. */
+@Composable
+private fun SentImage(screenId: String, turnId: Int, controller: AuthoringController) {
+    val bitmap by produceState<ImageBitmap?>(null, screenId, turnId) {
+        val bytes = controller.image(screenId, turnId) ?: return@produceState
+        value = withContext(Dispatchers.Default) {
+            BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap()
+        }
+    }
+    val shape = RoundedCornerShape(16.dp)
+    val modifier = Modifier.padding(bottom = 6.dp).clip(shape).testTag("authoring:sent-image")
+    bitmap?.let {
+        Image(
+            it,
+            contentDescription = "Inspiration image",
+            contentScale = ContentScale.Fit,
+            modifier = modifier.widthIn(max = 220.dp).heightIn(max = 260.dp),
+        )
+    } ?: Surface(color = MaterialTheme.colorScheme.surfaceVariant, shape = shape, modifier = modifier.size(96.dp)) {}
 }
 
 @Composable

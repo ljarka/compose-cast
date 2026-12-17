@@ -1,6 +1,11 @@
 package io.composecast.authoring
 
+import android.graphics.BitmapFactory
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
@@ -10,7 +15,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -50,7 +57,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
@@ -61,6 +71,9 @@ import androidx.compose.ui.unit.dp
 import io.composecast.android.ComposeCastClient
 import io.composecast.android.ComposeCastScreen
 import io.composecast.android.ComposeCastView
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * The authoring chat (T-079): sign in → screens → chat about one screen, with its draft shown as a
@@ -338,49 +351,100 @@ private fun ChatView(
 ) {
     Column(modifier) {
         ChatTranscript(chat, controller, client, onOpenPreview, Modifier.weight(1f))
-        MessageInput(busy = controller.busy, unsent = controller.unsent, onSend = controller::send)
+        MessageInput(controller)
     }
 }
 
-/** The message field as a rounded box at the bottom, the send button inside it (like opencode). */
+/**
+ * The message field as a rounded box at the bottom, the send button inside it (like opencode), and
+ * (T-083) a button to pick an inspiration image, shown above the text until it is sent.
+ */
 @Composable
-private fun MessageInput(busy: Boolean, unsent: String?, onSend: (String) -> Unit) {
+private fun MessageInput(controller: AuthoringController) {
+    val busy = controller.busy
+    val attachment = controller.attachment
     var text by rememberSaveable { mutableStateOf("") }
     val keyboard = LocalSoftwareKeyboardController.current
-    LaunchedEffect(unsent) { unsent?.let { text = it } }
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    // The system photo picker: no storage permission needed.
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null) {
+            scope.launch {
+                runCatching { withContext(Dispatchers.IO) { loadChatImage(context.contentResolver, uri) } }
+                    .onSuccess(controller::attach)
+                    .onFailure { controller.showError("Could not read the image.") }
+            }
+        }
+    }
+    LaunchedEffect(controller.unsent) { controller.unsent?.let { text = it } }
     Surface(
         color = MaterialTheme.colorScheme.surfaceVariant,
         shape = RoundedCornerShape(28.dp),
         modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 20.dp, end = 6.dp)) {
-            BasicTextField(
-                value = text,
-                onValueChange = { text = it },
-                textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface),
-                cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-                maxLines = 5,
-                modifier = Modifier.weight(1f).padding(vertical = 16.dp).testTag("authoring:message"),
-                decorationBox = { field ->
-                    if (text.isEmpty()) {
-                        Text(
-                            if (busy) "The AI is working…" else "Describe a change",
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                    field()
-                },
-            )
-            FilledIconButton(
-                onClick = {
-                    onSend(text)
-                    text = ""
-                    keyboard?.hide() // the answer and the preview need the room
-                },
-                enabled = !busy && text.isNotBlank(),
-            ) { Icon(painterResource(R.drawable.ic_send), contentDescription = "Send") }
+        Column {
+            if (attachment != null) AttachmentPreview(attachment, onRemove = controller::removeAttachment)
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 6.dp, end = 6.dp)) {
+                IconButton(
+                    onClick = {
+                        picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                    },
+                    enabled = !busy,
+                    modifier = Modifier.testTag("authoring:attach"),
+                ) { Icon(painterResource(R.drawable.ic_add_photo), contentDescription = "Add an inspiration image") }
+                BasicTextField(
+                    value = text,
+                    onValueChange = { text = it },
+                    textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface),
+                    cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                    maxLines = 5,
+                    modifier = Modifier.weight(1f).padding(vertical = 16.dp).testTag("authoring:message"),
+                    decorationBox = { field ->
+                        if (text.isEmpty()) {
+                            Text(
+                                when {
+                                    busy -> "The AI is working…"
+                                    attachment != null -> "What to take from the image?"
+                                    else -> "Describe a change"
+                                },
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        field()
+                    },
+                )
+                FilledIconButton(
+                    onClick = {
+                        controller.send(text)
+                        text = ""
+                        keyboard?.hide() // the answer and the preview need the room
+                    },
+                    enabled = !busy && (text.isNotBlank() || attachment != null),
+                ) { Icon(painterResource(R.drawable.ic_send), contentDescription = "Send") }
+            }
         }
+    }
+}
+
+/** The picked image above the text, with a button to take it away again. */
+@Composable
+private fun AttachmentPreview(image: ChatImage, onRemove: () -> Unit) {
+    val bitmap = remember(image) { BitmapFactory.decodeByteArray(image.bytes, 0, image.bytes.size)?.asImageBitmap() }
+    Box(Modifier.padding(start = 12.dp, top = 12.dp).testTag("authoring:attachment")) {
+        if (bitmap != null) {
+            Image(
+                bitmap,
+                contentDescription = "Inspiration image",
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.size(72.dp).clip(RoundedCornerShape(12.dp)),
+            )
+        }
+        FilledIconButton(
+            onClick = onRemove,
+            modifier = Modifier.align(Alignment.TopEnd).offset(x = 8.dp, y = (-8).dp).size(24.dp),
+        ) { Icon(painterResource(R.drawable.ic_close), "Remove the image", Modifier.size(16.dp)) }
     }
 }
 

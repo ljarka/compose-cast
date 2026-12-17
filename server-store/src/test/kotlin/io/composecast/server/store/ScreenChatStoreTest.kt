@@ -79,5 +79,28 @@ class ScreenChatStoreTest {
         val turn = store.append("s", 1, "agent", "new", screenJson = "{}")
         assertEquals("{}", store.turn("s", 1, turn.id)?.screenJson)
         assertEquals(null, store.turn("s", 2, turn.id), "another user's turn")
+        // v7 (T-083): the old table got the image columns too.
+        val withImage = store.append(
+            "s",
+            1,
+            "user",
+            "like this",
+            image = ScreenChatStore.Image("image/png", byteArrayOf(1)),
+        )
+        assertEquals("image/png", store.turn("s", 1, withImage.id)?.imageMime)
+    }
+
+    @Test
+    fun `an inspiration image is kept with its message and read only on request`() {
+        val store = ScreenChatStore(database)
+        val bytes = byteArrayOf(9, 8, 7)
+        val sent = store.append("s", 1, "user", "make it like this", image = ScreenChatStore.Image("image/jpeg", bytes))
+        val plain = store.append("s", 1, "agent", "done")
+        assertEquals(listOf("image/jpeg", null), store.turns("s", 1).map { it.imageMime })
+        val image = store.image("s", 1, sent.id)
+        assertEquals("image/jpeg", image?.mime)
+        assertEquals(bytes.toList(), image?.bytes?.toList())
+        assertEquals(null, store.image("s", 1, plain.id), "no image")
+        assertEquals(null, store.image("s", 2, sent.id), "another user's turn")
     }
 }
