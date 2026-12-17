@@ -1,6 +1,6 @@
 # T-083 — An inspiration photo in the phone chat
 
-Status: done · Roadmap: T-079 follow-up (owner request 2026-12-17) · Module: server-store, server-admin, app-authoring
+Status: done (`6e9ea43`) · Roadmap: T-079 follow-up (owner request 2026-12-17) · Module: server-store, server-admin, app-authoring
 
 ## Goal (owner)
 
