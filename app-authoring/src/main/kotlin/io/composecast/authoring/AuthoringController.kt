@@ -69,6 +69,16 @@ internal class AuthoringController(
     var chat by mutableStateOf<ChatState?>(null)
         private set
 
+    /** The brand colors screen is open; [brand] is its state once loaded. */
+    var brandOpen by mutableStateOf(false)
+        private set
+    var brand by mutableStateOf<BrandState?>(null)
+        private set
+
+    /** A short confirmation for a snackbar (e.g. saved colors); cleared when shown. */
+    var notice by mutableStateOf<String?>(null)
+        private set
+
     /** A call is running (spinner, buttons disabled). */
     var busy by mutableStateOf(false)
         private set
@@ -85,12 +95,8 @@ internal class AuthoringController(
     var attachment by mutableStateOf<ChatImage?>(null)
         private set
 
-    fun attach(image: ChatImage) {
+    fun attach(image: ChatImage?) {
         attachment = image
-    }
-
-    fun removeAttachment() {
-        attachment = null
     }
 
     /** A failure outside a call (e.g. the picked image could not be read), for the message. */
@@ -122,6 +128,26 @@ internal class AuthoringController(
     }
 
     fun open(screenId: String) = run { chat = api.chat(screenId) }
+
+    fun openBrand(open: Boolean = true) {
+        brandOpen = open
+        if (open) {
+            run { brand = api.brand() }
+        } else {
+            brand = null
+            error = null
+        }
+    }
+
+    fun saveBrand(colors: BrandColors) = run {
+        brand = api.saveBrand(colors)
+        notice = "Saved. Apps get the new colors with their next screen."
+    }
+
+    fun dismiss(error: Boolean = false, notice: Boolean = false) {
+        if (error) this.error = null
+        if (notice) this.notice = null
+    }
 
     fun closeChat() {
         chat = null
@@ -184,10 +210,6 @@ internal class AuthoringController(
         }
     }
 
-    fun dismissError() {
-        error = null
-    }
-
     private fun signedOut() {
         sessions.clear(serverUrl)
         documents.clear()
@@ -197,6 +219,8 @@ internal class AuthoringController(
         session = null
         screens = null
         chat = null
+        brandOpen = false
+        brand = null
     }
 
     private fun run(onFailure: () -> Unit = {}, block: suspend () -> Unit) {

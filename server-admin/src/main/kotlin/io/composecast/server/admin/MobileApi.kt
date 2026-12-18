@@ -21,6 +21,7 @@ import io.ktor.server.routing.RoutingResolveContext
 import io.ktor.server.routing.delete
 import io.ktor.server.routing.get
 import io.ktor.server.routing.post
+import io.ktor.server.routing.put
 import io.ktor.server.routing.route
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -60,6 +61,10 @@ internal fun Route.mobileApi(deps: MobileApi) = route("/api/mobile") {
         call.respond(HttpStatusCode.NoContent)
     }
     withBearer(deps) {
+        route("/brand") {
+            get { call.respondJson(call.brandColorsState(deps)) }
+            put { call.saveBrandColors(deps) }
+        }
         route("/screens") {
             get { call.respondJson(screenList(deps)) }
             post { call.createScreen(deps) }
@@ -134,17 +139,28 @@ private suspend fun ApplicationCall.mobileLogin(deps: MobileApi) {
 
 private fun screenList(deps: MobileApi) = buildJsonObject {
     val home = deps.settings[SettingsStore.HOME_SCREEN]?.takeIf { it.isNotBlank() } ?: "main"
+    val (fresh, rest) = deps.screens.list().partition(::isNewScreen)
     putJsonArray("screens") {
-        ordered(deps.screens.list(), deps.settings[SettingsStore.SCREEN_ORDER]).forEach { add(screenEntry(it, home)) }
+        // Newly added empty drafts (e.g. created by the AI from a chat) go first, newest on top.
+        fresh.sortedWith(compareByDescending<ScreenStore.StoredScreen> { it.updatedAt }.thenBy { it.id })
+            .forEach { add(screenEntry(it, home, isNew = true)) }
+        ordered(rest, deps.settings[SettingsStore.SCREEN_ORDER])
+            .forEach { add(screenEntry(it, home, isNew = false)) }
     }
 }
 
-private fun screenEntry(stored: ScreenStore.StoredScreen, home: String) = buildJsonObject {
-    put("id", stored.id)
-    put("title", screenTitle(stored))
-    put("status", screenStatus(stored))
-    put("home", stored.id == home)
-}
+private fun screenEntry(stored: ScreenStore.StoredScreen, home: String, isNew: Boolean = isNewScreen(stored)) =
+    buildJsonObject {
+        put("id", stored.id)
+        put("title", screenTitle(stored))
+        put("status", screenStatus(stored))
+        put("home", stored.id == home)
+        put("isNew", isNew)
+    }
+
+/** Unpublished screen with no components yet: created as an empty draft and waiting to be designed. */
+internal fun isNewScreen(stored: ScreenStore.StoredScreen): Boolean =
+    stored.liveJson == null && ScreenJson.check(stored.draftJson.orEmpty()).screen?.components?.isEmpty() == true
 
 internal fun screenTitle(stored: ScreenStore.StoredScreen): String =
     ScreenJson.check(stored.draftJson ?: stored.liveJson.orEmpty()).screen?.title ?: stored.id

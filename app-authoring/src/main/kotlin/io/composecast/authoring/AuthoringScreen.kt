@@ -20,11 +20,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -35,6 +37,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -58,6 +62,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
@@ -95,40 +100,46 @@ internal fun AuthoringScreen(serverUrl: String, client: ComposeCastClient, onClo
         FullPreview(chat, target, controller, client, onBack = { fullPreview = null })
         return
     }
-    BackHandler { if (chat != null) controller.closeChat() else onClose() }
+    var editedBrand by remember { mutableStateOf<BrandColors?>(null) }
+    val closeBrand = {
+        editedBrand = null
+        controller.openBrand(false)
+    }
+    val brandOpen = controller.brandOpen && chat == null
+    BackHandler {
+        when {
+            brandOpen -> closeBrand()
+            chat != null -> controller.closeChat()
+            else -> onClose()
+        }
+    }
 
     val snackbar = remember { SnackbarHostState() }
     LaunchedEffect(controller.error) {
         controller.error?.let {
             snackbar.showSnackbar(it)
-            controller.dismissError()
+            controller.dismiss(error = true)
+        }
+    }
+    LaunchedEffect(controller.notice) {
+        controller.notice?.let {
+            snackbar.showSnackbar(it)
+            controller.dismiss(notice = true)
         }
     }
     Scaffold(
         topBar = {
-            TopAppBar(
-                colors = frameBarColors(),
-                navigationIcon = {
-                    IconButton(onClick = { if (chat != null) controller.closeChat() else onClose() }) {
-                        Icon(painterResource(R.drawable.ic_back), contentDescription = "Back")
-                    }
-                },
-                title = {
-                    Column {
-                        Text(chat?.title ?: "Create screens with AI", maxLines = 1)
-                        // Like a coding-agent chat: what you work on, under the title.
-                        Text(
-                            chat?.let { "${it.screenId} · ${statusText(it.status)}" } ?: serverUrl,
-                            style = MaterialTheme.typography.bodySmall,
-                            maxLines = 1,
-                        )
-                    }
-                },
-                actions = {
-                    if (controller.session != null && chat == null) {
-                        IconButton(onClick = controller::logout) {
-                            Icon(painterResource(R.drawable.ic_logout), contentDescription = "Sign out")
-                        }
+            AuthoringTopBar(
+                serverUrl = serverUrl,
+                controller = controller,
+                chat = chat,
+                brandOpen = brandOpen,
+                editedBrand = editedBrand,
+                onBack = {
+                    when {
+                        brandOpen -> closeBrand()
+                        chat != null -> controller.closeChat()
+                        else -> onClose()
                     }
                 },
             )
@@ -142,10 +153,60 @@ internal fun AuthoringScreen(serverUrl: String, client: ComposeCastClient, onClo
             .imePadding()
         when {
             controller.session == null -> LoginForm(serverUrl, controller.busy, modifier, controller::login)
+            brandOpen -> BrandColorsScreen(controller, editedBrand, { editedBrand = it }, modifier)
             chat == null -> ScreenList(controller, modifier)
             else -> ChatView(chat, controller, client, modifier, onOpenPreview = { fullPreview = it })
         }
     }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun AuthoringTopBar(
+    serverUrl: String,
+    controller: AuthoringController,
+    chat: ChatState?,
+    brandOpen: Boolean,
+    editedBrand: BrandColors?,
+    onBack: () -> Unit,
+) {
+    TopAppBar(
+        colors = frameBarColors(),
+        navigationIcon = {
+            IconButton(onClick = onBack) {
+                Icon(painterResource(R.drawable.ic_back), contentDescription = "Back")
+            }
+        },
+        title = {
+            Column {
+                Text(chat?.title ?: if (brandOpen) "Brand colors" else "Create screens with AI", maxLines = 1)
+                // Like a coding-agent chat: what you work on, under the title.
+                Text(
+                    chat?.let { "${it.screenId} · ${statusText(it.status)}" } ?: serverUrl,
+                    style = MaterialTheme.typography.bodySmall,
+                    maxLines = 1,
+                )
+            }
+        },
+        actions = {
+            val brand = controller.brand
+            if (brandOpen && brand?.canEdit == true && editedBrand != null) {
+                TextButton(
+                    onClick = { controller.saveBrand(editedBrand) },
+                    enabled = !controller.busy && editedBrand != brand.colors && editedBrand.problemRoles().isEmpty(),
+                    colors = ButtonDefaults.textButtonColors(
+                        contentColor = LocalContentColor.current,
+                        disabledContentColor = LocalContentColor.current.copy(alpha = DISABLED_ALPHA),
+                    ),
+                    modifier = Modifier.testTag("brand:save"),
+                ) { Text("Save") }
+            } else if (controller.session != null && chat == null && !brandOpen) {
+                IconButton(onClick = controller::logout) {
+                    Icon(painterResource(R.drawable.ic_logout), contentDescription = "Sign out")
+                }
+            }
+        },
+    )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -208,6 +269,13 @@ private fun ScreenList(controller: AuthoringController, modifier: Modifier) {
     LaunchedEffect(controller) { if (controller.screens == null) controller.loadScreens() }
     var creating by rememberSaveable { mutableStateOf(false) }
     var removing by remember { mutableStateOf<ScreenEntry?>(null) }
+    val screens = controller.screens.orEmpty()
+    val listState = rememberLazyListState()
+    val firstNewId = screens.firstOrNull()?.takeIf { it.isNew }?.id
+    // LazyColumn keeps its scroll anchor on the old first key when items are prepended; scroll back to show new ones.
+    LaunchedEffect(firstNewId) {
+        if (firstNewId != null) listState.scrollToItem(0)
+    }
     Column(modifier) {
         if (controller.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
         ListItem(
@@ -216,9 +284,15 @@ private fun ScreenList(controller: AuthoringController, modifier: Modifier) {
             leadingContent = { Icon(painterResource(R.drawable.ic_add), contentDescription = null) },
             modifier = Modifier.clickable { creating = true },
         )
+        ListItem(
+            headlineContent = { Text("Brand colors") },
+            supportingContent = { Text("Light and dark colors of every screen") },
+            leadingContent = { Icon(painterResource(R.drawable.ic_palette), contentDescription = null) },
+            modifier = Modifier.clickable { controller.openBrand() }.testTag("authoring:brand"),
+        )
         HorizontalDivider()
-        LazyColumn(Modifier.fillMaxSize()) {
-            items(controller.screens.orEmpty(), key = { it.id }) { screen ->
+        LazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {
+            items(screens, key = { it.id }) { screen ->
                 ScreenListRow(
                     screen = screen,
                     busy = controller.busy,
@@ -268,24 +342,36 @@ private fun ScreenListRow(
     onRemove: () -> Unit,
 ) {
     var menuOpen by remember(screen.id) { mutableStateOf(false) }
+    val subtitle = if (screen.isNew) {
+        "${screen.id} · empty, tap to design"
+    } else {
+        "${screen.id} · ${statusText(screen.status)}"
+    }
     ListItem(
         headlineContent = { Text(screen.title) },
-        supportingContent = { Text("${screen.id} · ${statusText(screen.status)}") },
+        supportingContent = { Text(subtitle) },
+        colors = if (screen.isNew) {
+            ListItemDefaults.colors(
+                containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = NEW_ROW_ALPHA),
+            )
+        } else {
+            ListItemDefaults.colors()
+        },
         trailingContent = {
             Row(verticalAlignment = Alignment.CenterVertically) {
+                if (screen.isNew) {
+                    StatusPill(
+                        text = "New",
+                        containerColor = MaterialTheme.colorScheme.primaryContainer,
+                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                    )
+                }
                 if (screen.home) {
-                    Surface(
-                        color = MaterialTheme.colorScheme.secondaryContainer,
+                    StatusPill(
+                        text = "Home",
+                        containerColor = MaterialTheme.colorScheme.secondaryContainer,
                         contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                        shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier.padding(end = 4.dp),
-                    ) {
-                        Text(
-                            "Home",
-                            style = MaterialTheme.typography.labelMedium,
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                        )
-                    }
+                    )
                 }
                 Box {
                     IconButton(onClick = { menuOpen = true }, enabled = !busy) {
@@ -314,6 +400,22 @@ private fun ScreenListRow(
         },
         modifier = Modifier.clickable(onClick = onOpen),
     )
+}
+
+@Composable
+private fun StatusPill(text: String, containerColor: Color, contentColor: Color) {
+    Surface(
+        color = containerColor,
+        contentColor = contentColor,
+        shape = RoundedCornerShape(12.dp),
+        modifier = Modifier.padding(end = 4.dp),
+    ) {
+        Text(
+            text,
+            style = MaterialTheme.typography.labelMedium,
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+        )
+    }
 }
 
 @Composable
@@ -384,7 +486,7 @@ private fun MessageInput(controller: AuthoringController) {
         modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
     ) {
         Column {
-            if (attachment != null) AttachmentPreview(attachment, onRemove = controller::removeAttachment)
+            if (attachment != null) AttachmentPreview(attachment, onRemove = { controller.attach(null) })
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 6.dp, end = 6.dp)) {
                 IconButton(
                     onClick = {
@@ -500,3 +602,6 @@ internal fun statusText(status: String) = when (status) {
     "draft" -> "live, with a draft"
     else -> "draft only"
 }
+
+private const val DISABLED_ALPHA = 0.5f
+private const val NEW_ROW_ALPHA = 0.25f

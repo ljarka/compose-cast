@@ -76,6 +76,14 @@ internal fun Route.settingsPages(
     }
 }
 
+/** Defaults when no brand was imported: the renderer's built-in look. */
+private val DEFAULT_BRAND = BrandConfig(name = "My app", primaryColor = "#6200EE", secondaryColor = "#03DAC6")
+
+/** The saved brand, or the built-in look named after the app (settings form, phone API). */
+internal fun currentBrand(settings: SettingsStore): BrandConfig =
+    settings[SettingsStore.BRAND]?.let { Json.decodeFromString(BrandConfig.serializer(), it) }
+        ?: DEFAULT_BRAND.copy(name = settings[AppKeys.NAME] ?: DEFAULT_BRAND.name)
+
 /** `app_settings` keys of the app build (T-010 reads them; names follow `compose-cast.properties`). */
 internal object AppKeys {
     const val NAME = "app.name"
@@ -137,14 +145,11 @@ private data class SettingsForm(
     }
 
     companion object {
-        /** Defaults when no brand was imported: the renderer's built-in look. */
-        private val DEFAULT_BRAND = BrandConfig(name = "My app", primaryColor = "#6200EE", secondaryColor = "#03DAC6")
         private val AI_PROVIDERS = setOf("", "ollama", "openai")
         private val AI_IMAGE_PROVIDERS = setOf("", "openai")
 
         fun current(settings: SettingsStore) = SettingsForm(
-            brand = settings[SettingsStore.BRAND]?.let { Json.decodeFromString(BrandConfig.serializer(), it) }
-                ?: DEFAULT_BRAND.copy(name = settings[AppKeys.NAME] ?: DEFAULT_BRAND.name),
+            brand = currentBrand(settings),
             applicationId = settings[AppKeys.APPLICATION_ID].orEmpty(),
             serverUrl = settings[AppKeys.SERVER_URL].orEmpty(),
             debugMode = settings[AppKeys.DEBUG_MODE] == "true",

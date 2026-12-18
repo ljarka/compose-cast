@@ -1,15 +1,20 @@
 package io.composecast.server.admin
 
+import io.composecast.protocol.ScreenDefinition
+import io.composecast.protocol.ScreenJson
+import io.composecast.server.store.SettingsStore
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.boolean
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -66,6 +71,34 @@ internal class MobileNavigationTest : MobileChatTestBase() {
             assertNull(host.screens.get("offers"), "the untouched empty screen goes with the undo")
             val after = json(undone.bodyAsText())["turns"]!!.jsonArray.last().jsonObject
             assertContains(after["text"]!!.jsonPrimitive.content, "was removed")
+        }
+    }
+
+    @Test
+    fun `a screen created from the chat sits at the top of the screen list marked as new until designed`() {
+        configureAi()
+        host.screens.publish("home", ScreenJson.encode(ScreenDefinition(id = "home", title = "Home")), by = "import")
+        seedScreen("events", "Events")
+        host.settings[SettingsStore.SCREEN_ORDER] = "home\nevents"
+        replies += button("zebra", "\"newScreens\":[{\"id\":\"zebra\",\"title\":\"Zebra\"}],")
+        replies += "Built it.\n```json\n{\"title\":\"Zebra\",\"components\":[{\"type\":\"text\",\"text\":\"Hi\"}]}\n```"
+        host.run(aiClient = ai) { client ->
+            val token = client.signIn()
+            assertEquals(HttpStatusCode.OK, client.chat(token, "Link to a new Zebra screen").status)
+
+            val listed = json(client.call(HttpMethod.Get, "/screens", token).bodyAsText())["screens"]!!.jsonArray
+            assertEquals(listOf("zebra", "home", "events"), listed.map { it.jsonObject["id"]!!.jsonPrimitive.content })
+            assertTrue(listed[0].jsonObject["isNew"]!!.jsonPrimitive.boolean)
+            assertFalse(listed[1].jsonObject["isNew"]!!.jsonPrimitive.boolean)
+            assertFalse(listed[2].jsonObject["isNew"]!!.jsonPrimitive.boolean)
+
+            assertEquals(HttpStatusCode.OK, client.chat(token, "Add a greeting", screen = "zebra").status)
+            val afterDesign = json(client.call(HttpMethod.Get, "/screens", token).bodyAsText())["screens"]!!.jsonArray
+            assertEquals(
+                listOf("home", "events", "zebra"),
+                afterDesign.map { it.jsonObject["id"]!!.jsonPrimitive.content },
+            )
+            assertFalse(afterDesign.last().jsonObject["isNew"]!!.jsonPrimitive.boolean)
         }
     }
 

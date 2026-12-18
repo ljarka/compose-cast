@@ -122,9 +122,9 @@ history — do not edit by hand (`check-docs.sh` fails when it is stale). Detail
 
 ## Recent work (docs/history.md)
 
+- Preview app: brand colors & new screens pinned at top
 - Button group
 - Stepper and segmented indicators
 - Expressive button; touch-started animations play
 - Segment and tab labels no longer flash grey
 - Tabs and segmented controls animate their selection
-- Animated checkbox and radio; the switch row drops its ripple

@@ -18,6 +18,7 @@ import kotlinx.coroutines.runBlocking
 import org.junit.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -79,19 +80,56 @@ class AuthoringControllerTest {
         answer(
             HttpMethod.Get,
             "/screens",
-            """{"screens":[{"id":"main","title":"Home","status":"published","home":true}]}""",
+            """{"screens":[{"id":"offers","title":"Offers","status":"unpublished","home":false,"isNew":true},""" +
+                """{"id":"main","title":"Home","status":"published","home":true}]}""",
         )
         val controller = controller()
         controller.login(" e@x.com ", "secret password")
         settle()
 
         assertEquals(Session("t0k", "e@x.com"), store.saved[server])
-        assertEquals(listOf("main"), controller.screens?.map { it.id })
+        assertEquals(listOf("offers" to true, "main" to false), controller.screens?.map { it.id to it.isNew })
         val login = requests.first()
         assertEquals("""{"email":"e@x.com","password":"secret password"}""", (login.body as TextContent).text)
         assertNull(login.headers[HttpHeaders.Authorization])
         assertEquals("Bearer t0k", requests.last().headers[HttpHeaders.Authorization])
         assertEquals("$server/admin/api/mobile/screens", requests.last().url.toString())
+    }
+
+    @Test
+    fun `brand colors load, validate and save as the server takes them`() {
+        store.put(server, Session("t0k", "e@x.com"))
+        val state = """{"colors":{"primaryColor":"#6200EE","secondaryColor":"#03DAC6","backgroundColor":"#FFFFFF"},
+            "effective":{"light":{"surfaceColor":"#FFF3EDF7"},"dark":{"surfaceColor":"#FF2B2930"}},"canEdit":true}"""
+        answer(HttpMethod.Get, "/brand", state)
+        answer(HttpMethod.Put, "/brand", state.replace("#6200EE", "#123456"))
+        val controller = controller()
+        controller.openBrand()
+        settle()
+        val loaded = controller.brand!!
+        assertEquals(true, loaded.canEdit)
+        assertEquals("#FF2B2930", loaded.effective.dark["surfaceColor"])
+
+        val edited = loaded.colors.with(BrandRole.Primary, dark = false, value = "#123456")
+            .with(BrandRole.Surface, dark = true, value = "#202020")
+            .with(BrandRole.Text, dark = false, value = "")
+        assertEquals(emptySet(), edited.problemRoles())
+        assertEquals(
+            setOf(BrandRole.Primary to true, BrandRole.Background to false),
+            edited.with(BrandRole.Primary, dark = true, value = "blue")
+                .with(BrandRole.Background, dark = false, value = "").problemRoles(),
+        )
+        controller.saveBrand(edited)
+        settle()
+        val sent = (requests.last().body as TextContent).text
+        assertTrue("\"primaryColor\":\"#123456\"" in sent, sent)
+        assertTrue("\"darkSurfaceColor\":\"#202020\"" in sent, sent)
+        assertEquals("#123456", controller.brand?.colors?.primaryColor)
+        assertNotNull(controller.notice)
+
+        controller.openBrand(false)
+        assertEquals(false, controller.brandOpen)
+        assertNull(controller.brand)
     }
 
     @Test

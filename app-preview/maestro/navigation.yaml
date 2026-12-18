@@ -41,6 +41,7 @@ appId: io.composecast.preview
 - takeScreenshot: navigation-2-created
 - back
 - extendedWaitUntil:
-    visible: "offers"
+    visible: "New"
     timeout: 10000
+- assertVisible: "offers"
 - takeScreenshot: navigation-3-list

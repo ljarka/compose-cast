@@ -97,7 +97,7 @@ internal class RemoteComposeRenderer(
     }
 
     /** `{{brand.<field>}}` in custom component bodies: the brand's colors with the renderer's defaults. */
-    private val brandColors: Map<String, String> = mapOf(
+    val brandColors: Map<String, String> = mapOf(
         "primaryColor" to hex(env.primary),
         "secondaryColor" to (brand?.secondaryColor ?: hex(env.primary)),
         "backgroundColor" to hex(background),
@@ -107,7 +107,7 @@ internal class RemoteComposeRenderer(
     )
 
     /** Dark-mode counterparts of [brandColors] for `addThemedColor` in custom components. */
-    private val darkBrandColors: Map<String, String> = mapOf(
+    val darkBrandColors: Map<String, String> = mapOf(
         "primaryColor" to hex(darkPrimary),
         "secondaryColor" to hex(darkSecondary),
         "backgroundColor" to hex(darkBackground),

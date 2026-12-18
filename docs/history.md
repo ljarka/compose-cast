@@ -1035,3 +1035,10 @@ README roadmap's "Etap" numbers.
      `RemoteButtonGroup`. Demo: screen `components` (golden re-recorded). Checked on the emulator
      (middle and end press, a screen recording measured frame by frame). Tests: `ScreenValuesTest`
      (validation), `StepperRenderTest` (width expressions written, press variables).
+192. **Preview app: brand colors & new screens pinned at top** (2026-12-18, owner). Added light/dark
+     brand color editing in the Preview app (`BrandColorsScreen`, `/admin/api/mobile/brand`,
+     `BrandTheme`, live preview + swatches, admin-only save that rebuilds screens). Newly created
+     empty unpublished screens (e.g. added by the AI as navigate targets from a chat) now return
+     `isNew: true`, are listed at the top of `/admin/api/mobile/screens` (newest first), and are
+     highlighted in the Preview app with a **New** badge, tinted row and "empty, tap to design"
+     subtitle until designed or published. Verified on the emulator (`navigation.yaml`).

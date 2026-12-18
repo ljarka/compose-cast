@@ -23,6 +23,7 @@ import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.put
 import java.io.Closeable
 import java.util.Base64
@@ -32,7 +33,13 @@ import java.util.Base64
 internal data class LoginResult(val token: String, val email: String, val role: String, val expiresAt: String)
 
 @Serializable
-internal data class ScreenEntry(val id: String, val title: String, val status: String, val home: Boolean = false)
+internal data class ScreenEntry(
+    val id: String,
+    val title: String,
+    val status: String,
+    val home: Boolean = false,
+    val isNew: Boolean = false,
+)
 
 @Serializable
 internal data class ScreensResponse(val screens: List<ScreenEntry>)
@@ -62,6 +69,41 @@ internal data class ChatState(
     val previewId: String? = null,
     val previewError: String? = null,
     val turns: List<Turn> = emptyList(),
+)
+
+/**
+ * The brand's colors (owner 2026-12-18), light and dark: `#RRGGBB` or `#AARRGGBB`; the optional ones
+ * null = the default. Field names as `BrandConfig` and `docs/mobile-api.md`.
+ */
+@Serializable
+internal data class BrandColors(
+    val primaryColor: String = "",
+    val secondaryColor: String = "",
+    val backgroundColor: String = "",
+    val surfaceColor: String? = null,
+    val textColor: String? = null,
+    val outlineColor: String? = null,
+    val darkPrimaryColor: String? = null,
+    val darkSecondaryColor: String? = null,
+    val darkBackgroundColor: String? = null,
+    val darkSurfaceColor: String? = null,
+    val darkTextColor: String? = null,
+    val darkOutlineColor: String? = null,
+)
+
+/** What screens are drawn with, by light field name (`primaryColor`…): the defaults fill unset colors. */
+@Serializable
+internal data class EffectiveColors(
+    val light: Map<String, String> = emptyMap(),
+    val dark: Map<String, String> = emptyMap(),
+)
+
+@Serializable
+internal data class BrandState(
+    val colors: BrandColors,
+    val effective: EffectiveColors = EffectiveColors(),
+    /** Only admins change the brand; editors see it. */
+    val canEdit: Boolean = false,
 )
 
 @Serializable
@@ -145,6 +187,16 @@ internal class AuthoringApi(serverUrl: String, engine: HttpClientEngine? = null)
         HttpMethod.Post,
         "/screens/$screenId/lessons/$lessonId/${if (approve) "approve" else "dismiss"}",
         ChatState.serializer(),
+    )
+
+    suspend fun brand(): BrandState = call(HttpMethod.Get, "/brand", BrandState.serializer())
+
+    /** Saves the colors; the server rebuilds every screen with them. */
+    suspend fun saveBrand(colors: BrandColors): BrandState = call(
+        HttpMethod.Put,
+        "/brand",
+        BrandState.serializer(),
+        ApiJson.encodeToJsonElement(BrandColors.serializer(), colors).jsonObject,
     )
 
     suspend fun setHome(screenId: String): List<ScreenEntry> =

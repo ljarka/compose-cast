@@ -115,6 +115,40 @@ class MobileApiTest {
     }
 
     @Test
+    fun `admins change the light and dark brand colors, editors only see them`() = host.run { client ->
+        val editor = client.signIn()
+        val seen = json(client.call(HttpMethod.Get, "/brand", editor).bodyAsText())
+        assertEquals(false, seen["canEdit"]!!.jsonPrimitive.content.toBoolean())
+        assertEquals("#6200EE", seen["colors"]!!.jsonObject["primaryColor"]!!.jsonPrimitive.content)
+        val colors = """{"primaryColor":"#123456","secondaryColor":"#03DAC6","backgroundColor":"#FFFFFF",""" +
+            """"darkPrimaryColor":"#ABCDEF","darkBackgroundColor":"#101010","surfaceColor":""}"""
+        val refused = client.call(HttpMethod.Put, "/brand", editor, colors)
+        assertEquals(HttpStatusCode.Forbidden, refused.status)
+        assertEquals("needs_admin", json(refused.bodyAsText())["code"]!!.jsonPrimitive.content)
+
+        val admin = client.signIn(Role.ADMIN)
+        val saved = client.call(HttpMethod.Put, "/brand", admin, colors)
+        assertEquals(HttpStatusCode.OK, saved.status, saved.bodyAsText())
+        val brand = Json.decodeFromString(
+            io.composecast.protocol.BrandConfig.serializer(),
+            host.settings[io.composecast.server.store.SettingsStore.BRAND]!!,
+        )
+        assertEquals("#123456", brand.primaryColor)
+        assertEquals("#ABCDEF", brand.darkPrimaryColor)
+        assertEquals("#101010", brand.darkBackgroundColor)
+        assertNull(brand.surfaceColor, "an empty optional color is the default")
+        val answer = json(saved.bodyAsText())
+        assertEquals(true, answer["canEdit"]!!.jsonPrimitive.content.toBoolean())
+        val effective = answer["effective"]!!.jsonObject
+        assertEquals("#FFABCDEF", effective["dark"]!!.jsonObject["primaryColor"]!!.jsonPrimitive.content)
+        assertNotNull(effective["light"]!!.jsonObject["surfaceColor"], "a default fills an unset color")
+
+        val invalid = client.call(HttpMethod.Put, "/brand", admin, colors.replace("#ABCDEF", "blue"))
+        assertEquals(HttpStatusCode.UnprocessableEntity, invalid.status)
+        assertContains(json(invalid.bodyAsText())["error"]!!.jsonPrimitive.content, "darkPrimaryColor")
+    }
+
+    @Test
     fun `a viewer gets no token`() = host.run { client ->
         host.auth.createUser("viewer@example.com", host.password, Role.VIEWER)
         val response = client.post("$api/login") {
@@ -194,7 +228,9 @@ class MobileApiTest {
 
         val created = client.call(HttpMethod.Post, "/screens", token, """{"id":"events","title":"Upcoming events"}""")
         assertEquals(HttpStatusCode.Created, created.status, created.bodyAsText())
-        assertEquals("unpublished", json(created.bodyAsText())["status"]!!.jsonPrimitive.content)
+        val createdBody = json(created.bodyAsText())
+        assertEquals("unpublished", createdBody["status"]!!.jsonPrimitive.content)
+        assertEquals("true", createdBody["isNew"]!!.jsonPrimitive.content)
         assertEquals(
             HttpStatusCode.Conflict,
             client.call(HttpMethod.Post, "/screens", token, """{"id":"events"}""").status,
@@ -206,9 +242,11 @@ class MobileApiTest {
 
         val list = json(client.call(HttpMethod.Get, "/screens", token).bodyAsText())["screens"]!!.jsonArray
         assertEquals(listOf("events", "main"), list.map { it.jsonObject["id"]!!.jsonPrimitive.content })
+        assertEquals("true", list[0].jsonObject["isNew"]!!.jsonPrimitive.content)
         val main = list.single { it.jsonObject["id"]!!.jsonPrimitive.content == "main" }.jsonObject
         assertEquals("Home", main["title"]!!.jsonPrimitive.content)
         assertEquals("true", main["home"]!!.jsonPrimitive.content)
+        assertEquals("false", main["isNew"]!!.jsonPrimitive.content)
     }
 
     @Test

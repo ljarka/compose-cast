@@ -14,7 +14,9 @@ All bodies are JSON. Every route except `login` and `logout` needs `Authorizatio
 |---|---|---|
 | `POST /admin/api/mobile/login` | `{email, password}` | `{token, email, role, expiresAt}` |
 | `POST /admin/api/mobile/logout` | – (the bearer header) | 204; the token is revoked, the user's previews stop |
-| `GET /admin/api/mobile/screens` | – | `{screens: [{id, title, status, home}]}` in the panel's order; `status` = `published` \| `draft` \| `unpublished` |
+| `GET /admin/api/mobile/brand` | – | `{colors, effective: {light, dark}, canEdit}`: the server's light/dark brand colors and effective defaults (`canEdit` is true for admins only) |
+| `PUT /admin/api/mobile/brand` | `{primaryColor, secondaryColor, backgroundColor, …}` | admin-only (403 `needs_admin` for editors); saves the brand colors and rebuilds every screen |
+| `GET /admin/api/mobile/screens` | – | `{screens: [{id, title, status, home, isNew}]}`: empty unpublished drafts (`isNew: true`, e.g. created from the chat) first, newest on top, then the rest in the panel's order; `status` = `published` \| `draft` \| `unpublished` |
 | `POST /admin/api/mobile/screens` | `{id, title?}` | 201 + one screen entry (an empty unpublished draft) |
 | `GET /admin/api/mobile/screens/{id}/chat` | – | chat state (below) |
 | `POST /admin/api/mobile/screens/{id}/chat` | `{message, imageBase64?, imageMime?}` (≤ 4000 chars; image: PNG/JPEG/WebP ≤ 5 MB, then the text may be empty, T-083) | chat state after one AI turn |
