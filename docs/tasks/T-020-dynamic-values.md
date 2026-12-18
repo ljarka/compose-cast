@@ -1,6 +1,6 @@
 # T-020 — Dynamic values: live clock, formatted numbers, light/dark colors, conditions
 
-Status: queued (after T-017) · Roadmap: Etap 7 / Etap 10 · Depends on: T-012 · Module: protocol, sdk-server
+Status: done · Roadmap: Etap 7 / Etap 10 · Depends on: T-012 · Module: protocol, sdk-server, sdk-android, server-app, server-admin, compat-tests · ADR: [0054](../decisions/0054-device-dynamic-values.md)
 
 ## Goal
 

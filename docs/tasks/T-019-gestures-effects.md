@@ -1,6 +1,6 @@
 # T-019 — Gestures and visual effects
 
-Status: queued (after T-020) · Roadmap: Etap 5 · Depends on: T-012 · Module: protocol, sdk-server, sdk-android
+Status: ready · Roadmap: Etap 5 · Depends on: T-012 · Module: protocol, sdk-server, sdk-android
 
 ## Goal
 

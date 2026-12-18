@@ -5,7 +5,7 @@ history — do not edit by hand (`check-docs.sh` fails when it is stale). Detail
 
 ## Next
 
-- **[T-020 Dynamic values (clock, light/dark, conditions)](tasks/T-020-dynamic-values.md)** (Roadmap S5) — the `ready` task.
+- **[T-019 Gestures and visual effects](tasks/T-019-gestures-effects.md)** (Roadmap S6) — the `ready` task.
 
 ## Task queue (priority order)
 
@@ -27,8 +27,8 @@ history — do not edit by hand (`check-docs.sh` fails when it is stale). Detail
 | [T-081 Numbers in `value` fields, brand colors in custom `args`](tasks/T-081-numbers-in-value-fields.md) | quality (T-080 error analysis) | waiting for the owner |
 | [T-018 Canvas: progress bar, bar/area charts, rating, gradient backgrounds](tasks/T-018-canvas-charts.md) | Roadmap S3 | done (`8c2655e`) |
 | [T-017 Stateful components (tabs, toggles, visibility)](tasks/T-017-stateful-components.md) | Roadmap S4 | done (`a5ff2fe`) |
-| [T-020 Dynamic values (clock, light/dark, conditions)](tasks/T-020-dynamic-values.md) | Roadmap S5 | ready |
-| [T-019 Gestures and visual effects](tasks/T-019-gestures-effects.md) | Roadmap S6 | queued (after T-020) |
+| [T-020 Dynamic values (clock, light/dark, conditions)](tasks/T-020-dynamic-values.md) | Roadmap S5 | done (`6262d14`) |
+| [T-019 Gestures and visual effects](tasks/T-019-gestures-effects.md) | Roadmap S6 | ready |
 | [T-021 Text input (RC-native, alpha25) + native components via `CustomComponent`](tasks/T-021-native-components.md) | Roadmap S7 | queued (after T-019); spike first |
 | [T-022 Advanced RC features (templates/nested docs, drag, sensors, 3D)](tasks/T-022-advanced-rc-features.md) | Roadmap S8 | queued (after T-021) |
 | [T-045 Generic Preview app + draft preview](tasks/T-045-preview-app.md) | Roadmap B | waiting for the owner — B1 Preview app + `/connect`, B2 draft preview done; B3 needs a fresh VPS + signing secrets (T-029 goes on meanwhile) |
@@ -111,7 +111,7 @@ history — do not edit by hand (`check-docs.sh` fails when it is stale). Detail
 | Etap 7 — App shells & SDKs | 8/12 |
 | Etap 8 — Admin panel MVP | 20/24 |
 | Etap 9 — White-label app export + TV shows milestone (deferred / dropped by ADR 0040) | 1/6 |
-| Etap 10 — Interactivity (DivKit core) | 1/8 |
+| Etap 10 — Interactivity (DivKit core) | 2/8 |
 | Etap 11 — Release 0.1.0-alpha | 0/2 |
 | Etap 12 — Feature flags, A/B tests, analytics, push (dropped by ADR 0040: use your own backend) | 0/8 |
 
@@ -122,9 +122,9 @@ history — do not edit by hand (`check-docs.sh` fails when it is stale). Detail
 
 ## Recent work (docs/history.md)
 
+- T-020 on-device dynamic values
 - Preview app: brand colors & new screens pinned at top
 - Button group
 - Stepper and segmented indicators
 - Expressive button; touch-started animations play
 - Segment and tab labels no longer flash grey
-- Tabs and segmented controls animate their selection
