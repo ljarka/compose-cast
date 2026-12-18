@@ -6,8 +6,8 @@ import androidx.compose.remote.creation.dsl.RcCanvasScope
 import androidx.compose.remote.creation.dsl.RcColor
 import androidx.compose.remote.creation.modifiers.RecordingModifier
 
-// Two RC creation functions that alpha25 made Kotlin-`internal` and that have no public
-// replacement. In the bytecode both are plain public static methods (Kotlin enforces `internal`
+// RC creation functions that alpha25 made Kotlin-`internal` and that have no public
+// replacement. In the bytecode they are plain public methods (Kotlin enforces `internal`
 // only at compile time), so they are looked up once by name. Checked on every RC upgrade
 // (docs/playbooks/upgrade-remote-compose.md). A renamed method fails every render (theme colors are
 // allocated in every document) and `RemoteComposeRendererTest` "spacing is RC spacedBy …".
@@ -19,6 +19,9 @@ import androidx.compose.remote.creation.modifiers.RecordingModifier
  * class: its generated static `box-impl(int)` is the constructor.
  */
 internal fun rcColorOf(id: Int): RcColor = BOX_RC_COLOR.invoke(null, id) as RcColor
+
+/** The writer color id behind [color] (its `internal val id`; `unbox-impl` in the bytecode). */
+internal fun rcColorId(color: RcColor): Int = UNBOX_RC_COLOR.invoke(color) as Int
 
 /**
  * The DSL [Modifier] chain as the writer's [RecordingModifier] (`RcScopes.toRecordingModifier`,
@@ -41,6 +44,8 @@ internal fun canvasOperations(writer: RemoteComposeWriter, block: RcCanvasScope.
 }
 
 private val BOX_RC_COLOR = RcColor::class.java.getMethod("box-impl", Int::class.javaPrimitiveType)
+
+private val UNBOX_RC_COLOR = RcColor::class.java.getMethod("unbox-impl")
 
 private val TO_RECORDING_MODIFIER = Class.forName("androidx.compose.remote.creation.dsl.RcScopes")
     .getMethod("toRecordingModifier", Modifier::class.java)

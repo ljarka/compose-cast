@@ -964,3 +964,16 @@ README roadmap's "Etap" numbers.
      (`animationSpec(animationId = 0)`) on the branches of switch, checkbox, radioGroup and segmented;
      goldens unchanged (first frame identical). Emulator: screen recording frame by frame, before =
      ~9 overlapping frames, after = one clean change per tap. RC behavior 32 in `docs/remote-compose.md`.
+185. **The switch slides like a Compose `Switch`; toggles no longer break the layout** (2026-12-18,
+     owner: the switch on screen `components-demo` should animate like in Compose). Checked first how
+     Google does it: Wear `remote-material3` alpha18 `RemoteSwitchControl` draws the switch on a
+     canvas from one animated progress float. `renderSwitch` now does the same: a named float per
+     switch in `global { }`, one `Canvas` over the `StateLayout` (thumb x lerp, track color
+     `ColorExpression` between the theme's outline and active colors), the branches keep only click
+     + semantics. Found on the way: `445c63c`'s `animationSpec(animationId = 0)` made every control
+     branch the same shared element, so one toggle resized the segmented control and collapsed the
+     button below (on `main` too). Replaced by unique shared-element ids on labels and spacers
+     (`sharedAcrossStates`). RC behaviors 32 (rewritten) and 33 (anim on a bare variable, stale frame
+     clock). `StatefulControlsTest`: the thumb passes in-between positions, and a toggle leaves the
+     rest of the layout pixel-identical; both fail on the old code. Emulator: controls screen frame
+     by frame (switch, checkbox, radio, segmented).

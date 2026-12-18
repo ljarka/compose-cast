@@ -1,5 +1,6 @@
 package io.composecast.server.sdk.render
 
+import androidx.compose.remote.core.operations.Utils
 import androidx.compose.remote.creation.dsl.Modifier
 import androidx.compose.remote.creation.dsl.RcBorderShape
 import androidx.compose.remote.creation.dsl.RcColor
@@ -48,6 +49,10 @@ private const val SWITCH_TRACK_W = 48f
 private const val SWITCH_TRACK_H = 28f
 private const val SWITCH_TRACK_PAD = 3f
 private const val SWITCH_THUMB_DP = 22f
+
+/** Thumb slide + track color, in seconds (RC `CubicStandard` curve). */
+private const val SWITCH_ANIMATION_S = 0.2f
+private const val SWITCH_VAR_PREFIX = "switch:"
 private const val CHECKBOX_SIZE_DP = 22f
 private const val CHECKBOX_RADIUS_DP = 5f
 private const val CHECKBOX_STROKE_DP = 2f
@@ -135,34 +140,56 @@ internal fun RcScope.renderTabs(env: RenderEnv, node: Component.Tabs, slot: Slot
 }
 
 /**
- * A branch of a control's `StateLayout` swaps at once. By default every RC component has
- * `AnimationSpec.DEFAULT` (300 ms `FADE_OUT` of the old branch + `FADE_IN` of the new one), so both
- * copies of the control showed half transparent on every tap: the switch "blinked" (owner,
- * 2026-12-17, screen `radisson`). `animationId = 0` = animation disabled
- * (`AnimationSpec.isAnimationEnabled`). Verified alpha25, `docs/remote-compose.md` behavior 32.
+ * Marks a child as the same component in every `StateLayout` branch: RC keys shared elements by
+ * `animationId` (`StateLayout.findAnimatedComponents`, `Component.paint` → `getSharedComponent`),
+ * so the child is painted once and never cross-faded. [id] must be unique in the document and the
+ * same in each branch: `MeasurePass` also looks measures up by it.
  */
-private fun Modifier.instantSwap(): Modifier = animationSpec(animationId = 0)
+private fun Modifier.sharedAcrossStates(id: Int): Modifier = animationSpec(animationId = id)
 
-/** On-device toggle switch: label on the start, pill track + circular thumb on the end. */
+/** A fresh positive id for [sharedAcrossStates] (generated component ids are negative). */
+private fun RenderEnv.newSharedId(): Int = Utils.idFromNan(writer.reserveFloatVariable())
+
+/**
+ * On-device toggle switch: label on the start, pill track + circular thumb on the end, animated
+ * like a Compose `Switch`: the thumb slides and the track color cross-fades on every toggle.
+ *
+ * Same technique as Wear's `RemoteSwitchControl` (remote-material3 alpha18): a progress float
+ * `0..1` animated by RC (`anim()`) drives a canvas (thumb x = lerp, track color = `ColorExpression`
+ * interpolating the theme ids). The `StateLayout` branches only carry the click and the semantics
+ * (`On`/`Off`); the track is ONE canvas drawn over them: a copy per branch would be a separate
+ * expression whose animation starts at the target when its branch appears (docs/remote-compose.md
+ * behavior 33).
+ */
 internal fun RcScope.renderSwitch(env: RenderEnv, node: Component.Switch, slot: Slot) {
     val state = remoteInteger(0)
     val boundValue = node.controls?.let { env.values[it]?.rcFloat }
-    val activeColor = resolveControlColor(env, node.color)
+    val activeColorId = rcColorId(resolveControlColor(env, node.color))
+    val outlineColorId = rcColorId(env.theme.outline)
     val order = branchOrder(2, if (node.checked) 1 else 0)
     val branchOf = IntArray(2).also { map -> order.forEachIndexed { branch, idx -> map[idx] = branch } }
-    val pill = RcShape.roundedCorner(CIRCLE_RADIUS, CIRCLE_RADIUS, CIRCLE_RADIUS, CIRCLE_RADIUS)
+    // Painted once in both branches instead of cross-faded (behavior 32).
+    val labelId = env.newSharedId()
+    val gapId = env.newSharedId()
+    // Named, not remoteFloat(): equal constants are deduplicated (behavior 24) and every switch needs
+    // its own variable; Global, because named variables inside a layout lose their name (behavior 18).
+    val on = global { remoteNamedFloat("$SWITCH_VAR_PREFIX${env.newSharedId()}", if (node.checked) 1f else 0f) }
 
-    Box(modifier = boxModel(env, node.modifier, slot, defaultWidth = Dimension.Fill)) {
+    Box(
+        modifier = boxModel(env, node.modifier, slot, defaultWidth = Dimension.Fill),
+        horizontal = RcHorizontalPositioning.End,
+        vertical = RcVerticalPositioning.Center,
+    ) {
         StateLayout(state, modifier = Modifier.fillMaxWidth()) {
             for (isOn in order) {
                 val next = 1 - isOn
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .instantSwap()
                         .ripple()
                         .onClick {
                             setValue(state, branchOf[next])
+                            setValue(on, next.toFloat())
                             boundValue?.let { setValue(it, next.toFloat()) }
                         }
                         .semantics {
@@ -176,31 +203,47 @@ internal fun RcScope.renderSwitch(env: RenderEnv, node: Component.Switch, slot: 
                 ) {
                     Text(
                         node.label,
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier.weight(1f).sharedAcrossStates(labelId),
                         color = env.theme.text,
                         fontSize = sp(CONTROL_LABEL_SP),
                     )
-                    Spacer(Modifier.width(CONTROL_GAP_DP))
-                    Box(
-                        modifier = Modifier
-                            .width(SWITCH_TRACK_W)
-                            .height(SWITCH_TRACK_H)
-                            .clip(pill)
-                            .background(if (isOn == 1) activeColor else env.theme.outline)
-                            .padding(SWITCH_TRACK_PAD),
-                        horizontal = if (isOn == 1) RcHorizontalPositioning.End else RcHorizontalPositioning.Start,
-                        vertical = RcVerticalPositioning.Center,
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .width(SWITCH_THUMB_DP)
-                                .height(SWITCH_THUMB_DP)
-                                .clip(pill)
-                                .background(ON_PRIMARY),
-                        ) {}
-                    }
+                    // Room for the track canvas drawn over the row.
+                    Spacer(
+                        Modifier.width(
+                            CONTROL_GAP_DP + SWITCH_TRACK_W,
+                        ).height(SWITCH_TRACK_H).sharedAcrossStates(gapId),
+                    )
                 }
             }
+        }
+        Canvas(Modifier.width(SWITCH_TRACK_W).height(SWITCH_TRACK_H)) {
+            // `on * 1 + 0`, not `on`: a bare variable with anim() jumps straight to the new value
+            // (behavior 33); spring() also jumps on the first toggle, so a tween it is.
+            val progress = (on * 1f + 0f).anim(SWITCH_ANIMATION_S)
+            val w = componentWidth()
+            val h = componentHeight()
+            val d = density()
+            val zero = remoteFloat(0f)
+            val radius = h / 2f
+            val trackColor = env.writer.addColorExpression(
+                outlineColorId.toShort(),
+                activeColorId.toShort(),
+                progress.toFloat(),
+            )
+            paint {
+                color(rcColorOf(trackColor.toInt()))
+                style(RcPaintStyle.Fill)
+            }
+            drawRoundRect(zero, zero, w, h, radius, radius)
+
+            val thumbRadius = d * (SWITCH_THUMB_DP / 2f)
+            val inset = d * SWITCH_TRACK_PAD + thumbRadius
+            val thumbX = inset + progress * (w - inset * 2f)
+            paint {
+                color(ON_PRIMARY)
+                style(RcPaintStyle.Fill)
+            }
+            drawCircle(thumbX, radius, thumbRadius)
         }
     }
 }
@@ -219,6 +262,9 @@ internal fun RcScope.renderCheckbox(env: RenderEnv, node: Component.Checkbox, sl
         CHECKBOX_RADIUS_DP,
     )
 
+    val gapId = env.newSharedId()
+    val labelId = env.newSharedId()
+
     Box(modifier = boxModel(env, node.modifier, slot, defaultWidth = Dimension.Fill)) {
         StateLayout(state, modifier = Modifier.fillMaxWidth()) {
             for (isChecked in order) {
@@ -226,7 +272,6 @@ internal fun RcScope.renderCheckbox(env: RenderEnv, node: Component.Checkbox, sl
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .instantSwap()
                         .ripple()
                         .onClick {
                             setValue(state, branchOf[next])
@@ -277,10 +322,10 @@ internal fun RcScope.renderCheckbox(env: RenderEnv, node: Component.Checkbox, sl
                                 ),
                         ) {}
                     }
-                    Spacer(Modifier.width(CONTROL_GAP_DP))
+                    Spacer(Modifier.width(CONTROL_GAP_DP).sharedAcrossStates(gapId))
                     Text(
                         node.label,
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier.weight(1f).sharedAcrossStates(labelId),
                         color = env.theme.text,
                         fontSize = sp(CONTROL_LABEL_SP),
                     )
@@ -301,10 +346,13 @@ internal fun RcScope.renderRadioGroup(env: RenderEnv, node: Component.RadioGroup
     val branchOf = IntArray(node.options.size).also { map -> order.forEachIndexed { branch, idx -> map[idx] = branch } }
     val circle = RcShape.roundedCorner(CIRCLE_RADIUS, CIRCLE_RADIUS, CIRCLE_RADIUS, CIRCLE_RADIUS)
 
+    val gapIds = node.options.map { env.newSharedId() }
+    val labelIds = node.options.map { env.newSharedId() }
+
     Box(modifier = boxModel(env, node.modifier, slot, defaultWidth = Dimension.Fill)) {
         StateLayout(state, modifier = Modifier.fillMaxWidth()) {
             for (activeIndex in order) {
-                Column(modifier = Modifier.fillMaxWidth().instantSwap()) {
+                Column(modifier = Modifier.fillMaxWidth()) {
                     node.options.forEachIndexed { i, option ->
                         val isSelected = i == activeIndex
                         Row(
@@ -348,10 +396,10 @@ internal fun RcScope.renderRadioGroup(env: RenderEnv, node: Component.RadioGroup
                                     ) {}
                                 }
                             }
-                            Spacer(Modifier.width(CONTROL_GAP_DP))
+                            Spacer(Modifier.width(CONTROL_GAP_DP).sharedAcrossStates(gapIds[i]))
                             Text(
                                 option,
-                                modifier = Modifier.weight(1f),
+                                modifier = Modifier.weight(1f).sharedAcrossStates(labelIds[i]),
                                 color = env.theme.text,
                                 fontSize = sp(CONTROL_LABEL_SP),
                             )
@@ -391,7 +439,6 @@ internal fun RcScope.renderSegmented(env: RenderEnv, node: Component.Segmented, 
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .instantSwap()
                         .clip(outerShape)
                         .background(env.theme.surface)
                         .border(1f, SEGMENT_OUTER_RADIUS, env.theme.outline, RcBorderShape.RoundedRectangle)

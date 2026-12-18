@@ -605,14 +605,43 @@ all goldens.
     **No renderer workaround added** (owner decision 2026-12-14: keep `sdk-server` clean and
     re-check on the next RC upgrade; screen authors can avoid it by placing sections or a trailing
     `spacer` directly in top-level `components`).
-32. **`StateLayout` cross-fades its branches by default** (verified alpha25 sources `StateLayout.java`
-    `paintStateContent`/`measure`, `Component.applyLegacyLayout`, `AnimationSpec`, 2026-12-17): every
-    component starts with `AnimationSpec.DEFAULT` (motion + visibility 300 ms, `FADE_IN`/`FADE_OUT`).
-    On a state change the old branch fades out while the new one fades in, painted on top of each
-    other, so a switch/checkbox built as two branches "blinks" (owner, screen `radisson`).
-    `Modifier.animationSpec(animationId = 0)` on each branch disables it
-    (`isAnimationEnabled() = mAnimationId != 0`): the swap is instant. `Stateful.kt` `instantSwap()`
-    does this for switch, checkbox, radioGroup and segmented (tabs keep the fade). Re-check on upgrades.
+32. **`StateLayout` cross-fades its branches by default; `animationId` is a shared-element key, not
+    an on/off switch** (verified alpha25 sources `StateLayout.java` `paint`/`findAnimatedComponents`/
+    `collapsePaintedComponents`/`layout`, `Component.paint`/`getPaintId`, `RemoteComposeBuffer.getComponentId`,
+    `AnimationSpec`; emulator + Robolectric, 2026-12-18): every component starts with
+    `AnimationSpec.DEFAULT` (`animationId = -1`, motion + visibility 300 ms, `FADE_IN`/`FADE_OUT`).
+    On a state change the old branch's children fade out while the new ones fade in, painted on top
+    of each other, so a switch/checkbox built as two branches "blinks" (owner, screen `radisson`).
+    Any `animationId != -1` marks a component as **the same element in every state**: StateLayout
+    collects them per id, paints the first state's copy when the copies are
+    `suitableForTransition`, skips them in the exit pass, and `layout()` copies measures through
+    `measure.get(animationId)`. So `animationSpec(animationId = 0)` on every branch (`445c63c`) did
+    stop the blink but gave all branches of all controls one id: a toggle resized the segmented
+    control and collapsed the button below it (fixed 2026-12-18, caught by
+    `StatefulControlsTest` "toggling a switch keeps the rest of the layout"). Correct use: a
+    **document-unique positive id per child, the same in each branch**, only on children that look
+    the same in every state (labels, spacers). Generated component ids are negative
+    (`getComponentId`: `mGeneratedComponentId--`), so ids from `writer.reserveFloatVariable()` never
+    collide. `Stateful.kt` `sharedAcrossStates()`; the parts that differ (checkbox box, radio dot,
+    segment pill) keep the default cross-fade. Re-check on upgrades.
+33. **`anim()` on a bare variable never animates; the frame clock is stale after idle** (verified
+    alpha25 sources `FloatExpression.updateVariables`/`apply`, `RemoteComposeView.onDraw`/
+    `mFrameCallback`, `SpringStopEngine`; Robolectric frames + emulator screen recordings,
+    2026-12-18). (a) `on.anim(s)` where `on` is a plain float variable (`FloatExpression = ([id])`)
+    jumps straight to the new value when a click changes `on` (`setValue`, `ValueFloatChange`);
+    the same variable inside an expression, `(on * 1 + 0).anim(s)`, animates. (b) `spring()` on that
+    expression still jumps on the first change after load and animates only later ones: use the
+    tween. (c) `RemoteComposeView` takes the animation time from `mFrameTimeNanos`, which only the
+    `Choreographer` callback updates, and that runs only while something animates. The first draw
+    after an idle period uses the old frame time, the next one the real time, so an animation that
+    starts on that first draw is over at once. A finger tap lasts long enough for the ripple to
+    wake the callback first, so the switch slides (checked with a 110–120 ms `input swipe`); an
+    instant `adb shell input tap` still shows a jump. Upstream report candidate. (d) The animated
+    expression must live in the one `Canvas` that draws it (canvas ops are applied on every paint):
+    a copy per `StateLayout` branch is a separate expression that starts at the target when its
+    branch appears. `Stateful.kt` `renderSwitch` (thumb x lerp + `ColorExpression` `tween(outline,
+    active, progress)` = `writer.addColorExpression(id, id, progress)`, the same technique as Wear
+    `remote-material3` alpha18 `RemoteSwitchControl`).
 
 ## RC JSON (`RemoteComposeJsonParser`) — spike for custom components (verified alpha23, 2026-11-26)
 
