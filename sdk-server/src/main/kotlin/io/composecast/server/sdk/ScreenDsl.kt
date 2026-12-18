@@ -95,9 +95,10 @@ public open class ComponentsBuilder internal constructor(private val context: St
         trackColor: String? = null,
         size: Int = 120,
         thickness: Int = 12,
+        segments: Int = 1,
         modifier: Modifier = Modifier.NONE,
     ) {
-        components += Component.Gauge(value, min, max, label, color, trackColor, size, thickness, modifier)
+        components += Component.Gauge(value, min, max, label, color, trackColor, size, thickness, segments, modifier)
     }
 
     /** Bar filled to [value] (a number or a `{{binding}}`) between [min] and [max] (T-018). */
@@ -108,9 +109,10 @@ public open class ComponentsBuilder internal constructor(private val context: St
         color: String? = null,
         trackColor: String? = null,
         height: Int = 8,
+        segments: Int = 1,
         modifier: Modifier = Modifier.NONE,
     ) {
-        components += Component.Progress(value, min, max, color, trackColor, height, modifier)
+        components += Component.Progress(value, min, max, color, trackColor, height, segments, modifier)
     }
 
     /** Bar or area chart of [values] with optional [labels] below (T-018). */
@@ -172,6 +174,20 @@ public open class ComponentsBuilder internal constructor(private val context: St
         modifier: Modifier = Modifier.NONE,
     ) {
         components += Component.Slider(controls, step, color, trackColor, modifier)
+    }
+
+    /**
+     * Minus and plus buttons changing screen value [controls] by [step] locally on the device,
+     * within its range; [text] replaces the number in the middle.
+     */
+    public fun stepper(
+        controls: String,
+        step: Float = 1f,
+        text: String? = null,
+        color: String? = null,
+        modifier: Modifier = Modifier.NONE,
+    ) {
+        components += Component.Stepper(controls, step, text, color, modifier)
     }
 
     /** A custom component (raw RC JSON, ADR 0033) by [component] id; [args] fill its params (bindable). */

@@ -5,6 +5,7 @@ import androidx.compose.remote.creation.dsl.RcCanvasScope
 import androidx.compose.remote.creation.dsl.RcFloat
 import androidx.compose.remote.creation.dsl.RcFontWeight
 import androidx.compose.remote.creation.dsl.RcHorizontalPositioning
+import androidx.compose.remote.creation.dsl.RcPaintScope
 import androidx.compose.remote.creation.dsl.RcPaintStyle
 import androidx.compose.remote.creation.dsl.RcScope
 import androidx.compose.remote.creation.dsl.RcStrokeCap
@@ -52,21 +53,33 @@ internal fun RcScope.renderGauge(env: RenderEnv, node: Component.Gauge, slot: Sl
     ) {
         Canvas(Modifier.fillMaxSize()) {
             val ring = ringBounds(stroke)
-            paint {
+            val fraction = when {
+                // A segmented indicator steps through few values: each step fills in, like Wear's
+                // (an expression, so anim() works, behavior 33). A plain one follows a dragged slider.
+                liveValue != null && node.segments > 1 ->
+                    (min(max((liveValue - node.min) / range, 0f), 1f) * 1f + 0f).anim(SEGMENT_STEP_ANIMATION_S)
+                liveValue != null -> min(max((liveValue - node.min) / range, 0f), 1f)
+                staticFraction > 0f -> remoteFloat(staticFraction).anim(VALUE_ANIMATION_S)
+                else -> null
+            }
+            val trackPaint: RcPaintScope.() -> Unit = {
                 if (explicitTrack != null) color(explicitTrack) else color(themedTrack)
                 style(RcPaintStyle.Stroke)
                 strokeWidth(stroke)
                 strokeCap(RcStrokeCap.Round)
             }
+            val indicatorPaint: RcPaintScope.() -> Unit = {
+                if (explicitColor != null) color(explicitColor) else color(themedColor)
+            }
+            if (node.segments > 1) {
+                drawSegmentedRing(ring, stroke, node.segments, fraction, trackPaint, indicatorPaint)
+                return@Canvas
+            }
+            paint(trackPaint)
             drawArc(ring.left, ring.top, ring.right, ring.bottom, remoteFloat(0f), remoteFloat(FULL_CIRCLE))
-            if (liveValue != null) {
-                paint { if (explicitColor != null) color(explicitColor) else color(themedColor) }
-                val fraction = min(max((liveValue - node.min) / range, 0f), 1f)
+            if (fraction != null) {
+                paint(indicatorPaint)
                 drawArc(ring.left, ring.top, ring.right, ring.bottom, remoteFloat(START_ANGLE), fraction * FULL_CIRCLE)
-            } else if (staticFraction > 0f) {
-                paint { if (explicitColor != null) color(explicitColor) else color(themedColor) }
-                val sweep = (remoteFloat(staticFraction) * FULL_CIRCLE).anim(VALUE_ANIMATION_S)
-                drawArc(ring.left, ring.top, ring.right, ring.bottom, remoteFloat(START_ANGLE), sweep)
             }
         }
         if (node.label.isNotBlank()) {
@@ -94,6 +107,40 @@ internal fun RcScope.renderGauge(env: RenderEnv, node: Component.Gauge, slot: Sl
                 )
             }
         }
+    }
+}
+
+/**
+ * The ring split into [segments] arcs with gaps between them, filled in turn: segment `i` shows
+ * `clamp(fraction * segments - i, 0, 1)` of its arc, after Wear `remote-material3`
+ * `RemoteSegmentedCircularProgressIndicator` (alpha18). The gap is measured between the round caps,
+ * so it is converted from the stroke to degrees on the device, where the radius is known.
+ */
+private fun RcCanvasScope.drawSegmentedRing(
+    ring: Ring,
+    stroke: Float,
+    segments: Int,
+    fraction: RcFloat?,
+    trackPaint: RcPaintScope.() -> Unit,
+    indicatorPaint: RcPaintScope.() -> Unit,
+) {
+    // Each step is committed as its own expression: RC expressions have a length limit (the
+    // ring bounds are expressions already).
+    val radius = ((ring.right - ring.left) / 2f).flush()
+    val gap = (remoteFloat(stroke * (1f + SEGMENT_GAP_OF_STROKE) * DEGREES_PER_RADIAN) / radius).flush()
+    val segmentSweep = FULL_CIRCLE / segments
+    val arcSweep = max(gap * -1f + segmentSweep, 0f).flush()
+    paint(trackPaint)
+    for (i in 0 until segments) {
+        val start = (gap / 2f + (START_ANGLE + i * segmentSweep)).flush()
+        drawArc(ring.left, ring.top, ring.right, ring.bottom, start, arcSweep)
+    }
+    if (fraction == null) return
+    paint(indicatorPaint)
+    for (i in 0 until segments) {
+        val start = (gap / 2f + (START_ANGLE + i * segmentSweep)).flush()
+        val filled = min(max(fraction * segments.toFloat() - i.toFloat(), 0f), 1f)
+        drawArc(ring.left, ring.top, ring.right, ring.bottom, start, arcSweep * filled)
     }
 }
 
@@ -246,6 +293,10 @@ private const val FULL_CIRCLE = 360f
 
 /** Arcs start at 3 o'clock in RC (Android canvas); -90° starts the value at 12 o'clock. */
 private const val START_ANGLE = -90f
+
+/** Visible gap between two ring segments, as a share of the stroke (the caps come on top). */
+private const val SEGMENT_GAP_OF_STROKE = 1f
+private const val DEGREES_PER_RADIAN = 57.29578f
 private const val GAUGE_LABEL_DIVISOR = 5
 private const val MIN_LABEL_SP = 12
 private const val KPI_LABEL_SP = 14

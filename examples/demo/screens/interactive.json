@@ -10,6 +10,10 @@
       "default": "21",
       "min": 15.0,
       "max": 30.0
+    },
+    "steps": {
+      "default": "2",
+      "max": 5.0
     }
   },
   "components": [
@@ -108,6 +112,56 @@
           "controls": "temp",
           "step": 0.5,
           "color": "#E8590C"
+        }
+      ],
+      "spacing": 12
+    },
+    {
+      "type": "spacer",
+      "height": 12
+    },
+    {
+      "type": "card",
+      "children": [
+        {
+          "type": "row",
+          "children": [
+            {
+              "type": "gauge",
+              "value": "{{values.steps}}",
+              "max": 5.0,
+              "label": "{{values.steps | round}}/5",
+              "size": 96,
+              "thickness": 8,
+              "segments": 5
+            },
+            {
+              "type": "column",
+              "children": [
+                {
+                  "type": "text",
+                  "text": "Setup steps",
+                  "style": "h3"
+                },
+                {
+                  "type": "progress",
+                  "value": "{{values.steps}}",
+                  "max": 5.0,
+                  "segments": 5
+                },
+                {
+                  "type": "stepper",
+                  "controls": "steps"
+                }
+              ],
+              "spacing": 8,
+              "modifier": {
+                "weight": 1.0
+              }
+            }
+          ],
+          "verticalAlignment": "center",
+          "spacing": 16
         }
       ],
       "spacing": 12

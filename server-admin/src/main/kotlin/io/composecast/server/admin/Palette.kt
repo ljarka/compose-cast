@@ -48,6 +48,7 @@ internal object Palette {
         "sparkline" to """{"values": "3, 5, 4, 7, 6, 9"}""",
         "kpi" to """{"value": "1,284", "label": "Key figure"}""",
         "slider" to """{"controls": "value"}""",
+        "stepper" to """{"controls": "value"}""",
         "custom" to """{"component": "my-component"}""",
     ).mapValues { (type, json) ->
         JsonObject(mapOf("type" to JsonPrimitive(type)) + Json.parseToJsonElement(json) as JsonObject)
@@ -59,8 +60,11 @@ internal object Palette {
         "Layout" to listOf("column", "row", "box", "card", "grid", "flow", "fitBox", "expandable", "tabs"),
         "Data" to listOf("repeat"),
         "Dashboard" to listOf("gauge", "progress", "chart", "rating", "sparkline", "kpi", "slider"),
-        "Controls" to listOf("switch", "checkbox", "radioGroup", "segmented"),
+        "Controls" to listOf("switch", "checkbox", "radioGroup", "segmented", "stepper"),
     )
+
+    /** Types that each own a screen value: a new one picks a value no other one controls. */
+    private val VALUE_CONTROLS = setOf("slider", "stepper")
 
     /** Palette type of custom component [id] (T-049): `custom:<id>`. */
     const val CUSTOM_PREFIX = "custom:"
@@ -101,7 +105,7 @@ internal object Palette {
     private fun withItems(screen: JsonObject, list: String, items: List<JsonElement>) =
         ScreenTree.set(screen, list, JsonArray(items))
 
-    /** The starter of [type] for [screen] (repeat → first data source; slider → first screen value). */
+    /** The starter of [type] for [screen] (repeat → first data source; slider, stepper → first free screen value). */
     fun starter(screen: JsonObject, type: String, custom: Map<String, Map<String, String>> = emptyMap()): JsonObject {
         if (type.startsWith(CUSTOM_PREFIX)) {
             val id = type.removePrefix(CUSTOM_PREFIX)
@@ -114,13 +118,13 @@ internal object Palette {
             }
             return JsonObject(starter + ("items" to JsonPrimitive(source)))
         }
-        if (type == "slider") {
+        if (type == "slider" || type == "stepper") {
             val valuesObj = (screen["values"] as? JsonObject).orEmpty()
             val controllable = valuesObj.entries.filter { (_, v) ->
                 (v as? JsonObject)?.containsKey("animate") != true
             }.map { it.key }
             require(controllable.isNotEmpty()) {
-                "a slider controls a non-animated screen value: add one first (select Screen → Screen values)"
+                "a $type controls a non-animated screen value: add one first (select Screen → Screen values)"
             }
             val used = controlledValues(screen)
             val chosen = controllable.firstOrNull { it !in used } ?: controllable.first()
@@ -133,7 +137,7 @@ internal object Palette {
         fun walk(e: JsonElement) {
             when (e) {
                 is JsonObject -> {
-                    if ((e["type"] as? JsonPrimitive)?.content == "slider") {
+                    if ((e["type"] as? JsonPrimitive)?.content in VALUE_CONTROLS) {
                         (e["controls"] as? JsonPrimitive)?.content?.let(::add)
                     }
                     e.values.forEach(::walk)

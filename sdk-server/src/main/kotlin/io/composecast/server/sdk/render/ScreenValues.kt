@@ -69,7 +69,11 @@ internal class ScreenValues private constructor(private val entries: Map<String,
                 scope.global {
                     nonSlider.forEach { (name, pair) ->
                         val (spec, defaultValue) = pair
-                        val rc = spec.animate?.let { animatedFloat(spec, it) } ?: remoteFloat(defaultValue)
+                        // Named, not remoteFloat(): equal constants share one id (writer.cacheFloat), so a
+                        // value written on the device (stepper, switch `controls`) would also move every
+                        // other constant of that number in the document (behavior 24).
+                        val rc = spec.animate?.let { animatedFloat(spec, it) }
+                            ?: remoteNamedFloat("$VALUE_VAR_PREFIX$name", defaultValue)
                         entries[name] = BoundValue(
                             id = Utils.idFromNan(rc.toFloat()),
                             rcFloat = rc,
@@ -260,6 +264,7 @@ private val NUMBER_TEXT_SPEC = RcTextFromFloatSpec.of(
     options = RcTextFromFloatSpec.Options.Rounding,
 )
 
+private const val VALUE_VAR_PREFIX = "value:"
 private const val SLIDER_HEIGHT_DP = 44
 private const val SLIDER_TRACK_HEIGHT_DP = 5f
 private const val SLIDER_THUMB_RADIUS_DP = 10f

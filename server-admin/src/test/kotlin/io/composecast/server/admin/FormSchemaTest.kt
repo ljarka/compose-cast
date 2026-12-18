@@ -45,7 +45,7 @@ class FormSchemaTest {
         val known = setOf("text", "image", "icon", "divider", "card", "button", "spacer", "column", "row") +
             setOf("box", "fitBox", "flow", "grid", "repeat", "expandable", "tabs") +
             setOf("gauge", "progress", "chart", "rating", "sparkline", "kpi", "slider") +
-            setOf("switch", "checkbox", "radioGroup", "segmented") + setOf("custom")
+            setOf("switch", "checkbox", "radioGroup", "segmented", "stepper") + setOf("custom")
         assertEquals(
             known,
             types,

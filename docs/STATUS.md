@@ -106,7 +106,7 @@ history — do not edit by hand (`check-docs.sh` fails when it is stale). Detail
 | Etap 2 — Foundations ✅ | 6/6 |
 | Etap 3 — iOS spike: dropped | 0/0 |
 | Etap 4 — Data sources (APIs) — ADR 0008 | 4/4 |
-| Etap 5 — Components for real apps | 22/27 |
+| Etap 5 — Components for real apps | 23/28 |
 | Etap 6 — Distribution: server on a VPS, apps in their own repositories | 6/7 |
 | Etap 7 — App shells & SDKs | 8/12 |
 | Etap 8 — Admin panel MVP | 20/24 |
@@ -122,9 +122,9 @@ history — do not edit by hand (`check-docs.sh` fails when it is stale). Detail
 
 ## Recent work (docs/history.md)
 
+- Stepper and segmented indicators
 - Expressive button; touch-started animations play
 - Segment and tab labels no longer flash grey
 - Tabs and segmented controls animate their selection
 - Animated checkbox and radio; the switch row drops its ripple
 - The switch slides like a Compose `Switch`; toggles no longer break the layout
-- Switches no longer blink

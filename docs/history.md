@@ -1013,3 +1013,17 @@ README roadmap's "Etap" numbers.
      also makes the switch slide on an instant tap. Demo: screen `components` (golden re-recorded).
      Tests: `ExpressiveButtonTest` (a pill at rest; the press is checked on the emulator,
      with logcat of the animated value), `StatefulRenderTest` (no ripple, press variable).
+190. **Stepper and segmented indicators** (2026-12-18, owner: points 4 and 5 of the Wear
+     `remote-material3` list). `stepper` (protocol, validation, DSL, JSON format, admin palette
+     "Controls" + form help, screen AI prompt): round tonal minus/plus buttons around the number;
+     a click writes `min(v + step, max)` / `max(v - step, min)` to the screen value on the device
+     (behavior 34a), the button at the end of the range fades to 0.38, a press morphs it toward a
+     rounded square like the expressive button. `gauge`/`progress` `segments`: the ring or bar in
+     parts with gaps, segment `i` filled to `clamp(f · n − i, 0, 1)` (Wear
+     `RemoteSegmentedCircularProgressIndicator`), animated when bound to a screen value. Fix found
+     on the way: screen values were `remoteFloat(default)`, which shares its id with every equal
+     constant, so a switch with `controls` on a value defaulting to 0 also moved the canvases'
+     zeros; they are named floats now (behavior 34b). Demo: screen `interactive` (golden
+     re-recorded). Checked on the emulator (step, clamp at both ends, fill animation, faded
+     buttons). Tests: `StepperTest` (player: 4 → 4.5 → stops at 5 → 4.5), `StepperRenderTest`,
+     `ScreenValuesTest`, `PaletteTest`.

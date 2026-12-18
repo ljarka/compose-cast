@@ -663,6 +663,22 @@ all goldens.
     `animationId = 0` breaks layout (behavior 32): `animationSpec(visibilityDuration = 1f)` makes a
     branch swap practically instant; a single frame with both copies can still show (tab bodies,
     emulator 2026-12-18).
+34. **A click can write an expression of the value itself; equal float constants share one id**
+    (verified alpha25 sources `RcActionScope.setValue(RcFloat, RcFloat)` →
+    `ValueFloatExpressionChange`, `ValueFloatExpressionChangeActionOperation.runAction` →
+    `CoreDocument.evaluateFloatExpression` → `overrideFloat`, `RemoteComposeWriter.addFloatConstant`
+    → `mState.cacheFloat`; emulator + `StepperTest`, 2026-12-18). (a) `onClick { setValue(v,
+    min(v + step, max)) }` evaluates the expression at the click, from the current `v`, and writes the
+    result: a stepper needs no state of its own. The expression must be a committed
+    `FloatExpression` (`flush()`, written in `Global { }` before the action that names it), or the
+    lookup in `mFloatExpressions` finds nothing and the click does nothing. (b) `remoteFloat(0f)`
+    returns the same id as every other `remoteFloat(0f)` of the document (like `remoteInteger`,
+    behavior 24): a float the device writes (`setValue`, a screen value bound to a switch, stepper)
+    must be a `remoteNamedFloat`, or the write also moves every canvas `zero`. Screen values are
+    named `value:<name>` since 2026-12-18. (c) Long chained expressions fail at render time
+    (`RuntimeException: … to long`): commit the steps (`flush()`), e.g. the segmented ring's radius,
+    gap angle and each segment's start. (d) A zero sweep `drawArc` with a round cap draws nothing (an
+    empty segment shows no dot, emulator 2026-12-18), as Wear `remote-material3` alpha18 notes.
 
 ## RC JSON (`RemoteComposeJsonParser`) — spike for custom components (verified alpha23, 2026-11-26)
 

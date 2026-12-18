@@ -110,4 +110,56 @@ class ScreenValuesTest {
         assertTrue(problems.any { "values.p.animate.durationMs" in it }, "$problems")
         assertTrue(problems.any { "components[0].controls" in it && "animated" in it }, "$problems")
     }
+
+    @Test
+    fun `stepper and segments are validated with clear paths`() {
+        val screen = ScreenDefinition(
+            id = "bad",
+            values = mapOf(
+                "qty" to ScreenValue(default = "1", min = 0f, max = 10f),
+                "dragged" to ScreenValue(default = "1", min = 0f, max = 10f),
+                "pulse" to ScreenValue(animate = ValueAnimation()),
+            ),
+            components = listOf(
+                Component.Stepper(controls = "missing"),
+                Component.Stepper(controls = "qty", step = 0f),
+                Component.Stepper(controls = "qty", step = 20f),
+                Component.Stepper(controls = "pulse"),
+                // A stepper before the slider of the same value, and the other way around.
+                Component.Stepper(controls = "dragged"),
+                Component.Slider(controls = "dragged"),
+                Component.Gauge(value = "{{values.qty}}", segments = 0),
+                Component.Progress(value = "{{values.qty}}", segments = 25),
+            ),
+        )
+        val problems = screen.problems()
+        assertTrue(problems.any { "components[0].controls" in it && "unknown value 'missing'" in it }, "$problems")
+        assertTrue(problems.any { "components[1].step" in it && "> 0" in it }, "$problems")
+        assertTrue(problems.any { "components[2].step" in it && "range" in it }, "$problems")
+        assertTrue(problems.any { "components[3].controls" in it && "animated" in it }, "$problems")
+        assertTrue(problems.any { "components[5].controls" in it && "controlled by a stepper" in it }, "$problems")
+        assertTrue(problems.any { "components[6].segments" in it }, "$problems")
+        assertTrue(problems.any { "components[7].segments" in it }, "$problems")
+        assertEquals(7, problems.size, "$problems")
+    }
+
+    @Test
+    fun `stepper and segmented indicators round-trip through JSON`() {
+        val json = """
+            { "id": "steps",
+              "values": { "steps": { "default": "2", "min": 0, "max": 5 } },
+              "components": [
+                { "type": "gauge", "value": "{{values.steps}}", "max": 5, "segments": 5 },
+                { "type": "progress", "value": "{{values.steps}}", "max": 5, "segments": 5 },
+                { "type": "stepper", "controls": "steps", "text": "{{values.steps | round}} of 5" }
+              ] }
+        """.trimIndent()
+        val screen = ScreenJson.decode(json, "steps.json")
+        assertEquals(emptyList(), screen.problems())
+        assertEquals(
+            Component.Stepper(controls = "steps", text = "{{values.steps | round}} of 5"),
+            screen.components[2],
+        )
+        assertEquals(screen, ScreenJson.decode(ScreenJson.encode(screen), "steps.json"))
+    }
 }

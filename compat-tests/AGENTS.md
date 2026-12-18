@@ -22,6 +22,7 @@ This module only. Touches both `sdk-server` and `sdk-android` at test time — t
 | `HostBridgeTest.kt` | T-068: `ComposeCastHostState` updates `{{host.*}}` in place without refetching, and `Action.Event` delivers the updated value to `onActionValue` |
 | `GradientThemeTest.kt` | T-018: `Modifier.gradient` switches `{{brand.*}}` color stops live between light and dark theme |
 | `StatefulControlsTest.kt` | T-017: toggling a `switch` updates its bound `screen.values` float on-device and delivers it in `Action.Event` on submit |
+| `StepperTest.kt` | `stepper` moves its screen value by `step` on the device and stops at the range end (value read back through `Action.Event`) |
 | `CustomComponentTapTest.kt` | T-049/T-057 taps located via `ScreenDocument.layoutNodes()` (semantics descriptions on the tile/tap-area wrappers), never fixed coordinates — layout shifts (e.g. T-066 captions) must not break them |
 | `src/test/screenshots/host.png` | Golden for the demo `host` screen (T-068) |
 | `src/test/screenshots/sdk-error-slot.png` | Golden for the SDK's default error slot (`ComposeCastDefaults.Error`, T-059) |

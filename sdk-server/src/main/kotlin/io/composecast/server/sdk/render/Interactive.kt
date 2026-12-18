@@ -132,7 +132,7 @@ private fun RcScope.renderExpressiveButton(env: RenderEnv, node: Component.Butto
 }
 
 /** A fresh id for a button's press variable name (writer ids are unique per document). */
-private fun RenderEnv.newPressId(): Int = Utils.idFromNan(writer.reserveFloatVariable())
+internal fun RenderEnv.newPressId(): Int = Utils.idFromNan(writer.reserveFloatVariable())
 
 /** Label, with the optional leading icon, of every button variant. */
 private fun RcScope.buttonContent(env: RenderEnv, node: Component.Button, contentColor: RcColor) {

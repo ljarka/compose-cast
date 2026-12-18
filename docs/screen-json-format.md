@@ -168,6 +168,14 @@ Reactive numeric values that live on the phone (no server round-trip): declared 
   (`default` may be a number or a server `{{binding}}`, e.g. `"{{device.volume}}"`; `animate` drives the value automatically on the phone via RC `animationTime()`).
 - `slider`: `{ "type": "slider", "controls": "<name>", "step": 5, "color": "#...", "trackColor": "#..." }`.
   At most one slider per value (and not on an animated value); optional `step` snaps to evenly spaced notches with haptic ticks.
+- `stepper`: `{ "type": "stepper", "controls": "<name>", "step": 1, "text": "{{values.qty}} pcs", "color": "#..." }`.
+  Minus and plus buttons around the number: each click moves the value by `step` (default 1),
+  kept within its `min..max`; a button fades at its end of the range. `text` replaces the number
+  (by default the value with as many decimals as `step` has). Not on an animated value or one a
+  slider controls.
+- `gauge` / `progress` `segments` (1..24, default 1): split the ring or bar into that many parts with
+  gaps, filled one after another (`"3 of 5"` steps). Bound to a screen value, a segmented one fills
+  each step in with a short animation.
 
 ### Host variables & app events (T-068, [ADR 0042](decisions/0042-mixed-apps-host-variables-and-events.md))
 

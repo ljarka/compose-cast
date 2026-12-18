@@ -91,6 +91,7 @@ internal fun RcScope.renderNode(env: RenderEnv, node: Component, slot: Slot) {
         is Component.Rating -> renderRating(env, node, slot)
         is Component.Kpi -> renderKpi(env, node, slot)
         is Component.Slider -> renderSlider(env, node, slot)
+        is Component.Stepper -> renderStepper(env, node, slot)
         is Component.Custom -> RcJsonComponents.render(this, env, node, slot)
         // BoundScreen expands repeats before rendering (T-006).
         is Component.Repeat -> error("repeat must be expanded before rendering")
@@ -165,6 +166,7 @@ private fun Component.withModifier(m: CcModifier): Component = when (this) {
     is Component.Rating -> copy(modifier = m)
     is Component.Kpi -> copy(modifier = m)
     is Component.Slider -> copy(modifier = m)
+    is Component.Stepper -> copy(modifier = m)
     is Component.Custom -> copy(modifier = m)
     is Component.Repeat -> this
 }

@@ -3,6 +3,7 @@ package io.composecast.server.sdk.render
 import androidx.compose.remote.creation.dsl.Modifier
 import androidx.compose.remote.creation.dsl.RcCanvasScope
 import androidx.compose.remote.creation.dsl.RcColor
+import androidx.compose.remote.creation.dsl.RcFloat
 import androidx.compose.remote.creation.dsl.RcPaintScope
 import androidx.compose.remote.creation.dsl.RcPaintStyle
 import androidx.compose.remote.creation.dsl.RcRowHorizontalPositioning
@@ -29,6 +30,7 @@ import kotlin.math.sin
 
 /** Seconds a progress bar takes to fill to a new value on a live screen (same as a gauge). */
 private const val PROGRESS_ANIMATION_S = 0.8f
+private const val PROGRESS_SEGMENT_GAP_DP = 4f
 private const val BAR_GAP_FRACTION = 0.22f
 private const val BAR_CORNER_FRACTION = 0.18f
 private const val AREA_STROKE_PX = 2f
@@ -60,18 +62,59 @@ internal fun RcScope.renderProgress(env: RenderEnv, node: Component.Progress, sl
             useColor(env, node.trackColor, env.theme.outline)
             style(RcPaintStyle.Fill)
         }
-        drawRoundRect(zero, zero, w, h, radius, radius)
+        if (node.segments > 1) {
+            val gap = segmentGap()
+            val width = segmentWidth(node.segments, gap)
+            for (i in 0 until node.segments) {
+                val left = ((width + gap) * i.toFloat()).flush()
+                drawRoundRect(left, zero, left + width, h, radius, radius)
+            }
+        } else {
+            drawRoundRect(zero, zero, w, h, radius, radius)
+        }
         val fraction = when {
+            // A segmented indicator steps through few values: each step fills in, like Wear's
+            // (an expression, so anim() works, behavior 33). A plain one follows a dragged slider.
+            liveValue != null && node.segments > 1 ->
+                (min(max((liveValue - node.min) / range, 0f), 1f) * 1f + 0f).anim(SEGMENT_STEP_ANIMATION_S)
             liveValue != null -> min(max((liveValue - node.min) / range, 0f), 1f)
             staticFraction > 0f -> remoteFloat(staticFraction).anim(PROGRESS_ANIMATION_S)
             else -> null
         } ?: return@Canvas
-        val fill = w * fraction
         paint { useColor(env, node.color, env.theme.primary) }
-        save()
-        clipRect(zero, zero, fill, h)
-        drawRoundRect(zero, zero, max(fill, h), h, radius, radius)
-        restore()
+        if (node.segments > 1) {
+            drawSegmentFills(node.segments, fraction)
+            return@Canvas
+        }
+        drawPillFill(zero, w * fraction, h)
+    }
+}
+
+/** A pill `max(fill, height)` wide clipped to [fill]: a rounded start, then a rounded end, 0 = nothing. */
+private fun RcCanvasScope.drawPillFill(left: RcFloat, fill: RcFloat, h: RcFloat) {
+    val zero = remoteFloat(0f)
+    val radius = h / 2f
+    save()
+    clipRect(left, zero, left + fill, h)
+    drawRoundRect(left, zero, left + max(fill, h), h, radius, radius)
+    restore()
+}
+
+/** Width of one segment of a bar with [segments] pills and [gap] between them. */
+private fun RcCanvasScope.segmentWidth(segments: Int, gap: RcFloat): RcFloat =
+    ((componentWidth() - gap * (segments - 1).toFloat()) / segments.toFloat()).flush()
+
+private fun RcCanvasScope.segmentGap(): RcFloat = (density() * PROGRESS_SEGMENT_GAP_DP).flush()
+
+/** Segment `i` filled to `clamp(fraction * segments - i, 0, 1)`, like the segmented ring. */
+private fun RcCanvasScope.drawSegmentFills(segments: Int, fraction: RcFloat) {
+    val gap = segmentGap()
+    val width = segmentWidth(segments, gap)
+    val h = componentHeight()
+    for (i in 0 until segments) {
+        val left = ((width + gap) * i.toFloat()).flush()
+        val filled = min(max(fraction * segments.toFloat() - i.toFloat(), 0f), 1f)
+        drawPillFill(left, width * filled, h)
     }
 }
 

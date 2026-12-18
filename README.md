@@ -125,7 +125,7 @@ What the demo screens demonstrate, per RC capability group (full matrix with gol
 | Group | Coverage |
 |---|---|
 | Containers / Flow / Adaptive | ✅ `layouts`, `collections`, `adaptive` |
-| State (expand, visibility, slider) | ✅ `onboarding`, `interactive` |
+| State (expand, visibility, slider, stepper) | ✅ `onboarding`, `interactive` |
 | Text / Image / Decoration | ✅ `components`, `collections` |
 | Size & layout modifiers / Scroll | ✅ `layouts`, `adaptive`, `collections` (offset/zIndex ⏳ T-019) |
 | Input & actions | ✅ `actions`, `interactive`, `host` (gestures/ripple/haptics ⏳ T-019) |

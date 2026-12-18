@@ -198,6 +198,9 @@ private fun componentProblems(
                 if (component.thickness <= 0 || component.thickness * 2 >= component.size) {
                     add("$at.thickness: must be > 0 and less than half of size, was ${component.thickness}")
                 }
+                if (component.segments !in 1..MAX_SEGMENTS) {
+                    add("$at.segments: must be between 1 and $MAX_SEGMENTS, was ${component.segments}")
+                }
                 component.color?.let { screenColorProblem(it)?.let { problem -> add("$at.color: $problem") } }
                 component.trackColor?.let { screenColorProblem(it)?.let { problem -> add("$at.trackColor: $problem") } }
             }
@@ -209,6 +212,9 @@ private fun componentProblems(
                     add("$at.max: must be greater than min (${component.min}), was ${component.max}")
                 }
                 if (component.height <= 0) add("$at.height: must be > 0, was ${component.height}")
+                if (component.segments !in 1..MAX_SEGMENTS) {
+                    add("$at.segments: must be between 1 and $MAX_SEGMENTS, was ${component.segments}")
+                }
                 component.color?.let { screenColorProblem(it)?.let { problem -> add("$at.color: $problem") } }
                 component.trackColor?.let { screenColorProblem(it)?.let { problem -> add("$at.trackColor: $problem") } }
             }
@@ -257,6 +263,11 @@ private fun componentProblems(
                         "$at.controls: value '${component.controls}' is animated and cannot also be " +
                             "controlled by a slider",
                     )
+                } else if (STEPPER_MARK + component.controls in slidersByValue) {
+                    add(
+                        "$at.controls: value '${component.controls}' is controlled by a stepper and " +
+                            "cannot also be controlled by a slider",
+                    )
                 } else if (!slidersByValue.add(component.controls)) {
                     add("$at.controls: value '${component.controls}' is already controlled by another slider")
                 }
@@ -269,6 +280,31 @@ private fun componentProblems(
                 }
                 component.color?.let { screenColorProblem(it)?.let { problem -> add("$at.color: $problem") } }
                 component.trackColor?.let { screenColorProblem(it)?.let { problem -> add("$at.trackColor: $problem") } }
+            }
+            is Component.Stepper -> {
+                val spec = values[component.controls]
+                when {
+                    spec == null ->
+                        add("$at.controls: unknown value '${component.controls}' (declare it in \"values\")")
+                    spec.animate != null ->
+                        add(
+                            "$at.controls: value '${component.controls}' is animated and cannot also be " +
+                                "controlled by a stepper",
+                        )
+                    component.controls in slidersByValue ->
+                        add(
+                            "$at.controls: value '${component.controls}' is controlled by a slider and " +
+                                "cannot also be controlled by a stepper",
+                        )
+                    // Remembered so a slider found later reports the clash too.
+                    else -> slidersByValue.add(STEPPER_MARK + component.controls)
+                }
+                if (!component.step.isFinite() || component.step <= 0f) {
+                    add("$at.step: must be > 0, was ${component.step}")
+                } else if (spec != null && spec.max > spec.min && component.step > (spec.max - spec.min)) {
+                    add("$at.step: must be <= range (${spec.max - spec.min}), was ${component.step}")
+                }
+                component.color?.let { screenColorProblem(it)?.let { problem -> add("$at.color: $problem") } }
             }
             is Component.Repeat -> {
                 if ((component.limit ?: 0) < 0) add("$at.limit: must be >= 0, was ${component.limit}")
@@ -743,6 +779,10 @@ private fun controlsProblem(name: String, at: String, values: Map<String, Screen
 
 private const val MAX_DEPTH = 32
 private const val MAX_RATING_STARS = 10
+private const val MAX_SEGMENTS = 24
+
+/** Prefix of a value name in `slidersByValue` that a stepper controls (no value name has a `:`). */
+private const val STEPPER_MARK = "stepper:"
 private const val MIN_GRADIENT_COLORS = 2
 private const val MAX_GRADIENT_COLORS = 4
 private const val MIN_TABS = 2

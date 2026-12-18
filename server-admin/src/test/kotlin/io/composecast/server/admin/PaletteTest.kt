@@ -49,6 +49,19 @@ class PaletteTest {
     }
 
     @Test
+    fun `a new stepper takes a screen value no slider or stepper controls yet`() {
+        val screen = screen(
+            """{"id": "s", "values": {"volume": {"default": "40"}, "qty": {"default": "1"}},
+               "components": [{"type": "slider", "controls": "volume"}]}""",
+        )
+        val added = Palette.add(screen, "components", null, "stepper").screen
+        val stepper = (added["components"] as kotlinx.serialization.json.JsonArray)[1] as JsonObject
+        assertEquals(JsonPrimitive("qty"), stepper["controls"])
+        assertEquals(emptyList(), ScreenJson.check(added.toString()).problems)
+        assertFailsWith<IllegalArgumentException> { Palette.add(empty, "components", null, "stepper") }
+    }
+
+    @Test
     fun `add, duplicate, move and delete keep the selection on the edited component`() {
         var s = Palette.add(empty, "components", null, "text")
         assertEquals("components.0", s.select)

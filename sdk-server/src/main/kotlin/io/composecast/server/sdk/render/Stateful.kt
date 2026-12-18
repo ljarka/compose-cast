@@ -684,7 +684,7 @@ internal fun RcScope.renderSegmented(env: RenderEnv, node: Component.Segmented, 
     }
 }
 
-private fun RcScope.resolveControlColor(env: RenderEnv, raw: String?): RcColor = when {
+internal fun RcScope.resolveControlColor(env: RenderEnv, raw: String?): RcColor = when {
     raw == null -> env.theme.primary
     else -> env.brandColor(raw) ?: remoteColor(parseColor(raw))
 }

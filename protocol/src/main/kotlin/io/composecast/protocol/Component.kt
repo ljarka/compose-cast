@@ -249,7 +249,8 @@ public sealed interface Component {
     /**
      * A ring filled to [value] between [min] and [max], drawn on an RC canvas, with [label] in the
      * middle (T-047). [value] is a number or a binding (`"{{metrics.cpu}}"`); the ring animates to
-     * a new value on live screens (ADR 0029).
+     * a new value on live screens (ADR 0029). [segments] > 1 splits the ring into that many arcs with
+     * gaps between them (steps of a process: "3 of 5"), each filled in turn.
      */
     @Serializable
     @SerialName("gauge")
@@ -262,6 +263,7 @@ public sealed interface Component {
         val trackColor: String? = null,
         val size: Int = 120,
         val thickness: Int = 12,
+        val segments: Int = 1,
         override val modifier: Modifier = Modifier.NONE,
     ) : Component
 
@@ -286,7 +288,8 @@ public sealed interface Component {
     /**
      * A horizontal bar filled to [value] between [min] and [max], drawn on an RC canvas (T-018):
      * full width and [height] dp high, rounded. [value] is a number or a binding; it animates to a
-     * new value on live screens, like [Gauge] (the ring form).
+     * new value on live screens, like [Gauge] (the ring form). [segments] > 1 splits the bar into
+     * that many pills with gaps between them, each filled in turn.
      */
     @Serializable
     @SerialName("progress")
@@ -297,6 +300,7 @@ public sealed interface Component {
         val color: String? = null,
         val trackColor: String? = null,
         val height: Int = 8,
+        val segments: Int = 1,
         override val modifier: Modifier = Modifier.NONE,
     ) : Component
 
@@ -361,6 +365,21 @@ public sealed interface Component {
     ) : Component
 
     /**
+     * Minus and plus buttons around a number (owner 2026-12-18): each click changes screen value [controls] by
+     * [step] locally on the device, kept within the value's `min..max` (a button fades out at its
+     * end of the range). [text] replaces the number in the middle (`"{{values.qty}} pcs"`).
+     */
+    @Serializable
+    @SerialName("stepper")
+    public data class Stepper(
+        val controls: String,
+        val step: Float = 1f,
+        val text: String? = null,
+        val color: String? = null,
+        override val modifier: Modifier = Modifier.NONE,
+    ) : Component
+
+    /**
      * A [ComponentDefinition] (raw RC JSON body, ADR 0033) used by id; [args] (bindable strings)
      * fill its params. [modifier] applies to a box around the body.
      */
@@ -392,6 +411,7 @@ public sealed interface Component {
         is Chart -> listOf("values" to values) + labels.mapIndexed { i, label -> "labels[$i]" to label }
         is Rating -> listOf("value" to value)
         is Kpi -> listOf("value" to value, "label" to label, "caption" to caption)
+        is Stepper -> listOfNotNull(text?.let { "text" to it })
         is Custom -> args.map { (k, v) -> "args.$k" to v }
         is Divider, is Card, is Spacer, is Repeat, is Column, is Row, is Box, is FitBox, is Flow, is Grid,
         is Slider,
@@ -416,7 +436,8 @@ public sealed interface Component {
         is Tabs -> tabs.mapIndexed { i, t -> "tabs[$i].children" to t.children }
         is Repeat -> listOf("template" to template, "empty" to empty)
         is Text, is Image, is Icon, is Divider, is Button, is Spacer, is Gauge, is Sparkline, is Kpi,
-        is Progress, is Chart, is Rating, is Switch, is Checkbox, is RadioGroup, is Segmented, is Slider, is Custom,
+        is Progress, is Chart, is Rating, is Switch, is Checkbox, is RadioGroup, is Segmented, is Slider, is Stepper,
+        is Custom,
         -> emptyList()
     }
 
