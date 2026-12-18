@@ -679,6 +679,17 @@ all goldens.
     (`RuntimeException: … to long`): commit the steps (`flush()`), e.g. the segmented ring's radius,
     gap angle and each segment's start. (d) A zero sweep `drawArc` with a round cap draws nothing (an
     empty segment shows no dot, emulator 2026-12-18), as Wear `remote-material3` alpha18 notes.
+35. **Widths can follow an animated value; `componentWidth()` inside a row is the row's width**
+    (verified alpha25 `RemoteComposeWriter.addComponentWidthValue` = `ComponentValue` of
+    `getLastComponentId()`, the component just started; Wear `remote-material3` alpha18
+    `RemoteButtonGroup`; emulator screen recording, 2026-12-18). Read right after `startRow`, it is
+    the row's measured width in pixels (`/ density()` = dp), so children can share it by
+    `Modifier.width(expression in dp)` (`written(…)`, or the width is `EXACT 0`). The player
+    re-measures as an animated press value changes the expression; a size change is otherwise
+    smoothed by the layout's own motion animation, so the children get
+    `animationSpec(motionDuration = 1f)` (Wear turns it off). Measured: the pressed end button
+    grows in 2 frames at 30 fps (0.12 s tween) and returns over ≈ 10 frames (0.35 s): `max` of a fast
+    and a slow `anim()` of the same target gives a quick press and a slow release.
 
 ## RC JSON (`RemoteComposeJsonParser`) — spike for custom components (verified alpha23, 2026-11-26)
 

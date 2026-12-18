@@ -5,7 +5,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-/** `stepper` and the segmented `gauge` / `progress` (after Wear remote-material3). */
+/** `stepper`, the segmented `gauge` / `progress` and `buttonGroup` (after Wear remote-material3). */
 class StepperRenderTest {
 
     private fun render(block: ScreenBuilder.() -> Unit): String =
@@ -53,5 +53,19 @@ class StepperRenderTest {
         assertEquals(0, stepDigits(5f))
         assertEquals(1, stepDigits(0.5f))
         assertEquals(2, stepDigits(0.25f))
+    }
+
+    @Test
+    fun `a button group sizes its buttons by expressions and presses without layout animation`() {
+        val dump = render {
+            buttonGroup {
+                button("Back", io.composecast.protocol.Action.Reload)
+                button("Play", io.composecast.protocol.Action.Reload)
+                button("Next", io.composecast.protocol.Action.Reload)
+            }
+        }
+        assertTrue("Width(EXACT, 0.0)" !in dump, "a width expression was not written:\n$dump")
+        assertEquals(3, Regex("button-group-press:").findAll(dump).count(), dump)
+        assertTrue("TouchDown" in dump, dump)
     }
 }

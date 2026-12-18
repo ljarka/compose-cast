@@ -42,6 +42,7 @@ Android only ([ADR 0022](decisions/0022-android-only.md), owner 2026-11-16).
 - [x] Row, Column, Box; size, weight, alignment, padding, background, border, rounded clip, click on anything — T-012
 - [x] Text color/weight/align/lines/ellipsis/marquee; Icon, Divider, Card, button variants — T-013
 - [x] Button `variant: expressive`: pill → rounded square while pressed, no ripple (2026-12-18)
+- [x] `buttonGroup`: buttons sharing the width, the pressed one grows and pushes its neighbors aside, after Wear `RemoteButtonGroup` (2026-12-18)
 - [x] `stepper` (minus/plus around a screen value, clamped, no round-trip) and `segments` on `gauge`/`progress`, after Wear `remote-material3` (2026-12-18)
 - [x] Image sizing (aspect, crop, rounded) — T-013
 - [ ] Large/many images loaded by the SDK as named bitmaps — T-027

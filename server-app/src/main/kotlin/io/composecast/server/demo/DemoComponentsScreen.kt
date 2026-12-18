@@ -14,7 +14,7 @@ import io.composecast.protocol.TextOverflow
 import io.composecast.server.sdk.RegistryBuilder
 
 /**
- * Text/image options, Icon, Divider, Card, button variants (T-013).
+ * Text/image options, Icon, Divider, Card, button variants (T-013), a button group.
  */
 internal fun RegistryBuilder.componentsScreen() {
     screen("components") {
@@ -93,6 +93,12 @@ internal fun RegistryBuilder.componentsScreen() {
                 variant = ButtonVariant.Expressive,
                 modifier = Modifier(width = Dimension.Fill),
             )
+            // The pressed button grows and pushes its neighbors aside (Wear RemoteButtonGroup).
+            buttonGroup {
+                button("Back", Action.Event("group-back"), variant = ButtonVariant.Expressive)
+                button("Play", Action.Event("group-play"), variant = ButtonVariant.Expressive)
+                button("Next", Action.Event("group-next"), variant = ButtonVariant.Expressive)
+            }
         }
     }
 }

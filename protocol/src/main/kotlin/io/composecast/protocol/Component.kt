@@ -118,6 +118,19 @@ public sealed interface Component {
         override val modifier: Modifier = Modifier.NONE,
     ) : Component
 
+    /**
+     * [children] (2..5 buttons) sharing the width, [spacing] dp apart; the pressed one grows and
+     * pushes its neighbors aside (Material 3 Expressive, after Wear `remote-material3`
+     * `RemoteButtonGroup`, owner 2026-12-18). The group sets the buttons' widths.
+     */
+    @Serializable
+    @SerialName("buttonGroup")
+    public data class ButtonGroup(
+        val children: List<Component>,
+        val spacing: Int = 8,
+        override val modifier: Modifier = Modifier.NONE,
+    ) : Component
+
     /** Children stacked on top of each other (later ones above), aligned in the box (T-012). */
     @Serializable
     @SerialName("box")
@@ -413,7 +426,8 @@ public sealed interface Component {
         is Kpi -> listOf("value" to value, "label" to label, "caption" to caption)
         is Stepper -> listOfNotNull(text?.let { "text" to it })
         is Custom -> args.map { (k, v) -> "args.$k" to v }
-        is Divider, is Card, is Spacer, is Repeat, is Column, is Row, is Box, is FitBox, is Flow, is Grid,
+        is Divider, is Card, is Spacer, is Repeat, is Column, is Row, is ButtonGroup, is Box, is FitBox, is Flow,
+        is Grid,
         is Slider,
         -> emptyList()
     } + modifier.action?.strings().orEmpty().map { (field, value) -> "modifier.action.$field" to value } +
@@ -427,6 +441,7 @@ public sealed interface Component {
     public fun childLists(): List<Pair<String, List<Component>>> = when (this) {
         is Column -> listOf("children" to children)
         is Row -> listOf("children" to children)
+        is ButtonGroup -> listOf("children" to children)
         is Box -> listOf("children" to children)
         is FitBox -> listOf("children" to children)
         is Card -> listOf("children" to children)

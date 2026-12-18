@@ -162,4 +162,23 @@ class ScreenValuesTest {
         )
         assertEquals(screen, ScreenJson.decode(ScreenJson.encode(screen), "steps.json"))
     }
+
+    @Test
+    fun `a button group holds 2 to 5 buttons only`() {
+        val ok = Component.Button("A", Action.Reload)
+        val screen = ScreenDefinition(
+            id = "groups",
+            components = listOf(
+                Component.ButtonGroup(listOf(ok)),
+                Component.ButtonGroup(listOf(ok, Component.Text("B"))),
+                Component.ButtonGroup(listOf(ok, ok), spacing = -1),
+                Component.ButtonGroup(listOf(ok, ok, ok)),
+            ),
+        )
+        val problems = screen.problems()
+        assertTrue(problems.any { "components[0].children" in it && "2 to 5" in it }, "$problems")
+        assertTrue(problems.any { "components[1].children[1]" in it && "'text'" in it }, "$problems")
+        assertTrue(problems.any { "components[2].spacing" in it }, "$problems")
+        assertEquals(3, problems.size, "$problems")
+    }
 }

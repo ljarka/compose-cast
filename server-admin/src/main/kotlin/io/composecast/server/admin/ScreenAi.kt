@@ -117,6 +117,7 @@ internal object ScreenAi {
         - rating: star rating; value (number or binding, supports half stars like "4.5"), optional max (1..10, default 5), size (dp, default 20), color, trackColor.
         - sparkline: values (comma-separated string like "3, 5, 2, 8" or "{{binding}}") and optional min, max, color, height, thickness.
         - kpi: value, label, caption, color. slider: controls (an existing screen value), step, color, trackColor.
+        - buttonGroup: children (2..5 button components only), optional spacing (dp, default 8); the buttons share the width and the pressed one grows (use variant "expressive" for the Material 3 Expressive look).
         - stepper: minus and plus buttons around a number; controls (an existing screen value, not one a slider controls), optional step (default 1), text (replaces the number, e.g. "{{values.qty}} pcs"), color.
         - custom: component (an available or newly created custom component id), args (object of string values for its params).
         Containers use "children" arrays; nested component lists are allowed to depth 32.

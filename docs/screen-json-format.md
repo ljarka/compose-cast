@@ -173,6 +173,10 @@ Reactive numeric values that live on the phone (no server round-trip): declared 
   kept within its `min..max`; a button fades at its end of the range. `text` replaces the number
   (by default the value with as many decimals as `step` has). Not on an animated value or one a
   slider controls.
+- `buttonGroup`: `{ "type": "buttonGroup", "spacing": 8, "children": [ { "type": "button", … }, … ] }`
+  2..5 `button`s only, sharing the full width (their own `width`/`weight` are ignored); the pressed
+  one grows by 24 dp taken from its neighbors (Material 3 Expressive button group; with
+  `variant: expressive` the pressed one also morphs into a rounded square).
 - `gauge` / `progress` `segments` (1..24, default 1): split the ring or bar into that many parts with
   gaps, filled one after another (`"3 of 5"` steps). Bound to a screen value, a segmented one fills
   each step in with a short animation.

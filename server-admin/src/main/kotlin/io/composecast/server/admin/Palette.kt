@@ -21,6 +21,10 @@ internal object Palette {
         "image" to """{"url": "https://picsum.photos/seed/compose-cast/600/300"}""",
         "icon" to """{"url": "https://picsum.photos/seed/compose-cast/96/96"}""",
         "button" to """{"label": "Button", "action": {"type": "navigate", "screen": "main"}}""",
+        "buttonGroup" to (
+            """{"children": [{"type": "button", "label": "One", "action": {"type": "navigate", "screen": "main"}}, """ +
+                """{"type": "button", "label": "Two", "action": {"type": "navigate", "screen": "main"}}]}"""
+            ),
         "divider" to """{}""",
         "spacer" to """{"height": 16}""",
         "column" to """{"children": []}""",
@@ -56,7 +60,7 @@ internal object Palette {
 
     /** Palette sections for the page, in this order. */
     val groups: List<Pair<String, List<String>>> = listOf(
-        "Content" to listOf("text", "image", "icon", "button", "divider", "spacer"),
+        "Content" to listOf("text", "image", "icon", "button", "buttonGroup", "divider", "spacer"),
         "Layout" to listOf("column", "row", "box", "card", "grid", "flow", "fitBox", "expandable", "tabs"),
         "Data" to listOf("repeat"),
         "Dashboard" to listOf("gauge", "progress", "chart", "rating", "sparkline", "kpi", "slider"),

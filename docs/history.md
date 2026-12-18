@@ -1027,3 +1027,11 @@ README roadmap's "Etap" numbers.
      re-recorded). Checked on the emulator (step, clamp at both ends, fill animation, faded
      buttons). Tests: `StepperTest` (player: 4 → 4.5 → stops at 5 → 4.5), `StepperRenderTest`,
      `ScreenValuesTest`, `PaletteTest`.
+191. **Button group** (2026-12-18, owner: point 3 of the Wear `remote-material3` list).
+     `buttonGroup` (protocol: 2..5 buttons only; DSL; JSON format; admin palette "Content" with a
+     two-button starter; screen AI prompt): the buttons share the row's width as width expressions
+     (`componentWidth()` read inside the row, behavior 35) and a press grows the pressed one by 24 dp
+     from its neighbors (an end one takes it from its one neighbor), fast in and slow out, as Wear
+     `RemoteButtonGroup`. Demo: screen `components` (golden re-recorded). Checked on the emulator
+     (middle and end press, a screen recording measured frame by frame). Tests: `ScreenValuesTest`
+     (validation), `StepperRenderTest` (width expressions written, press variables).

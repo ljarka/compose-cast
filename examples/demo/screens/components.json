@@ -141,6 +141,38 @@
           "modifier": {
             "width": "fill"
           }
+        },
+        {
+          "type": "buttonGroup",
+          "children": [
+            {
+              "type": "button",
+              "label": "Back",
+              "action": {
+                "type": "event",
+                "name": "group-back"
+              },
+              "variant": "expressive"
+            },
+            {
+              "type": "button",
+              "label": "Play",
+              "action": {
+                "type": "event",
+                "name": "group-play"
+              },
+              "variant": "expressive"
+            },
+            {
+              "type": "button",
+              "label": "Next",
+              "action": {
+                "type": "event",
+                "name": "group-next"
+              },
+              "variant": "expressive"
+            }
+          ]
         }
       ],
       "spacing": 10

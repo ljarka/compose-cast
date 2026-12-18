@@ -423,6 +423,32 @@ private fun componentProblems(
                     ),
                 )
             }
+            is Component.ButtonGroup -> {
+                if (component.spacing < 0) add("$at.spacing: must be >= 0, was ${component.spacing}")
+                if (component.children.size !in BUTTON_GROUP_SIZES) {
+                    add(
+                        "$at.children: a button group holds $MIN_GROUP_BUTTONS to $MAX_GROUP_BUTTONS buttons, " +
+                            "was ${component.children.size}",
+                    )
+                }
+                component.children.forEachIndexed { i, child ->
+                    if (child !is Component.Button) {
+                        val type = child::class.simpleName?.replaceFirstChar(Char::lowercaseChar)
+                        add("$at.children[$i]: only buttons go in a button group, was '$type'")
+                    }
+                }
+                addAll(
+                    componentProblems(
+                        component.children,
+                        "$at.children",
+                        Parent.Other,
+                        depth + 1,
+                        values,
+                        slidersByValue,
+                        visibilityIds,
+                    ),
+                )
+            }
             is Component.Row -> {
                 if (component.spacing < 0) add("$at.spacing: must be >= 0, was ${component.spacing}")
                 addAll(
@@ -780,6 +806,9 @@ private fun controlsProblem(name: String, at: String, values: Map<String, Screen
 private const val MAX_DEPTH = 32
 private const val MAX_RATING_STARS = 10
 private const val MAX_SEGMENTS = 24
+private const val MIN_GROUP_BUTTONS = 2
+private const val MAX_GROUP_BUTTONS = 5
+private val BUTTON_GROUP_SIZES = MIN_GROUP_BUTTONS..MAX_GROUP_BUTTONS
 
 /** Prefix of a value name in `slidersByValue` that a stepper controls (no value name has a `:`). */
 private const val STEPPER_MARK = "stepper:"

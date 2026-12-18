@@ -320,6 +320,18 @@ public open class ComponentsBuilder internal constructor(private val context: St
         )
     }
 
+    /**
+     * Buttons sharing the row's width; the pressed one grows and pushes its neighbors aside
+     * (2..5 `button`s only).
+     */
+    public fun buttonGroup(
+        modifier: Modifier = Modifier.NONE,
+        spacing: Int = 8,
+        children: ComponentsBuilder.() -> Unit,
+    ) {
+        components += Component.ButtonGroup(nested(children), spacing, modifier)
+    }
+
     /** Children side by side, [spacing] dp apart (T-012). */
     public fun row(
         modifier: Modifier = Modifier.NONE,
