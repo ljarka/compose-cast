@@ -636,12 +636,18 @@ all goldens.
     after an idle period uses the old frame time, the next one the real time, so an animation that
     starts on that first draw is over at once. A finger tap lasts long enough for the ripple to
     wake the callback first, so the switch slides (checked with a 110–120 ms `input swipe`); an
-    instant `adb shell input tap` still shows a jump. Upstream report candidate. (d) The animated
-    expression must live in the one `Canvas` that draws it (canvas ops are applied on every paint):
-    a copy per `StateLayout` branch is a separate expression that starts at the target when its
-    branch appears. `Stateful.kt` `renderSwitch` (thumb x lerp + `ColorExpression` `tween(outline,
-    active, progress)` = `writer.addColorExpression(id, id, progress)`, the same technique as Wear
-    `remote-material3` alpha18 `RemoteSwitchControl`).
+    instant `adb shell input tap` still shows a jump. Upstream report candidate. A control without
+    a ripple needs its own wake-up: any animated value that changes on touch down does it (its
+    first draw asks for a repaint, which posts the callback), e.g. the switch thumb growing while
+    pressed (`onTouchDown`/`onTouchUp`/`onTouchCancel` setting a float). Without it the switch
+    jumped even on a 120 ms press (emulator, 2026-12-18). (d) Where the animated expression lives:
+    in `Global { }` it keeps animating (a top-level op that `apply()` marks dirty is re-applied on
+    every paint, `CoreDocument` paint loop), so canvases in several `StateLayout` branches can all
+    draw the same running value (checkbox, radio). An `anim()` written inside a canvas is that
+    canvas's own expression: a copy per branch starts at the target when its branch appears.
+    Drawing: thumb x lerp, `ColorExpression` `tween(outline, active, progress)` =
+    `writer.addColorExpression(id, id, progress)`, `paint { alpha(RcFloat) }` for fades (the same
+    technique as Wear `remote-material3` alpha18 `RemoteSelectionButton`).
 
 ## RC JSON (`RemoteComposeJsonParser`) — spike for custom components (verified alpha23, 2026-11-26)
 

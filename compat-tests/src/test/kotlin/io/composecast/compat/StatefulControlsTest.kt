@@ -121,6 +121,63 @@ class StatefulControlsTest {
         )
     }
 
+    /** The checkbox fills gradually: the box center passes colors between empty and checked. */
+    @Test
+    fun `checkbox fills gradually`() {
+        val doc = render { checkbox("Beta features") }
+        assertControlAnimates(doc, tap = "Beta features", sample = "Beta features")
+    }
+
+    /**
+     * The newly selected radio's dot grows: its width (pixels of the final dot color on the middle
+     * line, inside the ring) passes values between 0 and full.
+     */
+    @Test
+    fun `radio dot grows gradually`() {
+        val doc = render { radioGroup(listOf("Standard", "Express"), selected = 0) }
+        val nodes = doc.layoutNodes()
+        val row = nodes.first { it.contentDescription == "Express" }
+        val density = compose.density.density
+        val cx = row.left + (CONTROL_CENTER_DP * density).toInt()
+        val y = (row.top + row.bottom) / 2
+        val inner = (RADIO_INSIDE_RING_DP * density).toInt()
+        val dotWidth = { b: Bitmap, color: Int -> (cx - inner..cx + inner).count { b.getPixel(it, y) == color } }
+
+        compose.onRoot().performTouchInput { click(row.center()) }
+        val frames = (1..20).map {
+            ShadowLooper.idleMainLooper(FRAME_MS, TimeUnit.MILLISECONDS)
+            capture()
+        }
+        val dotColor = frames.last().getPixel(cx, y)
+        val widths = frames.map { dotWidth(it, dotColor) }
+        val full = widths.last()
+        assertTrue("no dot after selecting: $widths", full > 0)
+        assertTrue("no in-between dot size, it jumped: $widths", widths.any { it in 1 until full })
+    }
+
+    /**
+     * Taps [tap] and samples the pixel at the center of [sample]'s control (11 dp from the row's
+     * start: checkbox and radio are 22 dp) every frame; some frame must be neither the start nor the
+     * end color (behavior 33).
+     */
+    private fun assertControlAnimates(doc: ScreenDocument, tap: String, sample: String) {
+        val nodes = doc.layoutNodes()
+        val row = nodes.first { it.contentDescription == sample }
+        val density = compose.density.density
+        val x = row.left + (CONTROL_CENTER_DP * density).toInt()
+        val y = (row.top + row.bottom) / 2
+        val start = capture().getPixel(x, y)
+        compose.onRoot().performTouchInput { click(nodes.first { it.contentDescription == tap }.center()) }
+        val colors = (1..20).map {
+            ShadowLooper.idleMainLooper(FRAME_MS, TimeUnit.MILLISECONDS)
+            capture().getPixel(x, y)
+        }
+        val end = colors.last()
+        val hex = colors.joinToString { Integer.toHexString(it) }
+        assertTrue("control did not change: ${Integer.toHexString(start)}", start != end)
+        assertTrue("no in-between color, it jumped: $hex", colors.any { it != start && it != end })
+    }
+
     /**
      * Toggling a control must not move or resize anything else. With `animationId = 0` on every
      * branch (T-084 regression, behavior 32) the controls shared one measure and a toggle grew the
@@ -164,5 +221,7 @@ class StatefulControlsTest {
     private companion object {
         const val FRAME_MS = 20L
         const val WHITE = 0xFFFFFFFF.toInt()
+        const val CONTROL_CENTER_DP = 11f
+        const val RADIO_INSIDE_RING_DP = 8f
     }
 }

@@ -6,6 +6,7 @@ import io.composecast.protocol.TabItem
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /** On-device stateful components (T-017): tabs, switch, checkbox, radioGroup, segmented. */
@@ -44,6 +45,15 @@ class StatefulRenderTest {
         }.get("c")!!
         val dump = screen.describe()
         assertEquals(4, Regex("STATE_LAYOUT").findAll(dump).count(), dump)
+    }
+
+    @Test
+    fun `switch gives press feedback on its thumb, not a ripple on the whole row`() {
+        val withSwitch = composeCast { screen("s") { switch("Alerts") } }.get("s")!!.describe()
+        assertFalse("RippleModifier" in withSwitch, withSwitch)
+        // The checkbox row keeps its ripple: only the switch was asked to drop it (owner 2026-12-18).
+        val withCheckbox = composeCast { screen("c") { checkbox("Beta") } }.get("c")!!.describe()
+        assertTrue("RippleModifier" in withCheckbox)
     }
 
     @Test

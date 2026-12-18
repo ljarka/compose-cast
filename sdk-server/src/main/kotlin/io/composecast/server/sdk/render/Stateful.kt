@@ -3,7 +3,9 @@ package io.composecast.server.sdk.render
 import androidx.compose.remote.core.operations.Utils
 import androidx.compose.remote.creation.dsl.Modifier
 import androidx.compose.remote.creation.dsl.RcBorderShape
+import androidx.compose.remote.creation.dsl.RcCanvasScope
 import androidx.compose.remote.creation.dsl.RcColor
+import androidx.compose.remote.creation.dsl.RcFloat
 import androidx.compose.remote.creation.dsl.RcFontWeight
 import androidx.compose.remote.creation.dsl.RcHorizontalPositioning
 import androidx.compose.remote.creation.dsl.RcPaintStyle
@@ -21,7 +23,12 @@ import androidx.compose.remote.creation.dsl.clip
 import androidx.compose.remote.creation.dsl.fillMaxSize
 import androidx.compose.remote.creation.dsl.fillMaxWidth
 import androidx.compose.remote.creation.dsl.height
+import androidx.compose.remote.creation.dsl.max
+import androidx.compose.remote.creation.dsl.min
 import androidx.compose.remote.creation.dsl.onClick
+import androidx.compose.remote.creation.dsl.onTouchCancel
+import androidx.compose.remote.creation.dsl.onTouchDown
+import androidx.compose.remote.creation.dsl.onTouchUp
 import androidx.compose.remote.creation.dsl.padding
 import androidx.compose.remote.creation.dsl.ripple
 import androidx.compose.remote.creation.dsl.semantics
@@ -53,12 +60,38 @@ private const val SWITCH_THUMB_DP = 22f
 /** Thumb slide + track color, in seconds (RC `CubicStandard` curve). */
 private const val SWITCH_ANIMATION_S = 0.2f
 private const val SWITCH_VAR_PREFIX = "switch:"
+private const val SWITCH_PRESS_PREFIX = "switch-press:"
+
+/** Thumb radius growth while pressed (22 → 26 dp, 1 dp left to the track edge). */
+private const val SWITCH_THUMB_PRESS_GROW_DP = 2f
+private const val SWITCH_PRESS_ANIMATION_S = 0.1f
 private const val CHECKBOX_SIZE_DP = 22f
 private const val CHECKBOX_RADIUS_DP = 5f
 private const val CHECKBOX_STROKE_DP = 2f
 private const val RADIO_OUTER_DP = 22f
 private const val RADIO_INNER_DP = 10f
 private const val RADIO_STROKE_DP = 2f
+
+/** Checkbox fill + tick and radio dot, in seconds (RC `CubicStandard` curve). */
+private const val SELECTION_ANIMATION_S = 0.2f
+private const val CHECKBOX_VAR_PREFIX = "checkbox:"
+private const val RADIO_VAR_PREFIX = "radio:"
+
+// Tick in the checkbox, as fractions of its size: A (start) → B (corner) → C (end).
+private const val TICK_A_X = 0.22f
+private const val TICK_A_Y = 0.52f
+private const val TICK_B_X = 0.42f
+private const val TICK_B_Y = 0.72f
+private const val TICK_C_X = 0.78f
+private const val TICK_C_Y = 0.30f
+private const val TICK_STROKE = 0.14f
+
+/** Length of A→B over the whole tick (0.28 of 0.84): the share of the tick's progress it takes. */
+private const val TICK_SHORT_SHARE = 0.34f
+
+/** The tick and the radio dot reach full opacity at a quarter of their progress (no stray dot at 0). */
+private const val TICK_FADE_IN = 4f
+private const val DOT_FADE_IN = 4f
 private const val SEGMENT_OUTER_RADIUS = 10f
 private const val SEGMENT_INNER_RADIUS = 8f
 private const val SEGMENT_PAD_DP = 3f
@@ -157,9 +190,9 @@ private fun RenderEnv.newSharedId(): Int = Utils.idFromNan(writer.reserveFloatVa
  * Same technique as Wear's `RemoteSwitchControl` (remote-material3 alpha18): a progress float
  * `0..1` animated by RC (`anim()`) drives a canvas (thumb x = lerp, track color = `ColorExpression`
  * interpolating the theme ids). The `StateLayout` branches only carry the click and the semantics
- * (`On`/`Off`); the track is ONE canvas drawn over them: a copy per branch would be a separate
- * expression whose animation starts at the target when its branch appears (docs/remote-compose.md
- * behavior 33).
+ * (`On`/`Off`) and the press feedback; the track is one canvas drawn over them, with its own
+ * `anim()` (docs/remote-compose.md behavior 33). No row ripple (owner 2026-12-18): the thumb grows
+ * while pressed instead.
  */
 internal fun RcScope.renderSwitch(env: RenderEnv, node: Component.Switch, slot: Slot) {
     val state = remoteInteger(0)
@@ -174,6 +207,13 @@ internal fun RcScope.renderSwitch(env: RenderEnv, node: Component.Switch, slot: 
     // Named, not remoteFloat(): equal constants are deduplicated (behavior 24) and every switch needs
     // its own variable; Global, because named variables inside a layout lose their name (behavior 18).
     val on = global { remoteNamedFloat("$SWITCH_VAR_PREFIX${env.newSharedId()}", if (node.checked) 1f else 0f) }
+    // Press feedback instead of a row ripple (owner 2026-12-18): the thumb grows while pressed, like
+    // Compose M3. Its animated change on touch down also restarts the player's frame clock before
+    // the click, which the slide needs (behavior 33c). An expression in Global keeps animating.
+    val (pressed, pressGrowth) = global {
+        val pressed = remoteNamedFloat("$SWITCH_PRESS_PREFIX${env.newSharedId()}", 0f)
+        pressed to (pressed * 1f + 0f).anim(SWITCH_PRESS_ANIMATION_S)
+    }
 
     Box(
         modifier = boxModel(env, node.modifier, slot, defaultWidth = Dimension.Fill),
@@ -186,7 +226,9 @@ internal fun RcScope.renderSwitch(env: RenderEnv, node: Component.Switch, slot: 
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .ripple()
+                        .onTouchDown { setValue(pressed, 1f) }
+                        .onTouchUp { setValue(pressed, 0f) }
+                        .onTouchCancel { setValue(pressed, 0f) }
                         .onClick {
                             setValue(state, branchOf[next])
                             setValue(on, next.toFloat())
@@ -236,8 +278,8 @@ internal fun RcScope.renderSwitch(env: RenderEnv, node: Component.Switch, slot: 
             }
             drawRoundRect(zero, zero, w, h, radius, radius)
 
-            val thumbRadius = d * (SWITCH_THUMB_DP / 2f)
-            val inset = d * SWITCH_TRACK_PAD + thumbRadius
+            val inset = d * (SWITCH_TRACK_PAD + SWITCH_THUMB_DP / 2f)
+            val thumbRadius = d * (SWITCH_THUMB_DP / 2f) + pressGrowth * (d * SWITCH_THUMB_PRESS_GROW_DP)
             val thumbX = inset + progress * (w - inset * 2f)
             paint {
                 color(ON_PRIMARY)
@@ -248,22 +290,29 @@ internal fun RcScope.renderSwitch(env: RenderEnv, node: Component.Switch, slot: 
     }
 }
 
-/** On-device checkbox: rounded square with drawn checkmark when checked + label. */
+/**
+ * On-device checkbox, animated like Compose's: the box fills (alpha) while its border takes the
+ * active color, then the tick draws itself from the short stroke to the long one. Same technique as
+ * the switch and Wear `remote-material3` `RemoteSelectionButton`: one progress float `0..1`.
+ *
+ * The progress is an expression in `Global { }` (`on * 1 + 0`, never a bare variable: behavior
+ * 33), so it keeps animating there and every `StateLayout` branch's canvas draws the same running
+ * value; the canvas, gap and label are shared elements (behavior 32), the branches only switch
+ * the click and the semantics.
+ */
 internal fun RcScope.renderCheckbox(env: RenderEnv, node: Component.Checkbox, slot: Slot) {
     val state = remoteInteger(0)
     val boundValue = node.controls?.let { env.values[it]?.rcFloat }
     val activeColor = resolveControlColor(env, node.color)
     val order = branchOrder(2, if (node.checked) 1 else 0)
     val branchOf = IntArray(2).also { map -> order.forEachIndexed { branch, idx -> map[idx] = branch } }
-    val boxShape = RcShape.roundedCorner(
-        CHECKBOX_RADIUS_DP,
-        CHECKBOX_RADIUS_DP,
-        CHECKBOX_RADIUS_DP,
-        CHECKBOX_RADIUS_DP,
-    )
-
+    val boxId = env.newSharedId()
     val gapId = env.newSharedId()
     val labelId = env.newSharedId()
+    val (on, progress) = global {
+        val on = remoteNamedFloat("$CHECKBOX_VAR_PREFIX${env.newSharedId()}", if (node.checked) 1f else 0f)
+        on to (on * 1f + 0f).anim(SELECTION_ANIMATION_S)
+    }
 
     Box(modifier = boxModel(env, node.modifier, slot, defaultWidth = Dimension.Fill)) {
         StateLayout(state, modifier = Modifier.fillMaxWidth()) {
@@ -275,6 +324,7 @@ internal fun RcScope.renderCheckbox(env: RenderEnv, node: Component.Checkbox, sl
                         .ripple()
                         .onClick {
                             setValue(state, branchOf[next])
+                            setValue(on, next.toFloat())
                             boundValue?.let { setValue(it, next.toFloat()) }
                         }
                         .semantics {
@@ -286,41 +336,10 @@ internal fun RcScope.renderCheckbox(env: RenderEnv, node: Component.Checkbox, sl
                         .padding(top = CONTROL_ROW_PADDING_V, bottom = CONTROL_ROW_PADDING_V),
                     vertical = RcVerticalPositioning.Center,
                 ) {
-                    if (isChecked == 1) {
-                        Box(
-                            modifier = Modifier
-                                .width(CHECKBOX_SIZE_DP)
-                                .height(CHECKBOX_SIZE_DP)
-                                .clip(boxShape)
-                                .background(activeColor),
-                        ) {
-                            Canvas(Modifier.fillMaxSize()) {
-                                val w = componentWidth()
-                                val h = componentHeight()
-                                paint {
-                                    color(ON_PRIMARY)
-                                    alpha(1f)
-                                    style(RcPaintStyle.Stroke)
-                                    strokeWidth(w * 0.14f)
-                                    strokeCap(RcStrokeCap.Round)
-                                }
-                                drawLine(w * 0.22f, h * 0.52f, w * 0.42f, h * 0.72f)
-                                drawLine(w * 0.42f, h * 0.72f, w * 0.78f, h * 0.30f)
-                            }
-                        }
-                    } else {
-                        Box(
-                            modifier = Modifier
-                                .width(CHECKBOX_SIZE_DP)
-                                .height(CHECKBOX_SIZE_DP)
-                                .clip(boxShape)
-                                .border(
-                                    CHECKBOX_STROKE_DP,
-                                    CHECKBOX_RADIUS_DP,
-                                    env.theme.outline,
-                                    RcBorderShape.RoundedRectangle,
-                                ),
-                        ) {}
+                    Canvas(
+                        Modifier.width(CHECKBOX_SIZE_DP).height(CHECKBOX_SIZE_DP).sharedAcrossStates(boxId),
+                    ) {
+                        drawCheckbox(env, activeColor, progress)
                     }
                     Spacer(Modifier.width(CONTROL_GAP_DP).sharedAcrossStates(gapId))
                     Text(
@@ -335,7 +354,57 @@ internal fun RcScope.renderCheckbox(env: RenderEnv, node: Component.Checkbox, sl
     }
 }
 
-/** On-device single-choice radio group: circular ring + filled dot for the selected option. */
+/** Box fill + border + tick for [renderCheckbox] at [progress] (0 = unchecked, 1 = checked). */
+private fun RcCanvasScope.drawCheckbox(env: RenderEnv, activeColor: RcColor, progress: RcFloat) {
+    val w = componentWidth()
+    val d = density()
+    val radius = d * CHECKBOX_RADIUS_DP
+    val stroke = d * CHECKBOX_STROKE_DP
+    val zero = remoteFloat(0f)
+
+    paint {
+        color(activeColor)
+        alpha(progress)
+        style(RcPaintStyle.Fill)
+    }
+    drawRoundRect(zero, zero, w, w, radius, radius)
+
+    val half = stroke / 2f
+    val borderColor = colorBetween(env, env.theme.outline, activeColor, progress)
+    paint {
+        color(borderColor)
+        alpha(1f)
+        style(RcPaintStyle.Stroke)
+        strokeWidth(stroke)
+    }
+    drawRoundRect(half, half, w - half, w - half, radius - half, radius - half)
+
+    // The tick draws in the second half: the short stroke first, then the long one, each in
+    // proportion to its length (like Wear's AnimateTick).
+    val tick = min(max(progress * 2f - 1f, 0f), 1f)
+    val first = min(tick / TICK_SHORT_SHARE, 1f)
+    val second = max((tick - TICK_SHORT_SHARE) / (1f - TICK_SHORT_SHARE), 0f)
+    paint {
+        color(ON_PRIMARY)
+        alpha(min(tick * TICK_FADE_IN, 1f))
+        style(RcPaintStyle.Stroke)
+        strokeWidth(w * TICK_STROKE)
+        strokeCap(RcStrokeCap.Round)
+    }
+    val ax = w * TICK_A_X
+    val ay = w * TICK_A_Y
+    val bx = w * TICK_B_X
+    val by = w * TICK_B_Y
+    drawLine(ax, ay, ax + (bx - ax) * first, ay + (by - ay) * first)
+    drawLine(bx, by, bx + (w * TICK_C_X - bx) * second, by + (w * TICK_C_Y - by) * second)
+}
+
+/**
+ * On-device single-choice radio group, animated like Compose's: the selected ring takes the active
+ * color while its dot grows from the center, the previous one shrinks back. One `0..1` progress
+ * per option in `Global { }`, `1 - min(|selected - i|, 1)` animated (an expression, behavior 33),
+ * drawn by the option's canvas in every branch (shared element, behavior 32).
+ */
 internal fun RcScope.renderRadioGroup(env: RenderEnv, node: Component.RadioGroup, slot: Slot) {
     if (node.options.isEmpty()) return
     val state = remoteInteger(0)
@@ -344,10 +413,15 @@ internal fun RcScope.renderRadioGroup(env: RenderEnv, node: Component.RadioGroup
     val initial = node.selected.coerceIn(node.options.indices)
     val order = branchOrder(node.options.size, initial)
     val branchOf = IntArray(node.options.size).also { map -> order.forEachIndexed { branch, idx -> map[idx] = branch } }
-    val circle = RcShape.roundedCorner(CIRCLE_RADIUS, CIRCLE_RADIUS, CIRCLE_RADIUS, CIRCLE_RADIUS)
-
+    val ringIds = node.options.map { env.newSharedId() }
     val gapIds = node.options.map { env.newSharedId() }
     val labelIds = node.options.map { env.newSharedId() }
+    val (selected, progress) = global {
+        val selected = remoteNamedFloat("$RADIO_VAR_PREFIX${env.newSharedId()}", initial.toFloat())
+        selected to node.options.indices.map { i ->
+            (min((selected - i.toFloat()).abs(), 1f) * -1f + 1f).anim(SELECTION_ANIMATION_S)
+        }
+    }
 
     Box(modifier = boxModel(env, node.modifier, slot, defaultWidth = Dimension.Fill)) {
         StateLayout(state, modifier = Modifier.fillMaxWidth()) {
@@ -361,6 +435,7 @@ internal fun RcScope.renderRadioGroup(env: RenderEnv, node: Component.RadioGroup
                                 .ripple()
                                 .onClick {
                                     setValue(state, branchOf[i])
+                                    setValue(selected, i.toFloat())
                                     boundValue?.let { setValue(it, i.toFloat()) }
                                 }
                                 .semantics {
@@ -372,29 +447,10 @@ internal fun RcScope.renderRadioGroup(env: RenderEnv, node: Component.RadioGroup
                                 .padding(top = CONTROL_ROW_PADDING_V, bottom = CONTROL_ROW_PADDING_V),
                             vertical = RcVerticalPositioning.Center,
                         ) {
-                            Box(
-                                modifier = Modifier
-                                    .width(RADIO_OUTER_DP)
-                                    .height(RADIO_OUTER_DP)
-                                    .clip(circle)
-                                    .border(
-                                        RADIO_STROKE_DP,
-                                        CIRCLE_RADIUS,
-                                        if (isSelected) activeColor else env.theme.outline,
-                                        RcBorderShape.Circle,
-                                    ),
-                                horizontal = RcHorizontalPositioning.Center,
-                                vertical = RcVerticalPositioning.Center,
+                            Canvas(
+                                Modifier.width(RADIO_OUTER_DP).height(RADIO_OUTER_DP).sharedAcrossStates(ringIds[i]),
                             ) {
-                                if (isSelected) {
-                                    Box(
-                                        modifier = Modifier
-                                            .width(RADIO_INNER_DP)
-                                            .height(RADIO_INNER_DP)
-                                            .clip(circle)
-                                            .background(activeColor),
-                                    ) {}
-                                }
+                                drawRadio(env, activeColor, progress[i])
                             }
                             Spacer(Modifier.width(CONTROL_GAP_DP).sharedAcrossStates(gapIds[i]))
                             Text(
@@ -410,6 +466,41 @@ internal fun RcScope.renderRadioGroup(env: RenderEnv, node: Component.RadioGroup
         }
     }
 }
+
+/** Ring + dot for [renderRadioGroup] at [progress] (0 = not selected, 1 = selected). */
+private fun RcCanvasScope.drawRadio(env: RenderEnv, activeColor: RcColor, progress: RcFloat) {
+    val w = componentWidth()
+    val d = density()
+    val c = w / 2f
+    val stroke = d * RADIO_STROKE_DP
+    val ringColor = colorBetween(env, env.theme.outline, activeColor, progress)
+    paint {
+        color(ringColor)
+        alpha(1f)
+        style(RcPaintStyle.Stroke)
+        strokeWidth(stroke)
+    }
+    drawCircle(c, c, c - stroke / 2f)
+    paint {
+        color(activeColor)
+        alpha(min(progress * DOT_FADE_IN, 1f))
+        style(RcPaintStyle.Fill)
+    }
+    drawCircle(c, c, d * (RADIO_INNER_DP / 2f) * progress)
+}
+
+/**
+ * `ColorExpression` `tween(from, to, progress)`: RGB interpolation of two writer colors, themed ones
+ * included (it reads them by id each time it is applied). Written inside the canvas: a `Global` op
+ * would run before the `ColorTheme` ops it reads.
+ */
+private fun colorBetween(env: RenderEnv, from: RcColor, to: RcColor, progress: RcFloat): RcColor = rcColorOf(
+    env.writer.addColorExpression(
+        rcColorId(from).toShort(),
+        rcColorId(to).toShort(),
+        progress.toFloat(),
+    ).toInt(),
+)
 
 /** On-device segmented control: rounded track with an active pill segment. */
 internal fun RcScope.renderSegmented(env: RenderEnv, node: Component.Segmented, slot: Slot) {

@@ -977,3 +977,13 @@ README roadmap's "Etap" numbers.
      clock). `StatefulControlsTest`: the thumb passes in-between positions, and a toggle leaves the
      rest of the layout pixel-identical; both fail on the old code. Emulator: controls screen frame
      by frame (switch, checkbox, radio, segmented).
+186. **Animated checkbox and radio; the switch row drops its ripple** (2026-12-18, owner). Ported
+     from Wear `remote-material3` `RemoteSelectionButton`: the checkbox fills (paint alpha) while its
+     border takes the active color and the tick draws itself stroke by stroke; the radio ring takes
+     the active color and the dot grows from the center (the previous one shrinks). Progress floats
+     are expressions in `global { }` so every `StateLayout` branch's canvas draws the same running
+     animation. The switch row has no ripple any more; the thumb grows 22 → 26 dp while pressed,
+     like Compose M3, which also wakes the player's frame clock before the click (without it the
+     slide jumped even on a 120 ms press). RC behavior 33 extended. Tests: `StatefulControlsTest`
+     checkbox fill / radio dot size pass in-between values (fail on the previous commit),
+     `StatefulRenderTest` no ripple on the switch. Emulator: frame by frame for all three.
