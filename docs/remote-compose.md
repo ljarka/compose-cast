@@ -647,7 +647,17 @@ all goldens.
     canvas's own expression: a copy per branch starts at the target when its branch appears.
     Drawing: thumb x lerp, `ColorExpression` `tween(outline, active, progress)` =
     `writer.addColorExpression(id, id, progress)`, `paint { alpha(RcFloat) }` for fades (the same
-    technique as Wear `remote-material3` alpha18 `RemoteSelectionButton`).
+    technique as Wear `remote-material3` alpha18 `RemoteSelectionButton`). (e) Colors can follow an animated value too:
+    a `ColorExpression` in `Global { }` that reads theme color ids written later inside the root
+    still works (it listens to them: `loadColor` → `updateColor` → listeners), so a `Text` can take
+    `tween(idle, active, 1 - min(|position - i|, 1))` as its color (tab and segment labels). (f) To
+    paint behind a wrap-height `Box`'s children use `canvasOperations` (`RcInternals.kt`), and call
+    `drawComponentContent()` at its end, or the children are not drawn at all; a child
+    `Canvas(fillMaxSize)` stretched the segmented control to the whole screen. (g) There is no "no
+    animation" `AnimationSpec` (`ANIMATION` = fades, slides, rotate, particle, custom) and
+    `animationId = 0` breaks layout (behavior 32): `animationSpec(visibilityDuration = 1f)` makes a
+    branch swap practically instant; a single frame with both copies can still show (tab bodies,
+    emulator 2026-12-18).
 
 ## RC JSON (`RemoteComposeJsonParser`) — spike for custom components (verified alpha23, 2026-11-26)
 

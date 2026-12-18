@@ -76,6 +76,11 @@ private const val RADIO_STROKE_DP = 2f
 private const val SELECTION_ANIMATION_S = 0.2f
 private const val CHECKBOX_VAR_PREFIX = "checkbox:"
 private const val RADIO_VAR_PREFIX = "radio:"
+private const val TABS_VAR_PREFIX = "tabs:"
+
+/** A cross-fade short enough to be an instant swap (milliseconds, `AnimationSpec` units). */
+private const val INSTANT_FADE_MS = 1f
+private const val SEGMENTED_VAR_PREFIX = "segmented:"
 
 // Tick in the checkbox, as fractions of its size: A (start) → B (corner) → C (end).
 private const val TICK_A_X = 0.22f
@@ -101,8 +106,11 @@ private const val SEGMENT_LABEL_SP = 14
 
 /**
  * Tabbed container switching locally via `StateLayout`: branch 0 is [Component.Tabs.selected],
- * remaining branches hold the other tabs. Each branch renders the full tab bar (with active color
- * and 2 dp indicator) plus that tab's body.
+ * remaining branches hold the other tabs. Each branch renders the tab labels (active color) plus
+ * that tab's body; the line under the labels is one shared canvas (behavior 32) whose indicator
+ * slides to the selected tab like Compose's `TabRow`: an animated index in `Global { }` (an
+ * expression, behavior 33). Label colors follow the same position ([labelColors]); the body swaps at
+ * once.
  */
 internal fun RcScope.renderTabs(env: RenderEnv, node: Component.Tabs, slot: Slot) {
     if (node.tabs.isEmpty()) return
@@ -111,6 +119,11 @@ internal fun RcScope.renderTabs(env: RenderEnv, node: Component.Tabs, slot: Slot
     val initial = node.selected.coerceIn(node.tabs.indices)
     val order = branchOrder(node.tabs.size, initial)
     val branchOf = IntArray(node.tabs.size).also { map -> order.forEachIndexed { branch, idx -> map[idx] = branch } }
+    val lineId = env.newSharedId()
+    val labelIds = node.tabs.map { env.newSharedId() }
+    val (selected, position) = selectionIndex(env, TABS_VAR_PREFIX, initial)
+    val labelColor = labelColors(env, node.tabs.size, position, env.theme.mutedText, env.theme.primary)
+    val count = node.tabs.size.toFloat()
 
     Box(modifier = boxModel(env, node.modifier, slot, defaultWidth = Dimension.Fill)) {
         StateLayout(state, modifier = Modifier.fillMaxWidth()) {
@@ -125,6 +138,7 @@ internal fun RcScope.renderTabs(env: RenderEnv, node: Component.Tabs, slot: Slot
                                     .ripple()
                                     .onClick {
                                         setValue(state, branchOf[i])
+                                        setValue(selected, i.toFloat())
                                         boundValue?.let { setValue(it, i.toFloat()) }
                                     }
                                     .semantics {
@@ -141,25 +155,40 @@ internal fun RcScope.renderTabs(env: RenderEnv, node: Component.Tabs, slot: Slot
                                         top = TAB_PADDING_V,
                                         end = TAB_PADDING_H,
                                         bottom = TAB_PADDING_V,
-                                    ),
-                                    color = if (isSelected) env.theme.primary else env.theme.mutedText,
+                                    ).sharedAcrossStates(labelIds[i]),
+                                    color = labelColor[i],
                                     fontSize = sp(TAB_LABEL_SP),
-                                    fontWeight = if (isSelected) RcFontWeight.W700 else RcFontWeight.W500,
+                                    fontWeight = RcFontWeight.W600,
                                     textAlign = RcTextAlign.Center,
                                     maxLines = 1,
                                     overflow = RcTextOverflow.Ellipsis,
                                 )
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .height(if (isSelected) TAB_INDICATOR_ACTIVE_DP else TAB_INDICATOR_IDLE_DP)
-                                        .background(if (isSelected) env.theme.primary else env.theme.outline),
-                                ) {}
                             }
                         }
                     }
+                    Canvas(Modifier.fillMaxWidth().height(TAB_INDICATOR_ACTIVE_DP).sharedAcrossStates(lineId)) {
+                        val w = componentWidth()
+                        val d = density()
+                        val zero = remoteFloat(0f)
+                        paint {
+                            color(env.theme.outline)
+                            alpha(1f)
+                            style(RcPaintStyle.Fill)
+                        }
+                        drawRect(zero, zero, w, d * TAB_INDICATOR_IDLE_DP)
+                        val tabWidth = w / count
+                        val left = position * tabWidth
+                        paint {
+                            color(env.theme.primary)
+                            style(RcPaintStyle.Fill)
+                        }
+                        drawRect(left, zero, left + tabWidth, d * TAB_INDICATOR_ACTIVE_DP)
+                    }
                     Spacer(Modifier.height(TAB_BODY_GAP_DP))
-                    Column(modifier = Modifier.fillMaxWidth()) {
+                    // The body swaps at once, like Compose: a default 300 ms cross-fade drew both
+                    // bodies over each other. RC has no "no animation" (animationId 0 breaks layout,
+                    // behavior 32), so the fade lasts 1 ms.
+                    Column(modifier = Modifier.fillMaxWidth().animationSpec(visibilityDuration = INSTANT_FADE_MS)) {
                         renderChildren(
                             env,
                             node.tabs[activeIndex].children,
@@ -170,6 +199,38 @@ internal fun RcScope.renderTabs(env: RenderEnv, node: Component.Tabs, slot: Slot
             }
         }
     }
+}
+
+/**
+ * Per-option label colors that follow the animated [position]: `tween(idle, active, 1 - min(|position
+ * - i|, 1))`, so a label turns active exactly as the indicator reaches it. In `Global { }` (one
+ * expression for every branch; it listens to the theme colors, which load later, and to the
+ * position, so it re-applies on each change).
+ */
+private fun RcScope.labelColors(
+    env: RenderEnv,
+    count: Int,
+    position: RcFloat,
+    idle: RcColor,
+    active: RcColor,
+): List<RcColor> = global {
+    (0 until count).map { i ->
+        val near = min((position - i.toFloat()).abs(), 1f) * -1f + 1f
+        rcColorOf(
+            env.writer.addColorExpression(rcColorId(idle).toShort(), rcColorId(active).toShort(), near.toFloat())
+                .toInt(),
+        )
+    }
+}
+
+/**
+ * A named float holding the selected index (Global: named variables inside a layout lose their name,
+ * behavior 18) and its animated copy for drawing: an expression, never the bare variable, so it
+ * animates and keeps animating in Global (behavior 33).
+ */
+private fun RcScope.selectionIndex(env: RenderEnv, prefix: String, initial: Int): Pair<RcFloat, RcFloat> = global {
+    val selected = remoteNamedFloat("$prefix${env.newSharedId()}", initial.toFloat())
+    selected to (selected * 1f + 0f).anim(SELECTION_ANIMATION_S)
 }
 
 /**
@@ -502,7 +563,11 @@ private fun colorBetween(env: RenderEnv, from: RcColor, to: RcColor, progress: R
     ).toInt(),
 )
 
-/** On-device segmented control: rounded track with an active pill segment. */
+/**
+ * On-device segmented control: rounded track with an active pill that slides to the selected
+ * segment (one shared canvas under the labels, animated index in `Global { }`, behaviors 32/33);
+ * each label's color follows the pill ([labelColors]).
+ */
 internal fun RcScope.renderSegmented(env: RenderEnv, node: Component.Segmented, slot: Slot) {
     if (node.options.isEmpty()) return
     val state = remoteInteger(0)
@@ -523,57 +588,84 @@ internal fun RcScope.renderSegmented(env: RenderEnv, node: Component.Segmented, 
         SEGMENT_INNER_RADIUS,
         SEGMENT_INNER_RADIUS,
     )
+    val labelIds = node.options.map { env.newSharedId() }
+    val (selected, position) = selectionIndex(env, SEGMENTED_VAR_PREFIX, initial)
+    val labelColor = labelColors(env, node.options.size, position, env.theme.text, env.theme.onPrimary)
+    val count = node.options.size.toFloat()
 
     Box(modifier = boxModel(env, node.modifier, slot, defaultWidth = Dimension.Fill)) {
         StateLayout(state, modifier = Modifier.fillMaxWidth()) {
             for (activeIndex in order) {
-                Row(
+                Box(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(outerShape)
                         .background(env.theme.surface)
-                        .border(1f, SEGMENT_OUTER_RADIUS, env.theme.outline, RcBorderShape.RoundedRectangle)
-                        .padding(SEGMENT_PAD_DP),
-                    vertical = RcVerticalPositioning.Center,
+                        .border(1f, SEGMENT_OUTER_RADIUS, env.theme.outline, RcBorderShape.RoundedRectangle),
                 ) {
-                    node.options.forEachIndexed { i, option ->
-                        val isSelected = i == activeIndex
-                        var segMod = Modifier
-                            .weight(1f)
-                            .clip(innerShape)
-                        if (isSelected) segMod = segMod.background(activeColor)
-                        segMod = segMod
-                            .ripple()
-                            .onClick {
-                                setValue(state, branchOf[i])
-                                boundValue?.let { setValue(it, i.toFloat()) }
+                    // The active pill slides under the labels. Drawn in the Box itself, not by a
+                    // child Canvas(fillMaxSize), which stretches a wrap-height Box to the screen.
+                    // Every branch draws it from the same running position, so their cross-fade
+                    // is invisible.
+                    canvasOperations(env.writer) {
+                        val w = componentWidth()
+                        val h = componentHeight()
+                        val d = density()
+                        val pad = d * SEGMENT_PAD_DP
+                        val radius = d * SEGMENT_INNER_RADIUS
+                        val segment = (w - pad * 2f) / count
+                        val left = pad + position * segment
+                        paint {
+                            color(activeColor)
+                            alpha(1f)
+                            style(RcPaintStyle.Fill)
+                        }
+                        drawRoundRect(left, pad, left + segment, h - pad, radius, radius)
+                        // Inside canvasOperations the children are drawn only on request.
+                        drawComponentContent()
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(SEGMENT_PAD_DP),
+                        vertical = RcVerticalPositioning.Center,
+                    ) {
+                        node.options.forEachIndexed { i, option ->
+                            val isSelected = i == activeIndex
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .clip(innerShape)
+                                    .ripple()
+                                    .onClick {
+                                        setValue(state, branchOf[i])
+                                        setValue(selected, i.toFloat())
+                                        boundValue?.let { setValue(it, i.toFloat()) }
+                                    }
+                                    .semantics {
+                                        contentDescription(option)
+                                        stateDescription(if (isSelected) "Selected" else "Not selected")
+                                        role(RcRole.Tab)
+                                        clickable(true)
+                                    }
+                                    .padding(
+                                        start = SEGMENT_ITEM_PAD_H,
+                                        top = SEGMENT_ITEM_PAD_V,
+                                        end = SEGMENT_ITEM_PAD_H,
+                                        bottom = SEGMENT_ITEM_PAD_V,
+                                    ),
+                                horizontal = RcHorizontalPositioning.Center,
+                                vertical = RcVerticalPositioning.Center,
+                            ) {
+                                Text(
+                                    option,
+                                    modifier = Modifier.sharedAcrossStates(labelIds[i]),
+                                    color = labelColor[i],
+                                    fontSize = sp(SEGMENT_LABEL_SP),
+                                    fontWeight = RcFontWeight.W600,
+                                    textAlign = RcTextAlign.Center,
+                                    maxLines = 1,
+                                    overflow = RcTextOverflow.Ellipsis,
+                                )
                             }
-                            .semantics {
-                                contentDescription(option)
-                                stateDescription(if (isSelected) "Selected" else "Not selected")
-                                role(RcRole.Tab)
-                                clickable(true)
-                            }
-                            .padding(
-                                start = SEGMENT_ITEM_PAD_H,
-                                top = SEGMENT_ITEM_PAD_V,
-                                end = SEGMENT_ITEM_PAD_H,
-                                bottom = SEGMENT_ITEM_PAD_V,
-                            )
-                        Box(
-                            modifier = segMod,
-                            horizontal = RcHorizontalPositioning.Center,
-                            vertical = RcVerticalPositioning.Center,
-                        ) {
-                            Text(
-                                option,
-                                color = if (isSelected) env.theme.onPrimary else env.theme.text,
-                                fontSize = sp(SEGMENT_LABEL_SP),
-                                fontWeight = if (isSelected) RcFontWeight.W700 else RcFontWeight.W500,
-                                textAlign = RcTextAlign.Center,
-                                maxLines = 1,
-                                overflow = RcTextOverflow.Ellipsis,
-                            )
                         }
                     }
                 }

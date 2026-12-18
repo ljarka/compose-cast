@@ -987,3 +987,13 @@ README roadmap's "Etap" numbers.
      slide jumped even on a 120 ms press). RC behavior 33 extended. Tests: `StatefulControlsTest`
      checkbox fill / radio dot size pass in-between values (fail on the previous commit),
      `StatefulRenderTest` no ripple on the switch. Emulator: frame by frame for all three.
+187. **Tabs and segmented controls animate their selection** (2026-12-18, owner). The tab indicator
+     is one shared canvas line whose 2 dp indicator slides to the selected tab (Compose `TabRow`);
+     the segmented control's pill is drawn behind the labels (`canvasOperations` +
+     `drawComponentContent()`) and slides to the selected segment. Label colors are
+     `ColorExpression`s in `global { }` that follow the animated position, so a label turns active
+     as the indicator reaches it (one font weight, W600, so the label is the same element in every
+     branch). Tab bodies swap at once (`visibilityDuration = 1 ms`; one overlapping frame can still
+     show). RC behavior 33 (e)–(g). Tests: `StatefulControlsTest` tab indicator / segment pill pass
+     in-between positions (fail on the previous commit); `controls` goldens re-recorded (label
+     weight). Emulator: frame by frame.

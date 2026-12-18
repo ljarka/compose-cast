@@ -155,6 +155,58 @@ class StatefulControlsTest {
         assertTrue("no in-between dot size, it jumped: $widths", widths.any { it in 1 until full })
     }
 
+    /** The tab indicator slides: its left edge passes positions between the old and the new tab. */
+    @Test
+    fun `tab indicator slides to the selected tab`() {
+        val doc = render {
+            tabs {
+                tab("Overview") { text("One") }
+                tab("Specs") { text("Two") }
+                tab("Reviews") { text("Three") }
+            }
+        }
+        val nodes = doc.layoutNodes()
+        val reviews = nodes.first { it.contentDescription == "Reviews" }
+        // Inside the 2 dp indicator strip, below the 1 dp idle line.
+        val y = reviews.bottom + (INDICATOR_SAMPLE_DP * compose.density.density).toInt()
+        assertLeftEdgeSlides(tap = reviews, y = y, fromX = 0)
+    }
+
+    /** The segmented control's pill slides: its left edge passes positions between the segments. */
+    @Test
+    fun `segmented pill slides to the selected segment`() {
+        val doc = render { segmented(listOf("Day", "Week", "Month"), selected = 0) }
+        val nodes = doc.layoutNodes()
+        val day = nodes.first { it.contentDescription == "Day" }
+        val month = nodes.first { it.contentDescription == "Month" }
+        // The pill's top band (above the labels' text) on the segmented control's middle line.
+        assertLeftEdgeSlides(
+            tap = month,
+            y = day.top + (PILL_SAMPLE_DP * compose.density.density).toInt(),
+            fromX = day.left,
+        )
+    }
+
+    /**
+     * Taps [tap], then tracks the left edge of the color that ends up under [tap]'s center at line
+     * [y] (first pixel of that color from [fromX]); some frame must be between start and end.
+     */
+    private fun assertLeftEdgeSlides(tap: io.composecast.android.LayoutNodeBounds, y: Int, fromX: Int) {
+        val before = capture()
+        compose.onRoot().performTouchInput { click(tap.center()) }
+        val frames = (1..20).map {
+            ShadowLooper.idleMainLooper(FRAME_MS, TimeUnit.MILLISECONDS)
+            capture()
+        }
+        val color = frames.last().getPixel((tap.left + tap.right) / 2, y)
+        val edge = { b: Bitmap -> (fromX until b.width).firstOrNull { b.getPixel(it, y) == color } ?: -1 }
+        val start = edge(before)
+        val edges = frames.map(edge)
+        val end = edges.last()
+        assertTrue("edge did not move: $start -> $end", start in 0 until end)
+        assertTrue("no in-between position, it jumped: $start $edges", edges.any { it in (start + 1) until end })
+    }
+
     /**
      * Taps [tap] and samples the pixel at the center of [sample]'s control (11 dp from the row's
      * start: checkbox and radio are 22 dp) every frame; some frame must be neither the start nor the
@@ -223,5 +275,7 @@ class StatefulControlsTest {
         const val WHITE = 0xFFFFFFFF.toInt()
         const val CONTROL_CENTER_DP = 11f
         const val RADIO_INSIDE_RING_DP = 8f
+        const val INDICATOR_SAMPLE_DP = 1.5f
+        const val PILL_SAMPLE_DP = 2f
     }
 }

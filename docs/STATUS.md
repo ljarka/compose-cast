@@ -122,9 +122,9 @@ history — do not edit by hand (`check-docs.sh` fails when it is stale). Detail
 
 ## Recent work (docs/history.md)
 
+- Tabs and segmented controls animate their selection
 - Animated checkbox and radio; the switch row drops its ripple
 - The switch slides like a Compose `Switch`; toggles no longer break the layout
 - Switches no longer blink
 - Inspiration photos in the phone chat
 - Navigation targets in the AI chat
-- AI lessons
