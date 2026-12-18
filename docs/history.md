@@ -997,3 +997,8 @@ README roadmap's "Etap" numbers.
      show). RC behavior 33 (e)–(g). Tests: `StatefulControlsTest` tab indicator / segment pill pass
      in-between positions (fail on the previous commit); `controls` goldens re-recorded (label
      weight). Emulator: frame by frame.
+188. **Segment and tab labels no longer flash grey** (2026-12-18, owner: "Month flashes when picking
+     Day"). The label color followed the pill linearly over a whole segment, so a label the pill
+     had already left stayed grey for a few frames. It now switches as the pill passes the label's
+     middle (`labelColors`: full at <= 0.4 segment, idle from 0.6). Checked on the emulator frame by
+     frame; Robolectric frames are too coarse to tell the two apart, so no new test.

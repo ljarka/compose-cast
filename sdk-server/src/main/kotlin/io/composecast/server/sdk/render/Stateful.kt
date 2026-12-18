@@ -78,6 +78,12 @@ private const val CHECKBOX_VAR_PREFIX = "checkbox:"
 private const val RADIO_VAR_PREFIX = "radio:"
 private const val TABS_VAR_PREFIX = "tabs:"
 
+/** Label color switch: idle from this distance (in segments) to the indicator ... */
+private const val LABEL_SWITCH_FAR = 0.6f
+
+/** ... fully active this much closer (0.4). */
+private const val LABEL_SWITCH_WIDTH = 0.2f
+
 /** A cross-fade short enough to be an instant swap (milliseconds, `AnimationSpec` units). */
 private const val INSTANT_FADE_MS = 1f
 private const val SEGMENTED_VAR_PREFIX = "segmented:"
@@ -202,8 +208,8 @@ internal fun RcScope.renderTabs(env: RenderEnv, node: Component.Tabs, slot: Slot
 }
 
 /**
- * Per-option label colors that follow the animated [position]: `tween(idle, active, 1 - min(|position
- * - i|, 1))`, so a label turns active exactly as the indicator reaches it. In `Global { }` (one
+ * Per-option label colors that follow the animated [position]: `tween(idle, active, near)`, where
+ * `near` switches quickly as the indicator passes the label's middle. In `Global { }` (one
  * expression for every branch; it listens to the theme colors, which load later, and to the
  * position, so it re-applies on each change).
  */
@@ -215,7 +221,11 @@ private fun RcScope.labelColors(
     active: RcColor,
 ): List<RcColor> = global {
     (0 until count).map { i ->
-        val near = min((position - i.toFloat()).abs(), 1f) * -1f + 1f
+        // Active while the indicator covers the label's middle: full at <= 0.4 of a segment from
+        // it, idle from 0.6. A linear 0..1 ramp left a label grey after the pill had already left
+        // it ("Month flashes" when picking Day, owner 2026-12-18).
+        val distance = (position - i.toFloat()).abs()
+        val near = min(max((distance * -1f + LABEL_SWITCH_FAR) / LABEL_SWITCH_WIDTH, 0f), 1f)
         rcColorOf(
             env.writer.addColorExpression(rcColorId(idle).toShort(), rcColorId(active).toShort(), near.toFloat())
                 .toInt(),
