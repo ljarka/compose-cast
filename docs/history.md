@@ -1042,3 +1042,18 @@ README roadmap's "Etap" numbers.
      `isNew: true`, are listed at the top of `/admin/api/mobile/screens` (newest first), and are
      highlighted in the Preview app with a **New** badge, tinted row and "empty, tap to design"
      subtitle until designed or published. Verified on the emulator (`navigation.yaml`).
+193. **T-020 on-device dynamic values** (2026-12-18, [ADR 0054](decisions/0054-device-dynamic-values.md)):
+     live clock & date (`{{device.now | date:'…'}}`), live countdown (`{{device.now | countdown:'…'}}`
+     via `IntegerExpression` over `Rc.Time.INT_EPOCH_SECOND` in `global { }` so frame 1 measures
+     without clipping and avoids float32's 194-day precision limit, with `TimeAttribute` fallback
+     post-2038), formatted numbers (`number[:decimals[:'us'|'eu'|'space']]` via RC `TextFromFloat`
+     and `Binder`), per-field light/dark colors (`{ "light", "dark" }` → deduplicated `ColorTheme`
+     in `Global`, `ColorSerializer` keeping `PrimitiveKind.STRING` descriptor for admin forms), and
+     responsive `modifier.showIf` (`FloatExpression` `ifElse` in `global { }` driving
+     `ComponentVisibilityOperation`, combined with `visibility` and spacing spacers). Also fixed
+     `boxModel` skipping redundant `defaultWidth = Fill` when `weight` is set on a row child, and
+     added optional `clock: java.time.Clock?` on `ScreenDocument.fromBytes` for deterministic
+     time-dependent screenshots/tests. Demo `dynamic` screen (+ `examples/demo/screens/dynamic.json`),
+     goldens `dynamic.png`/`dynamic-dark.png`/`dynamic-tablet.png`, `DynamicValuesTest`, and verified
+     on the API 37 emulator (clock + countdown ticking 5 s with zero HTTP requests, `uimode night yes`
+     switching themed colors live). RC behavior 36 recorded.

@@ -1,0 +1,226 @@
+{
+  "id": "dynamic",
+  "title": "Dynamic values",
+  "padding": 16,
+  "values": {
+    "amount": {
+      "default": "2450.5",
+      "max": 10000.0
+    }
+  },
+  "components": [
+    {
+      "type": "text",
+      "text": "RC primitives: time sources (hour/minutes/seconds/date), epoch-second countdown, TextFromFloat grouping, ColorTheme pairs and FloatExpression showIf — no requests.",
+      "style": "caption"
+    },
+    {
+      "type": "spacer",
+      "height": 12
+    },
+    {
+      "type": "card",
+      "children": [
+        {
+          "type": "text",
+          "text": "DEVICE CLOCK",
+          "style": "caption",
+          "color": {
+            "light": "#4A148C",
+            "dark": "#CE93D8"
+          },
+          "fontWeight": "bold"
+        },
+        {
+          "type": "text",
+          "text": "{{device.now | date:'HH:mm:ss'}}",
+          "style": "h1",
+          "color": {
+            "light": "#1A1333",
+            "dark": "#F5F2FF"
+          }
+        },
+        {
+          "type": "text",
+          "text": "{{device.now | date:'yyyy-MM-dd'}}  ·  {{device.windowWidth | round}} × {{device.windowHeight | round}} dp  ·  RC API {{device.apiLevel | round}}",
+          "style": "caption",
+          "color": {
+            "light": "#454063",
+            "dark": "#C2BCD9"
+          }
+        }
+      ],
+      "spacing": 4,
+      "modifier": {
+        "gradient": {
+          "colors": [
+            {
+              "light": "#EDE7F6",
+              "dark": "#231B38"
+            },
+            {
+              "light": "#E3F2FD",
+              "dark": "#152538"
+            }
+          ],
+          "angle": 135.0
+        },
+        "border": {
+          "color": {
+            "light": "#C5CAE9",
+            "dark": "#3B3766"
+          }
+        }
+      }
+    },
+    {
+      "type": "spacer",
+      "height": 12
+    },
+    {
+      "type": "card",
+      "children": [
+        {
+          "type": "text",
+          "text": "COUNTDOWN TO 2027-06-01 UTC",
+          "style": "caption"
+        },
+        {
+          "type": "text",
+          "text": "{{device.now | countdown:'2027-06-01T00:00:00Z'}}",
+          "style": "h2",
+          "color": {
+            "light": "#0D47A1",
+            "dark": "#90CAF9"
+          }
+        }
+      ],
+      "spacing": 4
+    },
+    {
+      "type": "spacer",
+      "height": 12
+    },
+    {
+      "type": "card",
+      "children": [
+        {
+          "type": "text",
+          "text": "Formatted numbers",
+          "style": "h3"
+        },
+        {
+          "type": "row",
+          "children": [
+            {
+              "type": "kpi",
+              "value": "${{values.amount | number:2}}",
+              "label": "US",
+              "modifier": {
+                "weight": 1.0
+              }
+            },
+            {
+              "type": "kpi",
+              "value": "{{values.amount | number:2:'eu'}} €",
+              "label": "EU",
+              "modifier": {
+                "weight": 1.0
+              }
+            }
+          ],
+          "spacing": 8
+        },
+        {
+          "type": "text",
+          "text": "Space grouping: {{values.amount | number:2:'space'}} PLN",
+          "style": "caption"
+        },
+        {
+          "type": "slider",
+          "controls": "amount",
+          "step": 125.25,
+          "color": {
+            "light": "#00695C",
+            "dark": "#4DB6AC"
+          }
+        }
+      ],
+      "spacing": 8
+    },
+    {
+      "type": "spacer",
+      "height": 12
+    },
+    {
+      "type": "card",
+      "children": [
+        {
+          "type": "text",
+          "text": "Phone layout (< 600 dp)",
+          "style": "h3",
+          "color": {
+            "light": "#BF360C",
+            "dark": "#FFAB91"
+          }
+        },
+        {
+          "type": "text",
+          "text": "Shown via modifier.showIf.windowWidthBelow on narrow screens; hidden on tablets.",
+          "style": "caption"
+        }
+      ],
+      "spacing": 4,
+      "modifier": {
+        "background": {
+          "light": "#FFF3E0",
+          "dark": "#332414"
+        },
+        "border": {
+          "color": {
+            "light": "#FFB74D",
+            "dark": "#8D5A20"
+          }
+        },
+        "showIf": {
+          "windowWidthBelow": 600
+        }
+      }
+    },
+    {
+      "type": "card",
+      "children": [
+        {
+          "type": "text",
+          "text": "Tablet panel (≥ 600 dp)",
+          "style": "h3",
+          "color": {
+            "light": "#1B5E20",
+            "dark": "#A5D6A7"
+          }
+        },
+        {
+          "type": "text",
+          "text": "Shown via modifier.showIf.windowWidthAtLeast on wide screens; hidden on phones.",
+          "style": "caption"
+        }
+      ],
+      "spacing": 4,
+      "modifier": {
+        "background": {
+          "light": "#E8F5E9",
+          "dark": "#142B18"
+        },
+        "border": {
+          "color": {
+            "light": "#66BB6A",
+            "dark": "#2E7D32"
+          }
+        },
+        "showIf": {
+          "windowWidthAtLeast": 600
+        }
+      }
+    }
+  ]
+}

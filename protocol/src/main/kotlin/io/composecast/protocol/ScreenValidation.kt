@@ -560,6 +560,7 @@ private fun modifierProblems(m: Modifier, at: String, parent: Parent): List<Stri
         screenColorProblem(border.color)?.let { add("$at.border.color: $it") }
     }
     m.action?.let { action -> actionProblem(action)?.let { add("$at.action: $it") } }
+    m.showIf?.let { addAll(showIfProblems(it, "$at.showIf")) }
     m.minWidth?.let { if (it < 0) add("$at.minWidth: must be >= 0, was $it") }
     m.maxWidth?.let { if (it < 0) add("$at.maxWidth: must be >= 0, was $it") }
     if (m.minWidth != null && m.maxWidth != null && m.minWidth > m.maxWidth) {
@@ -590,8 +591,18 @@ private fun modifierProblems(m: Modifier, at: String, parent: Parent): List<Stri
 internal fun colorProblem(color: String): String? =
     if (COLOR.matches(color)) null else "expected #RRGGBB or #AARRGGBB, was '$color'"
 
-/** Validates a screen component or modifier color: hex or a `{{brand.<field>}}` token (T-071). */
+/**
+ * Validates a screen component or modifier color: hex, a `{{brand.<field>}}` token (T-071) or a
+ * light/dark pair (T-020, [ThemedColor]).
+ */
 internal fun screenColorProblem(color: String): String? {
+    if (ThemedColor.isThemed(color)) {
+        return if (ThemedColor.parse(color) != null) {
+            null
+        } else {
+            "expected { \"light\": \"#RRGGBB\", \"dark\": \"#RRGGBB\" } (hex colors), was '$color'"
+        }
+    }
     val brandField = BrandConfig.tokenField(color)
     if (brandField != null) {
         return if (brandField in ComponentDefinition.BRAND_FIELDS) {
@@ -603,7 +614,32 @@ internal fun screenColorProblem(color: String): String? {
     return if (COLOR.matches(color)) {
         null
     } else {
-        "expected #RRGGBB, #AARRGGBB or {{brand.<field>}}, was '$color'"
+        "expected #RRGGBB, #AARRGGBB, {{brand.<field>}} or { \"light\": …, \"dark\": … }, was '$color'"
+    }
+}
+
+private fun showIfProblems(showIf: ShowIf, at: String): List<String> = buildList {
+    val windowBounds = listOf(
+        "windowWidthAtLeast" to showIf.windowWidthAtLeast,
+        "windowWidthBelow" to showIf.windowWidthBelow,
+        "windowHeightAtLeast" to showIf.windowHeightAtLeast,
+        "windowHeightBelow" to showIf.windowHeightBelow,
+    )
+    val all = windowBounds + ("apiLevelAtLeast" to showIf.apiLevelAtLeast)
+    if (all.all { it.second == null }) add("$at: set at least one condition (${all.joinToString { it.first }})")
+    windowBounds.forEach { (name, value) ->
+        if (value != null && value !in 1..ShowIf.MAX_DP) add("$at.$name: must be 1..${ShowIf.MAX_DP} dp, was $value")
+    }
+    showIf.apiLevelAtLeast?.let {
+        if (it !in 1..ShowIf.MAX_API_LEVEL) add("$at.apiLevelAtLeast: must be 1..${ShowIf.MAX_API_LEVEL}, was $it")
+    }
+    val width = showIf.windowWidthAtLeast to showIf.windowWidthBelow
+    if (width.first != null && width.second != null && width.first!! >= width.second!!) {
+        add("$at: windowWidthAtLeast (${width.first}) must be below windowWidthBelow (${width.second})")
+    }
+    val height = showIf.windowHeightAtLeast to showIf.windowHeightBelow
+    if (height.first != null && height.second != null && height.first!! >= height.second!!) {
+        add("$at: windowHeightAtLeast (${height.first}) must be below windowHeightBelow (${height.second})")
     }
 }
 
@@ -662,6 +698,7 @@ internal fun ScreenDefinition.bindingProblems(): List<String> = buildList {
     addAll(templateProblems(title, "title", roots))
     var componentRoots = if (values.isNotEmpty()) roots + Roots.VALUES else roots
     if (host.isNotEmpty()) componentRoots = componentRoots + Roots.HOST
+    componentRoots = componentRoots + Roots.DEVICE
     addAll(componentBindingProblems(components, "components", componentRoots))
     addAll(componentBindingProblems(error, "error", setOf(Roots.PARAMS)))
 }
@@ -712,6 +749,10 @@ private fun ScreenDefinition.templateProblems(text: String, at: String, roots: S
     }
     template.expressions.forEach { e ->
         val where = "$at: {{${e.text}}}"
+        if (e.root == Roots.DEVICE) {
+            addAll(deviceProblems(e, where, roots))
+            return@forEach
+        }
         addAll(pathProblems(e, where, roots))
         e.filters.forEach { f ->
             f.paths.filterNotNull().forEach { arg ->
@@ -731,17 +772,54 @@ private fun ScreenDefinition.templateProblems(text: String, at: String, roots: S
                     add("$where: unknown filter '${f.name}' (known: ${Filters.ARITY.keys.joinToString()})")
                 f.args.size !in arity ->
                     add("$where: filter '${f.name}' takes ${arity.first}..${arity.last} arguments")
-                e.root == Roots.VALUES && f.name != "round" ->
-                    add("$where: on-device values only support the 'round' filter, not '${f.name}'")
-                e.root == Roots.HOST && f.name != "round" ->
-                    add("$where: host values only support the 'round' filter, not '${f.name}'")
+                e.root == Roots.VALUES && f.name !in ON_DEVICE_NUMBER_FILTERS ->
+                    add("$where: on-device values only support 'round' and 'number' filters, not '${f.name}'")
+                e.root == Roots.HOST && f.name !in ON_DEVICE_NUMBER_FILTERS ->
+                    add("$where: host values only support 'round' and 'number' filters, not '${f.name}'")
+                f.name == "countdown" ->
+                    add("$where: 'countdown' only works on {{device.now}}")
                 f.name == "lookup" && f.args.single() !in lookups ->
                     add("$where: unknown lookup '${f.args.single()}' (declare it in \"lookups\")")
                 f.name == "round" && f.args.isNotEmpty() && f.args.single().toIntOrNull() !in 0..10 ->
                     add("$where: round digits must be 0..10")
+                f.name == "number" -> numberFilterProblem(f, where)?.let(::add)
             }
         }
     }
+}
+
+/** `{{device.*}}` (T-020): allowed where on-device values are, with its own filters. */
+private fun deviceProblems(e: Template.Expression, where: String, roots: Set<String>): List<String> = buildList {
+    if (Roots.DEVICE !in roots) {
+        add("$where: device values only work in component text")
+        return@buildList
+    }
+    e.filters.forEach { f ->
+        val arity = Filters.ARITY[f.name]
+        when {
+            arity == null -> add("$where: unknown filter '${f.name}' (known: ${Filters.ARITY.keys.joinToString()})")
+            f.args.size !in arity -> add("$where: filter '${f.name}' takes ${arity.first}..${arity.last} arguments")
+            f.paths.any { it != null } -> add("$where: filter '${f.name}' takes literal arguments, not paths")
+            f.name == "round" && f.args.isNotEmpty() && f.args.single().toIntOrNull() !in 0..10 ->
+                add("$where: round digits must be 0..10")
+            f.name == "number" -> numberFilterProblem(f, where)?.let(::add)
+        }
+    }
+    if (isEmpty()) addAll(DeviceValues.problems(e, where))
+}
+
+private val ON_DEVICE_NUMBER_FILTERS = setOf("round", "number")
+
+private fun numberFilterProblem(f: FilterCall, where: String): String? {
+    val decimals = f.args.getOrNull(0)
+    if (decimals != null && decimals.toIntOrNull() !in 0..4) {
+        return "$where: number decimals must be 0..4, was '$decimals'"
+    }
+    val style = f.args.getOrNull(1)
+    if (style != null && style !in Filters.NUMBER_STYLES) {
+        return "$where: number style must be one of ${Filters.NUMBER_STYLES.joinToString()}, was '$style'"
+    }
+    return null
 }
 
 /** Root and `params`/`values` checks of one path: a template expression or a path filter argument (T-041). */

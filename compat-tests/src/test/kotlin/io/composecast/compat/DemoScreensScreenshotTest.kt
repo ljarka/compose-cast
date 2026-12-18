@@ -34,6 +34,9 @@ import java.awt.GradientPaint
 import java.awt.RenderingHints
 import java.awt.image.BufferedImage
 import java.io.ByteArrayOutputStream
+import java.time.Clock
+import java.time.Instant
+import java.time.ZoneOffset
 import javax.imageio.ImageIO
 
 /**
@@ -111,6 +114,19 @@ class DemoScreensScreenshotTest {
     @Test
     fun controlsDark() = capture("controls", file = "controls-dark", darkTheme = true)
 
+    /** On-device dynamic values (T-020): live clock, countdown, formatted numbers, themed colors, showIf. */
+    @Test
+    fun dynamic() = capture("dynamic", clock = FIXED_CLOCK)
+
+    /** The same dynamic values screen in dark theme: custom light/dark color pairs switch locally. */
+    @Test
+    fun dynamicDark() = capture("dynamic", file = "dynamic-dark", darkTheme = true, clock = FIXED_CLOCK)
+
+    /** The same dynamic values screen on a tablet width: showIf swaps phone badge for tablet panel. */
+    @Test
+    @Config(sdk = [35], qualifiers = RobolectricDeviceQualifiers.MediumTablet)
+    fun dynamicTablet() = capture("dynamic", file = "dynamic-tablet", clock = FIXED_CLOCK)
+
     /** Interactive on-device sliders driving gauges, KPIs and text with no server round-trip. */
     @Test
     fun interactive() = capture("interactive")
@@ -175,9 +191,10 @@ class DemoScreensScreenshotTest {
         file: String = id,
         registry: ScreenRegistry = this.registry,
         darkTheme: Boolean = false,
+        clock: Clock? = null,
     ) {
         val screen = requireNotNull(registry.render(id, RenderContext(params))) { "no demo screen '$id'" }
-        val document = ScreenDocument.fromBytes(screen.id, screen.title, screen.document)
+        val document = ScreenDocument.fromBytes(screen.id, screen.title, screen.document, clock = clock)
         compose.setContent {
             // Same frame as app-template: top app bar with the screen title + the player.
             MaterialTheme {
@@ -190,6 +207,8 @@ class DemoScreensScreenshotTest {
     }
 
     private companion object {
+        val FIXED_CLOCK: Clock = Clock.fixed(Instant.parse("2026-12-18T14:35:42Z"), ZoneOffset.UTC)
+
         /**
          * Goldens are recorded on macOS, CI verifies on Linux. Tolerate up to 0.02% of pixels
          * differing (edge anti-aliasing); changing two words on a button is ~0.14%.

@@ -31,6 +31,7 @@ import io.composecast.protocol.BrandConfig
 import io.composecast.protocol.ComponentDefinition
 import io.composecast.protocol.Padding
 import io.composecast.protocol.ScreenDefinition
+import io.composecast.protocol.ThemedColor
 import io.composecast.server.sdk.ImageCache
 import io.composecast.server.sdk.ImageLoader
 import io.composecast.server.sdk.ImageMode
@@ -178,6 +179,8 @@ internal class RemoteComposeRenderer(
                     val values = ScreenValues.allocate(this, writer, screen)
                     val host = HostStates.allocate(this, screen)
                     val visibility = VisibilityStates.allocate(this, screen)
+                    val showIf = ShowIfStates.allocate(this, writer, screen)
+                    val states = RenderStates(values, visibility, showIf, host)
                     val clientImageRefs = when (imageMode) {
                         ImageMode.Embedded -> ClientImageRefs.EMPTY
                         ImageMode.ClientNamed -> ClientImageRefs.allocateNamed(this, screen)
@@ -193,11 +196,9 @@ internal class RemoteComposeRenderer(
                     val renderEnv = env.withRenderState(
                         writer,
                         theme,
-                        values,
-                        visibility,
-                        custom,
+                        states,
+                        custom = custom,
                         screenPaddingX = (pad.start + pad.end).toFloat(),
-                        host = host,
                         clientImageRefs = clientImageRefs,
                         loadImage = documentImages,
                     )
@@ -401,6 +402,18 @@ internal class ThemeColors(
     }
 }
 
+/** Per-document reactive state holders allocated once before rendering the component tree. */
+internal class RenderStates(
+    val values: ScreenValues = ScreenValues.EMPTY,
+    val visibility: VisibilityStates = VisibilityStates.EMPTY,
+    val showIf: ShowIfStates = ShowIfStates.EMPTY,
+    val host: HostStates = HostStates.EMPTY,
+) {
+    companion object {
+        val EMPTY = RenderStates()
+    }
+}
+
 /**
  * What node renderers need from the renderer: the brand's colors (defaults from `Style.kt` when the
  * brand leaves them out, T-040) and the image cache.
@@ -413,13 +426,17 @@ internal class RenderEnv(
     val palette: ThemePalette,
     private val activeTheme: ThemeColors? = null,
     private val activeWriter: RemoteComposeWriter? = null,
-    val values: ScreenValues = ScreenValues.EMPTY,
-    val visibility: VisibilityStates = VisibilityStates.EMPTY,
+    private val states: RenderStates = RenderStates.EMPTY,
     val custom: CustomContext = CustomContext.EMPTY,
     /** dp: the screen's own padding, start + end (`ScreenDefinition.padding`; images size by it). */
     val screenPaddingX: Float = 0f,
     private val loadImage: (String) -> EncodedImage?,
 ) {
+    val values: ScreenValues get() = states.values
+    val visibility: VisibilityStates get() = states.visibility
+    val showIf: ShowIfStates get() = states.showIf
+    val host: HostStates get() = states.host
+
     /** One RC JSON parser per document (custom components, ADR 0033), on the active [writer]. */
     private val parser by lazy { RcJsonBridge.parser(writer) }
     private val customColors by lazy { ThemedColorRegistry(writer, parser) }
@@ -428,23 +445,42 @@ internal class RenderEnv(
 
     fun themedColors(): ThemedColorRegistry = customColors
 
-    /** Resolves a `{{brand.<field>}}` color token to its RC themed [RcColor], or null if [value] is hex (T-071). */
-    fun brandColor(value: String): RcColor? = when (BrandConfig.tokenField(value)) {
-        "primaryColor" -> theme.primary
-        "secondaryColor" -> theme.secondary
-        "backgroundColor" -> theme.background
-        "surfaceColor" -> theme.surface
-        "textColor" -> theme.text
-        "outlineColor" -> theme.outline
-        else -> null
+    /** Light/dark pairs of `{{themed:…}}` colors (T-020) already allocated in this render pass. */
+    private val themedPairs = mutableMapOf<Pair<Int, Int>, RcColor>()
+
+    /** A `{{themed:light|dark}}` color as one RC `ColorTheme` op in `Global` per distinct pair. */
+    private fun themedPair(light: String, dark: String): RcColor {
+        val pair = RemoteComposeRenderer.parseColor(light) to RemoteComposeRenderer.parseColor(dark)
+        return themedPairs.getOrPut(pair) {
+            val name = "themed.${themedPairs.size}"
+            writer.beginGlobal()
+            val id = try {
+                writer.addThemedColor(name, 0.toShort(), 0.toShort(), pair.first, pair.second).toInt()
+            } finally {
+                writer.endGlobal()
+            }
+            rcColorOf(id)
+        }
     }
+
+    /**
+     * Resolves a `{{brand.<field>}}` color token (T-071) or a `{{themed:light|dark}}` pair (T-020) to its
+     * RC themed [RcColor], or null if [value] is plain hex.
+     */
+    fun brandColor(value: String): RcColor? = ThemedColor.parse(value)?.let { (l, d) -> themedPair(l, d) }
+        ?: when (BrandConfig.tokenField(value)) {
+            "primaryColor" -> theme.primary
+            "secondaryColor" -> theme.secondary
+            "backgroundColor" -> theme.background
+            "surfaceColor" -> theme.surface
+            "textColor" -> theme.text
+            "outlineColor" -> theme.outline
+            else -> null
+        }
 
     /** The active themed RC colors for the current render pass. */
     val theme: ThemeColors
         get() = checkNotNull(activeTheme) { "RenderEnv has no active ThemeColors" }
-
-    /** Host-owned variables for the current render pass (T-068); set by [withRenderState]. */
-    var host: HostStates = HostStates.EMPTY
 
     /** Pre-allocated `USER:image:<url>` refs when the client loads images itself (ADR 0049). */
     var clientImageRefs: ClientImageRefs = ClientImageRefs.EMPTY
@@ -453,15 +489,13 @@ internal class RenderEnv(
     val writer: RemoteComposeWriter
         get() = checkNotNull(activeWriter) { "RenderEnv has no active RemoteComposeWriter" }
 
-    /** Returns a per-render view carrying the active [writer], [theme], [values], and [visibility]. */
+    /** Returns a per-render view carrying the active [writer], [theme], and [states]. */
     fun withRenderState(
         writer: RemoteComposeWriter,
         theme: ThemeColors,
-        values: ScreenValues,
-        visibility: VisibilityStates = VisibilityStates.EMPTY,
+        states: RenderStates,
         custom: CustomContext = CustomContext.EMPTY,
         screenPaddingX: Float = 0f,
-        host: HostStates = HostStates.EMPTY,
         clientImageRefs: ClientImageRefs = ClientImageRefs.EMPTY,
         loadImage: (String) -> EncodedImage? = this.loadImage,
     ): RenderEnv {
@@ -473,13 +507,11 @@ internal class RenderEnv(
             palette,
             theme,
             writer,
-            values,
-            visibility,
+            states,
             custom,
             screenPaddingX,
             loadImage,
         )
-        renderEnv.host = host
         renderEnv.clientImageRefs = clientImageRefs
         return renderEnv
     }

@@ -34,8 +34,8 @@ class ScreenValuesRenderTest {
         val loader = DataLoader { """{"temp": 22.5}""" }
         val registry = composeCast(dataLoader = loader) {
             screen("thermostat") {
-                data("device", url = "https://example.com/device")
-                value("temp", default = "{{device.temp}}", min = 15f, max = 30f)
+                data("sensor", url = "https://example.com/sensor")
+                value("temp", default = "{{sensor.temp}}", min = 15f, max = 30f)
                 gauge("{{values.temp}}", min = 15f, max = 30f, label = "{{values.temp | round:1}}°C")
                 slider("temp", step = 0.5f)
             }

@@ -4,6 +4,7 @@ import androidx.compose.remote.creation.RemoteComposeWriter
 import androidx.compose.remote.creation.dsl.Modifier
 import androidx.compose.remote.creation.dsl.RcCanvasScope
 import androidx.compose.remote.creation.dsl.RcColor
+import androidx.compose.remote.creation.dsl.RcInteger
 import androidx.compose.remote.creation.modifiers.RecordingModifier
 
 // RC creation functions that alpha25 made Kotlin-`internal` and that have no public
@@ -43,9 +44,24 @@ internal fun canvasOperations(writer: RemoteComposeWriter, block: RcCanvasScope.
     writer.endCanvasOperations()
 }
 
+/**
+ * Wraps a raw writer variable id (such as a `FloatExpression` that also updates `mIntegerMap[id]`,
+ * T-020 `showIf`) in [RcInteger] with the `0x100000000L` reference tag that `integerExpression`
+ * expects and `Modifier.visibility` strips with `.toInt()`.
+ */
+internal fun rcIntegerOf(rawId: Int, writer: RemoteComposeWriter): RcInteger =
+    NEW_RC_INTEGER.newInstance(rawId.toLong() + RC_INTEGER_TAG, writer) as RcInteger
+
+private const val RC_INTEGER_TAG = 0x100000000L
+
 private val BOX_RC_COLOR = RcColor::class.java.getMethod("box-impl", Int::class.javaPrimitiveType)
 
 private val UNBOX_RC_COLOR = RcColor::class.java.getMethod("unbox-impl")
+
+private val NEW_RC_INTEGER = RcInteger::class.java.getDeclaredConstructor(
+    Long::class.javaPrimitiveType,
+    RemoteComposeWriter::class.java,
+)
 
 private val TO_RECORDING_MODIFIER = Class.forName("androidx.compose.remote.creation.dsl.RcScopes")
     .getMethod("toRecordingModifier", Modifier::class.java)

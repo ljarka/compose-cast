@@ -50,6 +50,9 @@ internal object FormSchema {
         /** `Dimension`: a number (dp), `fill` or `wrap`. */
         data object Dimension : Kind
 
+        /** A color string (`#RRGGBB`, `{{brand.*}}`) or light/dark object (`{"light":…,"dark":…}`). */
+        data object Color : Kind
+
         /** Anything else (maps, lists, `RepeatItems`): a JSON value; plain text is a string. */
         data object JsonValue : Kind
     }
@@ -173,6 +176,7 @@ internal object FormSchema {
 
     private fun kind(d: SerialDescriptor, path: String): Kind = when {
         d.serialName.removeSuffix("?") == "Dimension" -> Kind.Dimension
+        d.serialName.removeSuffix("?") == "io.composecast.protocol.Color" -> Kind.Color
         // Custom serializers over any JSON (RepeatItems) describe themselves as JsonElement (a sealed kind).
         d.serialName.removeSuffix("?") == "kotlinx.serialization.json.JsonElement" -> Kind.JsonValue
         d.kind == PrimitiveKind.STRING -> Kind.Text
@@ -266,6 +270,13 @@ internal object FormSchema {
                     } else {
                         trimmed.toIntOrNull()?.let(::JsonPrimitive)
                             ?: JsonPrimitive(trimmed)
+                    }
+                    Kind.Color -> when {
+                        trimmed.isEmpty() -> null.also { if (!field.optional) problems += "${field.path}: required" }
+                        trimmed.startsWith("{") && !trimmed.startsWith("{{") ->
+                            (runCatching { Json.parseToJsonElement(trimmed) }.getOrNull() as? JsonObject)
+                                ?: JsonPrimitive(trimmed)
+                        else -> JsonPrimitive(trimmed)
                     }
                     Kind.JsonValue -> if (trimmed.isEmpty()) {
                         null

@@ -25,6 +25,7 @@ public sealed interface Component {
     public data class Text(
         val text: String,
         val style: TextStyle = TextStyle.Body,
+        @Serializable(with = ColorSerializer::class)
         val color: String? = null,
         val fontWeight: FontWeight? = null,
         val fontSize: Int? = null,
@@ -66,6 +67,7 @@ public sealed interface Component {
     @SerialName("divider")
     public data class Divider(
         val thickness: Int = 1,
+        @Serializable(with = ColorSerializer::class)
         val color: String? = null,
         override val modifier: Modifier = Modifier.NONE,
     ) : Component
@@ -222,6 +224,7 @@ public sealed interface Component {
         val label: String,
         val checked: Boolean = false,
         val controls: String? = null,
+        @Serializable(with = ColorSerializer::class)
         val color: String? = null,
         override val modifier: Modifier = Modifier.NONE,
     ) : Component
@@ -233,6 +236,7 @@ public sealed interface Component {
         val label: String,
         val checked: Boolean = false,
         val controls: String? = null,
+        @Serializable(with = ColorSerializer::class)
         val color: String? = null,
         override val modifier: Modifier = Modifier.NONE,
     ) : Component
@@ -244,6 +248,7 @@ public sealed interface Component {
         val options: List<String>,
         val selected: Int = 0,
         val controls: String? = null,
+        @Serializable(with = ColorSerializer::class)
         val color: String? = null,
         override val modifier: Modifier = Modifier.NONE,
     ) : Component
@@ -255,6 +260,7 @@ public sealed interface Component {
         val options: List<String>,
         val selected: Int = 0,
         val controls: String? = null,
+        @Serializable(with = ColorSerializer::class)
         val color: String? = null,
         override val modifier: Modifier = Modifier.NONE,
     ) : Component
@@ -272,7 +278,9 @@ public sealed interface Component {
         val min: Float = 0f,
         val max: Float = 100f,
         val label: String = "",
+        @Serializable(with = ColorSerializer::class)
         val color: String? = null,
+        @Serializable(with = ColorSerializer::class)
         val trackColor: String? = null,
         val size: Int = 120,
         val thickness: Int = 12,
@@ -292,6 +300,7 @@ public sealed interface Component {
         val values: String,
         val min: Float? = null,
         val max: Float? = null,
+        @Serializable(with = ColorSerializer::class)
         val color: String? = null,
         val height: Int = 64,
         val thickness: Int = 2,
@@ -310,7 +319,9 @@ public sealed interface Component {
         val value: String,
         val min: Float = 0f,
         val max: Float = 100f,
+        @Serializable(with = ColorSerializer::class)
         val color: String? = null,
+        @Serializable(with = ColorSerializer::class)
         val trackColor: String? = null,
         val height: Int = 8,
         val segments: Int = 1,
@@ -331,6 +342,7 @@ public sealed interface Component {
         val labels: List<String> = emptyList(),
         val min: Float? = null,
         val max: Float? = null,
+        @Serializable(with = ColorSerializer::class)
         val color: String? = null,
         val height: Int = 160,
         override val modifier: Modifier = Modifier.NONE,
@@ -346,7 +358,9 @@ public sealed interface Component {
         val value: String,
         val max: Int = 5,
         val size: Int = 20,
+        @Serializable(with = ColorSerializer::class)
         val color: String? = null,
+        @Serializable(with = ColorSerializer::class)
         val trackColor: String? = null,
         override val modifier: Modifier = Modifier.NONE,
     ) : Component
@@ -358,6 +372,7 @@ public sealed interface Component {
         val value: String,
         val label: String = "",
         val caption: String = "",
+        @Serializable(with = ColorSerializer::class)
         val color: String? = null,
         override val modifier: Modifier = Modifier.NONE,
     ) : Component
@@ -372,7 +387,9 @@ public sealed interface Component {
     public data class Slider(
         val controls: String,
         val step: Float? = null,
+        @Serializable(with = ColorSerializer::class)
         val color: String? = null,
+        @Serializable(with = ColorSerializer::class)
         val trackColor: String? = null,
         override val modifier: Modifier = Modifier.NONE,
     ) : Component
@@ -388,6 +405,7 @@ public sealed interface Component {
         val controls: String,
         val step: Float = 1f,
         val text: String? = null,
+        @Serializable(with = ColorSerializer::class)
         val color: String? = null,
         override val modifier: Modifier = Modifier.NONE,
     ) : Component

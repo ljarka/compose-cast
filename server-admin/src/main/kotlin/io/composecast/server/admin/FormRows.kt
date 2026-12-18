@@ -64,6 +64,7 @@ private fun isCompactField(field: FormSchema.Field): Boolean = when (field.kind)
     is FormSchema.Kind.Choice,
     is FormSchema.Kind.Number,
     FormSchema.Kind.Dimension,
+    FormSchema.Kind.Color,
     -> true
     FormSchema.Kind.Text ->
         field.input == "color" || field.key.contains("color", ignoreCase = true) || field.key == "background"
@@ -159,6 +160,20 @@ private fun MutableList<Map<String, Any>>.emitModifierSections(
             open = FormSchema.filledIn(vis.fields, ctx.value),
         )
         vis.fields.forEach { emitField(it, ctx) }
+        add(mapOf("input" to "end"))
+    }
+
+    // 5b. Conditional display (showIf, T-020)
+    (byKey["showIf"]?.kind as? FormSchema.Kind.Group)?.let { cond ->
+        consumed += "showIf"
+        emitGroupStart(
+            path = "modifier.showIf",
+            label = "Conditional display",
+            help = FIELD_HELP["showIf"].orEmpty(),
+            grid = "grid-2",
+            open = FormSchema.filledIn(cond.fields, ctx.value),
+        )
+        cond.fields.forEach { emitField(it, ctx) }
         add(mapOf("input" to "end"))
     }
 
@@ -305,6 +320,7 @@ private fun MutableList<Map<String, Any>>.emitField(field: FormSchema.Field, ctx
                         field.path == "items" && kind == FormSchema.Kind.JsonValue &&
                             !current.trimStart().startsWith("{") -> "path-list"
                         field.input != null -> field.input
+                        kind == FormSchema.Kind.Color -> "color"
                         kind == FormSchema.Kind.Text -> if (field.key.contains("color", ignoreCase = true) ||
                             field.key == "background"
                         ) {

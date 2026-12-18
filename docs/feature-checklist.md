@@ -161,7 +161,7 @@ Android only ([ADR 0022](decisions/0022-android-only.md), owner 2026-11-16).
 ### Etap 10 — Interactivity (DivKit core)
 - [x] Local state PoC in procedural RC API (`StateLayout` + `setValue` on tap: `Component.Expandable`) — T-008
 - [ ] Host → document variables (RC named variables); general local state (`StateLayout`): toggles, tabs — T-017
-- [ ] Device-side values: live clock, formatted numbers, light/dark colors, conditions — T-020
+- [x] Device-side values: live clock, countdown, formatted numbers, light/dark colors, conditions — T-020 (ADR 0054)
 - [ ] Forms: fields, validation, submit to API/webhook/database — T-034
 - [ ] App user accounts via Supabase (login, per-user data with RLS) — T-035
 - [ ] Text input / search (RC `TextInputLayout` since alpha25; native views via `CustomComponent` for map/video) — T-021; expressions (conditional visibility, computed text) — T-017, T-020

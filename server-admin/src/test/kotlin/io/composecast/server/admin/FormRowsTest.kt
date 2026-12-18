@@ -18,6 +18,7 @@ class FormRowsTest {
                 "modifier.appearance",
                 "modifier.interaction",
                 "modifier.visibility",
+                "modifier.showIf",
                 "modifier.semantics",
             ),
             groups,

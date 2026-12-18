@@ -59,15 +59,20 @@ class ScreenValuesTest {
         assertTrue(problems.any { "components[2].controls" in it && "already controlled" in it }, "$problems")
         assertTrue(problems.any { "components[2].step" in it && "range" in it }, "$problems")
         assertTrue(problems.any { "components[3].text" in it && "unknown value 'missing'" in it }, "$problems")
-        assertTrue(problems.any { "components[4].text" in it && "only support the 'round' filter" in it }, "$problems")
+        assertTrue(
+            problems.any {
+                "components[4].text" in it && "only support 'round' and 'number' filters" in it
+            },
+            "$problems",
+        )
     }
 
     @Test
     fun `value default may bind to a server data source`() {
         val screen = ScreenDefinition(
             id = "thermostat",
-            data = mapOf("device" to DataSource(url = "https://example.com/device")),
-            values = mapOf("temp" to ScreenValue(default = "{{device.temp}}", min = 15f, max = 30f)),
+            data = mapOf("sensor" to DataSource(url = "https://example.com/sensor")),
+            values = mapOf("temp" to ScreenValue(default = "{{sensor.temp}}", min = 15f, max = 30f)),
             components = listOf(
                 Component.Gauge(value = "{{values.temp}}", min = 15f, max = 30f, label = "{{values.temp | round:1}}°C"),
                 Component.Slider(controls = "temp", step = 0.5f),

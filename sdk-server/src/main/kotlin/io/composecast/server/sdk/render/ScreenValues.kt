@@ -8,7 +8,6 @@ import androidx.compose.remote.creation.dsl.RcPaintStyle
 import androidx.compose.remote.creation.dsl.RcScope
 import androidx.compose.remote.creation.dsl.RcStrokeCap
 import androidx.compose.remote.creation.dsl.RcText
-import androidx.compose.remote.creation.dsl.RcTextFromFloatSpec
 import androidx.compose.remote.creation.dsl.abs
 import androidx.compose.remote.creation.dsl.cos
 import androidx.compose.remote.creation.dsl.max
@@ -137,23 +136,22 @@ internal fun resolveValueRef(env: RenderEnv, raw: String): RcFloat? {
 internal fun RcScope.resolveDynamicText(env: RenderEnv, text: String): RcText? {
     if (!Template.hasBindings(text)) return null
     val parts = Template.parse(text).parts
-    if (parts.none { it is Template.Expression && (it.root == Roots.VALUES || it.root == Roots.HOST) }) return null
+    val onDevice = setOf(Roots.VALUES, Roots.HOST, Roots.DEVICE)
+    if (parts.none { it is Template.Expression && it.root in onDevice }) return null
     var acc: RcText? = null
     for (part in parts) {
         val piece: RcText = when (part) {
             is Template.Literal -> if (part.text.isEmpty()) continue else remoteText(part.text)
-            is Template.Expression -> {
+            is Template.Expression -> if (part.root == Roots.DEVICE) {
+                deviceText(env, part)
+            } else {
                 val name = (part.path.singleOrNull() as? PathStep.Key)?.name
                 val bound = name?.let { env.values[it] }
                 val host = name?.let { env.host[it] }
                 when {
-                    part.root == Roots.VALUES && bound != null -> {
-                        val digits = roundDigits(part)
-                        createTextFromFloat(bound.rcFloat, FLOAT_WHOLE_DIGITS, digits, NUMBER_TEXT_SPEC)
-                    }
+                    part.root == Roots.VALUES && bound != null -> formatRcFloat(bound.rcFloat, part)
                     part.root == Roots.HOST && host?.rcText != null -> host.rcText
-                    part.root == Roots.HOST && host?.rcFloat != null ->
-                        createTextFromFloat(host.rcFloat, FLOAT_WHOLE_DIGITS, roundDigits(part), NUMBER_TEXT_SPEC)
+                    part.root == Roots.HOST && host?.rcFloat != null -> formatRcFloat(host.rcFloat, part)
                     else -> remoteText("{{${part.text}}}")
                 }
             }
@@ -161,11 +159,6 @@ internal fun RcScope.resolveDynamicText(env: RenderEnv, text: String): RcText? {
         acc = if (acc == null) piece else acc + piece
     }
     return acc ?: remoteText("")
-}
-
-private fun roundDigits(expr: Template.Expression): Int {
-    val round = expr.filters.lastOrNull { it.name == "round" } ?: return 0
-    return round.args.firstOrNull()?.toIntOrNull()?.coerceIn(0, MAX_DECIMAL_DIGITS) ?: 0
 }
 
 /**
@@ -257,16 +250,7 @@ internal fun RcScope.renderSlider(env: RenderEnv, node: Component.Slider, slot: 
     }
 }
 
-/** Whole number, no padding, rounded (`TextFromFloat` PAD_PRE_NONE | PAD_AFTER_NONE | OPTIONS_ROUNDING). */
-private val NUMBER_TEXT_SPEC = RcTextFromFloatSpec.of(
-    padAfter = RcTextFromFloatSpec.PadAfter.None,
-    padPre = RcTextFromFloatSpec.PadPre.None,
-    options = RcTextFromFloatSpec.Options.Rounding,
-)
-
 private const val VALUE_VAR_PREFIX = "value:"
 private const val SLIDER_HEIGHT_DP = 44
 private const val SLIDER_TRACK_HEIGHT_DP = 5f
 private const val SLIDER_THUMB_RADIUS_DP = 10f
-private const val FLOAT_WHOLE_DIGITS = 6
-private const val MAX_DECIMAL_DIGITS = 4

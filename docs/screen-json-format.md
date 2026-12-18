@@ -71,6 +71,13 @@ bundled demo screens and templates now say `"padding": 16` to keep their look.
 - Animated on-device visibility:
   - `modifier.visibility`: `{id, hidden (default false), transition (fade|slideTop|slideBottom|slideLeft|slideRight|none), durationMs (50..5000, default 300)}`.
   - Controlled locally with zero network round trips by `toggle`, `show`, or `hide` actions targeting `id`. Multiple components may share one `id`.
+- Conditional device visibility (T-020, [ADR 0054](decisions/0054-device-dynamic-values.md)):
+  - `modifier.showIf`: `{windowWidthAtLeast, windowWidthBelow, windowHeightAtLeast, windowHeightBelow, apiLevelAtLeast}` (at least one set; all set conditions are ANDed). Window bounds are dp (`1..10000`); `apiLevelAtLeast` is the RC player document API level (`1..100`, currently 8 on alpha25). Evaluated locally on the device (and combined with `modifier.visibility` when both are present).
+- Per-field light/dark themed colors (T-020, [ADR 0054](decisions/0054-device-dynamic-values.md)):
+  - Every screen color field (`text.color`, `modifier.background`, `border.color`, `gradient.colors`, `divider.color`, control/chart/gauge/slider/stepper colors) accepts `#RRGGBB`, `#AARRGGBB`, `{{brand.<field>}}`, or `{ "light": "#RRGGBB", "dark": "#RRGGBB" }` (switched live on the device via RC `ColorTheme`).
+- On-device dynamic values & formatted numbers (T-020, [ADR 0054](decisions/0054-device-dynamic-values.md)):
+  - `{{device.now}}` (`HH:mm`), `{{device.now | date:'<pattern>'}}` (tokens `yyyy yy MM M dd d HH H hh h mm ss`; literals `:-./, `), `{{device.now | countdown:'<ISO-8601>'[:'<format>']}}` (default `%dd %H:%M:%S`, fields `%d %H %M %S %%`), `{{device.windowWidth | round}}`, `{{device.windowHeight | round}}`, `{{device.apiLevel | round}}`. Evaluated locally by the RC player with zero network requests.
+  - `number` filter: `{{x | number[:decimals[:'us'|'eu'|'space']]}}` (0..4 decimals, 3-digit grouping: `us` `1,234.50`, `eu` `1.234,50`, `space` `1 234,50`). Works on `values.*`, `host.*` (float), `device.*` numbers (via RC `TextFromFloat`), and server-bound numbers.
 
 ### Live screens (T-047, [ADR 0029](decisions/0029-live-screens-websocket-data-updates.md))
 

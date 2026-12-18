@@ -140,6 +140,17 @@
     },
     {
       "type": "button",
+      "label": "Dynamic values",
+      "action": {
+        "type": "navigate",
+        "screen": "dynamic"
+      }
+    },
+    {
+      "type": "spacer"
+    },
+    {
+      "type": "button",
       "label": "Actions",
       "action": {
         "type": "navigate",

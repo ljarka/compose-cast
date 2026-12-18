@@ -2,12 +2,14 @@ package io.composecast.android
 
 import androidx.compose.remote.core.CoreDocument
 import androidx.compose.remote.core.Operation
+import androidx.compose.remote.core.SystemClock
 import androidx.compose.remote.core.operations.NamedVariable
 import androidx.compose.remote.core.operations.layout.Component
 import androidx.compose.remote.core.operations.layout.Container
 import androidx.compose.remote.core.operations.layout.LayoutComponent
 import androidx.compose.remote.core.semantics.CoreSemantics
 import androidx.compose.remote.player.core.RemoteDocument
+import java.time.Clock
 
 /**
  * A screen fetched from the server: a decoded Remote Compose document plus its metadata.
@@ -60,7 +62,8 @@ public class ScreenDocument internal constructor(
         /**
          * Decodes a Remote Compose document obtained some other way than [ComposeCastClient]
          * (e.g. bundled offline, cached, or generated in tests). Call off the main thread.
-         * Pass [imageBaseUrl] when the document uses client-loaded images with relative URLs.
+         * Pass [imageBaseUrl] when the document uses client-loaded images with relative URLs,
+         * and [clock] to pin the player's time source (e.g. deterministic screenshots/tests).
          */
         public fun fromBytes(
             id: String,
@@ -68,11 +71,16 @@ public class ScreenDocument internal constructor(
             bytes: ByteArray,
             liveEveryMs: Int? = null,
             imageBaseUrl: String? = null,
+            clock: Clock? = null,
         ): ScreenDocument = ScreenDocument(
             id = id,
             title = title,
             sizeBytes = bytes.size,
-            rawDocument = RemoteDocument(bytes),
+            rawDocument = if (clock != null) {
+                RemoteDocument(bytes.inputStream(), SystemClock(clock))
+            } else {
+                RemoteDocument(bytes)
+            },
             liveEveryMs = liveEveryMs,
             contentHash = bytes.contentHashCode(),
             imageBaseUrl = imageBaseUrl,

@@ -34,7 +34,8 @@ public data class Modifier(
     val height: Dimension? = null,
     /** Share of the free space along a row's/column's main axis; only for direct children of one. */
     val weight: Float? = null,
-    /** `#RRGGBB` or `#AARRGGBB`. */
+    /** `#RRGGBB`, `#AARRGGBB`, `{{brand.<field>}}` or a light/dark pair (T-020). */
+    @Serializable(with = ColorSerializer::class)
     val background: String? = null,
     /** Multi-stop gradient background painted inside the clip shape under children (T-018). */
     val gradient: Gradient? = null,
@@ -60,6 +61,8 @@ public data class Modifier(
     val semantics: Semantics? = null,
     /** Animated on-device visibility controlled by `toggle` / `show` / `hide` actions. */
     val visibility: Visibility? = null,
+    /** Shown only while every set device condition holds (window size, API level), T-020. */
+    val showIf: ShowIf? = null,
 ) {
     val isEmpty: Boolean get() = this == NONE
 
@@ -85,7 +88,32 @@ public sealed interface Dimension {
 }
 
 @Serializable
-public data class Border(val width: Int = 1, val color: String)
+public data class Border(
+    val width: Int = 1,
+    @Serializable(with = ColorSerializer::class)
+    val color: String,
+)
+
+/**
+ * Device conditions of [Modifier.showIf] (T-020), all in one object must hold (AND); evaluated on
+ * the device, so the same cached document shows a section on a tablet and hides it on a phone.
+ * Window sizes are in dp (`windowWidth() / density()` in the document); [apiLevelAtLeast] is the
+ * Remote Compose player document API level (`CoreDocument.DOCUMENT_API_LEVEL`, 8 on alpha25).
+ */
+@Serializable
+public data class ShowIf(
+    val windowWidthAtLeast: Int? = null,
+    val windowWidthBelow: Int? = null,
+    val windowHeightAtLeast: Int? = null,
+    val windowHeightBelow: Int? = null,
+    val apiLevelAtLeast: Int? = null,
+) {
+    public companion object {
+        /** Window dp bounds and API levels the renderer accepts. */
+        public const val MAX_DP: Int = 10_000
+        public const val MAX_API_LEVEL: Int = 100
+    }
+}
 
 /** Direction style of a [Gradient] background (T-018). */
 @Serializable
@@ -105,7 +133,10 @@ public enum class GradientKind {
  */
 @Serializable
 public data class Gradient(
-    val colors: List<String>,
+    val colors: List<
+        @Serializable(with = ColorSerializer::class)
+        String,
+        >,
     val angle: Float = 90f,
     val kind: GradientKind = GradientKind.Linear,
 )

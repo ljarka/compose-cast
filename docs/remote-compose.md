@@ -134,7 +134,7 @@ compose-cast tasks that expose each group: T-012…T-021 ([queue](tasks/README.m
 | Accessibility | `semantics { contentDescription, role, text, stateDescription, enabled, clickable }` | T-016 | `main`/`collections` (image alt → contentDescription, button roles); explicit semantics fields: admin editor (T-016) |
 | Theming (light/dark) | `writer.addThemedColor(group, 0, 0, lightArgb, darkArgb)` emits a `ColorTheme` op (`ComponentData` + `VariableProvider`) wrapped in `RcColor`; `RemoteComposePlayer.setTheme(THEME_LIGHT / THEME_DARK)` switches locally (must be set explicitly: `ColorTheme` checks `theme == -3` (`LIGHT`) and defaults `0` (`SYSTEM`) to dark). Note: `RcScope.remoteThemedColor(String, Int, String, Int)` uses the older `Theme` + `LoopOperation` path which does not emit `ColorTheme` and does not switch inside `writer.root { }`. Verified in alpha23 bytecode & Robolectric 2026-11-27. | done | compat `brand-colors.png` + `CustomComponentThemeTest` (light/dark); SDK `darkTheme` |
 | Canvas | `Canvas { drawRect/Circle/Line/Arc/Sector/Oval/RoundRect/Path/TweenPath/TextAnchored/TextOnPath/TextOnCircle/Bitmap/ScaledBitmap }`, paint, shaders (gradients), paths (`remotePath`, `remoteXYPath`, `remotePolarPath`), `save/restore/scale/skew` | T-018 | `dashboard` (dashboard.png), `charts` (charts.png, charts-tablet.png, charts-dark.png), `custom` (custom.png) |
-| Dynamic values | time (`hour()`, `minutes()`, `dayOfMonth()`, `timeAttribute`), `createTextFromFloat`/`format`, `textMerge`, `textLookup`, `windowWidth/Height`, `apiLevel`, `ifTrue`/`conditionalOperations`, `remoteThemedColor(light, dark)`, named colors/floats/texts (host-settable) | T-020 | `dashboard` (animated values), `interactive` (slider), `host` (host-set); clock/conditions: T-020 |
+| Dynamic values | time (`hour()`, `minutes()`, `seconds()`, `dayOfMonth()`, `month()`, `Rc.Time.YEAR`, `INT_EPOCH_SECOND`, `timeAttribute`), `createTextFromFloat`/`RcTextFromFloatSpec` grouping, `textMerge`, `windowWidth/Height`, `apiLevel`, `FloatExpression` `ifElse` + `Modifier.visibility`, `addThemedColor` (`ColorTheme`), named colors/floats/texts (host-settable) | done (T-020) | `dynamic` (dynamic.png, dynamic-dark.png, dynamic-tablet.png), `dashboard`, `interactive`, `host` |
 | Native views | `Custom(config, properties)` layout; Android player hosts it via `RemoteComposePlayer.setCustomSupport(AndroidCustomContext)` (`remote-player-view`) | T-021 | T-021 |
 | Exotic | sensors (accelerometer, gyroscope, magnetometer, light), particles, sound (`addSound`, `playSound`), meshes, bitmap fonts, `defineMacro` (templates), `wakeIn` | T-022 | T-022 |
 | Text input (alpha25) | `TextInputLayout`/`EditableText` (op 60) + auto `AndroidTextInputSupport` | T-021 | T-021 |
@@ -690,6 +690,32 @@ all goldens.
     `animationSpec(motionDuration = 1f)` (Wear turns it off). Measured: the pressed end button
     grows in 2 frames at 30 fps (0.12 s tween) and returns over ≈ 10 frames (0.35 s): `max` of a fast
     and a slow `anim()` of the same target gives a quick press and a slow release.
+36. **Time variables, `TimeAttribute`, `ConditionalOperations`, and `ID_API_LEVEL`** (verified
+    alpha25 published sources jar `RemoteClock.java`, `TimeVariables.java`, `TimeAttribute.java`,
+    `ConditionalOperations.java`, `CoreDocument.java`, `RemoteComposeState.java`, `Component.java`;
+    Robolectric `DynamicValuesTest` + API 37 emulator, 2026-12-18, T-020, ADR 0054):
+    - Time system variables: `ID_TIME_IN_HR` is `0..23`, `ID_TIME_IN_MIN` is `hour * 60 + minute`
+      (so minute-of-hour is `minutes() - hour() * 60`), `ID_TIME_IN_SEC` is `minute * 60 + second`
+      (second-of-minute is `seconds() - minuteOfHour * 60`), `ID_CALENDAR_MONTH` is `1..12`,
+      `ID_DAY_OF_MONTH` is `1..31`, `ID_YEAR` is the full year, and `ID_EPOCH_SECOND` is 32-bit
+      Unix epoch seconds (`Rc.Time.INT_EPOCH_SECOND`). Listening to `ID_TIME_IN_MIN` or
+      `ID_TIME_IN_SEC` schedules exact boundary repaints via `RemoteComposeState.getOpsToUpdate()`.
+    - `ID_API_LEVEL` is `CoreDocument.DOCUMENT_API_LEVEL + BUILD` (`8.0f` on alpha25) — **not**
+      Android's `Build.VERSION.SDK_INT`.
+    - `TimeAttribute` and `ConditionalOperations` extend `PaintOperation` and do **not** implement
+      `ComponentData`, so `LayoutComponent.inflate()` silently drops them inside `Column`/`Row`/`Box`.
+      Even in `global { }`, `TimeAttribute.paint()` runs in the paint loop *after* `CoreDocument.paint`
+      already laid out the tree (so a countdown measured as `0d 00:00:00` clipped on frame 1) and
+      *after* `updateOps()` (so `wakeIn(1f)` missed frame-1 scheduling unless `ID_TIME_IN_SEC` also
+      had a listener). Computing countdowns in `global { }` via `IntegerExpression` over
+      `Rc.Time.INT_EPOCH_SECOND` (+ dummy `seconds() * 0f` listener) evaluates before layout with
+      exact 1-second integer precision until 2038 (avoiding float32's ~194-day precision limit);
+      `RemoteComposeState.updateInteger` mirrors every integer id into `mFloatMap[id]` for
+      `TextFromFloat`.
+    - `RemoteComposeState.updateFloat(id, value)` mirrors `(int) value` into `mIntegerMap[id]` and
+      notifies listeners, so `FloatExpression` (`ifElse`) in `global { }` drives
+      `ComponentVisibilityOperation` (`modifier.showIf`) in `DATA` mode and before every layout pass
+      (frame 1 + live resize) without `ConditionalOperations` paint-order lag.
 
 ## RC JSON (`RemoteComposeJsonParser`) — spike for custom components (verified alpha23, 2026-11-26)
 

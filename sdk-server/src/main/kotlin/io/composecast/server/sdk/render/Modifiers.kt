@@ -52,6 +52,18 @@ internal class Slot(val axis: Axis, val weigh: ((Modifier, Float) -> Modifier)? 
  * padding. Alpha23 sums all paddings into the content inset and keeps the first width/height, so
  * the order only matters for painting: decorations before the padding cover the whole size.
  */
+
+/** Combined visibility integer for a component with `visibility`, `showIf`, or both (T-020). */
+internal fun combinedVisibility(env: RenderEnv, m: CcModifier): androidx.compose.remote.creation.dsl.RcInteger? {
+    val vis = m.visibility?.id?.let { env.visibility[it]?.state }
+    val cond = m.showIf?.let { env.showIf[it] }
+    return when {
+        vis != null && cond != null -> vis * cond
+        vis != null -> vis
+        else -> cond
+    }
+}
+
 internal fun RcScope.boxModel(
     env: RenderEnv,
     m: CcModifier,
@@ -66,22 +78,54 @@ internal fun RcScope.boxModel(
     decorate: (Modifier) -> Modifier = { it },
 ): Modifier {
     var r: Modifier = Modifier
+        .applyVisibility(env, m)
+        .applySizing(m, slot, defaultWidth, defaultHeight)
+        .applyDecoration(env, m, defaultBackground, defaultCornerRadius)
+    m.action?.let { action -> r = r.applyAction(env, action) }
+    r = r.semantics(m, defaultRole, hasAction = m.action != null || defaultClickable)
+    r = decorate(r)
+    when (m.scroll) {
+        ScrollDirection.Vertical -> r = r.verticalScroll()
+        ScrollDirection.Horizontal -> r = r.horizontalScroll()
+        null -> Unit
+    }
+    (m.padding ?: defaultPadding)?.let { p ->
+        r = r.padding(
+            start = p.start.toFloat(),
+            top = p.top.toFloat(),
+            end = p.end.toFloat(),
+            bottom = p.bottom.toFloat(),
+        )
+    }
+    return r
+}
+
+private fun Modifier.applyVisibility(env: RenderEnv, m: CcModifier): Modifier {
+    val visState = combinedVisibility(env, m) ?: return this
+    var r = visibility(visState)
     m.visibility?.let { vis ->
-        env.visibility[vis.id]?.let { bound ->
-            r = r.visibility(bound.state)
-            r = if (vis.transition == VisibilityTransition.None) {
-                r.animationSpec(animationId = 0)
-            } else {
-                val (enter, exit) = vis.transition.toRc()
-                r.animationSpec(
-                    motionDuration = vis.durationMs.toFloat(),
-                    visibilityDuration = vis.durationMs.toFloat(),
-                    enterAnimation = enter,
-                    exitAnimation = exit,
-                )
-            }
+        r = if (vis.transition == VisibilityTransition.None) {
+            r.animationSpec(animationId = 0)
+        } else {
+            val (enter, exit) = vis.transition.toRc()
+            r.animationSpec(
+                motionDuration = vis.durationMs.toFloat(),
+                visibilityDuration = vis.durationMs.toFloat(),
+                enterAnimation = enter,
+                exitAnimation = exit,
+            )
         }
     }
+    return r
+}
+
+private fun Modifier.applySizing(
+    m: CcModifier,
+    slot: Slot,
+    defaultWidth: Dimension?,
+    defaultHeight: Dimension?,
+): Modifier {
+    var r = this
     m.weight?.let { weight -> r = slot.weigh?.invoke(r, weight) ?: r }
     m.collapsePriority?.let { p ->
         r = when (slot.axis) {
@@ -90,18 +134,32 @@ internal fun RcScope.boxModel(
             Axis.Stack -> r
         }
     }
-    r = if (m.fillFraction != null && m.width == null) {
-        r.fillMaxWidth(m.fillFraction!!)
-    } else {
-        r.dimension(m.width ?: defaultWidth, horizontal = true)
+    r = when {
+        m.fillFraction != null && m.width == null -> r.fillMaxWidth(m.fillFraction!!)
+        m.weight != null && slot.axis == Axis.Horizontal && m.width == null -> r
+        else -> r.dimension(m.width ?: defaultWidth, horizontal = true)
     }
-    r = r.dimension(m.height ?: defaultHeight, horizontal = false)
+    r = if (m.weight != null && slot.axis == Axis.Vertical && m.height == null) {
+        r
+    } else {
+        r.dimension(m.height ?: defaultHeight, horizontal = false)
+    }
     if (m.minWidth != null || m.maxWidth != null) {
         r = r.widthIn(min = (m.minWidth ?: 0).toFloat(), max = m.maxWidth?.toFloat() ?: Float.MAX_VALUE)
     }
     if (m.minHeight != null || m.maxHeight != null) {
         r = r.heightIn(min = (m.minHeight ?: 0).toFloat(), max = m.maxHeight?.toFloat() ?: Float.MAX_VALUE)
     }
+    return r
+}
+
+private fun Modifier.applyDecoration(
+    env: RenderEnv,
+    m: CcModifier,
+    defaultBackground: RcColor?,
+    defaultCornerRadius: Float?,
+): Modifier {
+    var r = this
     val radius = if (m.shape == Shape.Circle) null else m.cornerRadius?.toFloat() ?: defaultCornerRadius
     if (radius != null) {
         r = r.clip(RcShape.roundedCorner(radius, radius, radius, radius))
@@ -131,23 +189,6 @@ internal fun RcScope.boxModel(
         } else {
             r.border(border.width.toFloat(), radius ?: 0f, parseColor(border.color).rcColor(), shape)
         }
-    }
-    m.action?.let { action -> r = r.applyAction(env, action) }
-    r = r.semantics(m, defaultRole, hasAction = m.action != null || defaultClickable)
-    r = decorate(r)
-    when (m.scroll) {
-        ScrollDirection.Vertical -> r = r.verticalScroll()
-        ScrollDirection.Horizontal -> r = r.horizontalScroll()
-        null -> Unit
-    }
-    (m.padding ?: defaultPadding)?.let { p ->
-        r =
-            r.padding(
-                start = p.start.toFloat(),
-                top = p.top.toFloat(),
-                end = p.end.toFloat(),
-                bottom = p.bottom.toFloat(),
-            )
     }
     return r
 }

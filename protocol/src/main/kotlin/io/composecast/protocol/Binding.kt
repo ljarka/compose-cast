@@ -108,7 +108,14 @@ public object Filters {
         "append" to 1..1,
         // HTML from an API (e.g. TVMaze summaries) as plain text: tags removed, entities decoded (T-031).
         "plain" to 0..0,
+        // On-device only (T-020): `{{device.now | countdown:'<ISO-8601>'[:'<format>']}}`.
+        "countdown" to 1..2,
+        // Formatted number with thousands grouping (T-020): `{{x | number[:decimals[:'us'|'eu'|'space']]}}`.
+        "number" to 0..2,
     )
+
+    /** Separator styles accepted by the `number` filter (T-020). */
+    public val NUMBER_STYLES: Set<String> = setOf("us", "eu", "space")
 
     /** Filters whose argument may be a path (T-041); the others take literals only. */
     internal val PATH_ARGUMENTS: Set<String> = setOf("append", "default")
@@ -246,6 +253,9 @@ public object Roots {
     public const val SECRET: String = "secret"
     public const val VALUES: String = "values"
     public const val HOST: String = "host"
+
+    /** On-device values resolved at play time (T-020, ADR 0054): see [DeviceValues]. */
+    public const val DEVICE: String = "device"
     public const val INDEX: String = "\$index"
-    internal val RESERVED: Set<String> = setOf(PARAMS, SECRET, VALUES, HOST, INDEX)
+    internal val RESERVED: Set<String> = setOf(PARAMS, SECRET, VALUES, HOST, DEVICE, INDEX)
 }

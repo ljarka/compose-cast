@@ -23,6 +23,8 @@ This module only. Touches both `sdk-server` and `sdk-android` at test time — t
 | `GradientThemeTest.kt` | T-018: `Modifier.gradient` switches `{{brand.*}}` color stops live between light and dark theme |
 | `StatefulControlsTest.kt` | T-017: toggling a `switch` updates its bound `screen.values` float on-device and delivers it in `Action.Event` on submit |
 | `StepperTest.kt` | `stepper` moves its screen value by `step` on the device and stops at the range end (value read back through `Action.Event`) |
+| `DynamicValuesTest.kt` | T-020: live clock & countdown update when a mutable `Clock` advances with no refetch, `ThemedColor` switches live light ↔ dark, `showIf` hides/shows across phone vs tablet widths, and `number` grouping renders on the player |
+| `src/test/screenshots/dynamic*.png` | Goldens for the demo `dynamic` screen: phone light (`dynamic.png`), phone dark (`dynamic-dark.png`), tablet light (`dynamic-tablet.png`) with a fixed UTC clock (T-020) |
 | `CustomComponentTapTest.kt` | T-049/T-057 taps located via `ScreenDocument.layoutNodes()` (semantics descriptions on the tile/tap-area wrappers), never fixed coordinates — layout shifts (e.g. T-066 captions) must not break them |
 | `src/test/screenshots/host.png` | Golden for the demo `host` screen (T-068) |
 | `src/test/screenshots/sdk-error-slot.png` | Golden for the SDK's default error slot (`ComposeCastDefaults.Error`, T-059) |

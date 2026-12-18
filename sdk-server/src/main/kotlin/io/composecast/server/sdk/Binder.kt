@@ -14,6 +14,7 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import java.math.BigDecimal
 import java.math.RoundingMode
 import java.net.URLEncoder
 import java.time.LocalDate
@@ -364,14 +365,14 @@ internal class BoundScreen(val definition: ScreenDefinition, private val fetcher
             Action.Event(render(action.name, roots), action.args.mapValues { render(it.value, roots) }, action.value)
     }
 
-    /** [text] with every `{{ }}` replaced; `{{values.*}}` and `{{host.*}}` stay for the renderer;
+    /** [text] with every `{{ }}` replaced; `{{values.*}}`, `{{host.*}}` and `{{device.*}}` stay for the renderer;
      * [escape] applies to substituted values. */
     private fun render(text: String, roots: Map<String, JsonElement>, escape: (String) -> String = { it }): String {
         if (!Template.hasBindings(text)) return text
         return template(text).parts.joinToString("") { part ->
             when (part) {
                 is Template.Literal -> part.text
-                is Template.Expression -> if (part.root == Roots.VALUES || part.root == Roots.HOST) {
+                is Template.Expression -> if (part.root in ON_DEVICE_ROOTS) {
                     "{{${part.text}}}"
                 } else {
                     escape(text(evaluate(part, roots)))
@@ -430,6 +431,7 @@ internal class BoundScreen(val definition: ScreenDefinition, private val fetcher
         ): JsonElement? = when (name) {
             "round" -> value?.let { number(it) }?.setScale(args.firstOrNull()?.toInt() ?: 0, RoundingMode.HALF_UP)
                 ?.let { JsonPrimitive(it.toPlainString()) }
+            "number" -> value?.let { number(it) }?.let { formatNumber(it, args) }?.let(::JsonPrimitive)
             "date" -> value?.let { temporal(text(it)) }?.let {
                 try {
                     JsonPrimitive(formatter(args.single()).format(it))
@@ -446,6 +448,29 @@ internal class BoundScreen(val definition: ScreenDefinition, private val fetcher
             "append" -> JsonPrimitive(text(value) + args.single())
             "plain" -> value?.let { JsonPrimitive(plain(text(it))) }
             else -> error("unknown filter '$name'") // rejected by ScreenDefinition.problems()
+        }
+
+        /** Formats [value] with 3-digit grouping and fixed decimals, matching on-device `TextFromFloat` (T-020). */
+        internal fun formatNumber(value: BigDecimal, args: List<String>): String {
+            val decimals = args.getOrNull(0)?.toIntOrNull()?.coerceIn(0, 4) ?: 0
+            val (groupSep, decSep) = when (args.getOrNull(1)) {
+                "eu" -> '.' to ','
+                "space" -> ' ' to ','
+                else -> ',' to '.'
+            }
+            val scaled = value.setScale(decimals, RoundingMode.HALF_UP).toPlainString()
+            val sign = if (scaled.startsWith("-")) "-" else ""
+            val unsigned = scaled.removePrefix("-")
+            val dot = unsigned.indexOf('.')
+            val intPart = if (dot >= 0) unsigned.substring(0, dot) else unsigned
+            val fracPart = if (dot >= 0) unsigned.substring(dot + 1) else ""
+            val grouped = buildString {
+                intPart.forEachIndexed { idx, ch ->
+                    if (idx > 0 && (intPart.length - idx) % 3 == 0) append(groupSep)
+                    append(ch)
+                }
+            }
+            return if (decimals > 0) "$sign$grouped$decSep$fracPart" else "$sign$grouped"
         }
 
         /** HTML → text: paragraphs and line breaks become newlines, tags go, entities are decoded. */
@@ -487,6 +512,9 @@ internal class BoundScreen(val definition: ScreenDefinition, private val fetcher
         private const val PARAMS = "params"
         private const val SECRET = "secret"
         private const val INDEX = "\$index"
+
+        /** Expressions the renderer compiles into on-device expressions: the Binder leaves them in the text. */
+        private val ON_DEVICE_ROOTS = setOf(Roots.VALUES, Roots.HOST, Roots.DEVICE)
 
         private val templates = ConcurrentHashMap<String, Template>()
         private val formatters = ConcurrentHashMap<String, DateTimeFormatter>()

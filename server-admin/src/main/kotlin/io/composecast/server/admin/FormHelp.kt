@@ -18,6 +18,7 @@ internal val FIELD_HELP = mapOf(
     "controls" to "screen value updated by this control (declare in Screen → Values)",
     "segments" to "split into this many parts with gaps (1 = continuous), filled one after another",
     "visibility" to "show/hide this component on-device when another element triggers toggle/show/hide",
+    "showIf" to "show only while device conditions hold (window width/height in dp, RC API level)",
     "target" to "visibility id of the component(s) to toggle, show, or hide",
     "transition" to "enter/exit animation (fade, slideTop, slideBottom, slideLeft, slideRight, none)",
     "durationMs" to "animation duration in milliseconds",

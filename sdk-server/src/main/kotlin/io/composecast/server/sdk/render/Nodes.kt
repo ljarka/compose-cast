@@ -25,7 +25,7 @@ internal fun RcScope.renderChildren(env: RenderEnv, children: List<Component>, s
                 Axis.Horizontal -> Modifier.width(spacing.toFloat())
                 Axis.Vertical, Axis.Stack -> Modifier.height(spacing.toFloat())
             }
-            val visState = child.modifier.visibility?.id?.let { env.visibility[it]?.state }
+            val visState = combinedVisibility(env, child.modifier)
             Spacer(if (visState != null) baseSpacer.visibility(visState) else baseSpacer)
         }
         renderNode(env, child, slot)
