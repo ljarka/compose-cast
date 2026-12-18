@@ -4,6 +4,7 @@ import io.composecast.protocol.Action
 import io.composecast.protocol.Alignment
 import io.composecast.protocol.ButtonVariant
 import io.composecast.protocol.ContentScale
+import io.composecast.protocol.Dimension
 import io.composecast.protocol.FontWeight
 import io.composecast.protocol.Modifier
 import io.composecast.protocol.Padding
@@ -84,6 +85,14 @@ internal fun RegistryBuilder.componentsScreen() {
                     variant = ButtonVariant.Text,
                 )
             }
+            // Morphs pill → rounded square while pressed, no ripple. An event, not a reload, so the
+            // press and release stay visible.
+            button(
+                "Expressive",
+                Action.Event("expressive-demo"),
+                variant = ButtonVariant.Expressive,
+                modifier = Modifier(width = Dimension.Fill),
+            )
         }
     }
 }

@@ -129,6 +129,18 @@
             }
           ],
           "spacing": 8
+        },
+        {
+          "type": "button",
+          "label": "Expressive",
+          "action": {
+            "type": "event",
+            "name": "expressive-demo"
+          },
+          "variant": "expressive",
+          "modifier": {
+            "width": "fill"
+          }
         }
       ],
       "spacing": 10

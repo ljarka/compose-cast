@@ -58,6 +58,7 @@ one (never silently contradict an accepted ADR).
 | [0050](0050-ai-lessons-approved-by-people.md) | The screen AI keeps lessons from its fixed mistakes, approved by people | Accepted |
 | [0051](0051-ai-creates-empty-navigate-targets.md) | The screen AI knows the app's screens and may create empty ones as navigate targets (extends 0036) | Accepted |
 | [0052](0052-inspiration-images-in-the-phone-chat.md) | Inspiration images in the phone chat, kept with their message; only the newest goes to the model | Accepted |
+| [0053](0053-sdk-refreshes-the-player-clock-on-touch-down.md) | sdk-android refreshes the RC player's clock on touch down (RC alpha25 bug workaround) | Accepted |
 
 ## Template
 

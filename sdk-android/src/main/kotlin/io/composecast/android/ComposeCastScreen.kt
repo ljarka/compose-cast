@@ -62,7 +62,7 @@ public fun ComposeCastScreen(
     AndroidView(
         modifier = modifier,
         factory = { context ->
-            RemoteComposePlayer(context).also {
+            FreshClockPlayer(context).also {
                 it.setTheme(rcTheme)
                 player = it
             }

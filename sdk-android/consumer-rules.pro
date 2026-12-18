@@ -28,3 +28,9 @@
 # keep rules needed. Verified: none of its classes uses reflection (no java/lang/reflect,
 # Class.forName or ServiceLoader), and it ships no rules of its own. Re-check on RC upgrades
 # (docs/remote-compose.md).
+# One exception (2026-12-18): FreshClockPlayer refreshes the player's frame clock on touch
+# down by reflection (docs/remote-compose.md behavior 33c); keep those fields' names.
+-keepclassmembers class androidx.compose.remote.player.view.platform.RemoteComposeView {
+    long mFrameTimeNanos;
+    long mStart;
+}

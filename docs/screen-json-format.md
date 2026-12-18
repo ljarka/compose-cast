@@ -56,7 +56,7 @@ bundled demo screens and templates now say `"padding": 16` to keep their look.
   - `image`: optional `contentScale` (`fit|crop|fillBounds|fillWidth|fillHeight|inside|none`), `alpha` (`0..1`), `aspectRatio` (`width/height`).
   - `icon`: `url`, `alt`, `size` (dp, default 24); `divider`: `thickness` (dp, default 1), `color`.
   - `card`: `children`, `spacing` (default 0); defaults to 16 dp padding, 12 dp corner radius, surface background.
-  - `button`: `variant` (`filled|outlined|text`), optional leading `icon` URL.
+  - `button`: `variant` (`filled|outlined|text|expressive`), optional leading `icon` URL. `expressive` = filled colors on a pill that morphs into a rounded square while pressed (Material 3 Expressive), no ripple; `modifier.background` colors it, `cornerRadius` does not apply.
 - Collections & scroll (T-014):
   - `modifier.scroll`: `"vertical"` | `"horizontal"` on containers.
   - `flow`: `children`, `horizontalAlignment`, `verticalAlignment`, `maxItemsInEachRow`, `maxLines`.

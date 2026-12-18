@@ -41,6 +41,7 @@ Android only ([ADR 0022](decisions/0022-android-only.md), owner 2026-11-16).
 - [x] Text, Image, Button, Spacer, Expandable (local state PoC — T-008)
 - [x] Row, Column, Box; size, weight, alignment, padding, background, border, rounded clip, click on anything — T-012
 - [x] Text color/weight/align/lines/ellipsis/marquee; Icon, Divider, Card, button variants — T-013
+- [x] Button `variant: expressive`: pill → rounded square while pressed, no ripple (2026-12-18)
 - [x] Image sizing (aspect, crop, rounded) — T-013
 - [ ] Large/many images loaded by the SDK as named bitmaps — T-027
 - [x] Horizontal gallery, Flow (chips), grids, scroll on any container — T-014; lists from data — T-006

@@ -636,7 +636,12 @@ all goldens.
     after an idle period uses the old frame time, the next one the real time, so an animation that
     starts on that first draw is over at once. A finger tap lasts long enough for the ripple to
     wake the callback first, so the switch slides (checked with a 110–120 ms `input swipe`); an
-    instant `adb shell input tap` still shows a jump. Upstream report candidate. A control without
+    instant `adb shell input tap` still shows a jump. Upstream report candidate. Touch actions
+    (`onTouchDown`) are worse: `doc.touchDown(mARContext, …)` records the change with the context's
+    animation time from the last draw, so a press animation jumped even with a ripple. Fixed on our
+    side by `sdk-android` `FreshClockPlayer` (ADR 0053): on `ACTION_DOWN` it sets `mFrameTimeNanos`
+    and the context's animation time to now (logcat: stale by 3.6–4.1 s before; next vsync 5 ms
+    after the new value; the press value then animates 0 → 0.09 → 0.59 → 0.88 → 1 in ≈ 190 ms). A control without
     a ripple needs its own wake-up: any animated value that changes on touch down does it (its
     first draw asks for a repaint, which posts the callback), e.g. the switch thumb growing while
     pressed (`onTouchDown`/`onTouchUp`/`onTouchCancel` setting a float). Without it the switch

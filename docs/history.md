@@ -1002,3 +1002,14 @@ README roadmap's "Etap" numbers.
      had already left stayed grey for a few frames. It now switches as the pill passes the label's
      middle (`labelColors`: full at <= 0.4 segment, idle from 0.6). Checked on the emulator frame by
      frame; Robolectric frames are too coarse to tell the two apart, so no new test.
+189. **Expressive button; touch-started animations play** (2026-12-18, owner: a separate button type
+     that morphs on press instead of a ripple, from Wear `remote-material3` `RemoteRoundButton`).
+     `button` `variant: expressive` (protocol, DSL, JSON format, screen AI prompt; the admin form
+     lists enum values by itself): filled colors on a pill drawn by `canvasOperations` whose corner
+     radius animates to 8 dp while pressed (`onTouchDown`/`Up`/`Cancel` → a named float, animated in
+     `global { }`), no ripple (`applyAction(…, ripple = false)`). The press first jumped: the RC
+     player records touch actions with a stale clock (behavior 33c). `sdk-android` `FreshClockPlayer`
+     refreshes it on touch down by reflection (ADR 0053, R8 keep rule, off under Robolectric); this
+     also makes the switch slide on an instant tap. Demo: screen `components` (golden re-recorded).
+     Tests: `ExpressiveButtonTest` (a pill at rest; the press is checked on the emulator,
+     with logcat of the animated value), `StatefulRenderTest` (no ripple, press variable).

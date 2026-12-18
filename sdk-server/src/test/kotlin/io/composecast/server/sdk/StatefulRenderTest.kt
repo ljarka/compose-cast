@@ -57,6 +57,21 @@ class StatefulRenderTest {
     }
 
     @Test
+    fun `expressive button gives press feedback by its shape, not a ripple`() {
+        val dump = composeCast {
+            screen("b") {
+                button(
+                    "Go",
+                    io.composecast.protocol.Action.Reload,
+                    variant = io.composecast.protocol.ButtonVariant.Expressive,
+                )
+            }
+        }.get("b")!!.describe()
+        assertFalse("RippleModifier" in dump, dump)
+        assertTrue("button-press:" in dump, dump)
+    }
+
+    @Test
     fun `stateful components round-trip through JSON with defaults omitted`() {
         val json = """
             {"id": "s", "components": [

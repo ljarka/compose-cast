@@ -136,6 +136,13 @@ public enum class ButtonVariant {
 
     @SerialName("text")
     Text,
+
+    /**
+     * Filled colors on a pill that morphs into a rounded square while pressed (Material 3
+     * Expressive, Wear `RemoteRoundButton`); no ripple (owner 2026-12-18).
+     */
+    @SerialName("expressive")
+    Expressive,
 }
 
 /** Visual style of [Component.Chart] (T-018). Use [Component.Sparkline] for a line chart. */

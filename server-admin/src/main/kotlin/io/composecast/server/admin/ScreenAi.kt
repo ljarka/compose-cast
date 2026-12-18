@@ -100,7 +100,7 @@ internal object ScreenAi {
         - text: text, style (body|caption|h1|h2|h3), color, fontWeight, fontSize, textAlign, maxLines, overflow, marquee.
         - image: url, alt, contentScale (fit|crop|fillBounds|fillWidth|fillHeight|inside|none), alpha, aspectRatio.
         - icon: url, alt, size. divider: thickness, color. spacer: height.
-        - button: label, action object (navigate with screen/params, open_url with url, reload, track with event/params), variant (filled|outlined|text), icon.
+        - button: label, action object (navigate with screen/params, open_url with url, reload, track with event/params), variant (filled|outlined|text|expressive: a pill that morphs while pressed), icon.
         - card: children, spacing. column: children, horizontalAlignment, verticalArrangement, spacing, collapsible.
         - row: children, horizontalArrangement, verticalAlignment, spacing, collapsible.
         - box and fitBox: children, horizontalAlignment, verticalAlignment.

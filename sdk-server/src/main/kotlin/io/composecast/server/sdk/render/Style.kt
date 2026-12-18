@@ -22,6 +22,13 @@ internal const val DARK_PLACEHOLDER_COLOR = 0xFF938F99.toInt()
 internal const val DARK_ON_LIGHT_PRIMARY = 0xFF1C1B1F.toInt()
 internal const val BUTTON_RADIUS = 12f
 internal const val BUTTON_PADDING = 14
+
+/** Expressive button: corner radius while pressed (at rest it is a pill, half its height). */
+internal const val EXPRESSIVE_PRESSED_RADIUS = 8f
+
+/** Expressive button: shape morph on press and on release, in seconds. */
+internal const val BUTTON_PRESS_ANIMATION_S = 0.15f
+internal const val BUTTON_PRESS_PREFIX = "button-press:"
 internal const val BUTTON_ICON_SIZE = 18f
 internal const val BUTTON_ICON_GAP = 8f
 internal const val CARD_RADIUS = 12f

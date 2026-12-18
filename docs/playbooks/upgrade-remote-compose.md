@@ -35,6 +35,10 @@ Upgrade RC **alone**, never together with other dependencies.
    grep -n 'fun Modifier.toRecordingModifier' remote-creation-core/androidx/compose/remote/creation/dsl/RcScope.kt   # file class RcScopes
    ```
    If a public replacement appeared, use it and drop the lookup.
+   The player's frame clock is refreshed on touch down by name (`sdk-android/.../FreshClockPlayer.kt`,
+   ADR 0053, 2026-12-18): check `mFrameTimeNanos` and `mStart` still exist in
+   `remote-player-view/.../platform/RemoteComposeView.java` and the bug is still there (ADR 0053
+   "How to verify").
    Then `./gradlew :sdk-server:test :server-app:test`: `JsonScreensTest` fails on any demo component
    that broke (`brokenComponents()`). Fix the body, set its `rcVersion` (resources + `examples/`) to
    the new release. Stored components of users are re-validated at server start: broken ones are

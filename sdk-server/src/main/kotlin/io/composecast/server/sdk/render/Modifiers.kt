@@ -156,27 +156,31 @@ internal fun RcScope.boxModel(
  * Applies [action] as a click handler: on-device RC state mutations stay local, others call the host.
  * Every click gets `ripple()` first: like Compose's clickable it shows on touch down, while the
  * click's own ripple starts only after the click (RC alpha25), too late when the action navigates.
+ * [ripple] = false leaves the feedback to the component (the expressive button morphs its shape).
  */
-internal fun Modifier.applyAction(env: RenderEnv, action: Action): Modifier = when (action) {
+internal fun Modifier.applyAction(env: RenderEnv, action: Action, ripple: Boolean = true): Modifier = when (action) {
     is Action.Toggle -> env.visibility[action.target]?.let { v ->
-        ripple().onClick { setValue(v.state, v.toggled) }
+        feedback(ripple).onClick { setValue(v.state, v.toggled) }
     } ?: this
     is Action.Show -> env.visibility[action.target]?.let { v ->
-        ripple().onClick { setValue(v.state, RcComponent.Visibility.VISIBLE) }
+        feedback(ripple).onClick { setValue(v.state, RcComponent.Visibility.VISIBLE) }
     } ?: this
     is Action.Event -> {
         val encoded = ActionCodec.encode(action)
         when (val value = action.value?.let { resolveEventValue(env, it) }) {
-            is RcFloat -> ripple().onClick { hostAction(encoded, value) }
-            is RcText -> ripple().onClick { hostAction(encoded, value) }
-            else -> ripple().onClick { hostAction(encoded) }
+            is RcFloat -> feedback(ripple).onClick { hostAction(encoded, value) }
+            is RcText -> feedback(ripple).onClick { hostAction(encoded, value) }
+            else -> feedback(ripple).onClick { hostAction(encoded) }
         }
     }
     is Action.Hide -> env.visibility[action.target]?.let { v ->
-        ripple().onClick { setValue(v.state, RcComponent.Visibility.GONE) }
+        feedback(ripple).onClick { setValue(v.state, RcComponent.Visibility.GONE) }
     } ?: this
-    else -> ripple().onClick { hostAction(ActionCodec.encode(action)) }
+    else -> feedback(ripple).onClick { hostAction(ActionCodec.encode(action)) }
 }
+
+/** Touch-down feedback: the ripple, or nothing when the component shows its own (expressive button). */
+private fun Modifier.feedback(ripple: Boolean): Modifier = if (ripple) ripple() else this
 
 /** Accessibility semantics (T-016): hidden → cleared; otherwise description, state, role, clickable. */
 private fun Modifier.semantics(m: CcModifier, defaultRole: RcRole?, hasAction: Boolean): Modifier {

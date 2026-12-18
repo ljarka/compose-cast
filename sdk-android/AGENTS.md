@@ -66,6 +66,12 @@ installs an `android.util.Log` logger.
 
 ## Decisions
 
+- **Touch-started animations (2026-12-18, [ADR 0053](../docs/decisions/0053-sdk-refreshes-the-player-clock-on-touch-down.md)):**
+  `ComposeCastScreen` plays in `FreshClockPlayer` (internal `RemoteComposePlayer` subclass), which on
+  touch down sets the player's stale frame clock (`mFrameTimeNanos`, `mStart`, by reflection, kept in
+  `consumer-rules.pro`) to now, so press feedback and quick-tap animations play instead of jumping
+  (remote-compose.md behavior 33c). Off under Robolectric. Re-check on every RC upgrade.
+
 - **Explicit API (T-055):** `kotlin { explicitApi() }` — every non-private declaration states
   `public` or `internal`. New helpers default to `internal`; `public` is a published-API decision.
   Audited in T-058: every public declaration here is SDK surface, documented with KDoc.

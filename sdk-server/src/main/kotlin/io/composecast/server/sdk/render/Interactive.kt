@@ -1,10 +1,13 @@
 package io.composecast.server.sdk.render
 
+import androidx.compose.remote.core.operations.Utils
 import androidx.compose.remote.creation.dsl.Modifier
 import androidx.compose.remote.creation.dsl.RcBorderShape
+import androidx.compose.remote.creation.dsl.RcColor
 import androidx.compose.remote.creation.dsl.RcContentScale
 import androidx.compose.remote.creation.dsl.RcFontWeight
 import androidx.compose.remote.creation.dsl.RcHorizontalPositioning
+import androidx.compose.remote.creation.dsl.RcPaintStyle
 import androidx.compose.remote.creation.dsl.RcRole
 import androidx.compose.remote.creation.dsl.RcRowHorizontalPositioning
 import androidx.compose.remote.creation.dsl.RcScope
@@ -16,6 +19,9 @@ import androidx.compose.remote.creation.dsl.clip
 import androidx.compose.remote.creation.dsl.fillMaxWidth
 import androidx.compose.remote.creation.dsl.height
 import androidx.compose.remote.creation.dsl.onClick
+import androidx.compose.remote.creation.dsl.onTouchCancel
+import androidx.compose.remote.creation.dsl.onTouchDown
+import androidx.compose.remote.creation.dsl.onTouchUp
 import androidx.compose.remote.creation.dsl.padding
 import androidx.compose.remote.creation.dsl.remoteNamedPlatformBitmap
 import androidx.compose.remote.creation.dsl.ripple
@@ -24,21 +30,23 @@ import io.composecast.protocol.ActionCodec
 import io.composecast.protocol.ButtonVariant
 import io.composecast.protocol.Component
 import io.composecast.protocol.Padding
+import io.composecast.server.sdk.render.RemoteComposeRenderer.Companion.parseColor
 
 // Components the user taps: buttons (click = hostAction, T-001/T-013) and Expandable, whose
 // state lives on the device (T-008).
 
 /** A clickable Box with the brand `primary` color; variants filled / outlined / text. */
 internal fun RcScope.renderButton(env: RenderEnv, node: Component.Button, slot: Slot) {
+    if (node.variant == ButtonVariant.Expressive) {
+        renderExpressiveButton(env, node, slot)
+        return
+    }
     val primary = env.theme.primary
     val (bg, contentColor, hasBorder) = when (node.variant) {
-        ButtonVariant.Filled -> Triple(primary, env.theme.onPrimary, false)
+        ButtonVariant.Filled, ButtonVariant.Expressive -> Triple(primary, env.theme.onPrimary, false)
         ButtonVariant.Outlined -> Triple(null, primary, true)
         ButtonVariant.Text -> Triple(null, primary, false)
     }
-    val iconUrl = node.icon
-    val clientIconRef = iconUrl?.let { env.clientImageRefs[it] }
-    val iconImage = if (clientIconRef != null) null else iconUrl?.let { env.image(it) }
     Box(
         modifier = boxModel(
             env,
@@ -62,30 +70,98 @@ internal fun RcScope.renderButton(env: RenderEnv, node: Component.Button, slot: 
         horizontal = RcHorizontalPositioning.Center,
         vertical = RcVerticalPositioning.Center,
     ) {
-        val iconRcImage = clientIconRef
-            ?: if (iconUrl != null && iconImage != null) {
-                remoteNamedPlatformBitmap("$IMAGE_NAME_PREFIX$iconUrl", iconImage)
-            } else {
-                null
+        buttonContent(env, node, contentColor)
+    }
+}
+
+/**
+ * `variant: expressive` (owner 2026-12-18): filled colors on a pill that morphs into a rounded
+ * square while pressed and back on release, like Material 3 Expressive and Wear
+ * `remote-material3` `RemoteRoundButton`, with no ripple. The press is a named float set by
+ * `onTouchDown`/`onTouchUp`/`onTouchCancel` (the same pattern Wear uses), animated by an expression
+ * in `Global { }` (behavior 33: never a bare variable; its change on touch down also restarts the
+ * player's frame clock before the click). The shape is drawn behind the content by
+ * `canvasOperations`, so `modifier.background` colors it and there is no clip to animate.
+ */
+private fun RcScope.renderExpressiveButton(env: RenderEnv, node: Component.Button, slot: Slot) {
+    val m = node.modifier
+    val background = m.background
+    // A brand token or no background: a themed color; a literal #RRGGBB: that color.
+    val fill: RcColor = when {
+        background == null -> env.theme.primary
+        else -> env.brandColor(background) ?: remoteColor(parseColor(background))
+    }
+    val (pressed, press) = global {
+        val pressed = remoteNamedFloat("$BUTTON_PRESS_PREFIX${env.newPressId()}", 0f)
+        pressed to (pressed * 1f + 0f).anim(BUTTON_PRESS_ANIMATION_S)
+    }
+    Box(
+        modifier = boxModel(
+            env,
+            m.copy(background = null, action = null),
+            slot,
+            defaultPadding = Padding(BUTTON_PADDING),
+            defaultRole = RcRole.Button,
+            defaultClickable = true,
+        ) {
+            it.onTouchDown { setValue(pressed, 1f) }
+                .onTouchUp { setValue(pressed, 0f) }
+                .onTouchCancel { setValue(pressed, 0f) }
+                .applyAction(env, m.action ?: node.action, ripple = false)
+        },
+        horizontal = RcHorizontalPositioning.Center,
+        vertical = RcVerticalPositioning.Center,
+    ) {
+        canvasOperations(env.writer) {
+            val w = componentWidth()
+            val h = componentHeight()
+            val zero = remoteFloat(0f)
+            val pill = h / 2f
+            val radius = pill + (density() * EXPRESSIVE_PRESSED_RADIUS - pill) * press
+            paint {
+                color(fill)
+                alpha(1f)
+                style(RcPaintStyle.Fill)
             }
-        if (iconRcImage != null) {
-            Row(
-                horizontal = RcRowHorizontalPositioning.Center,
-                vertical = RcVerticalPositioning.Center,
-            ) {
-                Image(
-                    iconRcImage,
-                    modifier = Modifier.width(BUTTON_ICON_SIZE).height(BUTTON_ICON_SIZE),
-                    contentDescription = null,
-                    contentScale = RcContentScale.Fit,
-                    alpha = imageAlpha(null),
-                )
-                Spacer(Modifier.width(BUTTON_ICON_GAP))
-                Text(node.label, color = contentColor, fontSize = sp(16), fontWeight = RcFontWeight.W500)
-            }
+            drawRoundRect(zero, zero, w, h, radius, radius)
+            // Inside canvasOperations the children are drawn only on request (behavior 33 f).
+            drawComponentContent()
+        }
+        buttonContent(env, node, env.theme.onPrimary)
+    }
+}
+
+/** A fresh id for a button's press variable name (writer ids are unique per document). */
+private fun RenderEnv.newPressId(): Int = Utils.idFromNan(writer.reserveFloatVariable())
+
+/** Label, with the optional leading icon, of every button variant. */
+private fun RcScope.buttonContent(env: RenderEnv, node: Component.Button, contentColor: RcColor) {
+    val iconUrl = node.icon
+    val clientIconRef = iconUrl?.let { env.clientImageRefs[it] }
+    val iconImage = if (clientIconRef != null) null else iconUrl?.let { env.image(it) }
+    val iconRcImage = clientIconRef
+        ?: if (iconUrl != null && iconImage != null) {
+            remoteNamedPlatformBitmap("$IMAGE_NAME_PREFIX$iconUrl", iconImage)
         } else {
+            null
+        }
+    if (iconRcImage != null) {
+        Row(
+            horizontal = RcRowHorizontalPositioning.Center,
+            vertical = RcVerticalPositioning.Center,
+        ) {
+            Image(
+                iconRcImage,
+                modifier = Modifier.width(BUTTON_ICON_SIZE).height(BUTTON_ICON_SIZE),
+                contentDescription = null,
+                contentScale = RcContentScale.Fit,
+                alpha = imageAlpha(null),
+            )
+            Spacer(Modifier.width(BUTTON_ICON_GAP))
             Text(node.label, color = contentColor, fontSize = sp(16), fontWeight = RcFontWeight.W500)
         }
+    } else {
+        Text(node.label, color = contentColor, fontSize = sp(16), fontWeight = RcFontWeight.W500)
     }
 }
 
