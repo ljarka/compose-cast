@@ -58,6 +58,7 @@ internal class AdminPlaywrightHarness(
                         image = imageAiClient,
                         media = host.media,
                         lessons = host.lessons,
+                        agentTokens = host.agentTokens,
                     ),
                     phoneRenderer = phoneRenderer,
                 )

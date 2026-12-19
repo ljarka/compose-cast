@@ -63,7 +63,7 @@ docker compose up -d
 docker compose logs server | grep -i admin   # "Created the first admin account …"
 ```
 
-Then open `https://<COMPOSECAST_DOMAIN>/admin`. The first start imports `data/screens/*.json` and
+Then open `https://<COMPOSECAST_DOMAIN>/admin`. AI agents (Claude Code and other MCP clients): Admin → **Agents** → token, then [docs/guides/mcp-agents.md](../guides/mcp-agents.md). The first start imports `data/screens/*.json` and
 `data/brand.json` into the database once; afterwards the database is the source of truth and the
 files are ignored (edit in the panel). Roles: `admin` (everything), `editor` (screens), `viewer`
 (read only); more accounts: not in the UI yet. Without the chown the server stops with a message

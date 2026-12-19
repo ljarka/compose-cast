@@ -12,3 +12,4 @@ app-template/
 sdk-android/
 compat-tests/
 docs/
+!docs/screen-json-format.md

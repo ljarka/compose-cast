@@ -1150,3 +1150,11 @@ README roadmap's "Etap" numbers.
      sets `COMPOSECAST_PREVIEW_RENDERER_URL`, and `COMPOSECAST_PREVIEW_RENDERER=0` turns both off. An
      unreachable renderer shows its address and both fixes in the frame. `verify-docker.sh` checks
      the compose defaults.
+203. **MCP tools for agents** (2026-12-19, owner; T-084, [ADR 0060](decisions/0060-mcp-tools-for-agents.md)):
+     new module `server-mcp` on the official Kotlin MCP SDK 0.16 (stateless Streamable HTTP, JSON
+     responses) mounted by `server-admin` at `/admin/api/mcp`. Admin → **Agents** creates personal
+     agent tokens (`agent_tokens`, schema v8: SHA-256 only, role ≤ own, expiry, last use, revoke).
+     Tools: format, screens, components, brand, validate, render (phone PNG), save draft, phone
+     preview link, publish; data sources stay server-side (hidden, always kept). Spike finding: Ktor
+     refuses `ContentNegotiation` on application **and** route, and moving the app's to the routing
+     root broke `StatusPages` answers (406), so the MCP route serializes its JSON-RPC itself. Guide: [guides/mcp-agents.md](guides/mcp-agents.md).

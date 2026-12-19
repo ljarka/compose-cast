@@ -99,6 +99,15 @@ headings in `server-admin`.
 | `admin:users.list` | `users.ftl` | `UsersPages.kt` | Accounts table: email, role change, last login, reset password, remove |
 | `admin:users.new` | `users.ftl` | `UsersPages.kt` | "Add user" form (email, role, temporary password with generator) |
 
+
+## Agents (`/admin/tokens`, editors and admins, T-084)
+
+| ID | Template | Route | What |
+|---|---|---|---|
+| `admin:tokens.header` | `tokens.ftl` | `AgentTokenPages.kt` | Agent tokens page title, the MCP endpoint and roles |
+| `admin:tokens.created` | `tokens.ftl` | `AgentTokenPages.kt` | A new token, shown once, with the `claude mcp add` command |
+| `admin:tokens.list` | `tokens.ftl` | `AgentTokenPages.kt` | Your tokens: name, role, prefix, created, expires, last used, Revoke |
+| `admin:tokens.new` | `tokens.ftl` | `AgentTokenPages.kt` | "New token" form (name, role up to your own, validity) |
 ## Settings (`/admin/settings`)
 
 | ID | Template | Handler | Description |

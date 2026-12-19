@@ -20,6 +20,9 @@ COPY protocol protocol
 COPY sdk-server sdk-server
 COPY server-store server-store
 COPY app-templates app-templates
+COPY server-mcp server-mcp
+# The screen format reference the MCP tool get_format serves (server-mcp bundles it).
+COPY docs/screen-json-format.md docs/screen-json-format.md
 COPY server-admin server-admin
 COPY server-app server-app
 # Dependency downloads are cached across builds (BuildKit cache mount).

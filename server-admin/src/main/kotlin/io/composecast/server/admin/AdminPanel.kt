@@ -4,6 +4,8 @@ import freemarker.cache.ClassTemplateLoader
 import freemarker.core.HTMLOutputFormat
 import freemarker.template.Configuration
 import freemarker.template.TemplateExceptionHandler
+import io.composecast.server.mcp.mcpEndpoint
+import io.composecast.server.store.AgentTokenStore
 import io.composecast.server.store.AiLessonStore
 import io.composecast.server.store.ComponentStore
 import io.composecast.server.store.MediaStore
@@ -79,7 +81,12 @@ fun Application.adminPanel(
             phoneRenderer = phoneRenderer,
             components = components,
             rateLimiter = LoginRateLimiter(trustedProxyCidrs = trustedProxyCidrs),
-            ai = AdminAiSupport(media = media, chatHistory = authoring.chat, lessons = authoring.lessons),
+            ai = AdminAiSupport(
+                media = media,
+                chatHistory = authoring.chat,
+                lessons = authoring.lessons,
+                agentTokens = authoring.agentTokens?.let { AgentTokens(it, auth) },
+            ),
         )
     }
 }
@@ -102,7 +109,12 @@ internal const val SESSION_COOKIE = "composecast_admin"
  * The stores of AI authoring: [chat] = the phone chat's history (T-079; null = no
  * `/admin/api/mobile`), [lessons] = the screen AI's lessons (T-080; null = it learns nothing).
  */
-class AuthoringStores(val chat: ScreenChatStore? = null, val lessons: AiLessonStore? = null)
+class AuthoringStores(
+    val chat: ScreenChatStore? = null,
+    val lessons: AiLessonStore? = null,
+    /** T-084: personal agent tokens; null = no `/admin/tokens` and no `/admin/api/mcp`. */
+    val agentTokens: AgentTokenStore? = null,
+)
 
 /** AI clients and media store injected into admin routes (defaults use real HTTP; tests inject fakes). */
 internal data class AdminAiSupport(
@@ -113,6 +125,8 @@ internal data class AdminAiSupport(
     val chatHistory: ScreenChatStore? = null,
     /** T-080: lessons of the screen AI; null = it learns nothing. */
     val lessons: AiLessonStore? = null,
+    /** T-084: agent tokens for MCP clients; null = no `/admin/tokens` and no `/admin/api/mcp`. */
+    val agentTokens: AgentTokens? = null,
 )
 
 /** [extra] adds routes behind the login (tests use it to check the role policy on mutating routes). */
@@ -129,6 +143,7 @@ internal fun Route.adminRoutes(
     ai: AdminAiSupport = AdminAiSupport(),
     extra: Route.() -> Unit = {},
 ) {
+    ai.agentTokens?.let { application.attributes.put(AgentTokensKey, it) } // T-084: the "Agents" link
     phoneRenderer?.let { application.attributes.put(PhoneRendererKey, it) } // T-048: editors show the phone frame
     components?.let { application.attributes.put(ComponentStoreKey, it) } // T-049: palette "My components"
     ai.media?.let { application.attributes.put(MediaStoreKey, it) }
@@ -189,6 +204,15 @@ internal fun Route.adminRoutes(
             mobileApi(MobileApi(auth, screens, settings, publishing, it, ai.chat, rateLimiter, allowHttp))
         }
 
+        // T-084: MCP tools for agents (bearer agent token, no cookie).
+        ai.agentTokens?.let { tokens ->
+            mcpEndpoint("/api/mcp") { call ->
+                call.agentSession(tokens, rateLimiter, allowHttp) { identity ->
+                    AgentAuthoring(call, identity, screens, settings, publishing)
+                }
+            }
+        }
+
         post("/logout") {
             call.sessions.get<AdminSession>()?.let { session ->
                 auth.user(session.token)?.let { publishing.stopPreviews(it.previewOwner) } // T-032
@@ -205,6 +229,7 @@ internal fun Route.adminRoutes(
             visualPages(screens, probe, publishing, settings, ai.chat)
             settingsPages(settings, publishing, ai.lessons)
             usersPages(auth)
+            ai.agentTokens?.let { agentTokenPages(it) }
             templatesPages(screens, settings, publishing)
             phoneRenderer?.let { phonePreview(screens, publishing, it) }
             components?.let { componentPages(it, screens, settings, publishing, phoneRenderer, ai.chat) }
@@ -224,6 +249,7 @@ internal fun ApplicationCall.page(title: String): Map<String, Any> = adminUser.l
         "isAdmin" to (it.role == Role.ADMIN),
         "phone" to hasPhonePreview,
         "hasComponents" to application.attributes.contains(ComponentStoreKey),
+        "hasAgentTokens" to application.attributes.contains(AgentTokensKey),
         "debugMode" to isDebugMode,
         "section" to section(request.path()),
     )
@@ -247,6 +273,7 @@ internal fun section(path: String): String = when {
     path.startsWith("/admin/components") -> "components"
     path.startsWith("/admin/templates") -> "templates"
     path.startsWith("/admin/users") -> "users"
+    path.startsWith("/admin/tokens") -> "tokens"
     path.startsWith("/admin/settings") -> "settings"
     else -> "screens" // screens, the visual editor, revisions
 }

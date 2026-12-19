@@ -46,8 +46,8 @@ class AdminPanelTest {
     /** Mutating routes in the routing tree (method, path with `x` for parameters), minus the public ones. */
     private fun mutating() = host.root.getAllRoutes().mapNotNull(::methodAndPath)
         .filter { (method, path) -> method !in setOf(HttpMethod.Get, HttpMethod.Head) && path !in PUBLIC }
-        // The phone API uses bearer tokens, not the cookie: MobileApiTest walks it the same way.
-        .filterNot { (_, path) -> path.startsWith(MOBILE_API) }
+        // The phone API and MCP use bearer tokens, not the cookie: MobileApiTest and AgentTokensTest cover them.
+        .filterNot { (_, path) -> path.startsWith(MOBILE_API) || path.startsWith(MCP_API) }
 
     @Test
     fun `admin pages redirect to the login page without a session`() = admin { client ->
@@ -182,6 +182,7 @@ class AdminPanelTest {
         /** Mutating routes that work without a session or for every role. */
         val PUBLIC = setOf("/admin/login", "/admin/logout")
         const val MOBILE_API = "/admin/api/mobile"
+        const val MCP_API = "/admin/api/mcp"
 
         fun methodAndPath(node: RoutingNode): Pair<HttpMethod, String>? {
             val method = (node.selector as? HttpMethodRouteSelector)?.method ?: return null

@@ -338,7 +338,7 @@ private val HOST = Regex("[A-Za-z0-9.\\-:\\[\\]]{1,255}")
  * This server as the phone reaches it (same rule as `server-app`'s `ConnectPage.serverUrl`):
  * `X-Forwarded-Proto` from the HTTPS proxy or the connection's scheme, plus the `Host` header.
  */
-private fun ApplicationCall.publicServerUrl(): String? {
+internal fun ApplicationCall.publicServerUrl(): String? {
     val host =
         (request.headers["Host"] ?: "${request.host()}:${request.port()}").takeIf { HOST.matches(it) } ?: return null
     val forwarded = request.headers["X-Forwarded-Proto"]?.substringBefore(',')?.trim()?.lowercase()

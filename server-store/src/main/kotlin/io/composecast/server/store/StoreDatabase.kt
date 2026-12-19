@@ -97,6 +97,10 @@ class StoreDatabase private constructor(private val database: Database) {
             }
             exec("PRAGMA user_version = 7", explicitStatementType = StatementType.UPDATE)
         }
+        if (current < 8) {
+            SchemaUtils.create(AgentTokens) // T-084: personal agent tokens for MCP clients
+            exec("PRAGMA user_version = 8", explicitStatementType = StatementType.UPDATE)
+        }
     }
 
     private fun JdbcTransaction.hasColumn(table: String, column: String): Boolean =
@@ -109,7 +113,7 @@ class StoreDatabase private constructor(private val database: Database) {
         } ?: false
 
     companion object {
-        const val SCHEMA_VERSION: Int = 7
+        const val SCHEMA_VERSION: Int = 8
 
         fun open(file: Path): StoreDatabase {
             file.toAbsolutePath().parent?.createDirectories()

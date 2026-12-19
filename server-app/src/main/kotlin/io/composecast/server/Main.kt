@@ -13,6 +13,7 @@ import io.composecast.server.sdk.HttpDataLoader
 import io.composecast.server.sdk.HttpImageLoader
 import io.composecast.server.sdk.ScreenParameterException
 import io.composecast.server.sdk.UnsupportedClientVersionException
+import io.composecast.server.store.AgentTokenStore
 import io.composecast.server.store.AiLessonStore
 import io.composecast.server.store.ComponentStore
 import io.composecast.server.store.MediaStore
@@ -139,7 +140,11 @@ fun main() {
                         .filter(String::isNotEmpty)
                         .toSet(),
                     pruneExpiredSessions = userStore::deleteExpiredSessions,
-                    authoring = AuthoringStores(ScreenChatStore(database), AiLessonStore(database)),
+                    authoring = AuthoringStores(
+                        ScreenChatStore(database),
+                        AiLessonStore(database),
+                        AgentTokenStore(database),
+                    ),
                 )
             }
         }

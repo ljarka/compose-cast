@@ -1,5 +1,6 @@
 package io.composecast.server.admin
 
+import io.composecast.server.store.AgentTokenStore
 import io.composecast.server.store.AiLessonStore
 import io.composecast.server.store.ComponentStore
 import io.composecast.server.store.MediaStore
@@ -36,6 +37,7 @@ internal class AdminTestHost {
     val media = MediaStore(database)
     val chat = ScreenChatStore(database)
     val lessons = AiLessonStore(database)
+    val agentTokens = AgentTokens(AgentTokenStore(database), auth)
     val password = "correct horse battery"
 
     /** Publishes straight into [screens]; set [failWith] to make the next publishes fail. */
@@ -173,6 +175,7 @@ internal class AdminTestHost {
                         media = media.takeIf { withMedia },
                         chatHistory = chat,
                         lessons = lessons,
+                        agentTokens = agentTokens,
                     ),
                     rateLimiter = LoginRateLimiter(trustedProxyCidrs = trustedProxyCidrs),
                     extra = extra,

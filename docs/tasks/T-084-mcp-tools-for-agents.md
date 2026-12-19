@@ -1,6 +1,6 @@
 # T-084 — MCP tools for agents: edit screens from Claude Code (or any agent), see them on the phone
 
-Status: ready · Roadmap: S2c (owner 2026-12-19) ·
+Status: done · Roadmap: S2c (owner 2026-12-19) ·
 Module: new `server-mcp`, server-admin, server-store, server-app
 
 ## Goal (owner)

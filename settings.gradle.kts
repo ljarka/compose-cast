@@ -25,6 +25,7 @@ include(":protocol")
 include(":sdk-server")
 include(":server-store")
 include(":app-templates")
+include(":server-mcp")
 include(":server-admin")
 include(":server-app")
 

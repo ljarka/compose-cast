@@ -15,6 +15,8 @@ exposed = "1.6.1"
 sqlite-jdbc = "3.54.1.0"
 bcrypt = "0.10.2"
 qrcodegen = "1.8.0"
+# MCP server for agents (T-084, ADR 0060): io.modelcontextprotocol:kotlin-sdk-server.
+mcp-sdk = "0.16.0"
 playwright = "1.65.1"
 # A2UI (T-079, ADR 0047): only app-authoring (the Preview app's chat). Facts: docs/a2ui.md.
 a2ui = "1.0.0-alpha03"
@@ -46,6 +48,7 @@ logback-classic = { module = "ch.qos.logback:logback-classic", version.ref = "lo
 ktor-server-test-host = { module = "io.ktor:ktor-server-test-host", version.ref = "ktor" }
 ktor-serialization-kotlinx-json = { module = "io.ktor:ktor-serialization-kotlinx-json", version.ref = "ktor" }
 kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "kotlinx-serialization" }
+mcp-sdk-server = { module = "io.modelcontextprotocol:kotlin-sdk-server", version.ref = "mcp-sdk" }
 kotlin-test = { module = "org.jetbrains.kotlin:kotlin-test", version.ref = "kotlin" }
 ktor-client-core = { module = "io.ktor:ktor-client-core", version.ref = "ktor" }
 ktor-client-okhttp = { module = "io.ktor:ktor-client-okhttp", version.ref = "ktor" }

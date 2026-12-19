@@ -32,6 +32,7 @@ This file is the index. Keep it short (< 150 lines); details live where the tabl
 | Screen JSON format (every component, modifier, binding) | [docs/screen-json-format.md](docs/screen-json-format.md) |
 | Admin visual editor, palette, data source wizard, field picker (how + why) | [docs/admin-editor.md](docs/admin-editor.md) |
 | **Android SDK integration guide** (3 levels, headers/auth, live, dark mode, errors, R8) | [docs/guides/android-sdk.md](docs/guides/android-sdk.md) |
+| Let an AI agent edit screens over MCP (agent tokens, tools) | [docs/guides/mcp-agents.md](docs/guides/mcp-agents.md) |
 | Admin UI reference IDs (`admin:…` debug mode map) | [docs/admin-ui-map.md](docs/admin-ui-map.md) |
 | How Remote Compose actually behaves (per version) | [docs/remote-compose.md](docs/remote-compose.md) |
 | A2UI facts for the authoring chat (T-079, per version) | [docs/a2ui.md](docs/a2ui.md) |
@@ -59,6 +60,7 @@ Do not load the whole project: root `AGENTS.md` → task → the modules in its 
 | `preview-renderer` | Optional service: RC document → PNG with the real player under Robolectric, the admin's phone frame (T-048, ADR 0032; linux/amd64) | done |
 | `server-store` | Admin database (SQLite/Exposed): screens with drafts + history, users + sessions, app settings (T-007) | done |
 | `app-templates` | Bundled app templates (News, Shop, Events, Weather, Blank) + the bundle format (ADR 0031, T-030) | done |
+| `server-mcp` | MCP tools for agents (T-084, ADR 0060): `ComposeCastMcp` tools, stateless Streamable HTTP `mcpEndpoint`, `ScreenAuthoring` (implemented by `server-admin`, at `/admin/api/mcp`) | done |
 | `server-admin` | Admin panel at `/admin` (Ktor + Freemarker): login + roles, screens (editor, drafts, publish, history, rollback), settings (T-007) | done (MVP) |
 | planned: `server-ai`, `server-forms`, `server-auth`, `server-push`/`android-push`, `server-analytics`, `server-flags` | one feature = one module with its own `AGENTS.md` ([ADR 0023](docs/decisions/0023-module-structure.md)) | planned |
 
