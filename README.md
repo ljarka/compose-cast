@@ -350,20 +350,26 @@ Three Android integration paths, from no code to full control:
        <td align="center" width="50%"><img src="docs/images/preview/authoring-history.png" width="260" alt="Chat history with two versions of the screen, one per AI turn"><br>The history keeps every version</td>
      </tr>
    </table>
-2. **Zero-code branded app** — one Gradle plugin and one properties file (below).
+2. **Your Android app** — start from the Hello World template (below): one `MainActivity` with the SDK.
 3. **Android SDK** — embed server-driven screens in your own Compose app:
    **[SDK guide](docs/guides/android-sdk.md)** (`ComposeCastView`, `ComposeCastFlow`,
    `ComposeCastClient`), runnable sample in
    [`distribution/android-sdk-sample/`](distribution/android-sdk-sample), verified in CI with R8
    (`./scripts/verify-sdk-consumer.sh`).
 
-An Android app is **one Gradle plugin and one properties file — no Kotlin**: copy
-[`distribution/android-app/`](distribution/android-app) into your app's repository and follow the
-[new app repository playbook](docs/playbooks/new-app-repository.md). `compose-cast.properties`
-holds everything that differs between apps: name, `applicationId`, server URL, native frame colors
-and an optional launcher icon; the `io.composecast.app` plugin adds the app shell
-(`io.composecast:app-shell`). Inside this repository the demo app is built the same way, and any
-other properties file can be pointed at it:
+**Start an Android app** from the Hello World template ([ADR 0058](docs/decisions/0058-app-template-is-a-plain-android-app.md)):
+download `android-app.zip` from the [latest release](https://github.com/ljarka/compose-cast/releases/latest)
+(SDK version filled in) or copy [`distribution/android-app/`](distribution/android-app). It is a plain
+Android project with its own Gradle wrapper and one `MainActivity` that shows your server's screen
+`main`. `./gradlew installDebug` runs it on the emulator; its README lists what to rename. Then the
+[SDK guide](docs/guides/android-sdk.md) and the [new app repository playbook](docs/playbooks/new-app-repository.md).
+
+**Zero-code alternative** (apps that are only server screens): `android-app-no-code.zip` /
+[`distribution/android-app-no-code/`](distribution/android-app-no-code) is one Gradle plugin and one
+properties file. `compose-cast.properties` holds name, `applicationId`, server URL, native frame
+colors and an optional launcher icon; the `io.composecast.app` plugin adds the app shell
+(`io.composecast:app-shell`). It cannot hold app code (on-device data, native screens). Inside this
+repository the demo app is built the same way, and any other properties file can be pointed at it:
 
 ```bash
 ./gradlew :app-template:installDebug -Pcomposecast.appConfig=../my-app/compose-cast.properties

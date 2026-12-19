@@ -126,7 +126,7 @@ Do not load the whole project: root `AGENTS.md` → task → the modules in its 
 ./gradlew :compat-tests:recordRoborazziDebug      # accept intended visual changes (look at PNGs!)
 ./gradlew :server-admin:playwrightTest            # admin UI browser E2E tests (run playwrightInstall once)
 ./scripts/admin-screenshots.sh                    # README screenshots of /admin (Docker: preview-renderer)
-./scripts/verify-app-repository.sh [--install]    # publish dry run + build distribution/android-app (no Kotlin)
+./scripts/verify-app-repository.sh [--install]    # publish dry run + build distribution/android-app-no-code (plugin, no Kotlin)
 
 # Server + debugging (endpoints: server-app/AGENTS.md)
 docker compose up -d                              # image from server-app/Dockerfile, examples/demo

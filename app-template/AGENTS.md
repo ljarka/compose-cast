@@ -4,7 +4,7 @@ The demo Android app, built **exactly like an app repository** (T-024): `build.g
 only `io.composecast.app`, everything else is `compose-cast.properties`. No Kotlin, manifest or
 resources — the app itself is [`app-shell`](../app-shell/AGENTS.md), configured by the
 [plugin](../gradle-plugins/AGENTS.md). The template for real app repositories is
-`distribution/android-app/` ([playbook](../docs/playbooks/new-app-repository.md)).
+`distribution/android-app-no-code/` ([playbook](../docs/playbooks/new-app-repository.md)).
 
 ## Files
 

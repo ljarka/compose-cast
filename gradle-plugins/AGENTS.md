@@ -52,6 +52,6 @@ to the root project). The resource names are the contract with `app-shell` (see 
 
 ```bash
 ./gradlew :app-template:assembleDebug                 # through the plugin (included build)
-./scripts/verify-app-repository.sh [--install]        # publish dry run + distribution/android-app build
+./scripts/verify-app-repository.sh [--install]        # publish dry run + distribution/android-app-no-code build
 ./gradlew -p gradle-plugins test                      # plugin unit tests
 ```

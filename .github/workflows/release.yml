@@ -2,8 +2,9 @@ name: Release
 
 # Server image on GHCR (T-023, ADR 0018):
 # - push to main      → ghcr.io/ljarka/compose-cast-server:main
-# - release published → :<tag> (e.g. v0.1.0) and :release, plus distribution/docker-compose.yml and
-#                       distribution/example.env as release assets (the install downloads them from
+# - release published → :<tag> (e.g. v0.1.0) and :release, plus distribution/docker-compose.yml,
+#                       distribution/example.env and the Android app templates (android-app.zip,
+#                       android-app-no-code.zip, versions = the tag; ADR 0058) as release assets (the install downloads them from
 #                       releases/latest, so do not mark a release as pre-release).
 # - release published → Android artifacts (protocol, sdk-android, app-shell, io.composecast.app plugin)
 #                       in version <tag without v> to the Reposilite repository (T-024, ADR 0019);
@@ -127,6 +128,13 @@ jobs:
         run: |
           gh release upload "${{ github.event.release.tag_name }}" \
             distribution/docker-compose.yml distribution/example.env --clobber
+      # ADR 0058: the Android app templates with this release's version filled in, so a download
+      # from releases/latest never points at an old SDK or plugin.
+      - name: Upload Android app templates
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: ./scripts/package-app-templates.sh "${TAG#v}" "$RUNNER_TEMP" && gh release upload "$TAG" "$RUNNER_TEMP"/android-app*.zip --clobber
 
   maven:
     if: github.event_name == 'release' && vars.COMPOSECAST_MAVEN_URL != ''

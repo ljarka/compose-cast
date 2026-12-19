@@ -31,6 +31,11 @@ slots with minimal defaults.
 - Toolchain the sample uses: AGP 9.5.1 (built-in Kotlin — do **not** apply
   `org.jetbrains.kotlin.android`), Kotlin Compose plugin 2.4.21, `compileSdk 37`.
 
+**New app?** Start from the Hello World template instead of these steps: `android-app.zip` of the
+[latest release](https://github.com/ljarka/compose-cast/releases/latest) (=
+[`distribution/android-app/`](../../distribution/android-app)) already has the dependency, the
+client and a `ComposeCastFlow` ([ADR 0058](../decisions/0058-app-template-is-a-plain-android-app.md)).
+
 ## 1. Add the dependency
 
 Artifacts are published on the compose-cast Maven repository (Reposilite,
@@ -443,4 +448,4 @@ Or open `distribution/android-sdk-sample/` in Android Studio. The sample talks t
 - [Screen JSON format](../screen-json-format.md) — what the server can render.
 - [Admin panel](../admin-editor.md) — author screens without code.
 - Zero-code alternatives: the [Preview app](../../README.md) and branded apps from
-  [`distribution/android-app/`](../../distribution/android-app/compose-cast.properties) (no Kotlin at all).
+  [`distribution/android-app-no-code/`](../../distribution/android-app-no-code/compose-cast.properties) (no Kotlin at all).

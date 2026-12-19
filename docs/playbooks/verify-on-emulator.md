@@ -27,7 +27,7 @@ $ADB shell am start -W -n io.composecast.demo/io.composecast.shell.ComposeCastAc
 #    a second app side by side: another properties file (other app.applicationId), e.g.
 #    ./gradlew :app-template:installDebug -Pcomposecast.appConfig=/tmp/other/compose-cast.properties
 #    $ADB shell am start -n <that id>/io.composecast.shell.ComposeCastActivity
-#    the app repository template (distribution/android-app) from a publish dry run:
+#    the no-code app repository template (distribution/android-app-no-code) from a publish dry run:
 #    ./scripts/verify-app-repository.sh --install           (id io.composecast.apprepository)
 
 # 4. Click with Maestro (the project's UI automation tool; flows in app-template/maestro/)

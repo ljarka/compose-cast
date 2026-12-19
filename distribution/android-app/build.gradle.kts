@@ -1,4 +1,5 @@
-// The whole Android app: compose-cast.properties configures it, the plugin brings the app shell.
+// AGP 9 compiles Kotlin itself (built-in Kotlin); only the Compose compiler plugin is added.
 plugins {
-    id("io.composecast.app") version "0.1.0"
+    alias(libs.plugins.android.application) apply false
+    alias(libs.plugins.kotlin.compose) apply false
 }

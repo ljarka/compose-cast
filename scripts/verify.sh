@@ -74,10 +74,10 @@ gradle :sdk-android:assembleDebug :sdk-android:lintDebug :sdk-android:testDebugU
   :preview-renderer:testDebugUnitTest  # Preview: http allowed in release (T-045); phone preview renderer (T-048)
 gradle -p gradle-plugins test   # included build: io.composecast.app plugin unit tests (T-044)
 
-step "App repository without Kotlin: publish dry run + build (T-024)"
+step "No-code app template (plugin + shell): publish dry run + build (T-024)"
 ./scripts/verify-app-repository.sh
 
-step "SDK consumer sample: publish dry run + build with R8 (T-061)"
+step "SDK consumers (sample + app template): publish dry run + build with R8 (T-061, ADR 0058)"
 ./scripts/verify-sdk-consumer.sh
 
 step "Screenshot verification (ADR 0006)"

@@ -1,9 +1,9 @@
-// compose-cast Android app repository (T-024): copy this directory and edit compose-cast.properties
-// (docs/playbooks/new-app-repository.md). maven.jarka.club hosts compose-cast's artifacts.
+// A compose-cast Android app: a plain Android project that shows the screens of your
+// compose-cast server through the SDK (io.composecast:sdk-android). Copy this directory to start
+// (README.md). maven.jarka.club hosts compose-cast's artifacts.
 
 pluginManagement {
     repositories {
-        maven("https://maven.jarka.club/releases")
         google()
         mavenCentral()
         gradlePluginPortal()
@@ -20,3 +20,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "my-app"
+include(":app")

@@ -1128,3 +1128,15 @@ README roadmap's "Etap" numbers.
      regexes, so a new country or rule is a server change only. Verified: `ContactRulesTest`, Maestro
      `address-book.yaml`, and on the emulator a message edited in `examples/demo` showed in the app
      without rebuilding it (data-dir reload).
+200. **App template = Hello World Android app with the SDK; CI renderer fix; v0.17.0** (2026-12-19,
+     owner) → [ADR 0058](decisions/0058-app-template-is-a-plain-android-app.md). `distribution/android-app/`
+     is now a plain Android project: version catalog, AGP + Compose, `sdk-android`, one `MainActivity`
+     with `ComposeCastFlow` on `main`, its own Gradle 9.6.0 wrapper, `-PserverUrl` for debug. The
+     plugin + properties template moved to `distribution/android-app-no-code/` (version 0.17.0,
+     wrapper added); the SDK sample got a wrapper and 0.17.0. The Release workflow attaches
+     `android-app.zip` / `android-app-no-code.zip` with the tag's version
+     (`scripts/package-app-templates.sh`). `verify-sdk-consumer.sh` builds a copy of the template
+     with its own `./gradlew`; a copy built against the published 0.17.0 showed "Hello World" from
+     the v0.17.0 server image on the emulator. Earlier the same day: the preview-renderer CI job
+     (red since T-020: exact PNG height of the demo `main`) now checks width + a height range
+     (`b53dd0c`), and v0.17.0 was released (host lists, address book).

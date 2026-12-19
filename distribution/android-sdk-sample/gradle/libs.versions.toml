@@ -1,7 +1,7 @@
 # Versions of the SDK consumer sample — an external project, so it has its own catalog
 # (the repo's gradle/libs.versions.toml is not available outside this repository).
 [versions]
-composecast = "0.1.0"
+composecast = "0.17.0"
 agp = "9.5.1"
 kotlin = "2.4.21"
 compose-bom = "2026.09.00"

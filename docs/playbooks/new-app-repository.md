@@ -1,9 +1,9 @@
-# Playbook — a new app repository (server + Android, no Kotlin)
+# Playbook — a new app repository (server + Android)
 
 How a product app built with compose-cast lives in its own repository
-([ADR 0017](../decisions/0017-apps-in-own-repositories.md), [ADR 0018](../decisions/0018-distribution-like-immich.md)).
-The repository holds only configuration and content; compose-cast is pulled as a published server
-image and published Android artifacts. First user: the example weather app (T-025; no longer a milestone, ADR 0038).
+([ADR 0017](../decisions/0017-apps-in-own-repositories.md), [ADR 0018](../decisions/0018-distribution-like-immich.md),
+[ADR 0058](../decisions/0058-app-template-is-a-plain-android-app.md)). compose-cast is pulled as a
+published server image and published Android artifacts.
 
 ```
 my-app/
@@ -13,13 +13,12 @@ my-app/
 │   └── data/
 │       ├── brand.json
 │       └── screens/<id>.json
-└── android/                     # copy of distribution/android-app/
-    ├── settings.gradle.kts      # Maven repository URL (twice)
-    ├── build.gradle.kts         # plugins { id("io.composecast.app") version "<x.y.z>" }
-    ├── gradle.properties
-    ├── compose-cast.properties  # name, applicationId, server URL, frame colors, icon
-    ├── icon.png                 # optional
-    └── gradle/wrapper/…, gradlew # `gradle wrapper --gradle-version 9.6.0` once
+└── android/                     # android-app.zip of the release (= distribution/android-app/)
+    ├── settings.gradle.kts      # compose-cast's Maven repository
+    ├── gradle/libs.versions.toml  # composecast = the server's release
+    ├── app/build.gradle.kts     # applicationId, SERVER_URL (debug / release)
+    ├── app/src/main/kotlin/…/MainActivity.kt   # ComposeCastFlow on the screen `main`
+    └── gradlew, gradle/wrapper/ # Gradle 9.6.0, included
 ```
 
 ## Server
@@ -36,55 +35,60 @@ Pin `COMPOSECAST_VERSION` to the same release as the Android plugin version, and
 
 ## Android
 
-1. Copy [`distribution/android-app/`](../../distribution/android-app) to `android/`.
-2. `settings.gradle.kts` already points at compose-cast's repository `https://maven.jarka.club/releases`
-   ([maven-repository.md](maven-repository.md)); change it only for a self-hosted mirror.
-3. `build.gradle.kts`: plugin version = the compose-cast release (e.g. `0.1.0` for tag `v0.1.0`).
-   Example of a whole app repository: the weather app (T-025).
-4. `compose-cast.properties`: `app.name`, `app.applicationId` (unique, never change after
-   publishing), `app.serverUrl` (https, required for release builds), frame colors, optional
-   `app.icon`. Keys: [gradle-plugins/AGENTS.md](../../gradle-plugins/AGENTS.md).
-   For development keep a second file, e.g. `compose-cast.local.properties`, with
-   `app.serverUrl=http://10.0.2.2:8080` (the host from the emulator) and select it with
-   `-Pcomposecast.appConfig=compose-cast.local.properties` — the release file stays untouched.
-5. Gradle wrapper: copy `gradlew` and `gradle/wrapper/` from compose-cast (same Gradle 9.6.0), or
-   run `gradle wrapper --gradle-version 9.6.0` with a local Gradle. `local.properties` with
-   `sdk.dir=…` (gitignored) unless `ANDROID_HOME` is set. Then:
+1. Download `android-app.zip` from the [latest release](https://github.com/ljarka/compose-cast/releases/latest)
+   (the SDK version is filled in) into `android/`, or copy [`distribution/android-app/`](../../distribution/android-app)
+   and set `composecast` in `gradle/libs.versions.toml` to your server's release.
+2. Rename: `applicationId` and `namespace` in `app/build.gradle.kts` (unique, never change the id
+   after publishing), the package of `MainActivity`, `app_name` in `res/values/strings.xml`, and the
+   release `SERVER_URL` (https).
+3. `local.properties` with `sdk.dir=…` (gitignored) unless `ANDROID_HOME` is set, or open the
+   directory in Android Studio. Then:
 
 ```bash
-./gradlew -Pcomposecast.appConfig=compose-cast.local.properties installDebug   # emulator; activity io.composecast.shell.ComposeCastActivity
-./gradlew assembleRelease               # https server URL; unsigned unless app.signing.* is set
+./gradlew installDebug                                   # emulator; server on the computer's :8080
+./gradlew installDebug -PserverUrl=http://10.0.2.2:8086  # another port
+./gradlew assembleRelease                                # R8 on; sign it like any Android app
 ```
 
-   Signed release (T-044): create a keystore once and keep it **out of git** (`*.jks` is ignored),
-   e.g. `keytool -genkeypair -keystore release.jks -alias release -keyalg RSA -keysize 2048 -validity 10000`;
-   in `compose-cast.properties` set `app.signing.storeFile=release.jks` and `app.signing.keyAlias=release`;
-   build with `COMPOSECAST_SIGNING_STORE_PASSWORD=… COMPOSECAST_SIGNING_KEY_PASSWORD=… ./gradlew assembleRelease`.
-   Missing passwords fail only release builds, naming the variable. Back up the keystore: an app
-   update must be signed with the same key.
-
-6. Optional: a Maestro flow that clicks through the screens. Maestro 2.x stores `takeScreenshot`
+4. Grow it with the [SDK guide](../guides/android-sdk.md): native screens next to server ones,
+   host values and lists of on-device data, events, dark mode. A complete example is
+   [`distribution/android-sdk-sample/`](../../distribution/android-sdk-sample) (Contacts tab = address book).
+5. Optional: a Maestro flow that clicks through the screens. Maestro 2.x stores `takeScreenshot`
    files under its output directory: `maestro test --test-output-dir build/maestro <flow>.yaml`.
+
+### Zero-code alternative (only server screens)
+
+`android-app-no-code.zip` / [`distribution/android-app-no-code/`](../../distribution/android-app-no-code):
+the `io.composecast.app` plugin + `compose-cast.properties` (name, `applicationId`, server URL,
+frame colors, icon, signing; keys in [gradle-plugins/AGENTS.md](../../gradle-plugins/AGENTS.md)). The
+plugin adds the app shell, so there is no Kotlin, and also no place for app code: no on-device data
+and no native screens. Develop against a local server with a second file
+`compose-cast.local.properties` (`app.serverUrl=http://10.0.2.2:8080`) and
+`./gradlew -Pcomposecast.appConfig=compose-cast.local.properties installDebug`. Signed release
+(T-044): `app.signing.storeFile` / `app.signing.keyAlias` in the properties file, passwords in
+`COMPOSECAST_SIGNING_STORE_PASSWORD` / `COMPOSECAST_SIGNING_KEY_PASSWORD`; keep the keystore out of
+git and backed up.
 
 ## Before a compose-cast release (or with unreleased framework changes)
 
 Nothing in the app repository changes:
 
 ```bash
-# in compose-cast: artifacts into build/maven-dry-run with the version the app asks for, server image
-./gradlew -PcomposecastVersion=0.1.0 publish :gradle-plugins:publish
+# in compose-cast: artifacts into build/maven-dry-run with the version the app asks for
+# (its catalog's `composecast`, e.g. 0.17.0; the local repository is searched first), server image
+./gradlew -PcomposecastVersion=0.17.0 publish :gradle-plugins:publish
 docker build -f server-app/Dockerfile -t ghcr.io/ljarka/compose-cast-server:local .
 # in the app: COMPOSECAST_VERSION=local in server/.env; android/:
-./gradlew --init-script <compose-cast>/scripts/local-maven.init.gradle.kts \
-  -Pcomposecast.appConfig=compose-cast.local.properties installDebug
+./gradlew --init-script <compose-cast>/scripts/local-maven.init.gradle.kts installDebug
 ```
 
-No Kotlin, manifest or resources in the app repository. Anything missing is a compose-cast feature
-request, never app code (ADR 0017).
+Anything generic that an app needs is a compose-cast feature request (ADR 0017); app-specific
+behavior lives in the app's own code (ADR 0058).
 
 ## Upgrade
 
-Bump the plugin version in `build.gradle.kts` and `COMPOSECAST_VERSION` on the server together.
+Bump `composecast` in `gradle/libs.versions.toml` (no-code: the plugin version in `build.gradle.kts`)
+and `COMPOSECAST_VERSION` on the server together.
 
 ## Verified
 
@@ -92,7 +96,9 @@ Bump the plugin version in `build.gradle.kts` and `COMPOSECAST_VERSION` on the s
 `assembleDebug` and `assembleRelease` with no Kotlin, installed on the emulator against the local
 image, Maestro flow through all screens passed.
 
-`./scripts/verify-app-repository.sh` (part of `verify.sh`) builds exactly `distribution/android-app/`
-from a publish dry run (`build/maven-dry-run`); `--install` puts it on the emulator. 2026-11-12:
+`./scripts/verify-sdk-consumer.sh` (part of `verify.sh`) builds a copy of `distribution/android-app/`
+with its own wrapper from a publish dry run (2026-12-19: the published 0.17.0 template showed
+"Hello World" from the v0.17.0 server image on the emulator). `./scripts/verify-app-repository.sh` builds
+exactly `distribution/android-app-no-code/` from a publish dry run (`build/maven-dry-run`); `--install` puts it on the emulator. 2026-11-12:
 installed side by side with the demo, Maestro `smoke.yaml` passed on both; publishing to a local
 Reposilite 3.6.6 in Docker accepted all artifacts, anonymous read 200.
