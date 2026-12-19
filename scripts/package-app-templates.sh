@@ -15,7 +15,7 @@ trap 'rm -rf "$WORK"' EXIT
 
 for name in android-app android-app-no-code; do
   # git archive: only committed files (no build/, .gradle/, local.properties); gradlew stays executable.
-  git archive --format=tar --prefix="$name/" HEAD "distribution/$name" | tar -x -C "$WORK" --strip-components=1
+  git archive --format=tar --prefix="$name/" "HEAD:distribution/$name" | tar -x -C "$WORK"
 done
 sed -i.bak -E "s|^composecast = \"[^\"]*\"|composecast = \"$VERSION\"|" "$WORK/android-app/gradle/libs.versions.toml"
 sed -i.bak -E "s|(id\(\"io.composecast.app\"\) version )\"[^\"]*\"|\1\"$VERSION\"|" "$WORK/android-app-no-code/build.gradle.kts"
