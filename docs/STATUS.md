@@ -30,6 +30,7 @@ history — do not edit by hand (`check-docs.sh` fails when it is stale). Detail
 | [T-020 Dynamic values (clock, light/dark, conditions)](tasks/T-020-dynamic-values.md) | Roadmap S5 | done (`6262d14`) |
 | [T-019 Gestures and visual effects](tasks/T-019-gestures-effects.md) | Roadmap S6 | done (`4f9830b`) |
 | [T-021 Text input (RC-native, alpha25) + native components via `CustomComponent`](tasks/T-021-native-components.md) | Roadmap S7 | done (`49392ed`) |
+| [T-084 MCP tools for agents: edit screens from Claude Code, see them on the phone](tasks/T-084-mcp-tools-for-agents.md) | Roadmap S2c (owner 2026-12-19) | needs design detail (owner: publish rule, tokens, local mode) |
 | [T-022 Advanced RC features (templates/nested docs, drag, sensors, 3D)](tasks/T-022-advanced-rc-features.md) | Roadmap S8 | ready |
 | [T-045 Generic Preview app + draft preview](tasks/T-045-preview-app.md) | Roadmap B | waiting for the owner — B1 Preview app + `/connect`, B2 draft preview done; B3 needs a fresh VPS + signing secrets (T-029 goes on meanwhile) |
 | [T-075 Admin screenshots with the renderer on the host](tasks/T-075-admin-screenshots-host-renderer.md) | quality (split from T-074) | later (re-records `data-binding.png`; no arm64 image upstream) |
@@ -119,6 +120,7 @@ history — do not edit by hand (`check-docs.sh` fails when it is stale). Detail
 
 - [T-065 First real integration: an existing Android app embeds `sdk-android`](tasks/T-065-first-real-integration.md): needs design detail (owner: which app and which screen)
 - [T-064 Gradle 10 readiness: detekt 2.x and no deprecated Kotlin DSL](tasks/T-064-gradle-10-readiness.md): blocked: detekt 2.x stable for Kotlin 2.4 (checked 2026-12-11; DSL part done `2e07fcc`)
+- [T-084 MCP tools for agents: edit screens from Claude Code, see them on the phone](tasks/T-084-mcp-tools-for-agents.md): needs design detail (owner: publish rule, tokens, local mode)
 
 ## Recent work (docs/history.md)
 

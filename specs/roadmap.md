@@ -102,6 +102,7 @@ step adds demo screens + goldens + verified notes.
 | S1 | Showcase gallery + capability matrix (T-066) | The demo home links one screen per RC group; the catalog has a "Demonstrated" column; README shows the matrix |
 | S2 | Community players beyond Android, time-boxed spike (T-067, amends ADR 0022) | Compatibility table of the demo documents in the CMP and C++/Skia players in `docs/remote-compose.md`; no iOS SDK |
 | S2b | Create and publish screens from the phone: AI chat in the Preview app, A2UI for the chat controls (T-079, ADR 0047; owner 2026-12-12: before S3) | An editor signs in in the Preview app, chats a screen into a draft, sees it natively and publishes it |
+| S2c | MCP tools for agents: an agent (Claude Code, Cursor…) reads the format, writes drafts, validates and renders them; the developer follows the draft live on the phone (T-084; owner 2026-12-19, after `yschimke/livery`'s `livery-mcp`) | Claude Code, connected to an admin-mode server, builds a screen from one sentence as a draft that the Preview app shows live |
 | S3 | Canvas: progress, charts, gradients, paths (T-018) | Chart and gradient demos with goldens |
 | S4 | Stateful components: tabs, toggles, visibility, host variables (T-017) | Tabs switch on the device without a request |
 | S5 | Dynamic values: clock, formatted numbers, light/dark, conditions (T-020) | A live clock and a light/dark screen run on the device |
