@@ -1,6 +1,6 @@
 # T-084 — MCP tools for agents: edit screens from Claude Code (or any agent), see them on the phone
 
-Status: needs design detail (owner: the three questions below) · Roadmap: S2c (owner 2026-12-19) ·
+Status: ready · Roadmap: S2c (owner 2026-12-19) ·
 Module: new `server-mcp`, server-admin, server-store, server-app
 
 ## Goal (owner)
@@ -10,8 +10,8 @@ Module: new `server-mcp`, server-admin, server-store, server-app
 (Claude Code, Cursor, any MCP client) at their compose-cast server. The agent reads the screen
 format, the live screens, custom components and data-source *names*, writes a screen as a
 **draft**, validates it, looks at the rendered phone image, and the developer sees the draft
-**live on their phone** (Preview app) while the agent iterates. Publishing stays a human step
-unless the owner decides otherwise.
+**live on their phone** (Preview app) while the agent iterates. The agent may also publish
+(owner 2026-12-19).
 
 The second authoring path next to the phone chat (T-079): there the server's own LLM writes the
 screen; here the developer's agent does it, the server only offers tools. No LLM runs on the
@@ -55,30 +55,29 @@ server for this.
   | `render_preview(json or id, dark?)` | viewer | phone PNG (MCP image content) + layout nodes; without a renderer the RC tree as text |
   | `save_draft(id, json, title?)` | editor | validate, then `saveDraft`; new id = new screen; history records "agent:<token name>" |
   | `phone_preview_link(id)` | editor | `/connect` link (+ QR as image) that opens the live draft in the Preview app; it updates on every `save_draft` |
-  | `publish(id)` | see Q1 | only if the owner allows it |
+  | `publish(id)` | editor | the panel's publish (registry built first; refused with the problems if it fails) |
 - **Resources:** `composecast://format`, `composecast://screens/{id}` (read-only mirrors of the tools,
   for clients that prefer resources).
 - **Limits:** rate limit per token, max JSON size as the panel, PNG max width 1080 px.
 
-## Questions for the owner (answer before `ready`)
+## Owner decisions (2026-12-19)
 
-1. **Publish:** may an agent publish? (a) never: drafts only, a person publishes in the panel or the
-   phone (recommended: same rule as the screen AI, ADR 0036); (b) only with a token that has an explicit
-   "may publish" flag; (c) any editor token.
-2. **Tokens:** (a) personal agent tokens created in the panel (Users → "Agent tokens": name, role ≤
-   your own, expiry, revoke; hashed in `server-store`; recommended); (b) reuse the phone login token
-   (expires, tied to a password sign-in, awkward for CLI config).
-3. **Local mode:** also ship a stdio `composecast-mcp` that works on a files-mode data dir (validate
-   and render `screens/*.json` in a repository, no server, like `livery-mcp`)? Recommended: later,
-   after the HTTP server proves useful.
+1. **Publish: any editor token may publish.** `publish(id)` is a v1 tool for `editor` and `admin`
+   tokens, built and checked like a panel publish (registry first, then write). This differs from
+   the screen AI, which only saves drafts (ADR 0036): there the server's LLM acts on its own, here
+   a developer runs their own agent with a token they created. Record it in the step-1 ADR; history
+   shows "agent:<token name>" for drafts and publishes.
+2. **Tokens: personal agent tokens** created in the panel (Users → "Agent tokens": name, role up to
+   the creator's own, expiry, revoke), stored hashed in `server-store`.
+3. **Local stdio mode: later**, after the HTTP server proves useful.
 
-## Steps (after the answers)
+## Steps
 
 1. Spike: MCP SDK + Ktor 3.6 + Kotlin 2.4 in `server-mcp`; one `ping`-like tool reachable from
    Claude Code. ADR (new module, transport, auth, publish rule).
-2. Tokens (per Q2): `server-store` table + schema bump, panel UI (Playwright), bearer check.
+2. Agent tokens: `server-store` table + schema bump, panel UI (Playwright), bearer check.
 3. Read + check tools (`get_format` … `render_preview`), unit tests with the SDK's in-process client.
-4. Write tools: `save_draft`, `phone_preview_link`, (`publish` per Q1); history attribution.
+4. Write tools: `save_draft`, `phone_preview_link`, `publish`; history attribution.
 5. E2E: Claude Code against a local admin-mode server builds a two-screen flow from a sentence;
    the draft is followed live in the Preview app on the emulator (Maestro screenshot).
 6. Docs: `docs/guides/agents-mcp.md` (setup for Claude Code / Cursor, token, tools, limits), README
