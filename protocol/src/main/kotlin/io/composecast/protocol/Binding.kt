@@ -239,7 +239,7 @@ public class Template private constructor(public val parts: List<Part>) {
 
         private val IDENTIFIER = Regex("[A-Za-z_][A-Za-z0-9_]*")
         private val ROOT = Regex("""^(\${'$'}index|[A-Za-z_][A-Za-z0-9_-]*)""")
-        private val STEP = Regex("""\.([A-Za-z0-9_${'$'}-]+)|\[(\d+)]""")
+        private val STEP = Regex("""\.([A-Za-z0-9_${'$'}-]+)|\[(\d+)\]""")
         private val NUMBER = Regex("""-?\d+(\.\d+)?""")
     }
 }

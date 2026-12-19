@@ -37,7 +37,9 @@ internal fun routeHostAction(
     }
 }
 
-private val INPUT_PLACEHOLDER = Regex("""\{\{\s*inputs\.([A-Za-z_][A-Za-z0-9_-]*)\s*}}""")
+// Braces escaped: Android's ICU regex rejects a bare `}}` (the JVM, and so Robolectric, accepts it);
+// unescaped, every action of every screen threw ExceptionInInitializerError on a device.
+private val INPUT_PLACEHOLDER = Regex("""\{\{\s*inputs\.([A-Za-z_][A-Za-z0-9_-]*)\s*\}\}""")
 
 /**
  * Replaces `{{inputs.<name>}}` placeholders in [action] with the current text of each named

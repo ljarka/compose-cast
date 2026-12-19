@@ -43,6 +43,11 @@ names are logged (`Log.w`, tag `ComposeCast`) and ignored. `protocol` is an `api
   (`routeHostAction`, `hapticConstant`) performs them on the player view; unknown kinds are ignored
   silently. `resolveActionInputs` substitutes `{{inputs.<name>}}` from `getNamedString("input:<name>")`
   before delivering actions (T-021, ADR 0056; `HostActionsTest`).
+- Regexes in code that runs on the device must escape `}` and `]` even where the JVM accepts them
+  bare: Android's ICU regex engine rejects `\s*}}` (`PatternSyntaxException` →
+  `ExceptionInInitializerError`), and Robolectric uses the JVM's engine, so no unit test notices. The
+  unescaped `INPUT_PLACEHOLDER` made every action of every screen disable the player on a device
+  (fixed 2026-12-19).
 
 ## Logging
 
