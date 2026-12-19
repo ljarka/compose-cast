@@ -98,4 +98,29 @@ class HostActionsTest {
             hapticConstant(Haptic.Tick, Build.VERSION_CODES.TIRAMISU),
         )
     }
+
+    @Test
+    fun `input placeholders in actions are resolved from named strings before delivery`() {
+        val actions = mutableListOf<Action>()
+        routeHostAction(
+            name = "navigate:search?q=%7B%7Binputs.q%7D%7D&missing=%7B%7Binputs.nope%7D%7D",
+            value = null,
+            perform = {},
+            onAction = { actions += it },
+            onActionValue = null,
+            readInput = { if (it == "q") "matrix" else null },
+        )
+        assertEquals(
+            listOf<Action>(Action.Navigate("search", mapOf("q" to "matrix", "missing" to ""))),
+            actions,
+        )
+        assertEquals(
+            Action.Custom("search:matrix"),
+            resolveActionInputs(Action.Custom("search:{{inputs.q}}")) { "matrix" },
+        )
+        assertEquals(
+            Action.Event("go", mapOf("q" to "matrix")),
+            resolveActionInputs(Action.Event("go", mapOf("q" to "{{inputs.q}}"))) { "matrix" },
+        )
+    }
 }

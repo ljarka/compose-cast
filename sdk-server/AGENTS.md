@@ -124,6 +124,11 @@ file and the JSON path; a file must be named `<id>.json`.
   `haptic:<kind>` host actions; effects wrap the whole component; `offset` inside a `graphicsLayer`
   would be clipped, so with a layer the shift is the layer's pixel translation. Tests:
   `GesturesRenderTest`.
+- **Text input & RC version gate (T-021, [ADR 0056](../docs/decisions/0056-text-input-and-rc-version-gate.md),
+  remote-compose.md behavior 38):** `render/InputStates.kt` (`InputStates`, `renderTextField`) emits
+  `TextInputLayout` (op 60) over named `input:<name>` strings in `global { }`; `ScreenRegistry.render`
+  checks `RenderContext.playerVersion` against `ScreenDefinition.requiredRcVersion()` and throws
+  `UnsupportedClientVersionException` (426) for alpha23 / legacy `"1.0"` players. Tests: `TextInputRenderTest`.
 
 ## Dependencies
 

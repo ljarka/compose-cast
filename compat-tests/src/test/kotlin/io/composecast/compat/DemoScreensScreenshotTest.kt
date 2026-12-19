@@ -136,6 +136,14 @@ class DemoScreensScreenshotTest {
     @Test
     fun effectsDark() = capture("effects", file = "effects-dark", darkTheme = true, repaint = true)
 
+    /** Native RC text input (T-021): search field, live mirror, keyboard & filter options. */
+    @Test
+    fun search() = capture("search")
+
+    /** The same text input screen in dark theme. */
+    @Test
+    fun searchDark() = capture("search", file = "search-dark", darkTheme = true)
+
     /** Interactive on-device sliders driving gauges, KPIs and text with no server round-trip. */
     @Test
     fun interactive() = capture("interactive")

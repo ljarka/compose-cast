@@ -187,6 +187,7 @@ internal class Editing(
             "kpi" -> "fill" to "wrap"
             "slider" -> "fill" to "44 dp"
             "stepper" -> "wrap" to "40 dp"
+            "textField" -> "fill" to "wrap"
             else -> slotWidth to "wrap"
         }
         return mapOf(

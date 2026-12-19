@@ -66,6 +66,8 @@ internal fun ScreenDefinition.screenContentProblems(): List<String> = buildList 
             visibilityIds = collectVisibilityIds(error),
         ),
     )
+    addAll(duplicateInputProblems(components, "components"))
+    addAll(duplicateInputProblems(error, "error"))
 }
 
 private fun collectVisibilityIds(components: List<Component>): Set<String> = buildSet {
@@ -504,6 +506,12 @@ private fun componentProblems(
                     ),
                 )
             }
+            is Component.TextField -> {
+                if (!BINDING_NAME.matches(component.name) || component.name in Roots.RESERVED) {
+                    add("$at.name: invalid textField name '${component.name}'")
+                }
+                component.maxLength?.let { if (it <= 0) add("$at.maxLength: must be > 0, was $it") }
+            }
             is Component.Grid -> {
                 if (component.columns !in 1..12) {
                     add("$at.columns: must be 1..12, was ${component.columns}")
@@ -703,19 +711,26 @@ internal fun ScreenDefinition.bindingProblems(): List<String> = buildList {
     addAll(templateProblems(title, "title", roots))
     var componentRoots = if (values.isNotEmpty()) roots + Roots.VALUES else roots
     if (host.isNotEmpty()) componentRoots = componentRoots + Roots.HOST
+    val inputNames = collectInputNames(components)
+    if (inputNames.isNotEmpty()) componentRoots = componentRoots + Roots.INPUTS
     componentRoots = componentRoots + Roots.DEVICE
-    addAll(componentBindingProblems(components, "components", componentRoots))
-    addAll(componentBindingProblems(error, "error", setOf(Roots.PARAMS)))
+    addAll(componentBindingProblems(components, "components", componentRoots, inputNames))
+    val errorInputs = collectInputNames(error)
+    val errorRoots = if (errorInputs.isNotEmpty()) setOf(Roots.PARAMS, Roots.INPUTS) else setOf(Roots.PARAMS)
+    addAll(componentBindingProblems(error, "error", errorRoots, errorInputs))
 }
 
 private fun ScreenDefinition.componentBindingProblems(
     list: List<Component>,
     path: String,
     roots: Set<String>,
+    inputNames: Set<String> = emptySet(),
 ): List<String> = buildList {
     list.forEachIndexed { i, component ->
         val at = "$path[$i]"
-        component.strings().forEach { (field, value) -> addAll(templateProblems(value, "$at.$field", roots)) }
+        component.strings().forEach { (field, value) ->
+            addAll(templateProblems(value, "$at.$field", roots, inputNames))
+        }
         if (component is Component.Repeat) {
             component.items.paths().forEach { (suffix, itemPath) ->
                 try {
@@ -733,18 +748,25 @@ private fun ScreenDefinition.componentBindingProblems(
             } else if (alias in roots) {
                 add("$at.as: '$alias' hides a data source or an outer repeat")
             }
-            addAll(componentBindingProblems(component.template, "$at.template", roots + alias + Roots.INDEX))
-            addAll(componentBindingProblems(component.empty, "$at.empty", roots))
+            addAll(
+                componentBindingProblems(component.template, "$at.template", roots + alias + Roots.INDEX, inputNames),
+            )
+            addAll(componentBindingProblems(component.empty, "$at.empty", roots, inputNames))
         }
         if (component !is Component.Repeat) {
             component.childLists().forEach { (field, children) ->
-                addAll(componentBindingProblems(children, "$at.$field", roots))
+                addAll(componentBindingProblems(children, "$at.$field", roots, inputNames))
             }
         }
     }
 }
 
-private fun ScreenDefinition.templateProblems(text: String, at: String, roots: Set<String>): List<String> = buildList {
+private fun ScreenDefinition.templateProblems(
+    text: String,
+    at: String,
+    roots: Set<String>,
+    inputNames: Set<String> = emptySet(),
+): List<String> = buildList {
     if (!Template.hasBindings(text)) return@buildList
     val template = try {
         Template.parse(text)
@@ -758,7 +780,7 @@ private fun ScreenDefinition.templateProblems(text: String, at: String, roots: S
             addAll(deviceProblems(e, where, roots))
             return@forEach
         }
-        addAll(pathProblems(e, where, roots))
+        addAll(pathProblems(e, where, roots, inputNames))
         e.filters.forEach { f ->
             f.paths.filterNotNull().forEach { arg ->
                 if (f.name !in Filters.PATH_ARGUMENTS) {
@@ -781,6 +803,8 @@ private fun ScreenDefinition.templateProblems(text: String, at: String, roots: S
                     add("$where: on-device values only support 'round' and 'number' filters, not '${f.name}'")
                 e.root == Roots.HOST && f.name !in ON_DEVICE_NUMBER_FILTERS ->
                     add("$where: host values only support 'round' and 'number' filters, not '${f.name}'")
+                e.root == Roots.INPUTS ->
+                    add("$where: input values do not support filters, got '${f.name}'")
                 f.name == "countdown" ->
                     add("$where: 'countdown' only works on {{device.now}}")
                 f.name == "lookup" && f.args.single() !in lookups ->
@@ -828,40 +852,52 @@ private fun numberFilterProblem(f: FilterCall, where: String): String? {
 }
 
 /** Root and `params`/`values` checks of one path: a template expression or a path filter argument (T-041). */
-private fun ScreenDefinition.pathProblems(e: Template.Expression, where: String, roots: Set<String>): List<String> =
-    buildList {
-        when {
-            e.root == Roots.SECRET && Roots.SECRET !in roots ->
-                add("$where: secrets are only allowed in data source urls and headers")
-            e.root !in roots -> add("$where: ${unknownRoot(e.root, roots)}")
-            e.root == Roots.PARAMS -> {
-                val param = (e.path.singleOrNull() as? PathStep.Key)?.name
-                if (param == null) {
-                    add("$where: use {{params.<name>}}")
-                } else if (param !in params) {
-                    add("$where: unknown param '$param' (declare it in \"params\")")
-                }
+private fun ScreenDefinition.pathProblems(
+    e: Template.Expression,
+    where: String,
+    roots: Set<String>,
+    inputNames: Set<String> = emptySet(),
+): List<String> = buildList {
+    when {
+        e.root == Roots.SECRET && Roots.SECRET !in roots ->
+            add("$where: secrets are only allowed in data source urls and headers")
+        e.root !in roots -> add("$where: ${unknownRoot(e.root, roots)}")
+        e.root == Roots.PARAMS -> {
+            val param = (e.path.singleOrNull() as? PathStep.Key)?.name
+            if (param == null) {
+                add("$where: use {{params.<name>}}")
+            } else if (param !in params) {
+                add("$where: unknown param '$param' (declare it in \"params\")")
             }
-            e.root == Roots.VALUES -> {
-                val valueName = (e.path.singleOrNull() as? PathStep.Key)?.name
-                if (valueName == null) {
-                    add("$where: use {{values.<name>}}")
-                } else if (valueName !in values) {
-                    add("$where: unknown value '$valueName' (declare it in \"values\")")
-                }
-            }
-            e.root == Roots.HOST -> {
-                val hostName = (e.path.singleOrNull() as? PathStep.Key)?.name
-                if (hostName == null) {
-                    add("$where: use {{host.<name>}}")
-                } else if (hostName !in host) {
-                    add("$where: unknown host variable '$hostName' (declare it in \"host\")")
-                }
-            }
-            e.root == Roots.SECRET && (e.path.singleOrNull() !is PathStep.Key) ->
-                add("$where: use {{secret.<NAME>}}")
         }
+        e.root == Roots.VALUES -> {
+            val valueName = (e.path.singleOrNull() as? PathStep.Key)?.name
+            if (valueName == null) {
+                add("$where: use {{values.<name>}}")
+            } else if (valueName !in values) {
+                add("$where: unknown value '$valueName' (declare it in \"values\")")
+            }
+        }
+        e.root == Roots.HOST -> {
+            val hostName = (e.path.singleOrNull() as? PathStep.Key)?.name
+            if (hostName == null) {
+                add("$where: use {{host.<name>}}")
+            } else if (hostName !in host) {
+                add("$where: unknown host variable '$hostName' (declare it in \"host\")")
+            }
+        }
+        e.root == Roots.INPUTS -> {
+            val inputName = (e.path.singleOrNull() as? PathStep.Key)?.name
+            if (inputName == null) {
+                add("$where: use {{inputs.<name>}}")
+            } else if (inputName !in inputNames) {
+                add("$where: unknown input '$inputName' (add a textField with name '$inputName')")
+            }
+        }
+        e.root == Roots.SECRET && (e.path.singleOrNull() !is PathStep.Key) ->
+            add("$where: use {{secret.<NAME>}}")
     }
+}
 
 private fun unknownRoot(root: String, roots: Set<String>) =
     "unknown '$root' (available here: ${roots.sorted().joinToString()})"

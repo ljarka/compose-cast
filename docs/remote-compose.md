@@ -137,7 +137,7 @@ compose-cast tasks that expose each group: T-012…T-021 ([queue](tasks/README.m
 | Dynamic values | time (`hour()`, `minutes()`, `seconds()`, `dayOfMonth()`, `month()`, `Rc.Time.YEAR`, `INT_EPOCH_SECOND`, `timeAttribute`), `createTextFromFloat`/`RcTextFromFloatSpec` grouping, `textMerge`, `windowWidth/Height`, `apiLevel`, `FloatExpression` `ifElse` + `Modifier.visibility`, `addThemedColor` (`ColorTheme`), named colors/floats/texts (host-settable) | done (T-020) | `dynamic` (dynamic.png, dynamic-dark.png, dynamic-tablet.png), `dashboard`, `interactive`, `host` |
 | Native views | `Custom(config, properties)` layout; Android player hosts it via `RemoteComposePlayer.setCustomSupport(AndroidCustomContext)` (`remote-player-view`) | T-021 | T-021 |
 | Exotic | sensors (accelerometer, gyroscope, magnetometer, light), particles, sound (`addSound`, `playSound`), meshes, bitmap fonts, `defineMacro` (templates), `wakeIn` | T-022 | T-022 |
-| Text input (alpha25) | `TextInputLayout`/`EditableText` (op 60) + auto `AndroidTextInputSupport` | T-021 | T-021 |
+| Text input (alpha25) | `TextInputLayout`/`EditableText` (op 60) + auto `AndroidTextInputSupport` | done (T-021) | `search` (`search.png`, `search-dark.png`), `TextInputTest` |
 | Nested documents (alpha24) | `LAYOUT_RC_DOC`, `MAP_RC_DOC_VARIABLES`, `BinaryData`, `player.setRcResolver` | T-022 | T-022 |
 | Property bundles (alpha25) | `MODIFIER_PROPERTY_BUNDLE`, `PROPERTY_BUNDLE_LOOKUP` | — | not applicable: dynamic values reverted upstream (alpha26-dev), no use case yet |
 | Data maps & functions | `remoteDataMap`, `lookupText/Float/Int/Boolean`, `remoteFunction` | T-020 | T-020 |
@@ -745,6 +745,28 @@ all goldens.
       reorder. `offset` is paint-only (`layout()` empty; dp scaled by density under
       `DENSITY_BEHAVIOR_DP`), so it moves neither layout nor touch area; inside a layer it would be
       clipped.
+38. **Native RC text input (`TextInputLayout`, op 60) and alpha23 compatibility** (verified alpha25
+    published sources `TextInputLayout.java`, `TextInputSession.java`, `AndroidTextInputSupport.java`,
+    `RemoteComposeView.java`, `HostNamedActionOperation.java`, `RcScope.kt`, `RcTypes.kt`;
+    Robolectric `TextInputTest` + `search.png`/`search-dark.png`, 2026-12-19, T-021, ADR 0056):
+    - `TextInputLayout` (op 60, `LAYOUT_TEXT_INPUT`) wraps free content (e.g. a `Text` bound to the
+      same `remoteNamedText("input:<name>", initial)` declared in `global { }`). The View player
+      auto-installs `AndroidTextInputSupport`: tapping mounts an `EditText` overlay styled from the
+      bound `CoreText` (`color`, `fontSize`, `fontWeight`, `textAlign`, `padding`, hint = 40% alpha
+      of text color), writing edits back into `RemoteComposeState` on every keystroke (or on done/blur
+      with `FLAG_COMMIT_ON_DONE`).
+    - Touching outside the `EditText` (e.g. a Search/Submit button) triggers
+      `AndroidTextInputSupport.onTouchDown` → `dismiss(true)` → `session.setText(...)` **before**
+      the button's click runs, and returns `false` so the button still receives the tap.
+    - Pressing the IME action key (Done/Search/Go) only commits and dismisses the editor; it does
+      not fire a host action. Submitting uses an explicit button bound to `{{inputs.<name>}}`,
+      resolved by `sdk-android` via `player.getNamedString("input:<name>")`.
+    - Live data updates (`applyUpdate`) replace `TextData` by id in `mARContext`; while an editor is
+      open the `EditText` retains its text and writes it back on `dismiss(true)`.
+    - **Alpha23 incompatibility**: `RemoteComposeBuffer` throws on unknown opcodes, and both alpha23
+      and alpha25 report `DOCUMENT_API_LEVEL = 8`. The server gates `TextField` screens on
+      `X-Composecast-Player-Version` (`>= 1.0.0-alpha25`), returning HTTP `426` to older/legacy
+      clients (ADR 0056).
 
 ## RC JSON (`RemoteComposeJsonParser`) — spike for custom components (verified alpha23, 2026-11-26)
 

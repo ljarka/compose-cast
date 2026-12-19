@@ -145,12 +145,14 @@ internal fun ApplicationCall.renderContext(id: String): RenderContext {
         else -> ImageMode.Embedded
     }
     val imageBaseUrl = if (imageMode == ImageMode.ClientUrl) requestOrigin() else null
+    val playerVersion = request.headers[Headers.PLAYER_VERSION]
     return RenderContext(
         params = params,
         rcApiLevel = rcApiLevel,
         rcProfiles = rcProfiles,
         imageMode = imageMode,
         imageBaseUrl = imageBaseUrl,
+        playerVersion = playerVersion,
     )
 }
 

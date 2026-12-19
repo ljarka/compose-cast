@@ -29,4 +29,13 @@ internal val FIELD_HELP = mapOf(
     "rotation" to "degrees clockwise around the center",
     "scale" to "uniform scale > 0 around the center",
     "zIndex" to "paint order among siblings (higher on top; whole-number steps)",
+    "placeholder" to "hint shown while the text field is empty",
+    "keyboard" to "software keyboard layout (text, number, decimal, email, phone, uri, password)",
+    "imeAction" to "keyboard action key (done, search, go, send, next, default)",
+    "multiLine" to "allow multiple lines (Enter inserts a newline)",
+    "maxLength" to "maximum character count (empty = unlimited)",
+    "filter" to "allowed characters (none, digits, decimal, alphanumeric)",
+    "capitalization" to "automatic capitalization (none, characters, words, sentences)",
+    "autoCorrect" to "enable keyboard auto-correction",
+    "commitOnDone" to "write to {{inputs.<name>}} only on done/blur instead of every keystroke",
 )

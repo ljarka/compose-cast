@@ -5,6 +5,7 @@ import io.composecast.protocol.ActionCodec
 import io.composecast.protocol.Alignment
 import io.composecast.protocol.Arrangement
 import io.composecast.protocol.ButtonVariant
+import io.composecast.protocol.Capitalization
 import io.composecast.protocol.ChartKind
 import io.composecast.protocol.Component
 import io.composecast.protocol.ContentScale
@@ -12,6 +13,9 @@ import io.composecast.protocol.DataSource
 import io.composecast.protocol.FontWeight
 import io.composecast.protocol.HostType
 import io.composecast.protocol.HostVariable
+import io.composecast.protocol.ImeAction
+import io.composecast.protocol.InputFilter
+import io.composecast.protocol.KeyboardType
 import io.composecast.protocol.Live
 import io.composecast.protocol.Modifier
 import io.composecast.protocol.Padding
@@ -188,6 +192,38 @@ public open class ComponentsBuilder internal constructor(private val context: St
         modifier: Modifier = Modifier.NONE,
     ) {
         components += Component.Stepper(controls, step, text, color, modifier)
+    }
+
+    /** Editable text field backed by RC `TextInputLayout` (T-021, ADR 0056; requires RC alpha25). */
+    @Suppress("LongParameterList")
+    public fun textField(
+        name: String,
+        value: String = "",
+        placeholder: String? = null,
+        keyboard: KeyboardType = KeyboardType.Text,
+        imeAction: ImeAction = ImeAction.Done,
+        multiLine: Boolean = false,
+        maxLength: Int? = null,
+        filter: InputFilter = InputFilter.None,
+        capitalization: Capitalization = Capitalization.None,
+        autoCorrect: Boolean = false,
+        commitOnDone: Boolean = false,
+        modifier: Modifier = Modifier.NONE,
+    ) {
+        components += Component.TextField(
+            name = name,
+            value = value,
+            placeholder = placeholder,
+            keyboard = keyboard,
+            imeAction = imeAction,
+            multiLine = multiLine,
+            maxLength = maxLength,
+            filter = filter,
+            capitalization = capitalization,
+            autoCorrect = autoCorrect,
+            commitOnDone = commitOnDone,
+            modifier = modifier,
+        )
     }
 
     /** A custom component (raw RC JSON, ADR 0033) by [component] id; [args] fill its params (bindable). */

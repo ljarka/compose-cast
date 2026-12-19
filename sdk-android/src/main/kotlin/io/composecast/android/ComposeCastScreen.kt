@@ -20,6 +20,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import io.composecast.protocol.Action
+import io.composecast.protocol.InputNames
 import kotlinx.coroutines.flow.Flow
 
 /**
@@ -139,6 +140,7 @@ private fun RemoteComposePlayer.show(
                 onAction(action)
             },
             onActionValue = onActionValue,
+            readInput = { field -> getNamedString(InputNames.variableName(field)) },
         )
     }
 }

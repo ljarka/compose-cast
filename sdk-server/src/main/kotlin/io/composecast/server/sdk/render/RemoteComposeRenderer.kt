@@ -178,9 +178,10 @@ internal class RemoteComposeRenderer(
                     val theme = ThemeColors.allocate(writer, env.palette)
                     val values = ScreenValues.allocate(this, writer, screen)
                     val host = HostStates.allocate(this, screen)
+                    val inputs = InputStates.allocate(this, screen)
                     val visibility = VisibilityStates.allocate(this, screen)
                     val showIf = ShowIfStates.allocate(this, writer, screen)
-                    val states = RenderStates(values, visibility, showIf, host)
+                    val states = RenderStates(values, visibility, showIf, host, inputs)
                     val clientImageRefs = when (imageMode) {
                         ImageMode.Embedded -> ClientImageRefs.EMPTY
                         ImageMode.ClientNamed -> ClientImageRefs.allocateNamed(this, screen)
@@ -408,6 +409,7 @@ internal class RenderStates(
     val visibility: VisibilityStates = VisibilityStates.EMPTY,
     val showIf: ShowIfStates = ShowIfStates.EMPTY,
     val host: HostStates = HostStates.EMPTY,
+    val inputs: InputStates = InputStates.EMPTY,
 ) {
     companion object {
         val EMPTY = RenderStates()
@@ -436,6 +438,7 @@ internal class RenderEnv(
     val visibility: VisibilityStates get() = states.visibility
     val showIf: ShowIfStates get() = states.showIf
     val host: HostStates get() = states.host
+    val inputs: InputStates get() = states.inputs
 
     /** One RC JSON parser per document (custom components, ADR 0033), on the active [writer]. */
     private val parser by lazy { RcJsonBridge.parser(writer) }

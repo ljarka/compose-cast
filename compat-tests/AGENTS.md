@@ -27,6 +27,8 @@ This module only. Touches both `sdk-server` and `sdk-android` at test time — t
 | `src/test/screenshots/dynamic*.png` | Goldens for the demo `dynamic` screen: phone light (`dynamic.png`), phone dark (`dynamic-dark.png`), tablet light (`dynamic-tablet.png`) with a fixed UTC clock (T-020) |
 | `GesturesTest.kt` | T-019: tap, long press and double tap dispatch distinct actions on one component through the real player (double tap = `tap` then `double`), long-press/double-tap-only components ignore a single tap, `haptic:` host actions never reach `onAction` |
 | `src/test/screenshots/effects*.png` | Goldens for the demo `effects` screen (T-019), light and dark; captured with `repaint = true` (painted twice like a device: `zIndex` and layer expressions lag one paint, remote-compose.md behavior 37) |
+| `TextInputTest.kt` | T-021: tapping `TextField` mounts an `EditText` overlay, typing updates the named string, and tapping Submit commits and delivers `Action.Navigate` with `{{inputs.q}}` |
+| `src/test/screenshots/search*.png` | Goldens for the demo `search` screen (T-021), light and dark |
 | `CustomComponentTapTest.kt` | T-049/T-057 taps located via `ScreenDocument.layoutNodes()` (semantics descriptions on the tile/tap-area wrappers), never fixed coordinates — layout shifts (e.g. T-066 captions) must not break them |
 | `src/test/screenshots/host.png` | Golden for the demo `host` screen (T-068) |
 | `src/test/screenshots/sdk-error-slot.png` | Golden for the SDK's default error slot (`ComposeCastDefaults.Error`, T-059) |

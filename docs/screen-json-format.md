@@ -188,6 +188,9 @@ Reactive numeric values that live on the phone (no server round-trip): declared 
   (by default the value with as many decimals as `step` has). Not on an animated value or one a
   slider controls.
 - `buttonGroup`: `{ "type": "buttonGroup", "spacing": 8, "children": [ { "type": "button", … }, … ] }`
+- `textField` (T-021, [ADR 0056](decisions/0056-text-input-and-rc-version-gate.md), requires RC `1.0.0-alpha25`):
+  `{ "type": "textField", "name": "q", "value": "{{params.q}}", "placeholder": "Search…", "keyboard": "text|number|decimal|email|phone|uri|password", "imeAction": "done|search|go|send|next|default", "multiLine": false, "maxLength": 80, "filter": "none|digits|decimal|alphanumeric", "capitalization": "none|characters|words|sentences", "autoCorrect": false, "commitOnDone": false }`.
+  Backed by a named RC string (`input:<name>`); sibling texts and action params/payloads/args may bind `{{inputs.<name>}}` (resolved on the device). Older players (`X-Composecast-Player-Version < 1.0.0-alpha25`) receive HTTP `426`.
   2..5 `button`s only, sharing the full width (their own `width`/`weight` are ignored); the pressed
   one grows by 24 dp taken from its neighbors (Material 3 Expressive button group; with
   `variant: expressive` the pressed one also morphs into a rounded square).

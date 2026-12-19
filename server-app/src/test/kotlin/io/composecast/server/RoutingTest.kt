@@ -236,4 +236,13 @@ class RoutingTest {
         ready = false
         assertEquals(HttpStatusCode.ServiceUnavailable, client.get("/health").status)
     }
+
+    @Test
+    fun `text input screen rejects alpha23 player with 426 and serves alpha25 (T-021)`() = testApplication {
+        application { module(screens) }
+        val old = client.get("/screens/search") { header(Headers.PLAYER_VERSION, "1.0.0-alpha23") }
+        assertEquals(HttpStatusCode.UpgradeRequired, old.status)
+        val ok = client.get("/screens/search") { header(Headers.PLAYER_VERSION, "1.0.0-alpha25") }
+        assertEquals(HttpStatusCode.OK, ok.status)
+    }
 }

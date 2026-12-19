@@ -134,7 +134,7 @@ What the demo screens demonstrate, per RC capability group (full matrix with gol
 | Theming light/dark | ✅ brand colors + `darkTheme` |
 | Canvas (gauges, charts, designer) | ✅ `dashboard`, `custom` |
 | Dynamic & host values | ✅ `dashboard`, `interactive`, `host` (clock/conditions ⏳ T-020) |
-| Native views / text input | ⏳ T-021 |
+| Text input / native views | ✅ `textField` (RC `TextInputLayout`, T-021); `CustomComponent` deferred |
 | Exotic (3D, particles, sound, macros) | ⏳ T-022 |
 
 ### Performance

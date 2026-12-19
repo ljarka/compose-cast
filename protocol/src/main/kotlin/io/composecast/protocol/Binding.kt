@@ -256,6 +256,9 @@ public object Roots {
 
     /** On-device values resolved at play time (T-020, ADR 0054): see [DeviceValues]. */
     public const val DEVICE: String = "device"
+
+    /** User-edited [Component.TextField] strings resolved on the device (T-021, ADR 0056). */
+    public const val INPUTS: String = "inputs"
     public const val INDEX: String = "\$index"
-    internal val RESERVED: Set<String> = setOf(PARAMS, SECRET, VALUES, HOST, DEVICE, INDEX)
+    internal val RESERVED: Set<String> = setOf(PARAMS, SECRET, VALUES, HOST, DEVICE, INPUTS, INDEX)
 }

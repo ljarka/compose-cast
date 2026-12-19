@@ -264,6 +264,7 @@ internal class BoundScreen(val definition: ScreenDefinition, private val fetcher
         is Component.Segmented -> listOf(
             c.copy(options = c.options.map { render(it, roots) }, modifier = bindModifier(c.modifier, roots)),
         )
+        is Component.TextField -> bindTextField(c, roots)
         is Component.Column ->
             listOf(c.copy(children = bindComponents(c.children, roots), modifier = bindModifier(c.modifier, roots)))
         is Component.Row ->
@@ -278,14 +279,16 @@ internal class BoundScreen(val definition: ScreenDefinition, private val fetcher
             listOf(c.copy(children = bindComponents(c.children, roots), modifier = bindModifier(c.modifier, roots)))
         is Component.Grid ->
             listOf(c.copy(children = bindComponents(c.children, roots), modifier = bindModifier(c.modifier, roots)))
-        is Component.Repeat -> {
-            val items = items(c.items, roots).let { all -> c.limit?.let { all.take(it) } ?: all }
-            if (items.isEmpty()) {
-                bindComponents(c.empty, roots)
-            } else {
-                items.flatMapIndexed { i, item ->
-                    bindComponents(c.template, roots + (c.alias to item) + (INDEX to JsonPrimitive(i)))
-                }
+        is Component.Repeat -> bindRepeat(c, roots)
+    }
+
+    private fun bindRepeat(c: Component.Repeat, roots: Map<String, JsonElement>): List<Component> {
+        val items = items(c.items, roots).let { all -> c.limit?.let { all.take(it) } ?: all }
+        return if (items.isEmpty()) {
+            bindComponents(c.empty, roots)
+        } else {
+            items.flatMapIndexed { i, item ->
+                bindComponents(c.template, roots + (c.alias to item) + (INDEX to JsonPrimitive(i)))
             }
         }
     }
@@ -307,6 +310,14 @@ internal class BoundScreen(val definition: ScreenDefinition, private val fetcher
         }
         return listOf(c.copy(url = url, alt = render(c.alt, roots), modifier = bindModifier(c.modifier, roots)))
     }
+
+    private fun bindTextField(c: Component.TextField, roots: Map<String, JsonElement>): List<Component> = listOf(
+        c.copy(
+            value = render(c.value, roots),
+            placeholder = c.placeholder?.let { render(it, roots) },
+            modifier = bindModifier(c.modifier, roots),
+        ),
+    )
 
     private fun bindTabs(c: Component.Tabs, roots: Map<String, JsonElement>): List<Component> = listOf(
         c.copy(
@@ -524,7 +535,7 @@ internal class BoundScreen(val definition: ScreenDefinition, private val fetcher
         private const val INDEX = "\$index"
 
         /** Expressions the renderer compiles into on-device expressions: the Binder leaves them in the text. */
-        private val ON_DEVICE_ROOTS = setOf(Roots.VALUES, Roots.HOST, Roots.DEVICE)
+        private val ON_DEVICE_ROOTS = setOf(Roots.VALUES, Roots.HOST, Roots.DEVICE, Roots.INPUTS)
 
         private val templates = ConcurrentHashMap<String, Template>()
         private val formatters = ConcurrentHashMap<String, DateTimeFormatter>()

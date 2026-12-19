@@ -1,0 +1,128 @@
+{
+  "id": "search",
+  "title": "Text input",
+  "padding": 16,
+  "params": {
+    "q": {
+      "default": ""
+    }
+  },
+  "components": [
+    {
+      "type": "text",
+      "text": "RC primitives: TextInputLayout (op 60), AndroidTextInputSupport, named editable string, live inputs mirroring and submit param resolution.",
+      "style": "caption"
+    },
+    {
+      "type": "spacer",
+      "height": 12
+    },
+    {
+      "type": "text",
+      "text": "Search & submit",
+      "style": "h2"
+    },
+    {
+      "type": "spacer"
+    },
+    {
+      "type": "row",
+      "children": [
+        {
+          "type": "textField",
+          "name": "q",
+          "value": "{{params.q}}",
+          "placeholder": "Search query…",
+          "imeAction": "search",
+          "modifier": {
+            "weight": 1.0,
+            "semantics": {
+              "description": "Search query"
+            }
+          }
+        },
+        {
+          "type": "button",
+          "label": "Go",
+          "action": {
+            "type": "navigate",
+            "screen": "search",
+            "params": {
+              "q": "{{inputs.q}}"
+            }
+          },
+          "modifier": {
+            "width": "wrap"
+          }
+        }
+      ],
+      "verticalAlignment": "center",
+      "spacing": 8
+    },
+    {
+      "type": "spacer"
+    },
+    {
+      "type": "card",
+      "children": [
+        {
+          "type": "text",
+          "text": "Live: {{inputs.q}}"
+        },
+        {
+          "type": "text",
+          "text": "Submitted param q: {{params.q}}",
+          "style": "caption"
+        }
+      ],
+      "spacing": 4
+    },
+    {
+      "type": "spacer",
+      "height": 16
+    },
+    {
+      "type": "text",
+      "text": "Keyboards & filters",
+      "style": "h2"
+    },
+    {
+      "type": "spacer"
+    },
+    {
+      "type": "textField",
+      "name": "code",
+      "placeholder": "4-digit PIN (digits only)",
+      "keyboard": "number",
+      "maxLength": 4,
+      "filter": "digits",
+      "modifier": {
+        "semantics": {
+          "description": "PIN field"
+        }
+      }
+    },
+    {
+      "type": "spacer"
+    },
+    {
+      "type": "textField",
+      "name": "note",
+      "placeholder": "Multi-line note…",
+      "imeAction": "default",
+      "multiLine": true,
+      "capitalization": "sentences",
+      "autoCorrect": true,
+      "modifier": {
+        "height": 96,
+        "semantics": {
+          "description": "Note field"
+        }
+      }
+    },
+    {
+      "type": "spacer",
+      "height": 16
+    }
+  ]
+}

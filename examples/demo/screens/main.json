@@ -162,6 +162,17 @@
     },
     {
       "type": "button",
+      "label": "Text input",
+      "action": {
+        "type": "navigate",
+        "screen": "search"
+      }
+    },
+    {
+      "type": "spacer"
+    },
+    {
+      "type": "button",
       "label": "Actions",
       "action": {
         "type": "navigate",

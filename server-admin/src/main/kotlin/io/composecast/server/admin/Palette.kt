@@ -53,6 +53,7 @@ internal object Palette {
         "kpi" to """{"value": "1,284", "label": "Key figure"}""",
         "slider" to """{"controls": "value"}""",
         "stepper" to """{"controls": "value"}""",
+        "textField" to """{"name": "query", "placeholder": "Type here…"}""",
         "custom" to """{"component": "my-component"}""",
     ).mapValues { (type, json) ->
         JsonObject(mapOf("type" to JsonPrimitive(type)) + Json.parseToJsonElement(json) as JsonObject)
@@ -64,7 +65,7 @@ internal object Palette {
         "Layout" to listOf("column", "row", "box", "card", "grid", "flow", "fitBox", "expandable", "tabs"),
         "Data" to listOf("repeat"),
         "Dashboard" to listOf("gauge", "progress", "chart", "rating", "sparkline", "kpi", "slider"),
-        "Controls" to listOf("switch", "checkbox", "radioGroup", "segmented", "stepper"),
+        "Controls" to listOf("textField", "switch", "checkbox", "radioGroup", "segmented", "stepper"),
     )
 
     /** Types that each own a screen value: a new one picks a value no other one controls. */
@@ -121,6 +122,13 @@ internal object Palette {
                 "a repeat lists data from an API: add a data source first (select Screen, field Data)"
             }
             return JsonObject(starter + ("items" to JsonPrimitive(source)))
+        }
+        if (type == "textField") {
+            val used = textFieldNames(screen)
+            val chosen = generateSequence(1) { it + 1 }
+                .map { if (it == 1) "query" else "query$it" }
+                .first { it !in used }
+            return JsonObject(starter + ("name" to JsonPrimitive(chosen)))
         }
         if (type == "slider" || type == "stepper") {
             val valuesObj = (screen["values"] as? JsonObject).orEmpty()
@@ -329,6 +337,23 @@ internal object Palette {
             JsonObject(screen + ("values" to JsonObject(rest)))
         }
         return Result(updated, "")
+    }
+
+    /** Names of every `textField` currently on [screen], so a new palette item gets a unique name. */
+    private fun textFieldNames(screen: JsonObject): Set<String> = buildSet {
+        fun walk(el: JsonElement) {
+            when (el) {
+                is JsonArray -> el.forEach(::walk)
+                is JsonObject -> {
+                    if ((el["type"] as? JsonPrimitive)?.content == "textField") {
+                        (el["name"] as? JsonPrimitive)?.content?.let(::add)
+                    }
+                    el.values.forEach(::walk)
+                }
+                else -> Unit
+            }
+        }
+        walk(screen)
     }
 
     /** The component that owns a list path (`components.1.children` → `components.1`), `""` for the screen's lists. */

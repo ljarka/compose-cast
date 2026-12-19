@@ -165,7 +165,7 @@ Android only ([ADR 0022](decisions/0022-android-only.md), owner 2026-11-16).
 - [x] Device-side values: live clock, countdown, formatted numbers, light/dark colors, conditions — T-020 (ADR 0054)
 - [ ] Forms: fields, validation, submit to API/webhook/database — T-034
 - [ ] App user accounts via Supabase (login, per-user data with RLS) — T-035
-- [ ] Text input / search (RC `TextInputLayout` since alpha25; native views via `CustomComponent` for map/video) — T-021; expressions (conditional visibility, computed text) — T-017, T-020
+- [x] Text input / search (RC `TextInputLayout` since alpha25, `textField` + `{{inputs.<name>}}` + player-version gate; native views via `CustomComponent` deferred per ADR 0040/0056) — T-021; expressions (conditional visibility, computed text) — T-017, T-020
 - [ ] Templates: reusable components; RC macros / nested documents / DEFLATE `compress()` to shrink documents — T-022
 - [ ] Drag/swipe, sensors, particles, sound, 3D scenes — T-022
 

@@ -20,18 +20,51 @@ internal fun routeHostAction(
     perform: (Haptic) -> Unit,
     onAction: (Action) -> Unit,
     onActionValue: ((Action, Any?) -> Unit)?,
+    readInput: (String) -> String? = { null },
     logUnknown: (String) -> Unit = { Log.w("ComposeCast", it) },
 ) {
     if (HapticCodec.isHaptic(name)) {
         HapticCodec.decode(name)?.let(perform)
         return
     }
-    val action = ActionCodec.decode(name)
-    if (action != null) {
+    val decoded = ActionCodec.decode(name)
+    if (decoded != null) {
+        val action = resolveActionInputs(decoded, readInput)
         onAction(action)
         onActionValue?.invoke(action, value)
     } else {
         logUnknown("Ignoring unknown action '$name'")
+    }
+}
+
+private val INPUT_PLACEHOLDER = Regex("""\{\{\s*inputs\.([A-Za-z_][A-Za-z0-9_-]*)\s*}}""")
+
+/**
+ * Replaces `{{inputs.<name>}}` placeholders in [action] with the current text of each named
+ * `TextField` on the device (T-021, ADR 0056). Missing/unknown fields become `""`.
+ */
+internal fun resolveActionInputs(action: Action, readInput: (String) -> String?): Action {
+    fun sub(raw: String): String =
+        if ("{{" !in raw) raw else INPUT_PLACEHOLDER.replace(raw) { m -> readInput(m.groupValues[1]).orEmpty() }
+    return when (action) {
+        is Action.Navigate -> if (action.params.isEmpty()) {
+            action
+        } else {
+            action.copy(params = action.params.mapValues { (_, v) -> sub(v) })
+        }
+        is Action.OpenUrl -> action.copy(url = sub(action.url))
+        is Action.Track -> if (action.params.isEmpty()) {
+            action
+        } else {
+            action.copy(params = action.params.mapValues { (_, v) -> sub(v) })
+        }
+        is Action.Custom -> action.copy(payload = sub(action.payload))
+        is Action.Event -> if (action.args.isEmpty()) {
+            action
+        } else {
+            action.copy(args = action.args.mapValues { (_, v) -> sub(v) })
+        }
+        Action.Reload, is Action.Toggle, is Action.Show, is Action.Hide -> action
     }
 }
 

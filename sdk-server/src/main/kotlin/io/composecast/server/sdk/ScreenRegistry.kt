@@ -3,8 +3,10 @@ package io.composecast.server.sdk
 import io.composecast.protocol.BrandConfig
 import io.composecast.protocol.ComponentDefinition
 import io.composecast.protocol.ComponentJson
+import io.composecast.protocol.RcVersion
 import io.composecast.protocol.ScreenDefinition
 import io.composecast.protocol.ScreenJson
+import io.composecast.protocol.requiredRcVersion
 import io.composecast.server.sdk.render.CustomEntry
 import io.composecast.server.sdk.render.RemoteComposeRenderer
 import java.nio.file.Path
@@ -75,6 +77,8 @@ public data class RenderContext(
     public val imageMode: ImageMode = ImageMode.Embedded,
     /** Server origin (e.g. `https://cast.example.com`) used to absolutize `/media/…` URLs in [ImageMode.ClientUrl]. */
     public val imageBaseUrl: String? = null,
+    /** Client RC player version from `X-Composecast-Player-Version` (T-021, ADR 0056); `null` = unrestricted. */
+    public val playerVersion: String? = null,
 ) {
     /** A required parameter; missing → [ScreenParameterException] (the server answers 400). */
     public fun param(name: String): String = params[name] ?: throw ScreenParameterException("Missing parameter '$name'")
@@ -167,6 +171,7 @@ public class ScreenRegistry internal constructor(
         }
         val targetLevel = minOf(apiLevel, RemoteComposeRenderer.MAX_API_LEVEL)
         static[id]?.let { defaultScreen ->
+            checkPlayerVersion(defaultScreen.definition, context.playerVersion)
             if (targetLevel == RemoteComposeRenderer.MAX_API_LEVEL &&
                 profiles == RemoteComposeRenderer.DEFAULT_PROFILES &&
                 context.imageMode == ImageMode.Embedded
@@ -180,12 +185,30 @@ public class ScreenRegistry internal constructor(
             }
         }
         bound[id]?.let {
+            checkPlayerVersion(it.definition, context.playerVersion)
             return render(it.bind(context), targetLevel, profiles, context.imageMode, context.imageBaseUrl)
         }
         val build = dynamic[id] ?: return null
         val definition = build(context).also { it.validate() }
+        checkPlayerVersion(definition, context.playerVersion)
         val resolved = if (definition.isBound) BoundScreen(definition, fetcher).bind(context) else definition
         return render(resolved, targetLevel, profiles, context.imageMode, context.imageBaseUrl)
+    }
+
+    /**
+     * Post-alpha23 capability gate (T-021, ADR 0056): rejects players whose `X-Composecast-Player-Version`
+     * is older than the screen's [requiredRcVersion] (or legacy unparseable like `"1.0"`) with HTTP 426.
+     */
+    private fun checkPlayerVersion(definition: ScreenDefinition, playerVersion: String?) {
+        val required = definition.requiredRcVersion() ?: return
+        val raw = playerVersion ?: return
+        val actual = RcVersion.parse(raw)
+        if (actual == null || actual < required) {
+            throw UnsupportedClientVersionException(
+                RemoteComposeRenderer.MIN_API_LEVEL,
+                "Screen '${definition.id}' requires Remote Compose $required (client reported '$raw')",
+            )
+        }
     }
 
     /**

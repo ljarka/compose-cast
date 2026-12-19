@@ -411,6 +411,29 @@ public sealed interface Component {
     ) : Component
 
     /**
+     * An editable text input backed by Remote Compose's `TextInputLayout` (T-021, ADR 0056;
+     * requires RC `1.0.0-alpha25`). Its current string is stored as a named RC text variable
+     * (`InputNames.variableName(name)`) so sibling text components and submit actions can bind
+     * `{{inputs.<name>}}`.
+     */
+    @Serializable
+    @SerialName("textField")
+    public data class TextField(
+        val name: String,
+        val value: String = "",
+        val placeholder: String? = null,
+        val keyboard: KeyboardType = KeyboardType.Text,
+        val imeAction: ImeAction = ImeAction.Done,
+        val multiLine: Boolean = false,
+        val maxLength: Int? = null,
+        val filter: InputFilter = InputFilter.None,
+        val capitalization: Capitalization = Capitalization.None,
+        val autoCorrect: Boolean = false,
+        val commitOnDone: Boolean = false,
+        override val modifier: Modifier = Modifier.NONE,
+    ) : Component
+
+    /**
      * A [ComponentDefinition] (raw RC JSON body, ADR 0033) used by id; [args] (bindable strings)
      * fill its params. [modifier] applies to a box around the body.
      */
@@ -443,6 +466,7 @@ public sealed interface Component {
         is Rating -> listOf("value" to value)
         is Kpi -> listOf("value" to value, "label" to label, "caption" to caption)
         is Stepper -> listOfNotNull(text?.let { "text" to it })
+        is TextField -> listOf("value" to value) + listOfNotNull(placeholder?.let { "placeholder" to it })
         is Custom -> args.map { (k, v) -> "args.$k" to v }
         is Divider, is Card, is Spacer, is Repeat, is Column, is Row, is ButtonGroup, is Box, is FitBox, is Flow,
         is Grid,
@@ -472,7 +496,7 @@ public sealed interface Component {
         is Repeat -> listOf("template" to template, "empty" to empty)
         is Text, is Image, is Icon, is Divider, is Button, is Spacer, is Gauge, is Sparkline, is Kpi,
         is Progress, is Chart, is Rating, is Switch, is Checkbox, is RadioGroup, is Segmented, is Slider, is Stepper,
-        is Custom,
+        is TextField, is Custom,
         -> emptyList()
     }
 

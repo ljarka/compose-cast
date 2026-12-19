@@ -40,8 +40,9 @@ names are logged (`Log.w`, tag `ComposeCast`) and ignored. `protocol` is an `api
 `Action` is part of this module's public API.
 
 - `haptic:<kind>` host actions (T-019, ADR 0055) never reach `onAction`: `HostActions.kt`
-  (`routeHostAction`, `hapticConstant` = the player's `HapticSupport` table with API fallbacks)
-  performs them on the player view; unknown kinds are ignored silently (`HostActionsTest`).
+  (`routeHostAction`, `hapticConstant`) performs them on the player view; unknown kinds are ignored
+  silently. `resolveActionInputs` substitutes `{{inputs.<name>}}` from `getNamedString("input:<name>")`
+  before delivering actions (T-021, ADR 0056; `HostActionsTest`).
 
 ## Logging
 

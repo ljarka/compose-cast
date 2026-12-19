@@ -20,6 +20,7 @@ import io.composecast.server.demo.layoutsScreen
 import io.composecast.server.demo.liveScreen
 import io.composecast.server.demo.mainScreen
 import io.composecast.server.demo.onboardingScreen
+import io.composecast.server.demo.searchScreen
 import io.composecast.server.sdk.DataLoader
 import io.composecast.server.sdk.HttpDataLoader
 import io.composecast.server.sdk.HttpImageLoader
@@ -90,6 +91,7 @@ fun demoScreens(imageLoader: ImageLoader = HttpImageLoader(), dataLoader: DataLo
         controlsScreen()
         dynamicScreen()
         effectsScreen()
+        searchScreen()
         liveScreen()
         interactiveScreen()
         customScreen()

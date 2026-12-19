@@ -136,7 +136,7 @@ internal fun resolveValueRef(env: RenderEnv, raw: String): RcFloat? {
 internal fun RcScope.resolveDynamicText(env: RenderEnv, text: String): RcText? {
     if (!Template.hasBindings(text)) return null
     val parts = Template.parse(text).parts
-    val onDevice = setOf(Roots.VALUES, Roots.HOST, Roots.DEVICE)
+    val onDevice = setOf(Roots.VALUES, Roots.HOST, Roots.DEVICE, Roots.INPUTS)
     if (parts.none { it is Template.Expression && it.root in onDevice }) return null
     var acc: RcText? = null
     for (part in parts) {
@@ -148,10 +148,12 @@ internal fun RcScope.resolveDynamicText(env: RenderEnv, text: String): RcText? {
                 val name = (part.path.singleOrNull() as? PathStep.Key)?.name
                 val bound = name?.let { env.values[it] }
                 val host = name?.let { env.host[it] }
+                val input = name?.let { env.inputs[it] }
                 when {
                     part.root == Roots.VALUES && bound != null -> formatRcFloat(bound.rcFloat, part)
                     part.root == Roots.HOST && host?.rcText != null -> host.rcText
                     part.root == Roots.HOST && host?.rcFloat != null -> formatRcFloat(host.rcFloat, part)
+                    part.root == Roots.INPUTS && input != null -> input
                     else -> remoteText("{{${part.text}}}")
                 }
             }

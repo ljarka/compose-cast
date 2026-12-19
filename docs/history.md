@@ -1070,3 +1070,16 @@ README roadmap's "Etap" numbers.
      `GesturesRenderTest`, `HostActionsTest`, Maestro `gestures.yaml`. Emulator (API 37): tap,
      long-press, double-tap (`tap` then `double-tap`) and button long-press vs tap reach the action
      router, each with its haptic logged. RC behavior 37 recorded.
+195. **T-021 RC text input & player-version capability gate** (2026-12-19,
+     [ADR 0056](decisions/0056-text-input-and-rc-version-gate.md)): `Component.TextField`
+     (`textField`) backed by RC alpha25 `TextInputLayout` (op 60) and named `input:<name>` strings
+     in `global { }`, live `{{inputs.<name>}}` mirroring in `Text` and `Action.Event`, and
+     on-device `{{inputs.<name>}}` param resolution in `sdk-android` (`HostActions.kt`,
+     `ComposeCastScreen.kt`). Server capability gate (`RcVersion`, `ScreenDefinition.requiredRcVersion()`,
+     `RenderContext.playerVersion` from `X-Composecast-Player-Version`): rejects alpha23 and legacy
+     `"1.0"` players with HTTP `426` on `TextField` screens while keeping baseline screens
+     compatible. Admin palette (`Controls` → `textField` with auto-unique name), form help, and AI
+     prompt updated. Demo `search` screen (+ `examples/demo/screens/search.json`), goldens
+     `search.png`/`search-dark.png`, `TextInputTest` (`protocol`, `compat-tests`),
+     `TextInputRenderTest`, `RoutingTest` 426 check. `CustomComponent` native views deferred until
+     a real integration needs one (ADR 0040). RC behavior 38 recorded.

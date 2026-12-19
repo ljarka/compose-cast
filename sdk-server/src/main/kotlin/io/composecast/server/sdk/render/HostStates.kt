@@ -51,6 +51,7 @@ internal fun resolveEventValue(env: RenderEnv, raw: String): Any? {
     return when (expr.root) {
         Roots.VALUES -> env.values[name]?.rcFloat
         Roots.HOST -> env.host[name]?.let { it.rcFloat ?: it.rcText }
+        Roots.INPUTS -> env.inputs[name]
         else -> null
     }
 }
