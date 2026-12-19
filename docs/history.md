@@ -1108,3 +1108,17 @@ README roadmap's "Etap" numbers.
      and 500 rows jank (static text too). Robolectric does not re-measure host-bound `wrap` text
      (behavior 40). Design (host lists + `repeat`, window ≤ 200, paging/search on the device,
      host-driven `showIf` still to verify) in [T-085](tasks/T-085-host-lists-local-data.md).
+198. **T-085 host lists: server-driven lists of on-device data + address book demo** (2026-12-19,
+     owner: contacts only on the phone, list rendered by RC, forms for PL/FR/NL with everything a
+     parcel needs) → [ADR 0057](decisions/0057-host-lists-for-on-device-data.md). `host` gains
+     `"type": "list"` (`fields`, `size` ≤ 200); `repeat` over `host.<list>` expands in the Binder to
+     `size` rows of `USER:<list>_<i>_<field>` cells, each shown while `<list>__count > i` through the
+     new `showIf.host` (`hostAtLeast`/`hostBelow`, a `FloatExpression` in `global { }`). Validation
+     keeps item values on the device (no filters, no list fields in actions: `{{$index}}`).
+     `ComposeCastHostState.setList`. Demo screens `contacts`, `contact-new-{pl,fr,nl}` (recipient,
+     phone, street, house number, apartment / line 2 / addition, postal code, city) and
+     `contact-detail` (shipping label in the country's order); the SDK sample's Contacts tab keeps
+     contacts in memory, validates per country and shows errors via host variables. Emulator: 200
+     rows p90 42 ms (debug), 3 → 200 → 0 rows in place, Maestro `address-book.yaml` green, and the
+     server log shows no contact values. Robolectric does not re-lay out after host sets (behavior
+     40): tests set values before the first frame.

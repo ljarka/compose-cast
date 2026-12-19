@@ -122,6 +122,8 @@ public data class Border(
  * the device, so the same cached document shows a section on a tablet and hides it on a phone.
  * Window sizes are in dp (`windowWidth() / density()` in the document); [apiLevelAtLeast] is the
  * Remote Compose player document API level (`CoreDocument.DOCUMENT_API_LEVEL`, 8 on alpha25).
+ * [host] names a `float` host variable (or a host list's `<list>__count`, T-085) compared with
+ * [hostAtLeast] / [hostBelow]: the app changes it in place and the component appears or hides.
  */
 @Serializable
 public data class ShowIf(
@@ -130,6 +132,9 @@ public data class ShowIf(
     val windowHeightAtLeast: Int? = null,
     val windowHeightBelow: Int? = null,
     val apiLevelAtLeast: Int? = null,
+    val host: String? = null,
+    val hostAtLeast: Float? = null,
+    val hostBelow: Float? = null,
 ) {
     public companion object {
         /** Window dp bounds and API levels the renderer accepts. */

@@ -2,8 +2,10 @@ package io.composecast.server.admin
 
 import io.composecast.protocol.ScreenJson
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonPrimitive
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -114,6 +116,21 @@ class PaletteTest {
             Palette.intoPrevious(Palette.add(s.screen, "components", 1, "text").screen, "components.2")
         }
         assertEquals(emptyList(), ScreenJson.check(s.screen.toString()).problems)
+    }
+
+    @Test
+    fun `without a data source a repeat starts from the first host list (T-085)`() {
+        val screen = Json.parseToJsonElement(
+            """{"id": "c", "host": {"contacts": {"type": "list", "fields": ["name", "phone"], "size": 3}}}""",
+        ) as JsonObject
+        val s = Palette.add(screen, "components", null, "repeat").screen
+        val repeat = ScreenTree.get(s, "components.0") as JsonObject
+        assertEquals(JsonPrimitive("host.contacts"), repeat["items"])
+        assertEquals(
+            "{{item.name}}",
+            ((repeat["template"] as JsonArray)[0] as JsonObject)["text"]!!.jsonPrimitive.content,
+        )
+        assertEquals(emptyList(), ScreenJson.check(s.toString()).problems)
     }
 
     @Test

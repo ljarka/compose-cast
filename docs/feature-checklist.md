@@ -165,7 +165,7 @@ Android only ([ADR 0022](decisions/0022-android-only.md), owner 2026-11-16).
 - [ ] Host → document variables (RC named variables); general local state (`StateLayout`): toggles, tabs — T-017
 - [x] Device-side values: live clock, countdown, formatted numbers, light/dark colors, conditions — T-020 (ADR 0054)
 - [ ] Forms: fields, validation, submit to API/webhook/database — T-034
-- [ ] Lists of on-device data (host lists + `repeat`, nothing sent to the server; address book demo) — T-085 (spike done: ≤ ~200 rows per document)
+- [x] Lists of on-device data (host lists + `repeat`, `showIf.host`, `setList`; nothing sent to the server; address book demo with PL/FR/NL shipping-address forms) — T-085 (ADR 0057; ≤ 200 rows per document)
 - [ ] App user accounts via Supabase (login, per-user data with RLS) — T-035
 - [x] Text input / search (RC `TextInputLayout` since alpha25, `textField` + `{{inputs.<name>}}` + player-version gate; native views via `CustomComponent` deferred per ADR 0040/0056) — T-021; expressions (conditional visibility, computed text) — T-017, T-020
 - [ ] Templates: reusable components; RC macros / nested documents / DEFLATE `compress()` to shrink documents — T-022

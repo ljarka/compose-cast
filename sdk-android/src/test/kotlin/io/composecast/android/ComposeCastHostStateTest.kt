@@ -32,4 +32,23 @@ class ComposeCastHostStateTest {
         val restored = ComposeCastHostState.Saver.restore(saved)!!
         assertEquals(state.snapshot(), restored.snapshot())
     }
+
+    @Test
+    fun `setList writes every cell and the count, and a shorter list only lowers the count`() {
+        val state = ComposeCastHostState()
+        state.setList("contacts", listOf(mapOf("name" to "Ada", "cc" to "PL"), mapOf("name" to "Jan", "cc" to "NL")))
+        assertEquals(
+            mapOf(
+                "contacts_0_name" to "Ada",
+                "contacts_0_cc" to "PL",
+                "contacts_1_name" to "Jan",
+                "contacts_1_cc" to "NL",
+                "contacts__count" to 2,
+            ),
+            state.snapshot(),
+        )
+        state.setList("contacts", listOf(mapOf("name" to "Joost")))
+        assertEquals("Joost", state["contacts_0_name"])
+        assertEquals(1, state["contacts__count"])
+    }
 }

@@ -825,6 +825,14 @@ our documents keep the legacy engine (see "alpha25 → alpha26").
     lazy list, and cost grows with rows, not with named variables**. 500 static cards scroll as
     badly as 500 cards bound to 1500 `USER:` variables (emulator gfxinfo p90 ≈ 120 ms), while 200
     cards scroll at p90 ≈ 38 ms. Numbers: [T-085](tasks/T-085-host-lists-local-data.md).
+    **The same holds for visibility** (T-085 implementation, alpha26): a `showIf` whose
+    `global { }` `FloatExpression` reads a `USER:` float hides/shows rows in place on the emulator
+    (`setList` 3 → 200 → 0 rows, the `empty` text back), but Robolectric keeps the visibility from
+    the first layout. Host values set **before** the first frame are laid out correctly under
+    Robolectric too (`HostListTest`). Unrelated UI-test trap found on the way: when a `textField`'s
+    semantics description equals its visible label text, Maestro `tapOn` hits the label, no editor
+    opens and `inputText` goes nowhere (use `"<label> field"`); Maestro `hideKeyboard` sends BACK
+    (pops the screen), so commit an RC editor by tapping a label instead.
 
 ## RC JSON (`RemoteComposeJsonParser`) — spike for custom components (verified alpha23, 2026-11-26)
 

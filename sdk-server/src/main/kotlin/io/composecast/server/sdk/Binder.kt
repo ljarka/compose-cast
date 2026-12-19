@@ -2,12 +2,15 @@ package io.composecast.server.sdk
 
 import io.composecast.protocol.Action
 import io.composecast.protocol.Component
+import io.composecast.protocol.HostLists
 import io.composecast.protocol.Modifier
 import io.composecast.protocol.PathStep
 import io.composecast.protocol.RepeatItems
 import io.composecast.protocol.Roots
 import io.composecast.protocol.ScreenDefinition
+import io.composecast.protocol.ShowIf
 import io.composecast.protocol.Template
+import io.composecast.protocol.withModifier
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -283,6 +286,7 @@ internal class BoundScreen(val definition: ScreenDefinition, private val fetcher
     }
 
     private fun bindRepeat(c: Component.Repeat, roots: Map<String, JsonElement>): List<Component> {
+        HostLists.listOf(c.items, definition.host)?.let { return bindHostRepeat(c, it, roots) }
         val items = items(c.items, roots).let { all -> c.limit?.let { all.take(it) } ?: all }
         return if (items.isEmpty()) {
             bindComponents(c.empty, roots)
@@ -291,6 +295,26 @@ internal class BoundScreen(val definition: ScreenDefinition, private val fetcher
                 bindComponents(c.template, roots + (c.alias to item) + (INDEX to JsonPrimitive(i)))
             }
         }
+    }
+
+    /**
+     * A repeat over a host list (T-085): `size` rows whose `{{alias.field}}` become the row's cell
+     * variables `{{host.<list>_<i>_<field>}}` (filters kept), each row shown while
+     * `<list>__count > i`, `empty` while `count < 1`. No item value is known here, by design.
+     */
+    private fun bindHostRepeat(c: Component.Repeat, list: String, roots: Map<String, JsonElement>): List<Component> {
+        val spec = definition.host.getValue(list)
+        val count = HostLists.count(list)
+        fun Component.showIfHost(name: String, atLeast: Float? = null, below: Float? = null): Component {
+            val showIf = (modifier.showIf ?: ShowIf()).copy(host = name, hostAtLeast = atLeast, hostBelow = below)
+            return withModifier(modifier.copy(showIf = showIf))
+        }
+        val rows = (0 until spec.size).flatMap { i ->
+            val item = JsonObject(spec.fields.associateWith { JsonPrimitive(HOST_REF + HostLists.cell(list, i, it)) })
+            bindComponents(c.template, roots + (c.alias to item) + (INDEX to JsonPrimitive(i)))
+                .map { it.showIfHost(count, atLeast = i + 1f) }
+        }
+        return rows + bindComponents(c.empty, roots).map { it.showIfHost(count, below = 1f) }
     }
 
     private fun bindImage(c: Component.Image, roots: Map<String, JsonElement>): List<Component> {
@@ -396,10 +420,17 @@ internal class BoundScreen(val definition: ScreenDefinition, private val fetcher
                 is Template.Expression -> if (part.root in ON_DEVICE_ROOTS) {
                     "{{${part.text}}}"
                 } else {
-                    escape(text(evaluate(part, roots)))
+                    hostCell(part, roots) ?: escape(text(evaluate(part, roots)))
                 }
             }
         }
+    }
+
+    /** `{{c.name}}` in a host-list repeat → `{{host.<cell>}}` for the renderer (T-085; validation forbids filters). */
+    private fun hostCell(expression: Template.Expression, roots: Map<String, JsonElement>): String? {
+        val ref = (evaluatePath(expression, roots) as? JsonPrimitive)?.takeIf { it.isString }?.content
+        if (ref == null || !ref.startsWith(HOST_REF)) return null
+        return "{{${Roots.HOST}.${ref.removePrefix(HOST_REF)}}}"
     }
 
     private fun evaluate(expression: Template.Expression, roots: Map<String, JsonElement>): JsonElement? {
@@ -533,6 +564,9 @@ internal class BoundScreen(val definition: ScreenDefinition, private val fetcher
         private const val PARAMS = "params"
         private const val SECRET = "secret"
         private const val INDEX = "\$index"
+
+        /** Marks a host-list cell in a repeat item (never a real data value: starts with U+0000). */
+        private const val HOST_REF = "\u0000host:"
 
         /** Expressions the renderer compiles into on-device expressions: the Binder leaves them in the text. */
         private val ON_DEVICE_ROOTS = setOf(Roots.VALUES, Roots.HOST, Roots.DEVICE, Roots.INPUTS)

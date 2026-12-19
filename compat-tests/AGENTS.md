@@ -19,6 +19,7 @@ This module only. Touches both `sdk-server` and `sdk-android` at test time — t
 | `src/test/screenshots/actions.png` | Golden for the `actions` screen: one button per action type (README image) |
 | `src/test/screenshots/brand-colors.png` | Golden for a DSL screen with brand surface/text/outline colors (T-040) |
 | `ComposeCastFlowTest.kt` | T-059: the SDK's `ComposeCastFlow` against a **real** server (`server-app` `module()` on Netty, random port) and the real `ComposeCastClient`: tap → navigate with params, `onAction` interception, system Back, live screen socket open/close/reopen, error slot + Retry. Pumps the paused main looper while waiting (network answers resume there) |
+| `HostListTest.kt` | T-085: a `repeat` over a host list — cell variables in the document, `setList` before the first frame fills rows / hides the rest / shows `empty`, row tap carries `{{$index}}`; goldens `host-list.png`, `host-list-empty.png` (in-place updates: emulator only, remote-compose.md behavior 40) |
 | `HostBridgeTest.kt` | T-068: `ComposeCastHostState` updates `{{host.*}}` in place without refetching, and `Action.Event` delivers the updated value to `onActionValue` |
 | `GradientThemeTest.kt` | T-018: `Modifier.gradient` switches `{{brand.*}}` color stops live between light and dark theme |
 | `StatefulControlsTest.kt` | T-017: toggling a `switch` updates its bound `screen.values` float on-device and delivers it in `Action.Event` on submit |

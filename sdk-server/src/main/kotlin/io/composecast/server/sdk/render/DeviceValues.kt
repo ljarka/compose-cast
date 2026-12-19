@@ -253,7 +253,12 @@ internal class ShowIfStates private constructor(private val entries: Map<ShowIf,
     companion object {
         val EMPTY = ShowIfStates(emptyMap())
 
-        fun allocate(scope: RcScope, writer: RemoteComposeWriter, screen: ScreenDefinition): ShowIfStates {
+        fun allocate(
+            scope: RcScope,
+            writer: RemoteComposeWriter,
+            screen: ScreenDefinition,
+            host: HostStates,
+        ): ShowIfStates {
             val distinct = linkedSetOf<ShowIf>()
 
             fun walk(list: List<Component>) {
@@ -284,6 +289,13 @@ internal class ShowIfStates private constructor(private val entries: Map<ShowIf,
                     showIf.windowHeightAtLeast?.let { and(ifElse(it.toFloat() - heightDp, zero, one)) }
                     showIf.windowHeightBelow?.let { and(ifElse(it.toFloat() - heightDp, one, zero)) }
                     showIf.apiLevelAtLeast?.let { and(ifElse(it.toFloat() - apiLevel(), zero, one)) }
+                    // T-085: a float host variable the app sets in place (USER: named, behavior 26).
+                    showIf.host?.let { name ->
+                        val value =
+                            checkNotNull(host[name]?.rcFloat) { "showIf.host '$name' is not a float host variable" }
+                        showIf.hostAtLeast?.let { and(ifElse(it - value, zero, one)) }
+                        showIf.hostBelow?.let { and(ifElse(it - value, one, zero)) }
+                    }
                     val rawId = Utils.idFromNan(checkNotNull(acc) { "showIf without a condition" }.toFloat())
                     entries[showIf] = rcIntegerOf(rawId, writer)
                 }

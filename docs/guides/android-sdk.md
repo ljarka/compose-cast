@@ -302,6 +302,61 @@ ComposeCastView(
 See the **Mixed** tab of [`distribution/android-sdk-sample/`](../../distribution/android-sdk-sample/app/src/main/kotlin/io/composecast/sdksample/MainActivity.kt)
 and the demo `host` screen (`examples/demo/screens/host.json`) for a complete runnable example.
 
+## Lists of on-device data (host lists)
+
+When the items live **only on the phone** (contacts in your Room database, local files), the
+server can still own the list's layout while no item ever leaves the device
+([ADR 0057](../decisions/0057-host-lists-for-on-device-data.md)). The screen declares a host list
+and repeats over it:
+
+```json
+{ "id": "contacts",
+  "host": { "contacts": { "type": "list", "fields": ["name", "phone", "city"], "size": 200 } },
+  "components": [
+    { "type": "text", "text": "{{host.contacts__count | round}} contacts", "style": "h2" },
+    { "type": "repeat", "items": "host.contacts", "as": "c",
+      "empty": [ { "type": "text", "text": "No contacts yet" } ],
+      "template": [
+        { "type": "card",
+          "modifier": { "action": { "type": "event", "name": "openContact", "args": { "i": "{{$index}}" } } },
+          "children": [
+            { "type": "text", "text": "{{c.name}}" },
+            { "type": "text", "text": "{{c.phone}} · {{c.city}}", "style": "caption" } ] } ] } ] }
+```
+
+The app fills it from its own data and handles the row taps:
+
+```kotlin
+val host = rememberComposeCastHostState()
+val contacts by dao.all().collectAsState(initial = emptyList())   // your database
+LaunchedEffect(contacts) {
+    host.setList("contacts", contacts.take(200).map { mapOf("name" to it.name, "phone" to it.phone, "city" to it.city) })
+}
+ComposeCastFlow(client = client, navigator = navigator, hostState = host, onAction = { action ->
+    if (action is Action.Event && action.name == "openContact") {
+        val contact = contacts[action.args.getValue("i").toInt()]   // the row index, never the data
+        host["detail_name"] = contact.name
+        navigator.navigate("contact-detail")
+        true
+    } else false
+})
+```
+
+- The document has `size` rows (at most 200: RC has no lazy list, and more rows scroll with jank).
+  `setList` fills rows `0..items.size-1` and hides the rest in place. For more items, page or filter
+  in the app and call `setList` with the next slice; nothing is fetched again.
+- Row values are only on the device, so a list field cannot take filters or appear in an action:
+  pass `{{$index}}` and look the item up in your data.
+- Forms work the same way. A `textField` value reaches you as `Action.Event` args bound to
+  `{{inputs.<name>}}`. Validate in the app and show errors through host variables
+  (`{{host.err_phone}}` under the field). A field and its visible label need different accessibility
+  texts (e.g. `"Phone field"`), or screen readers and UI tests find the label instead of the input.
+
+The **Contacts** tab of the sample is a complete address book: a list of local contacts,
+shipping-address forms for Poland, France and the Netherlands (street, house number, apartment or
+addition, postal code and city, each validated with that country's rules), and a detail screen
+with the shipping label. Its Maestro flow is `distribution/android-sdk-sample/maestro/address-book.yaml`.
+
 ## Live screens
 
 A screen the server marks `live` pushes updates over a WebSocket. **Levels 1–2 connect

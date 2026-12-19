@@ -118,10 +118,24 @@ internal object Palette {
         }
         val starter = requireNotNull(starters[type]) { "unknown component type '$type'" }
         if (type == "repeat") {
-            val source = requireNotNull((screen["data"] as? JsonObject)?.keys?.firstOrNull()) {
-                "a repeat lists data from an API: add a data source first (select Screen, field Data)"
+            (screen["data"] as? JsonObject)?.keys?.firstOrNull()?.let { source ->
+                return JsonObject(starter + ("items" to JsonPrimitive(source)))
             }
-            return JsonObject(starter + ("items" to JsonPrimitive(source)))
+            // T-085: or the first host list (items on the device), reading its first field.
+            val list = (screen["host"] as? JsonObject)?.entries?.firstOrNull { (_, v) ->
+                ((v as? JsonObject)?.get("type") as? JsonPrimitive)?.content == "list"
+            }
+            requireNotNull(list) {
+                "a repeat lists data from an API or a host list: add a data source first (select Screen, field " +
+                    "Data), or a host list (Screen, field Host: \"type\": \"list\")"
+            }
+            val fields = (list.value as JsonObject)["fields"] as? JsonArray
+            val field = (fields?.firstOrNull() as? JsonPrimitive)?.content
+            val text = if (field == null) "{{\$index}}" else "{{item.$field}}"
+            val row = JsonObject(mapOf("type" to JsonPrimitive("text"), "text" to JsonPrimitive(text)))
+            return JsonObject(
+                starter + ("items" to JsonPrimitive("host.${list.key}")) + ("template" to JsonArray(listOf(row))),
+            )
         }
         if (type == "textField") {
             val used = textFieldNames(screen)

@@ -14,6 +14,7 @@ import io.composecast.protocol.Component
 import io.composecast.protocol.Dimension
 import io.composecast.protocol.Padding
 import io.composecast.protocol.TextStyle
+import io.composecast.protocol.withModifier
 import io.composecast.server.sdk.render.RemoteComposeRenderer.Companion.parseColor
 import io.composecast.protocol.Modifier as CcModifier
 
@@ -139,40 +140,6 @@ private fun RcScope.renderWithGradient(env: RenderEnv, node: Component, slot: Sl
             renderNode(env, node.withModifier(innerMod), Slot(Axis.Stack))
         }
     }
-}
-
-private fun Component.withModifier(m: CcModifier): Component = when (this) {
-    is Component.Text -> copy(modifier = m)
-    is Component.Image -> copy(modifier = m)
-    is Component.Icon -> copy(modifier = m)
-    is Component.Divider -> copy(modifier = m)
-    is Component.Card -> copy(modifier = m)
-    is Component.Button -> copy(modifier = m)
-    is Component.Spacer -> copy(modifier = m)
-    is Component.Column -> copy(modifier = m)
-    is Component.Row -> copy(modifier = m)
-    is Component.ButtonGroup -> copy(modifier = m)
-    is Component.Box -> copy(modifier = m)
-    is Component.FitBox -> copy(modifier = m)
-    is Component.Flow -> copy(modifier = m)
-    is Component.Grid -> copy(modifier = m)
-    is Component.Expandable -> copy(modifier = m)
-    is Component.Tabs -> copy(modifier = m)
-    is Component.Switch -> copy(modifier = m)
-    is Component.Checkbox -> copy(modifier = m)
-    is Component.RadioGroup -> copy(modifier = m)
-    is Component.Segmented -> copy(modifier = m)
-    is Component.Gauge -> copy(modifier = m)
-    is Component.Sparkline -> copy(modifier = m)
-    is Component.Progress -> copy(modifier = m)
-    is Component.Chart -> copy(modifier = m)
-    is Component.Rating -> copy(modifier = m)
-    is Component.Kpi -> copy(modifier = m)
-    is Component.Slider -> copy(modifier = m)
-    is Component.Stepper -> copy(modifier = m)
-    is Component.TextField -> copy(modifier = m)
-    is Component.Custom -> copy(modifier = m)
-    is Component.Repeat -> this
 }
 
 private fun RcScope.renderText(env: RenderEnv, node: Component.Text, slot: Slot) {

@@ -25,8 +25,8 @@ is exactly `ready` (there is at most one), read its file and do exactly that.** 
 | [T-020 Dynamic values (clock, light/dark, conditions)](T-020-dynamic-values.md) | Roadmap S5 | done (`6262d14`) |
 | [T-019 Gestures and visual effects](T-019-gestures-effects.md) | Roadmap S6 | done (`4f9830b`) |
 | [T-021 Text input (RC-native, alpha25) + native components via `CustomComponent`](T-021-native-components.md) | Roadmap S7 | done (`49392ed`) |
+| [T-085 Lists of on-device data: `repeat` over host lists (address book demo)](T-085-host-lists-local-data.md) | I2 follow-up (owner 2026-12-19) | done |
 | [T-084 MCP tools for agents: edit screens from Claude Code, see them on the phone](T-084-mcp-tools-for-agents.md) | Roadmap S2c (owner 2026-12-19) | ready |
-| [T-085 Lists of on-device data: `repeat` over host lists (address book demo)](T-085-host-lists-local-data.md) | I2 follow-up (owner 2026-12-19) | spike done; waiting for the owner (slot) |
 | [T-022 Advanced RC features (templates/nested docs, drag, sensors, 3D)](T-022-advanced-rc-features.md) | Roadmap S8 | queued (after T-084) |
 | [T-045 Generic Preview app + draft preview](T-045-preview-app.md) | Roadmap B | waiting for the owner — B1 Preview app + `/connect`, B2 draft preview done; B3 needs a fresh VPS + signing secrets (T-029 goes on meanwhile) |
 | [T-075 Admin screenshots with the renderer on the host](T-075-admin-screenshots-host-renderer.md) | quality (split from T-074) | later (re-records `data-binding.png`; no arm64 image upstream) |

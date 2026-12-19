@@ -79,7 +79,7 @@ bundled demo screens and templates now say `"padding": 16` to keep their look.
   - `modifier.visibility`: `{id, hidden (default false), transition (fade|slideTop|slideBottom|slideLeft|slideRight|none), durationMs (50..5000, default 300)}`.
   - Controlled locally with zero network round trips by `toggle`, `show`, or `hide` actions targeting `id`. Multiple components may share one `id`.
 - Conditional device visibility (T-020, [ADR 0054](decisions/0054-device-dynamic-values.md)):
-  - `modifier.showIf`: `{windowWidthAtLeast, windowWidthBelow, windowHeightAtLeast, windowHeightBelow, apiLevelAtLeast}` (at least one set; all set conditions are ANDed). Window bounds are dp (`1..10000`); `apiLevelAtLeast` is the RC player document API level (`1..100`, currently 8 on alpha25). Evaluated locally on the device (and combined with `modifier.visibility` when both are present).
+  - `modifier.showIf`: `{windowWidthAtLeast, windowWidthBelow, windowHeightAtLeast, windowHeightBelow, apiLevelAtLeast, host, hostAtLeast, hostBelow}` (at least one set; all set conditions are ANDed). `host` names a `float` host variable (or a host list's `<list>__count`, T-085) compared with `hostAtLeast`/`hostBelow`: the app shows or hides the component in place. Window bounds are dp (`1..10000`); `apiLevelAtLeast` is the RC player document API level (`1..100`, currently 8 on alpha25). Evaluated locally on the device (and combined with `modifier.visibility` when both are present).
 - Per-field light/dark themed colors (T-020, [ADR 0054](decisions/0054-device-dynamic-values.md)):
   - Every screen color field (`text.color`, `modifier.background`, `border.color`, `gradient.colors`, `divider.color`, control/chart/gauge/slider/stepper colors) accepts `#RRGGBB`, `#AARRGGBB`, `{{brand.<field>}}`, or `{ "light": "#RRGGBB", "dark": "#RRGGBB" }` (switched live on the device via RC `ColorTheme`).
 - On-device dynamic values & formatted numbers (T-020, [ADR 0054](decisions/0054-device-dynamic-values.md)):
@@ -222,6 +222,28 @@ network refetch (`ComposeCastHostState` in `sdk-android`):
   Wire form `event:<name>?k=v` (ignored by older apps). Optional `value` binds a single `{{host.x}}`
   or `{{values.x}}` expression and delivers its current on-device value to `onActionValue`.
   Full example: `examples/demo/screens/host.json`.
+
+### Host lists: lists of on-device data (T-085, [ADR 0057](decisions/0057-host-lists-for-on-device-data.md))
+
+Items the app owns (contacts in its database) shown by a server-driven `repeat`; no item value
+reaches the server:
+
+```json
+"host": { "contacts": { "type": "list", "fields": ["name", "phone"], "size": 200 } },
+"components": [ { "type": "repeat", "items": "host.contacts", "as": "c",
+  "empty": [ { "type": "text", "text": "No contacts yet" } ],
+  "template": [ { "type": "text", "text": "{{c.name}} · {{c.phone}}",
+    "modifier": { "action": { "type": "event", "name": "open", "args": { "i": "{{$index}}" } } } } ] } ]
+```
+- `type: "list"`: `fields` (names like other bindings, unique, at least one) and `size` (rows in the
+  document, `1..200`; no `default`). Expands to text host variables `<list>_<i>_<field>` and a float
+  `<list>__count` (readable as `{{host.<list>__count | round}}`, usable in `showIf.host`).
+- `repeat` over `"host.<list>"` renders `size` rows; row `i` shows while `count > i`, and `empty`
+  shows while `count < 1`. In the template, `{{<alias>.<field>}}` (declared fields only, **no
+  filters**) and `{{$index}}`. List fields are not allowed in actions: pass `{{$index}}`. `limit`,
+  `{{host.<list>}}` outside a repeat, and a `showIf.host` on a row are errors.
+- The app fills it with `ComposeCastHostState.setList(name, items)`; example `examples/demo/screens/contacts.json`
+  (+ `contact-new-{pl,fr,nl}.json`, `contact-detail.json`).
 
 ### Data sources and bindings (T-006)
 

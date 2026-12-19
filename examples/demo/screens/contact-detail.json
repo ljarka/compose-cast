@@ -1,0 +1,58 @@
+{
+  "id": "contact-detail",
+  "title": "Contact",
+  "padding": 16,
+  "host": {
+    "detail_name": {},
+    "detail_phone": {},
+    "detail_address": {}
+  },
+  "components": [
+    {
+      "type": "text",
+      "text": "{{host.detail_name}}",
+      "style": "h1"
+    },
+    {
+      "type": "spacer"
+    },
+    {
+      "type": "text",
+      "text": "{{host.detail_phone}}",
+      "style": "h3"
+    },
+    {
+      "type": "spacer"
+    },
+    {
+      "type": "card",
+      "children": [
+        {
+          "type": "text",
+          "text": "Shipping label",
+          "style": "caption"
+        },
+        {
+          "type": "spacer",
+          "height": 4
+        },
+        {
+          "type": "text",
+          "text": "{{host.detail_name}}"
+        },
+        {
+          "type": "text",
+          "text": "{{host.detail_address}}"
+        }
+      ]
+    },
+    {
+      "type": "spacer"
+    },
+    {
+      "type": "text",
+      "text": "Shown from the phone's own database through host variables.",
+      "style": "caption"
+    }
+  ]
+}

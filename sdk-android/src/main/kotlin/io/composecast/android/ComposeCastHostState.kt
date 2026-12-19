@@ -7,7 +7,9 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.mapSaver
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.runtime.snapshots.SnapshotStateMap
+import io.composecast.protocol.HostLists
 
 /**
  * Host-app-owned values for the shown compose-cast screen (T-068, ADR 0042): the screen declares
@@ -33,6 +35,22 @@ public class ComposeCastHostState {
 
     public operator fun set(name: String, value: String) {
         values[name] = value
+    }
+
+    /**
+     * Fills the host list [name] (T-085): row `i` of the screen's `repeat` over `host.<name>` shows
+     * `items[i]` (field → text), and rows past `items.size` hide. Values stay on the device; the
+     * server only knows the list's fields and window size. Pass at most the list's `size` items
+     * (page or filter in the app); extra rows are ignored and logged once. Applied in one snapshot,
+     * so the document updates once.
+     */
+    public fun setList(name: String, items: List<Map<String, String>>) {
+        Snapshot.withMutableSnapshot {
+            items.forEachIndexed { i, item ->
+                item.forEach { (field, value) -> values[HostLists.cell(name, i, field)] = value }
+            }
+            values[HostLists.count(name)] = items.size
+        }
     }
 
     /** The last value set for [name], or null. */

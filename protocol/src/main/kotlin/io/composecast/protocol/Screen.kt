@@ -106,7 +106,14 @@ public data class ScreenValue(
  * [default] is the value shown until the app sets one; a number type accepts a `{{binding}}`.
  */
 @Serializable
-public data class HostVariable(val type: HostType = HostType.Text, val default: String = "")
+public data class HostVariable(
+    val type: HostType = HostType.Text,
+    val default: String = "",
+    /** [HostType.List] only (T-085): the text fields of every item, read as `{{<alias>.<field>}}` in a `repeat`. */
+    val fields: List<String> = emptyList(),
+    /** [HostType.List] only: the rows in the document (the window the app fills), 1..[HostLists.MAX_SIZE]. */
+    val size: Int = 0,
+)
 
 /** Type of a [HostVariable]; decides the RC named variable and the SDK setter used. */
 @Serializable
@@ -116,6 +123,13 @@ public enum class HostType {
 
     @SerialName("text")
     Text,
+
+    /**
+     * A list of items the app owns (T-085): rows of a `repeat` over `host.<name>`, every cell a text
+     * variable, so item values never reach the server. See [HostLists].
+     */
+    @SerialName("list")
+    List,
 }
 
 /** Automatic on-device animation of a [ScreenValue] from `min` to `max` using RC `animationTime()`. */

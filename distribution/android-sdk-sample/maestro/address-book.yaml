@@ -1,0 +1,63 @@
+# Address book (T-085): contacts only on the phone; server-driven list and shipping-address forms
+# per country, validated by the app. Needs the demo server (COMPOSECAST_DATA_DIR=examples/demo) and
+# the sample installed:
+#   ./scripts/verify-sdk-consumer.sh --install
+#   maestro test distribution/android-sdk-sample/maestro/address-book.yaml
+# No hideKeyboard: on Android it sends BACK (pops the form); the RC editor commits and closes
+# on any touch outside it (remote-compose.md behavior 38), so the flow taps a label.
+appId: io.composecast.sdksample
+---
+- launchApp:
+    stopApp: true
+- tapOn: "Contacts"
+- assertVisible: "3 contacts"
+- assertVisible: ".*Joost de Vries.*"
+# Dutch form: invalid values → errors from native validation, shown via host variables.
+- tapOn: "+ NL"
+- assertVisible: "New contact \\(Netherlands\\)"
+- tapOn: "Recipient field"
+- inputText: "X"
+- tapOn: "Phone field"
+- inputText: "+48 600 100 200"
+- tapOn: "House no. field"
+- inputText: "1a"
+- tapOn: "Postal code field"
+- inputText: "12345"
+# Touching the label closes the RC editor (commits its text) and the keyboard.
+- tapOn: "Recipient"
+- tapOn: "Save"
+- assertVisible: "Enter the recipient's name"
+- assertVisible: "Not a valid NL phone number"
+- assertVisible: "Enter the street"
+- assertVisible: "Like 1"
+- assertVisible: "Postal code like 1012 AB"
+# A fresh form starts without the old errors; valid values save and the new row appears in place.
+- back
+- assertVisible: "3 contacts"
+- tapOn: "+ NL"
+- assertNotVisible: "Enter the street"
+- tapOn: "Recipient field"
+- inputText: "Anouk Bakker"
+- tapOn: "Phone field"
+- inputText: "+31 6 87654321"
+- tapOn: "Street field"
+- inputText: "Oudegracht"
+- tapOn: "House no. field"
+- inputText: "158"
+- tapOn: "Addition (optional) field"
+- inputText: "B"
+- tapOn: "Postal code field"
+- inputText: "3511 AZ"
+- tapOn: "City field"
+- inputText: "Utrecht"
+# Touching the label closes the RC editor (commits its text) and the keyboard.
+- tapOn: "Recipient"
+- tapOn: "Save"
+- assertVisible: "4 contacts"
+- assertVisible: ".*Anouk Bakker.*"
+# Detail: the shipping label from the phone's own data, in the Dutch order.
+- tapOn: ".*Anouk Bakker.*"
+- assertVisible: ".*Oudegracht 158-B.*"
+- assertVisible: ".*3511 AZ Utrecht.*"
+- back
+- assertVisible: "4 contacts"

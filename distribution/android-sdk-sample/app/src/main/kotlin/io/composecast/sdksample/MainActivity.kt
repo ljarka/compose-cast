@@ -50,7 +50,8 @@ import io.composecast.protocol.Action
  * Minimal external consumer of `io.composecast:sdk-android` (T-061): no `io.composecast.app`
  * plugin, no `app-shell`. Two tabs show the two recommended SDK levels — a multi-screen
  * [ComposeCastFlow] with a native screen pushed from an intercepted action, and a single
- * [ComposeCastView] driven by query parameters. Walkthrough: `docs/guides/android-sdk.md`.
+ * [ComposeCastView] driven by query parameters; "Mixed" and "Contacts" show host variables and
+ * host lists (on-device data, T-068 / T-085). Walkthrough: `docs/guides/android-sdk.md`.
  */
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -81,6 +82,7 @@ private fun SampleApp() {
         var tab by rememberSaveable { mutableIntStateOf(0) }
         var nativePayload by rememberSaveable { mutableStateOf<String?>(null) }
         var title by rememberSaveable { mutableStateOf("compose-cast SDK sample") }
+        val contacts = rememberContactStore() // on-device data of the address book tab (T-085)
         Scaffold(
             topBar = { TopAppBar(title = { Text(title, maxLines = 1) }) },
             bottomBar = {
@@ -103,6 +105,12 @@ private fun SampleApp() {
                         icon = {},
                         label = { Text("Mixed") },
                     )
+                    NavigationBarItem(
+                        selected = tab == 3,
+                        onClick = { tab = 3 },
+                        icon = {},
+                        label = { Text("Contacts") },
+                    )
                 }
             },
         ) { padding ->
@@ -110,7 +118,8 @@ private fun SampleApp() {
                 when (tab) {
                     0 -> FlowTab(client, navigator, onTitle = { title = it }, onNative = { nativePayload = it })
                     1 -> SingleScreenTab(client, onTitle = { title = it })
-                    else -> MixedTab(client, onTitle = { title = it }, onOpenCart = { nativePayload = it })
+                    2 -> MixedTab(client, onTitle = { title = it }, onOpenCart = { nativePayload = it })
+                    else -> AddressBookTab(client, contacts, onTitle = { title = it })
                 }
                 // The native screen is an overlay: the flow stays composed underneath, so its
                 // back stack, scroll and player state survive the visit.

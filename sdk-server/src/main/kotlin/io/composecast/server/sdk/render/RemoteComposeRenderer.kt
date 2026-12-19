@@ -180,7 +180,7 @@ internal class RemoteComposeRenderer(
                     val host = HostStates.allocate(this, screen)
                     val inputs = InputStates.allocate(this, screen)
                     val visibility = VisibilityStates.allocate(this, screen)
-                    val showIf = ShowIfStates.allocate(this, writer, screen)
+                    val showIf = ShowIfStates.allocate(this, writer, screen, host)
                     val states = RenderStates(values, visibility, showIf, host, inputs)
                     val clientImageRefs = when (imageMode) {
                         ImageMode.Embedded -> ClientImageRefs.EMPTY

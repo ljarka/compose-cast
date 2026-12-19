@@ -1,0 +1,136 @@
+{
+  "id": "contacts",
+  "title": "Address book",
+  "padding": 16,
+  "host": {
+    "contacts": {
+      "type": "list",
+      "fields": [
+        "name",
+        "phone",
+        "city",
+        "cc"
+      ],
+      "size": 200
+    }
+  },
+  "components": [
+    {
+      "type": "column",
+      "children": [
+        {
+          "type": "text",
+          "text": "RC primitives: a host list = 200 rows of named USER: cells the app fills in place; rows past contacts__count hide (showIf on a host float). Contacts never leave the phone.",
+          "style": "caption"
+        },
+        {
+          "type": "text",
+          "text": "{{host.contacts__count | round}} contacts",
+          "style": "h2"
+        },
+        {
+          "type": "row",
+          "children": [
+            {
+              "type": "button",
+              "label": "+ PL",
+              "action": {
+                "type": "navigate",
+                "screen": "contact-new-pl"
+              },
+              "variant": "outlined",
+              "modifier": {
+                "weight": 1.0
+              }
+            },
+            {
+              "type": "button",
+              "label": "+ FR",
+              "action": {
+                "type": "navigate",
+                "screen": "contact-new-fr"
+              },
+              "variant": "outlined",
+              "modifier": {
+                "weight": 1.0
+              }
+            },
+            {
+              "type": "button",
+              "label": "+ NL",
+              "action": {
+                "type": "navigate",
+                "screen": "contact-new-nl"
+              },
+              "variant": "outlined",
+              "modifier": {
+                "weight": 1.0
+              }
+            }
+          ],
+          "spacing": 8
+        },
+        {
+          "type": "repeat",
+          "items": "host.contacts",
+          "as": "c",
+          "template": [
+            {
+              "type": "card",
+              "children": [
+                {
+                  "type": "row",
+                  "children": [
+                    {
+                      "type": "text",
+                      "text": "{{c.cc}}",
+                      "style": "h3",
+                      "modifier": {
+                        "width": 36
+                      }
+                    },
+                    {
+                      "type": "column",
+                      "children": [
+                        {
+                          "type": "text",
+                          "text": "{{c.name}}"
+                        },
+                        {
+                          "type": "text",
+                          "text": "{{c.phone}} · {{c.city}}",
+                          "style": "caption"
+                        }
+                      ]
+                    }
+                  ],
+                  "verticalAlignment": "center",
+                  "spacing": 12
+                }
+              ],
+              "modifier": {
+                "action": {
+                  "type": "event",
+                  "name": "openContact",
+                  "args": {
+                    "i": "{{$index}}"
+                  }
+                }
+              }
+            }
+          ],
+          "empty": [
+            {
+              "type": "text",
+              "text": "No contacts yet. Add one: it is stored only on this phone."
+            }
+          ]
+        }
+      ],
+      "spacing": 8,
+      "modifier": {
+        "scroll": "vertical"
+      }
+    }
+  ]
+}

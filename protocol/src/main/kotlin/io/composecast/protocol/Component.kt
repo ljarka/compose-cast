@@ -563,3 +563,38 @@ public fun Action.strings(): List<Pair<String, String>> = when (this) {
     is Action.Show -> listOf("target" to target)
     is Action.Hide -> listOf("target" to target)
 }
+
+/** This component with modifier [m] (a [Component.Repeat] has none and is returned as is). */
+public fun Component.withModifier(m: Modifier): Component = when (this) {
+    is Component.Text -> copy(modifier = m)
+    is Component.Image -> copy(modifier = m)
+    is Component.Icon -> copy(modifier = m)
+    is Component.Divider -> copy(modifier = m)
+    is Component.Card -> copy(modifier = m)
+    is Component.Button -> copy(modifier = m)
+    is Component.Spacer -> copy(modifier = m)
+    is Component.Column -> copy(modifier = m)
+    is Component.Row -> copy(modifier = m)
+    is Component.ButtonGroup -> copy(modifier = m)
+    is Component.Box -> copy(modifier = m)
+    is Component.FitBox -> copy(modifier = m)
+    is Component.Flow -> copy(modifier = m)
+    is Component.Grid -> copy(modifier = m)
+    is Component.Expandable -> copy(modifier = m)
+    is Component.Tabs -> copy(modifier = m)
+    is Component.Switch -> copy(modifier = m)
+    is Component.Checkbox -> copy(modifier = m)
+    is Component.RadioGroup -> copy(modifier = m)
+    is Component.Segmented -> copy(modifier = m)
+    is Component.Gauge -> copy(modifier = m)
+    is Component.Sparkline -> copy(modifier = m)
+    is Component.Progress -> copy(modifier = m)
+    is Component.Chart -> copy(modifier = m)
+    is Component.Rating -> copy(modifier = m)
+    is Component.Kpi -> copy(modifier = m)
+    is Component.Slider -> copy(modifier = m)
+    is Component.Stepper -> copy(modifier = m)
+    is Component.TextField -> copy(modifier = m)
+    is Component.Custom -> copy(modifier = m)
+    is Component.Repeat -> this
+}

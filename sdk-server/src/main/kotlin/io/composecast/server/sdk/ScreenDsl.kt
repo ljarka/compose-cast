@@ -11,6 +11,7 @@ import io.composecast.protocol.Component
 import io.composecast.protocol.ContentScale
 import io.composecast.protocol.DataSource
 import io.composecast.protocol.FontWeight
+import io.composecast.protocol.HostLists
 import io.composecast.protocol.HostType
 import io.composecast.protocol.HostVariable
 import io.composecast.protocol.ImeAction
@@ -536,6 +537,15 @@ public class ScreenBuilder internal constructor(public val id: String) : Compone
      */
     public fun host(name: String, type: HostType = HostType.Text, default: String = "") {
         host[name] = HostVariable(type = type, default = default)
+    }
+
+    /**
+     * Declares a **host list** (T-085): items the app owns and fills on the device
+     * (`ComposeCastHostState.setList`); show it with `repeat("host.<name>", alias) { … }`, reading
+     * `{{<alias>.<field>}}`. [size] rows are in the document (1..[HostLists.MAX_SIZE]).
+     */
+    public fun hostList(name: String, fields: List<String>, size: Int) {
+        host[name] = HostVariable(type = HostType.List, fields = fields, size = size)
     }
 
     /** Makes this a live screen (T-047, ADR 0029): apps receive its changes every [everyMs] ms. */

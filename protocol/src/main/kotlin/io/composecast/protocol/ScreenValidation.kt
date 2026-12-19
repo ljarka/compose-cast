@@ -42,10 +42,25 @@ internal fun ScreenDefinition.screenContentProblems(): List<String> = buildList 
                     if (spec.default.toFloatOrNull() == null) {
                         add("$at.default: expected a number or a {{binding}}, was '${spec.default}'")
                     }
-                HostType.Text -> Unit
+                HostType.Text, HostType.List -> Unit
             }
         }
+        if (spec.type == HostType.List) {
+            addAll(hostListProblems(key, spec, at))
+        } else if (spec.fields.isNotEmpty() || spec.size != 0) {
+            add("$at: fields and size are only for \"type\": \"list\"")
+        }
     }
+    val expandedHost = HostLists.expand(host)
+    host.forEach { (key, spec) ->
+        if (spec.type != HostType.List) {
+            val owner = host.entries.firstOrNull { (list, s) ->
+                s.type == HostType.List && key != list && HostLists.expand(mapOf(list to s)).containsKey(key)
+            }
+            owner?.let { add("host.$key: clashes with a variable of the host list '${it.key}'") }
+        }
+    }
+    addAll(showIfHostProblems(components, "components", expandedHost))
     val slidersByValue = mutableSetOf<String>()
     val visibilityIds = collectVisibilityIds(components)
     addAll(
@@ -638,8 +653,17 @@ private fun showIfProblems(showIf: ShowIf, at: String): List<String> = buildList
         "windowHeightAtLeast" to showIf.windowHeightAtLeast,
         "windowHeightBelow" to showIf.windowHeightBelow,
     )
-    val all = windowBounds + ("apiLevelAtLeast" to showIf.apiLevelAtLeast)
+    val all = windowBounds + ("apiLevelAtLeast" to showIf.apiLevelAtLeast) + ("host" to showIf.host)
     if (all.all { it.second == null }) add("$at: set at least one condition (${all.joinToString { it.first }})")
+    val hostBounds = listOf("hostAtLeast" to showIf.hostAtLeast, "hostBelow" to showIf.hostBelow)
+    if (showIf.host != null && hostBounds.all { it.second == null }) add("$at: host needs hostAtLeast or hostBelow")
+    hostBounds.forEach { (name, value) ->
+        if (value != null && showIf.host == null) add("$at.$name: set host (the float host variable to compare)")
+        if (value != null && !value.isFinite()) add("$at.$name: must be finite, was $value")
+    }
+    if (showIf.hostAtLeast != null && showIf.hostBelow != null && showIf.hostAtLeast >= showIf.hostBelow) {
+        add("$at: hostAtLeast (${showIf.hostAtLeast}) must be below hostBelow (${showIf.hostBelow})")
+    }
     windowBounds.forEach { (name, value) ->
         if (value != null && value !in 1..ShowIf.MAX_DP) add("$at.$name: must be 1..${ShowIf.MAX_DP} dp, was $value")
     }
@@ -732,10 +756,16 @@ private fun ScreenDefinition.componentBindingProblems(
             addAll(templateProblems(value, "$at.$field", roots, inputNames))
         }
         if (component is Component.Repeat) {
+            val hostList = HostLists.listOf(component.items, host)
+            if (hostList != null) addAll(hostRepeatProblems(component, hostList, at))
             component.items.paths().forEach { (suffix, itemPath) ->
                 try {
                     val expression = Template.parsePath(itemPath)
-                    if (expression.root !in roots) {
+                    if (hostList != null) {
+                        Unit
+                    } else if (expression.root == Roots.HOST) {
+                        add("$at.items$suffix: '$itemPath' is not a host list (declare it with \"type\": \"list\")")
+                    } else if (expression.root !in roots) {
                         add("$at.items$suffix: ${unknownRoot(expression.root, roots)}")
                     }
                 } catch (e: IllegalArgumentException) {
@@ -882,7 +912,9 @@ private fun ScreenDefinition.pathProblems(
             val hostName = (e.path.singleOrNull() as? PathStep.Key)?.name
             if (hostName == null) {
                 add("$where: use {{host.<name>}}")
-            } else if (hostName !in host) {
+            } else if (host[hostName]?.type == HostType.List) {
+                add("$where: '$hostName' is a host list: show it with a repeat (\"items\": \"host.$hostName\")")
+            } else if (hostName !in HostLists.expand(host)) {
                 add("$where: unknown host variable '$hostName' (declare it in \"host\")")
             }
         }

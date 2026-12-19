@@ -71,7 +71,8 @@ How the screen-building parts of the admin panel (`server-admin`) work and why. 
   expandable without content) shows the message and changes nothing. A new component type needs a
   starter in `Palette.starters` and a palette group (`PaletteTest` fails otherwise). The error list
   shows in the tree once the screen has data sources. Renaming a repeat's alias renames
-  `{{alias…}}` in its lists (`Bindings.rename`).
+  `{{alias…}}` in its lists (`Bindings.rename`). A new repeat iterates the screen's first data
+  source, or without one its first host list (`host.<list>`, T-085) with `{{item.<first field>}}`.
 - **Templates (T-030, [ADR 0031](decisions/0031-app-bundle-format.md)):** "Templates" (nav, and
   `/admin` of an app without screens) applies a whole app from `app-templates` as drafts; "Use its
   colors" changes only the brand's colors; "Publish all" publishes the drafts and makes the
@@ -185,7 +186,7 @@ validate fragment, editor vs. viewer page, no textarea breakout, publish + who +
 invalid/failed publish changes nothing, rollback + revision page, preview QR + nothing saved). `WizardScreensTest` (generated screens render with the 3 fixture APIs' data via `composeCast` + fake loaders),
 `WizardPagesTest` (probe page, create → drafts + visual editor, raw keys refused, no list / HTTP 404
 explained; the test host's `apiResponses` fake the probe). `ApiShapeTest` (3 fixture APIs in `src/test/resources/fixtures/apis/`), `ApiProbeTest` (fake DNS + HTTP:
-private hosts and private redirects never contacted). `PaletteTest` (starters valid, edits keep the selection, nesting, repeat needs data).
+private hosts and private redirects never contacted). `PaletteTest` (starters valid, edits keep the selection, nesting, repeat needs data or a host list).
 `ScreenAiTest` (server-owned config is omitted from the prompt and preserved on save; validation,
 draft-only behavior, and guarded undo). `VisualEditorPlaywrightTest` covers AI generation,
 component-tree refresh and undo in Chromium.

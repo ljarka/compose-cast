@@ -3,6 +3,7 @@ package io.composecast.server.sdk.render
 import androidx.compose.remote.creation.dsl.RcFloat
 import androidx.compose.remote.creation.dsl.RcScope
 import androidx.compose.remote.creation.dsl.RcText
+import io.composecast.protocol.HostLists
 import io.composecast.protocol.HostType
 import io.composecast.protocol.PathStep
 import io.composecast.protocol.Roots
@@ -27,11 +28,13 @@ internal class HostStates private constructor(private val entries: Map<String, B
             if (screen.host.isEmpty()) return EMPTY
             val entries = linkedMapOf<String, BoundHost>()
             scope.global {
-                screen.host.forEach { (name, spec) ->
+                // Host lists (T-085) arrive as their cells + count: the same named variables.
+                HostLists.expand(screen.host).forEach { (name, spec) ->
                     val full = "USER:$name"
                     entries[name] = when (spec.type) {
                         HostType.Float -> BoundHost(remoteNamedFloat(full, spec.default.toFloatOrNull() ?: 0f), null)
                         HostType.Text -> BoundHost(null, remoteNamedText(full, spec.default))
+                        HostType.List -> error("host list '$name' must be expanded")
                     }
                 }
             }

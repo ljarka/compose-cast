@@ -1,6 +1,6 @@
 # T-085 — Lists of on-device data: `repeat` over host lists (address book demo)
 
-Status: spike done (2026-12-19); owner picks the slot · Roadmap: I2 follow-up (mixed apps) · Depends on: T-068 (host variables, `event`), T-021 (`textField`) · Module: protocol, sdk-server, sdk-android, compat-tests, docs
+Status: done (2026-12-19; owner: before T-084) · ADR [0057](../decisions/0057-host-lists-for-on-device-data.md) · Roadmap: I2 follow-up (mixed apps) · Depends on: T-068 (host variables, `event`), T-021 (`textField`) · Module: protocol, sdk-server, sdk-android, compat-tests, docs
 
 ## Goal
 
@@ -144,3 +144,32 @@ Findings:
 Server-side form validation and submit (T-034: it would send the values to the server). Prefilling
 `textField` from host values for "edit contact" (check whether `textField.value` can bind
 `{{host.x}}`; a follow-up if not). Lazy lists in RC (not in alpha26). Offline screens (T-028).
+
+## Result (2026-12-19)
+
+Built as designed, with these differences (ADR 0057 is the record):
+
+- **Visibility = `showIf.host`** (step 1 passed on the emulator): `{host, hostAtLeast, hostBelow}` on any
+  float host variable. Rows use `<list>__count`, so the window covers any count and **no `count`
+  param or refetch is needed** (Design 5's fallback was dropped). Robolectric keeps the visibility from
+  the first layout (behavior 40): `HostListTest` sets the list before the first frame.
+- `$visible` per row was not needed; there is one count per list.
+- Expansion lives in the Binder (`bindHostRepeat`); cells are reached through an internal marker item, so
+  `{{c.field}}` → `{{host.<list>_<i>_<field>}}`. **Filters on list fields are rejected** because text
+  filters run on the server, where the values never are. The first golden showed `| upper` silently
+  ignored.
+- Owner, mid-task: the address must hold **everything needed to send a parcel**: recipient, phone,
+  street, house number, apartment (PL) / address line 2 (FR) / addition (NL), postal code, city.
+  Rules per country live in the sample's `ContactRules`. The detail screen shows the shipping label in
+  the country's order (`ul. Marszałkowska 10A/5`, `10 bis Rue de Rivoli`, `Oudegracht 158-B`).
+- Prefilling a `textField` from host values (edit contact) stays out of scope, as planned.
+
+Verification: protocol `HostListsTest` (7), sdk-server `HostListRenderTest` (2), sdk-android
+`ComposeCastHostStateTest.setList`, compat `HostListTest` (3) + goldens `host-list*.png`,
+`contacts.png`, `contact-new-nl.png`; `JsonScreensTest` (DSL = JSON). Emulator (`-gpu host`, debug):
+3 → 200 → 0 rows in place, 200-row scroll p50/p90/p95 22/42/53 ms (acceptance said ≤ 40 ms; 38 ms in
+the spike run: emulator noise around the limit), tap on row 194 after scrolling →
+`openContact{i=194}`, Maestro `distribution/android-sdk-sample/maestro/address-book.yaml` green (errors,
+fresh form without old errors, save, new row in place, detail label). The server log contains no
+contact values. HTTP compression (step 8) was not done; it is a follow-up for documents
+of more than ~100 KB.

@@ -156,6 +156,14 @@ class DemoScreensScreenshotTest {
     @Test
     fun host() = capture("host")
 
+    /** Address book (T-085): a host list before the app fills it (count 0 → the repeat's `empty`). */
+    @Test
+    fun contacts() = capture("contacts")
+
+    /** Address book (T-085): the Dutch add-contact form, postal field rules per country, no errors yet. */
+    @Test
+    fun contactForm() = capture("contact-new-nl")
+
     /** A dynamic screen, rendered from query parameters (T-003). */
     @Test
     fun echo() = capture("echo", mapOf("word" to "zażółć gęślą jaźń"))

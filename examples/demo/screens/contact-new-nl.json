@@ -1,0 +1,250 @@
+{
+  "id": "contact-new-nl",
+  "title": "New contact (Netherlands)",
+  "padding": 16,
+  "host": {
+    "err_name": {},
+    "err_phone": {},
+    "err_street": {},
+    "err_house": {},
+    "err_extra": {},
+    "err_postal": {},
+    "err_city": {}
+  },
+  "components": [
+    {
+      "type": "column",
+      "children": [
+        {
+          "type": "text",
+          "text": "Recipient",
+          "style": "caption"
+        },
+        {
+          "type": "textField",
+          "name": "name",
+          "placeholder": "Jan Kowalski",
+          "imeAction": "next",
+          "capitalization": "words",
+          "modifier": {
+            "semantics": {
+              "description": "Recipient field"
+            }
+          }
+        },
+        {
+          "type": "text",
+          "text": "{{host.err_name}}",
+          "style": "caption",
+          "color": "#B3261E"
+        },
+        {
+          "type": "spacer"
+        },
+        {
+          "type": "text",
+          "text": "Phone",
+          "style": "caption"
+        },
+        {
+          "type": "textField",
+          "name": "phone",
+          "placeholder": "+31 6 12345678",
+          "keyboard": "phone",
+          "imeAction": "next",
+          "modifier": {
+            "semantics": {
+              "description": "Phone field"
+            }
+          }
+        },
+        {
+          "type": "text",
+          "text": "{{host.err_phone}}",
+          "style": "caption",
+          "color": "#B3261E"
+        },
+        {
+          "type": "spacer"
+        },
+        {
+          "type": "row",
+          "children": [
+            {
+              "type": "column",
+              "children": [
+                {
+                  "type": "text",
+                  "text": "Street",
+                  "style": "caption"
+                },
+                {
+                  "type": "textField",
+                  "name": "street",
+                  "placeholder": "Damrak",
+                  "imeAction": "next",
+                  "capitalization": "words",
+                  "modifier": {
+                    "semantics": {
+                      "description": "Street field"
+                    }
+                  }
+                },
+                {
+                  "type": "text",
+                  "text": "{{host.err_street}}",
+                  "style": "caption",
+                  "color": "#B3261E"
+                },
+                {
+                  "type": "spacer"
+                }
+              ],
+              "modifier": {
+                "weight": 2.0
+              }
+            },
+            {
+              "type": "column",
+              "children": [
+                {
+                  "type": "text",
+                  "text": "House no.",
+                  "style": "caption"
+                },
+                {
+                  "type": "textField",
+                  "name": "house",
+                  "placeholder": "1",
+                  "imeAction": "next",
+                  "capitalization": "characters",
+                  "modifier": {
+                    "semantics": {
+                      "description": "House no. field"
+                    }
+                  }
+                },
+                {
+                  "type": "text",
+                  "text": "{{host.err_house}}",
+                  "style": "caption",
+                  "color": "#B3261E"
+                },
+                {
+                  "type": "spacer"
+                }
+              ],
+              "modifier": {
+                "weight": 1.0
+              }
+            }
+          ],
+          "spacing": 8
+        },
+        {
+          "type": "text",
+          "text": "Addition (optional)",
+          "style": "caption"
+        },
+        {
+          "type": "textField",
+          "name": "extra",
+          "placeholder": "A",
+          "imeAction": "next",
+          "capitalization": "sentences",
+          "modifier": {
+            "semantics": {
+              "description": "Addition (optional) field"
+            }
+          }
+        },
+        {
+          "type": "text",
+          "text": "{{host.err_extra}}",
+          "style": "caption",
+          "color": "#B3261E"
+        },
+        {
+          "type": "spacer"
+        },
+        {
+          "type": "text",
+          "text": "Postal code",
+          "style": "caption"
+        },
+        {
+          "type": "textField",
+          "name": "postal",
+          "placeholder": "1012 AB",
+          "imeAction": "next",
+          "maxLength": 7,
+          "capitalization": "characters",
+          "modifier": {
+            "semantics": {
+              "description": "Postal code field"
+            }
+          }
+        },
+        {
+          "type": "text",
+          "text": "{{host.err_postal}}",
+          "style": "caption",
+          "color": "#B3261E"
+        },
+        {
+          "type": "spacer"
+        },
+        {
+          "type": "text",
+          "text": "City",
+          "style": "caption"
+        },
+        {
+          "type": "textField",
+          "name": "city",
+          "placeholder": "City",
+          "imeAction": "next",
+          "capitalization": "words",
+          "modifier": {
+            "semantics": {
+              "description": "City field"
+            }
+          }
+        },
+        {
+          "type": "text",
+          "text": "{{host.err_city}}",
+          "style": "caption",
+          "color": "#B3261E"
+        },
+        {
+          "type": "spacer"
+        },
+        {
+          "type": "spacer"
+        },
+        {
+          "type": "button",
+          "label": "Save",
+          "action": {
+            "type": "event",
+            "name": "saveContact",
+            "args": {
+              "country": "NL",
+              "name": "{{inputs.name}}",
+              "phone": "{{inputs.phone}}",
+              "street": "{{inputs.street}}",
+              "house": "{{inputs.house}}",
+              "extra": "{{inputs.extra}}",
+              "postal": "{{inputs.postal}}",
+              "city": "{{inputs.city}}"
+            }
+          }
+        }
+      ],
+      "modifier": {
+        "scroll": "vertical"
+      }
+    }
+  ]
+}
