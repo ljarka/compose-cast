@@ -348,14 +348,23 @@ ComposeCastFlow(client = client, navigator = navigator, hostState = host, onActi
 - Row values are only on the device, so a list field cannot take filters or appear in an action:
   pass `{{$index}}` and look the item up in your data.
 - Forms work the same way. A `textField` value reaches you as `Action.Event` args bound to
-  `{{inputs.<name>}}`. Validate in the app and show errors through host variables
-  (`{{host.err_phone}}` under the field). A field and its visible label need different accessibility
+  `{{inputs.<name>}}`. Show errors through host variables (`{{host.err_phone}}` under the field).
+  **Let the server send the rules with the event**, so the app validates generically and a new
+  country or changed rule needs no app release. The sample's convention is `"rule.<field>"`: a
+  regex the trimmed value must match whole (keep to syntax that Java and Android's ICU both accept),
+  and `"error.<field>"`: the message. These are static strings from the screen, not user data:
+
+  ```kotlin
+  val errors = FormRules.validate(action.args)                   // sample: AddressBook.kt
+  FormRules.fields(action.args).forEach { host["err_$it"] = errors[it].orEmpty() }
+  if (errors.isEmpty()) dao.insert(/* from action.args */)
+  ``` A field and its visible label need different accessibility
   texts (e.g. `"Phone field"`), or screen readers and UI tests find the label instead of the input.
 
 The **Contacts** tab of the sample is a complete address book: a list of local contacts,
 shipping-address forms for Poland, France and the Netherlands (street, house number, apartment or
-addition, postal code and city, each validated with that country's rules), and a detail screen
-with the shipping label. Its Maestro flow is `distribution/android-sdk-sample/maestro/address-book.yaml`.
+addition, postal code and city; each country's rules come from its server screen), and a detail
+screen with the shipping label. Its Maestro flow is `distribution/android-sdk-sample/maestro/address-book.yaml`.
 
 ## Live screens
 

@@ -239,7 +239,21 @@
               "house": "{{inputs.house}}",
               "extra": "{{inputs.extra}}",
               "postal": "{{inputs.postal}}",
-              "city": "{{inputs.city}}"
+              "city": "{{inputs.city}}",
+              "rule.name": ".{2,}",
+              "error.name": "Enter the recipient's name",
+              "rule.street": ".{2,}",
+              "error.street": "Enter the street",
+              "rule.city": ".+",
+              "error.city": "Enter the city",
+              "rule.phone": "(\\+33 ?|0)[1-9]( ?\\d{2}){4}",
+              "error.phone": "Not a valid FR phone number",
+              "rule.house": "(?i)\\d{1,4}( ?(bis|ter|quater|[a-z]))?",
+              "error.house": "Like 10 bis",
+              "rule.extra": ".{0,38}",
+              "error.extra": "At most 38 characters",
+              "rule.postal": "\\d{5}",
+              "error.postal": "Postal code like 75001"
             }
           }
         }

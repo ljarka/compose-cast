@@ -84,7 +84,9 @@ internal fun RegistryBuilder.contactsScreens() {
 
 /**
  * A country's shipping-address form: everything a courier needs (recipient, phone, street, house
- * number, apartment / address line 2, postal code, city). The app validates with the same rules.
+ * number, apartment / address line 2, postal code, city). [rules] travel with the `saveContact`
+ * event (`rule.<field>` = regex for the trimmed value, `error.<field>` = message), so the app's
+ * generic validator needs no country code: a new country or rule is a server change only.
  */
 private class Country(
     val code: String,
@@ -98,20 +100,49 @@ private class Country(
     val postalKeyboard: KeyboardType,
     val postalFilter: InputFilter,
     val postalLength: Int,
+    val rules: Map<String, Rule>,
+)
+
+/** A field rule: [regex] must match the whole trimmed value (Java/ICU syntax common to both). */
+private class Rule(val regex: String, val error: String)
+
+/** Rules shared by every country. */
+private val COMMON_RULES = mapOf(
+    "name" to Rule(".{2,}", "Enter the recipient's name"),
+    "street" to Rule(".{2,}", "Enter the street"),
+    "city" to Rule(".+", "Enter the city"),
 )
 
 private val COUNTRIES = listOf(
     Country(
         "PL", "Poland", "+48 600 100 200", "Marszałkowska", "10A", "Apartment (optional)", "5",
         "00-950", KeyboardType.Text, InputFilter.None, 6,
+        COMMON_RULES + mapOf(
+            "phone" to Rule("(\\+48 ?)?\\d{3}[ -]?\\d{3}[ -]?\\d{3}", "Not a valid PL phone number"),
+            "house" to Rule("(?i)\\d{1,4}[a-z]?", "Like 10A"),
+            "extra" to Rule("(?i)(\\d{1,4}[a-z]?)?", "Apartment number like 5"),
+            "postal" to Rule("\\d{2}-\\d{3}", "Postal code like 00-950"),
+        ),
     ),
     Country(
         "FR", "France", "+33 6 12 34 56 78", "Rue de Rivoli", "10 bis", "Address line 2 (optional)",
         "Bâtiment B, 3e étage", "75001", KeyboardType.Number, InputFilter.Digits, 5,
+        COMMON_RULES + mapOf(
+            "phone" to Rule("(\\+33 ?|0)[1-9]( ?\\d{2}){4}", "Not a valid FR phone number"),
+            "house" to Rule("(?i)\\d{1,4}( ?(bis|ter|quater|[a-z]))?", "Like 10 bis"),
+            "extra" to Rule(".{0,38}", "At most 38 characters"),
+            "postal" to Rule("\\d{5}", "Postal code like 75001"),
+        ),
     ),
     Country(
         "NL", "Netherlands", "+31 6 12345678", "Damrak", "1", "Addition (optional)", "A",
         "1012 AB", KeyboardType.Text, InputFilter.None, 7,
+        COMMON_RULES + mapOf(
+            "phone" to Rule("(\\+31 ?|0)\\d( ?\\d){8}", "Not a valid NL phone number"),
+            "house" to Rule("\\d{1,5}", "Like 1"),
+            "extra" to Rule("(?i)([a-z0-9]{1,4})?", "Addition like A (letters or digits)"),
+            "postal" to Rule("(?i)\\d{4} ?[a-z]{2}", "Postal code like 1012 AB"),
+        ),
     ),
 )
 
@@ -150,7 +181,10 @@ private fun RegistryBuilder.contactForm(country: Country) {
                 "Save",
                 Action.Event(
                     "saveContact",
-                    mapOf("country" to country.code) + FORM_FIELDS.associateWith { "{{inputs.$it}}" },
+                    mapOf("country" to country.code) + FORM_FIELDS.associateWith { "{{inputs.$it}}" } +
+                        country.rules.flatMap { (field, rule) ->
+                            listOf("rule.$field" to rule.regex, "error.$field" to rule.error)
+                        },
                 ),
             )
         }

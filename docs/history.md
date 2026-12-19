@@ -1122,3 +1122,9 @@ README roadmap's "Etap" numbers.
      rows p90 42 ms (debug), 3 → 200 → 0 rows in place, Maestro `address-book.yaml` green, and the
      server log shows no contact values. Robolectric does not re-lay out after host sets (behavior
      40): tests set values before the first frame.
+199. **T-085 follow-up: address-book validation rules come from the server** (2026-12-19, owner).
+     The `saveContact` event of each `contact-new-*` form carries `rule.<field>` (regex for the
+     trimmed value) and `error.<field>`. The sample's generic `FormRules` replaced its per-country
+     regexes, so a new country or rule is a server change only. Verified: `ContactRulesTest`, Maestro
+     `address-book.yaml`, and on the emulator a message edited in `examples/demo` showed in the app
+     without rebuilding it (data-dir reload).

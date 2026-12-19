@@ -237,7 +237,21 @@
               "house": "{{inputs.house}}",
               "extra": "{{inputs.extra}}",
               "postal": "{{inputs.postal}}",
-              "city": "{{inputs.city}}"
+              "city": "{{inputs.city}}",
+              "rule.name": ".{2,}",
+              "error.name": "Enter the recipient's name",
+              "rule.street": ".{2,}",
+              "error.street": "Enter the street",
+              "rule.city": ".+",
+              "error.city": "Enter the city",
+              "rule.phone": "(\\+48 ?)?\\d{3}[ -]?\\d{3}[ -]?\\d{3}",
+              "error.phone": "Not a valid PL phone number",
+              "rule.house": "(?i)\\d{1,4}[a-z]?",
+              "error.house": "Like 10A",
+              "rule.extra": "(?i)(\\d{1,4}[a-z]?)?",
+              "error.extra": "Apartment number like 5",
+              "rule.postal": "\\d{2}-\\d{3}",
+              "error.postal": "Postal code like 00-950"
             }
           }
         }

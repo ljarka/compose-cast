@@ -237,7 +237,21 @@
               "house": "{{inputs.house}}",
               "extra": "{{inputs.extra}}",
               "postal": "{{inputs.postal}}",
-              "city": "{{inputs.city}}"
+              "city": "{{inputs.city}}",
+              "rule.name": ".{2,}",
+              "error.name": "Enter the recipient's name",
+              "rule.street": ".{2,}",
+              "error.street": "Enter the street",
+              "rule.city": ".+",
+              "error.city": "Enter the city",
+              "rule.phone": "(\\+31 ?|0)\\d( ?\\d){8}",
+              "error.phone": "Not a valid NL phone number",
+              "rule.house": "\\d{1,5}",
+              "error.house": "Like 1",
+              "rule.extra": "(?i)([a-z0-9]{1,4})?",
+              "error.extra": "Addition like A (letters or digits)",
+              "rule.postal": "(?i)\\d{4} ?[a-z]{2}",
+              "error.postal": "Postal code like 1012 AB"
             }
           }
         }

@@ -1,5 +1,6 @@
 package io.composecast.sdksample
 
+import android.util.Log
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -18,9 +19,13 @@ import io.composecast.protocol.Action
  * Address book (T-085, docs/guides/android-sdk.md → "Lists of on-device data"). Contacts live
  * only in this app (here in memory; Room in a real app). The server screens `contacts`,
  * `contact-new-{pl,fr,nl}` and `contact-detail` render the layout; the app fills the host list
- * `contacts`, validates the shipping address per country and answers with host variables — no contact value
+ * `contacts`, validates the shipping address with the rules the server sent along (`FormRules`) and
+ * answers with host variables — no contact value
  * is ever sent to the server.
  */
+/** Form fields of the server's `contact-new-*` screens (`err_<field>` host variables). */
+private val CONTACT_FIELDS = listOf("name", "phone", "street", "house", "extra", "postal", "city")
+
 /** Everything a courier needs to deliver a parcel to this contact. */
 data class Contact(
     val name: String,
@@ -57,58 +62,28 @@ class ContactStore {
     }
 }
 
-/** Per-country field rules; the server form shows the matching keyboard, filter and length. */
-object ContactRules {
-    val FIELDS: List<String> = listOf("name", "phone", "street", "house", "extra", "postal", "city")
+/**
+ * Validates a form event against the rules the **server** sent with it: for every
+ * `rule.<field>` arg (a regex), the trimmed `<field>` value must match it whole, else
+ * `error.<field>` is the message. The app holds no per-country rules: a new country or a changed
+ * rule is a server change only (docs/guides/android-sdk.md → "Lists of on-device data").
+ */
+object FormRules {
+    /** Fields that have a rule in [args]. */
+    fun fields(args: Map<String, String>): List<String> =
+        args.keys.filter { it.startsWith("rule.") }.map { it.removePrefix("rule.") }
 
-    private val phone = mapOf(
-        "PL" to Regex("""(\+48)?\d{9}"""),
-        "FR" to Regex("""(\+33|0)[1-9]\d{8}"""),
-        "NL" to Regex("""(\+31|0)\d{9}"""),
-    )
-    private val house = mapOf(
-        "PL" to Regex("""\d{1,4}[A-Z]?"""),
-        "FR" to Regex("""\d{1,4}( ?(BIS|TER|QUATER|[A-Z]))?"""),
-        "NL" to Regex("""\d{1,5}"""),
-    )
-    private val extra = mapOf(
-        "PL" to Regex("""\d{1,4}[A-Z]?"""),
-        "FR" to Regex(""".{1,38}"""),
-        "NL" to Regex("""[A-Z0-9]{1,4}"""),
-    )
-    private val postal = mapOf(
-        "PL" to Regex("""\d{2}-\d{3}"""),
-        "FR" to Regex("""\d{5}"""),
-        "NL" to Regex("""\d{4} ?[A-Z]{2}"""),
-    )
-    private val houseExample = mapOf("PL" to "10A", "FR" to "10 bis", "NL" to "1")
-    private val extraMessage = mapOf(
-        "PL" to "Apartment number like 5",
-        "FR" to "At most 38 characters",
-        "NL" to "Addition like A (letters or digits)",
-    )
-    private val postalExample = mapOf("PL" to "00-950", "FR" to "75001", "NL" to "1012 AB")
-
-    /** Field → message for every invalid field of [form] (args of the `saveContact` event). */
-    fun validate(country: String, form: Map<String, String>): Map<String, String> = buildMap {
-        fun value(field: String) = form[field].orEmpty().trim()
-        if (value("name").length < 2) put("name", "Enter the recipient's name")
-        if (phone[country]?.matches(value("phone").replace(" ", "").replace("-", "")) != true) {
-            put("phone", "Not a valid $country phone number")
+    /** Field → message for every value of [args] that breaks its rule. */
+    fun validate(args: Map<String, String>): Map<String, String> = fields(args).mapNotNull { field ->
+        val regex = try {
+            Regex(args.getValue("rule.$field"))
+        } catch (e: IllegalArgumentException) { // PatternSyntaxException: a bad rule from the server
+            Log.w("FormRules", "Invalid rule for '$field'", e)
+            return@mapNotNull null
         }
-        if (value("street").length < 2) put("street", "Enter the street")
-        if (house[country]?.matches(value("house").uppercase()) != true) put("house", "Like ${houseExample[country]}")
-        val extraValue = value("extra").let { if (country == "FR") it else it.uppercase() }
-        if (extraValue.isNotEmpty() &&
-            extra[country]?.matches(extraValue) != true
-        ) {
-            put("extra", extraMessage.getValue(country))
-        }
-        if (postal[country]?.matches(value("postal").uppercase()) != true) {
-            put("postal", "Postal code like ${postalExample[country]}")
-        }
-        if (value("city").isBlank()) put("city", "Enter the city")
-    }
+        val value = args[field].orEmpty().trim()
+        if (regex.matches(value)) null else field to (args["error.$field"] ?: "Invalid value")
+    }.toMap()
 }
 
 /** The address book as one [ComposeCastFlow]: list → form / detail, all driven from native state. */
@@ -133,7 +108,7 @@ fun AddressBookTab(client: ComposeCastClient, store: ContactStore, onTitle: (Str
         hostState = host,
         onAction = { action ->
             if (action is Action.Navigate && action.screen.startsWith("contact-new-")) {
-                ContactRules.FIELDS.forEach { host["err_$it"] = "" } // a fresh form shows no old errors
+                CONTACT_FIELDS.forEach { host["err_$it"] = "" } // a fresh form shows no old errors
                 return@ComposeCastFlow false // the flow pushes the form
             }
             if (action !is Action.Event) return@ComposeCastFlow false
@@ -148,8 +123,8 @@ fun AddressBookTab(client: ComposeCastClient, store: ContactStore, onTitle: (Str
                 }
                 "saveContact" -> {
                     val country = action.args["country"].orEmpty()
-                    val errors = ContactRules.validate(country, action.args)
-                    ContactRules.FIELDS.forEach { host["err_$it"] = errors[it].orEmpty() }
+                    val errors = FormRules.validate(action.args) // rules came with the event
+                    FormRules.fields(action.args).forEach { host["err_$it"] = errors[it].orEmpty() }
                     if (errors.isEmpty()) {
                         val a = action.args.mapValues { it.value.trim() }
                         store.add(

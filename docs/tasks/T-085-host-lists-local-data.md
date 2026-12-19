@@ -159,9 +159,11 @@ Built as designed, with these differences (ADR 0057 is the record):
   filters run on the server, where the values never are. The first golden showed `| upper` silently
   ignored.
 - Owner, mid-task: the address must hold **everything needed to send a parcel**: recipient, phone,
-  street, house number, apartment (PL) / address line 2 (FR) / addition (NL), postal code, city.
-  Rules per country live in the sample's `ContactRules`. The detail screen shows the shipping label in
+  street, house number, apartment (PL) / address line 2 (FR) / addition (NL), postal code, city. The detail screen shows the shipping label in
   the country's order (`ul. Marszałkowska 10A/5`, `10 bis Rue de Rivoli`, `Oudegracht 158-B`).
+- Follow-up (owner, same day): the rules moved to the server. Each form's `saveContact` event carries
+  `rule.<field>` / `error.<field>`, and the sample's generic `FormRules` validates
+  (`ContactRulesTest`). Only the shipping-label order is still country code in the app.
 - Prefilling a `textField` from host values (edit contact) stays out of scope, as planned.
 
 Verification: protocol `HostListsTest` (7), sdk-server `HostListRenderTest` (2), sdk-android
