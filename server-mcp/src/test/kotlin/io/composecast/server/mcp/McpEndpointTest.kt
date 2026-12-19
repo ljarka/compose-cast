@@ -47,6 +47,16 @@ class McpEndpointTest {
         override fun saveDraft(id: String, json: String) = check(id, json).also { if (it.ok) drafts[id] = json }
         override fun previewLink(id: String) = PreviewLink("https://cast.example.com/connect?screen=__preview-1")
         override fun publish(id: String) = CheckResult(emptyList()).also { published += id }
+
+        var navigation = "{}"
+
+        override fun navigation() = navigation
+
+        override fun setNavigation(json: String) = if ("items" in json) {
+            CheckResult(emptyList()).also { navigation = json }
+        } else {
+            CheckResult(listOf("items: missing"))
+        }
     }
 
     private val authoring = FakeAuthoring()
@@ -111,7 +121,8 @@ class McpEndpointTest {
         val viewer = names(rpc("viewer", "tools/list").result())
         val editor = names(rpc("editor", "tools/list").result())
         assertFalse("save_draft" in viewer || "publish" in viewer)
-        assertEquals(viewer + setOf("save_draft", "phone_preview_link", "publish"), editor)
+        assertEquals(viewer + setOf("save_draft", "phone_preview_link", "publish", "set_navigation"), editor)
+        assertTrue("get_navigation" in viewer)
     }
 
     @Test
@@ -138,6 +149,9 @@ class McpEndpointTest {
         assertTrue("id: must be 'news'" in bad.text())
 
         assertEquals("Published.", call("editor", "publish", """{"id":"news"}""").text())
+        val nav = """{"items":[{"id":"a","label":"A","icon":"home","screen":"a"}]}"""
+        assertEquals("Navigation published.", call("editor", "set_navigation", """{"json":$nav}""").text())
+        assertTrue("\"icon\":\"home\"" in call("viewer", "get_navigation", "{}").text())
         assertEquals(listOf("news"), authoring.published)
     }
 

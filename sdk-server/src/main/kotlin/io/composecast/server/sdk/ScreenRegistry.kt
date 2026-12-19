@@ -1,9 +1,12 @@
 package io.composecast.server.sdk
 
 import io.composecast.protocol.BrandConfig
+import io.composecast.protocol.ChromeJson
 import io.composecast.protocol.ComponentDefinition
 import io.composecast.protocol.ComponentJson
+import io.composecast.protocol.NavigationConfig
 import io.composecast.protocol.RcVersion
+import io.composecast.protocol.ScreenChrome
 import io.composecast.protocol.ScreenDefinition
 import io.composecast.protocol.ScreenJson
 import io.composecast.protocol.requiredRcVersion
@@ -27,19 +30,26 @@ public class RemoteScreen internal constructor(
     public val id: String get() = definition.id
     public val title: String get() = definition.title
 
+    /** The native chrome sent next to the document (T-086, ADR 0061). */
+    public val chrome: ScreenChrome get() = definition.chrome
+
     /** The Remote Compose document. Returns a copy, so callers cannot mutate the cached one. */
     public val document: ByteArray get() = bytes.copyOf()
 
     public val size: Int get() = bytes.size
 
     /**
-     * Strong HTTP entity tag (without quotes): a hash of the title and document bytes, so it
-     * changes whenever anything that rendering read (title, params, data, brand, images) changes.
+     * Strong HTTP entity tag (without quotes): a hash of the title, chrome and document bytes, so it
+     * changes whenever anything that rendering read (title, toolbar, params, data, brand, images) changes.
      */
     public val etag: String by lazy {
         MessageDigest.getInstance("SHA-256").apply {
             update(title.toByteArray(Charsets.UTF_8))
             update(0)
+            if (chrome != ScreenChrome.DEFAULT) {
+                update(ChromeJson.encode(chrome).toByteArray(Charsets.UTF_8))
+                update(0)
+            }
             update(bytes)
         }.digest().take(16).joinToString("") { "%02x".format(it) }
     }
@@ -111,6 +121,8 @@ public class ScreenRegistry internal constructor(
     private val fetcher: DataFetcher,
     private val components: Map<String, ComponentDefinition> = emptyMap(),
     private val brokenComponents: Map<String, String> = emptyMap(),
+    /** The app's bottom navigation bar, served by `GET /navigation` (T-086, ADR 0061). */
+    public val navigation: NavigationConfig = NavigationConfig.EMPTY,
 ) {
     /** Custom component definitions (ADR 0033), by id. */
     public fun components(): Map<String, ComponentDefinition> = components
@@ -252,6 +264,7 @@ public class RegistryBuilder internal constructor(
     private val ids = mutableListOf<String>()
     private val components = linkedMapOf<String, ComponentDefinition>()
     private var brand: BrandConfig? = null
+    private var navigation: NavigationConfig = NavigationConfig.EMPTY
 
     private fun claim(id: String) {
         require(id !in ids) { "Duplicate screen id '$id'" }
@@ -355,8 +368,23 @@ public class RegistryBuilder internal constructor(
         brand = config
     }
 
+    /**
+     * The app's bottom navigation bar (T-086, ADR 0061). Checked at build: valid, and every item opens
+     * a screen of this registry (so a screen it uses cannot be removed).
+     */
+    public fun navigation(config: NavigationConfig) {
+        val problems = config.problems()
+        require(problems.isEmpty()) { "navigation: ${problems.joinToString("; ")}" }
+        navigation = config
+    }
+
     /** Renders every static screen once; screens are rendered after the brand is known. */
     internal fun build(): ScreenRegistry {
+        navigation.items.forEachIndexed { i, item ->
+            require(item.screen in ids) {
+                "navigation: items[$i].screen: unknown screen '${item.screen}' (used by the bottom navigation)"
+            }
+        }
         val entries = checkComponents()
         checkUses(entries)
         val renderer = RemoteComposeRenderer(brand, imageLoader, entries)
@@ -371,6 +399,7 @@ public class RegistryBuilder internal constructor(
             fetcher,
             components.toMap(),
             entries.filterValues { it.broken != null }.mapValues { it.value.broken!! },
+            navigation,
         )
     }
 

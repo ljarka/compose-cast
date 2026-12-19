@@ -9,6 +9,7 @@ import androidx.compose.remote.core.operations.layout.Container
 import androidx.compose.remote.core.operations.layout.LayoutComponent
 import androidx.compose.remote.core.semantics.CoreSemantics
 import androidx.compose.remote.player.core.RemoteDocument
+import io.composecast.protocol.ScreenChrome
 import java.time.Clock
 
 /**
@@ -31,6 +32,13 @@ public class ScreenDocument internal constructor(
     /** Base server URL for resolving relative client-loaded image paths like `/media/…` (ADR 0049). */
     internal val imageBaseUrl: String? = null,
 ) {
+    /**
+     * What the app draws around this screen (T-086, ADR 0061): its native top app bar and whether the
+     * bottom navigation bar shows. From [ComposeCastClient.getScreen]; [ScreenChrome.DEFAULT] otherwise.
+     */
+    public var chrome: ScreenChrome = ScreenChrome.DEFAULT
+        internal set
+
     internal val document: RemoteDocument
         get() = checkNotNull(rawDocument) { "ScreenDocument '$id' has no decoded RemoteDocument" }
 

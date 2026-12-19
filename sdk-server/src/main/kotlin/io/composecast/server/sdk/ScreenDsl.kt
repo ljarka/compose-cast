@@ -29,6 +29,7 @@ import io.composecast.protocol.TabItem
 import io.composecast.protocol.TextAlign
 import io.composecast.protocol.TextOverflow
 import io.composecast.protocol.TextStyle
+import io.composecast.protocol.Toolbar
 import io.composecast.protocol.ValueAnimation
 
 @DslMarker
@@ -498,6 +499,12 @@ public class ScreenBuilder internal constructor(public val id: String) : Compone
 
     /** dp between the screen's edges and its components; null = 0 (edge to edge). */
     public var padding: Padding? = null
+
+    /** The native top app bar the app draws (T-086, ADR 0061); null = title and back arrow only. */
+    public var toolbar: Toolbar? = null
+
+    /** Whether the app's bottom navigation bar is shown with this screen (T-086). */
+    public var bottomBar: Boolean = true
     private val params = linkedMapOf<String, ParamSpec>()
     private val data = linkedMapOf<String, DataSource>()
     private val lookups = linkedMapOf<String, Map<String, String>>()
@@ -590,6 +597,8 @@ public class ScreenBuilder internal constructor(public val id: String) : Compone
         lookups = lookups.toMap(),
         values = values.toMap(),
         host = host.toMap(),
+        toolbar = toolbar,
+        bottomBar = if (bottomBar) null else false,
         components = components.toList(),
         error = error,
     )

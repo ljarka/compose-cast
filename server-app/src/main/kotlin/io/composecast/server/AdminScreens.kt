@@ -1,10 +1,12 @@
 package io.composecast.server
 
 import io.composecast.protocol.BrandConfig
+import io.composecast.protocol.ChromeJson
 import io.composecast.protocol.Component
 import io.composecast.protocol.ComponentDefinition
 import io.composecast.protocol.ComponentJson
 import io.composecast.protocol.Live
+import io.composecast.protocol.NavigationConfig
 import io.composecast.protocol.Padding
 import io.composecast.protocol.ScreenDefinition
 import io.composecast.protocol.ScreenJson
@@ -65,6 +67,10 @@ class AdminScreens(
         if (!screens.isEmpty() || !dataDir.resolve("screens").isDirectory()) return 0
         val files = loadScreens(dataDir, effectiveImageLoader, dataLoader) // validates everything first
         files.brand?.let { settings[SettingsStore.BRAND] = Json.encodeToString(BrandConfig.serializer(), it) }
+        files.navigation.takeIf { it.items.isNotEmpty() }?.let {
+            settings[SettingsStore.NAVIGATION] =
+                ChromeJson.encode(it)
+        }
         components?.publishAll(files.components().mapValues { ComponentJson.encode(it.value) }, by = IMPORT)
         screens.publishAll(files.definitions().mapValues { ScreenJson.encode(it.value) }, by = IMPORT)
         log.info("Imported {} screens from {} into the admin database", files.ids().size, dataDir)
@@ -127,6 +133,18 @@ class AdminScreens(
     }
 
     /**
+     * T-086: makes [navigationJson] (`NavigationConfig` JSON) the app's bottom navigation bar, like
+     * [publishBrand]: built first (every item must open a live screen), written only if that works.
+     */
+    fun publishNavigation(navigationJson: String, serve: (ScreenRegistry) -> Unit) = synchronized(publishLock) {
+        val navigation = ChromeJson.decodeNavigation(navigationJson, "navigation")
+        val stored = ChromeJson.encode(navigation)
+        val registry = build(screens.live(), navigationJson = stored)
+        settings[SettingsStore.NAVIGATION] = stored
+        serve(registry)
+    }
+
+    /**
      * T-045 B2: a one-screen registry serving [json] (checked like a draft) as [previewId], with the
      * live brand; nothing is written. Navigation from it goes to the live screens.
      */
@@ -179,16 +197,18 @@ class AdminScreens(
         live: Map<String, String>,
         brandJson: String? = settings[SettingsStore.BRAND],
         liveComponents: Map<String, String> = components?.live().orEmpty(),
+        navigationJson: String? = settings[SettingsStore.NAVIGATION],
     ): ScreenRegistry = composeCast(effectiveImageLoader, dataLoader, env) {
         brandJson?.let { brand(Json.decodeFromString(BrandConfig.serializer(), it)) }
         liveComponents.toSortedMap().forEach { (id, json) -> component(ComponentJson.decode(json, "component '$id'")) }
         live.toSortedMap().forEach { (id, json) -> screen(ScreenJson.decode(json, source = "screen '$id'")) }
+        navigationJson?.let { navigation(ChromeJson.decodeNavigation(it, "navigation")) }
     }
 
     private fun liveComponents(): List<ComponentDefinition> =
         components?.live().orEmpty().map { (id, json) -> ComponentJson.decode(json, "component '$id'") }
 
-    private fun componentStore() = checkNotNull(components) { "custom components are not enabled" }
+    private val componentStore get() = checkNotNull(components) { "custom components are not enabled" }
 
     /**
      * T-049: makes [json] (a checked `ComponentDefinition`) the live version of component [id] only if
@@ -196,7 +216,7 @@ class AdminScreens(
      */
     fun publishComponent(id: String, json: String, by: String, serve: (ScreenRegistry) -> Unit) =
         synchronized(publishLock) {
-            val store = componentStore()
+            val store = componentStore
             val registry = build(screens.live(), liveComponents = store.live() + (id to json))
             store.publish(id, json, by)
             serve(registry)
@@ -205,7 +225,7 @@ class AdminScreens(
     /** Like [publishComponent] for revision [revisionId] of component [id]. */
     fun rollbackComponent(id: String, revisionId: Int, by: String, serve: (ScreenRegistry) -> Unit) =
         synchronized(publishLock) {
-            val store = componentStore()
+            val store = componentStore
             val revision =
                 requireNotNull(store.revision(id, revisionId)) { "Component '$id' has no revision $revisionId" }
             val registry = build(screens.live(), liveComponents = store.live() + (id to revision.json))
@@ -215,7 +235,7 @@ class AdminScreens(
 
     /** Removes component [id]; refused (nothing changes) while a live screen uses it. */
     fun deleteComponent(id: String, serve: (ScreenRegistry) -> Unit) = synchronized(publishLock) {
-        val store = componentStore()
+        val store = componentStore
         val registry = build(screens.live(), liveComponents = store.live() - id)
         store.delete(id)
         serve(registry)
@@ -310,6 +330,12 @@ class AdminPublishing(private val admin: AdminScreens, private val live: LiveScr
     override fun publishBrand(brandJson: String) = failsAsPublishException {
         admin.publishBrand(brandJson, live::replace)
     }
+
+    override fun publishNavigation(navigationJson: String) = failsAsPublishException {
+        admin.publishNavigation(navigationJson, live::replace)
+    }
+
+    override fun navigation(): NavigationConfig = live.current.navigation
 
     override fun preview(json: String, owner: String): String {
         var id = ""

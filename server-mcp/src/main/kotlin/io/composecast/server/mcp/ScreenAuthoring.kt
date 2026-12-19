@@ -35,6 +35,12 @@ interface ScreenAuthoring {
 
     /** Publishes the draft of [id] exactly like the panel (the app's screens are built first). */
     fun publish(id: String): CheckResult
+
+    /** The app's bottom navigation bar as `NavigationConfig` JSON (T-086); no items = no bar. */
+    fun navigation(): String
+
+    /** Validates [json] (`NavigationConfig`) and makes it the live bottom navigation bar at once (T-086). */
+    fun setNavigation(json: String): CheckResult
 }
 
 data class ScreenSummary(val id: String, val title: String, val status: String, val home: Boolean)

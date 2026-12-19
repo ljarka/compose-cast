@@ -1,7 +1,9 @@
 package io.composecast.server
 
 import io.composecast.protocol.BrandConfig
+import io.composecast.protocol.ChromeJson
 import io.composecast.protocol.Headers
+import io.composecast.protocol.NavigationConfig
 import io.composecast.protocol.ScreenJson
 import io.composecast.server.admin.AdminAuth
 import io.composecast.server.sdk.DataLoader
@@ -81,6 +83,33 @@ class AdminScreensTest {
         documents(fromDatabase).forEach { (id, bytes) ->
             assertContentEquals(expected.getValue(id), bytes, "screen '$id' differs from files mode")
         }
+    }
+
+    @Test
+    fun `navigation json is imported, publishes only with live screens and keeps its screens (T-086)`() {
+        val json = """{"items":[{"id":"home","label":"Home","icon":"home","screen":"main"},""" +
+            """{"id":"layouts","label":"Layouts","icon":"list","screen":"layouts"}]}"""
+        dataDir.resolve("navigation.json").writeText(json)
+        assertEquals(
+            ChromeJson.decodeNavigation(json, "test"),
+            loadScreens(dataDir, fakeImages, fixtureData).navigation,
+        )
+        val admin = admin()
+        admin.importIfEmpty(dataDir)
+        assertEquals(listOf("main", "layouts"), admin.load().navigation.items.map { it.screen })
+
+        val unknown = """{"items":[{"id":"a","label":"A","icon":"home","screen":"main"},""" +
+            """{"id":"b","label":"B","icon":"star","screen":"nope"}]}"""
+        assertFailsWith<IllegalArgumentException> { admin.publishNavigation(unknown) {} }
+        assertEquals(listOf("main", "layouts"), admin.load().navigation.items.map { it.screen }, "nothing changed")
+        val refused = assertFailsWith<IllegalArgumentException> { admin.delete("layouts") {} }
+        assertContains(refused.message.orEmpty(), "bottom navigation")
+
+        var served: ScreenRegistry? = null
+        admin.publishNavigation("{}") { served = it }
+        assertEquals(NavigationConfig.EMPTY, served?.navigation)
+        assertEquals(NavigationConfig.EMPTY, admin.load().navigation)
+        admin.delete("layouts") {}
     }
 
     @Test

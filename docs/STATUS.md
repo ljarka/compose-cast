@@ -32,6 +32,7 @@ history — do not edit by hand (`check-docs.sh` fails when it is stale). Detail
 | [T-021 Text input (RC-native, alpha25) + native components via `CustomComponent`](tasks/T-021-native-components.md) | Roadmap S7 | done (`49392ed`) |
 | [T-085 Lists of on-device data: `repeat` over host lists (address book demo)](tasks/T-085-host-lists-local-data.md) | I2 follow-up (owner 2026-12-19) | done (`4b0c86e`) |
 | [T-084 MCP tools for agents: edit screens from Claude Code, see them on the phone](tasks/T-084-mcp-tools-for-agents.md) | Roadmap S2c (owner 2026-12-19) | done (`dbced51`) |
+| [T-086 Native toolbar and bottom navigation driven by the server](tasks/T-086-native-toolbar-and-bottom-navigation.md) | I2 follow-up (owner 2026-12-19) | done |
 | [T-022 Advanced RC features (templates/nested docs, drag, sensors, 3D)](tasks/T-022-advanced-rc-features.md) | Roadmap S8 | ready |
 | [T-045 Generic Preview app + draft preview](tasks/T-045-preview-app.md) | Roadmap B | waiting for the owner — B1 Preview app + `/connect`, B2 draft preview done; B3 needs a fresh VPS + signing secrets (T-029 goes on meanwhile) |
 | [T-075 Admin screenshots with the renderer on the host](tasks/T-075-admin-screenshots-host-renderer.md) | quality (split from T-074) | later (re-records `data-binding.png`; no arm64 image upstream) |
@@ -113,7 +114,7 @@ history — do not edit by hand (`check-docs.sh` fails when it is stale). Detail
 | Etap 7 — App shells & SDKs | 8/12 |
 | Etap 8 — Admin panel MVP | 21/25 |
 | Etap 9 — White-label app export + TV shows milestone (deferred / dropped by ADR 0040) | 1/6 |
-| Etap 10 — Interactivity (DivKit core) | 4/9 |
+| Etap 10 — Interactivity (DivKit core) | 5/10 |
 | Etap 11 — Release 0.1.0-alpha | 0/2 |
 | Etap 12 — Feature flags, A/B tests, analytics, push (dropped by ADR 0040: use your own backend) | 0/8 |
 
@@ -124,9 +125,9 @@ history — do not edit by hand (`check-docs.sh` fails when it is stale). Detail
 
 ## Recent work (docs/history.md)
 
+- Native toolbar and bottom navigation from the server
 - Agents page
 - MCP tools for agents
 - Phone preview on by default
 - App template opens the server's home screen
 - App template = Hello World Android app with the SDK; CI renderer fix; v0.17.0
-- T-085 follow-up: address-book validation rules come from the server

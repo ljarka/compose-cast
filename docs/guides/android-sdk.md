@@ -164,6 +164,77 @@ Navigator API (all Compose state, main thread): `navigate(screen, params)` /
 `rememberComposeCastNavigator(startScreen = null)` starts empty — the flow shows its loading slot
 until you `replaceRoot`.
 
+### Toolbar and bottom navigation from the server (T-086)
+
+The server can describe a **native top app bar per screen** (`toolbar`, `bottomBar` in the screen
+JSON) and **one bottom navigation bar** for the app (`GET /navigation`); neither is part of the RC
+document ([ADR 0061](../decisions/0061-native-app-chrome-toolbar-and-bottom-navigation.md)). The SDK
+gives you the data, one back stack per tab and the icon vectors; you draw the bars with your toolkit.
+With Material 3:
+
+```kotlin
+val tabs = rememberComposeCastTabs(client, fallbackScreen = "main") // GET /navigation, saved stacks
+var shown by remember { mutableStateOf<ScreenDocument?>(null) }
+val chrome = shown?.chrome ?: ScreenChrome.DEFAULT
+val openUrl = ComposeCastDefaults.openUrl(LocalContext.current)
+BackHandler(enabled = !tabs.navigator.canGoBack && tabs.selectedId != tabs.items.firstOrNull()?.id) {
+    tabs.backToFirstTab()
+}
+Scaffold(
+    topBar = {
+        if (!chrome.toolbar.hidden) TopAppBar(
+            title = { Text(shown?.title.orEmpty()) },
+            navigationIcon = {
+                if (tabs.navigator.canGoBack && chrome.toolbar.navigation != ToolbarNavigation.None) {
+                    IconButton(onClick = { tabs.navigator.pop() }) {
+                        val close = chrome.toolbar.navigation == ToolbarNavigation.Close
+                        Icon(ComposeCastIcons.vector(if (close) "close" else "arrow_back")!!, "Back")
+                    }
+                }
+            },
+            actions = {
+                chrome.toolbar.actions.forEach { item ->
+                    IconButton(onClick = { if (!tabs.navigator.perform(item.action, openUrl)) handle(item.action) }) {
+                        ComposeCastIcons.vector(item.icon)?.let { Icon(it, item.label) } ?: Text(item.label)
+                    }
+                }
+            },
+        )
+    },
+    bottomBar = {
+        if (tabs.items.isNotEmpty() && chrome.bottomBar) NavigationBar {
+            tabs.items.forEach { item ->
+                NavigationBarItem(
+                    selected = item.id == tabs.selectedId,
+                    onClick = { tabs.select(item.id) }, // again = back to the tab's first screen
+                    icon = { ComposeCastIcons.vector(item.icon)?.let { Icon(it, null) } },
+                    label = { Text(item.label) },
+                )
+            }
+        }
+    },
+) { padding ->
+    key(tabs.selectedId) { // one flow per tab: its own back stack
+        ComposeCastFlow(
+            client = client,
+            navigator = tabs.navigator,
+            modifier = Modifier.padding(padding).fillMaxSize(),
+            onStateChanged = { if (it is ComposeCastUiState.Ready) shown = it.screen },
+        )
+    }
+}
+```
+
+- `ScreenDocument.chrome` comes with the screen (a header, cached with the document); a screen without
+  `toolbar` has the default: its title and an arrow back when possible.
+- `rememberComposeCastTabs` shows the fallback screen alone when the server has no navigation (or is
+  older than 0.19, or unreachable), so the same code works without a bar. `tabs.update(navigation)`
+  applies a navigation you load yourself.
+- `ComposeCastNavigator.perform(action, onOpenUrl)` does what the flow does with a screen's action
+  (`navigate`, `reload`, `open_url`); `false` = yours to handle (`event`, `track`, `custom`).
+- `ComposeCastIcons.vector(name)` maps the [icon catalog](../screen-json-format.md#toolbar-and-bottom-bar-native-app-chrome-t-086-adr-0061)
+  to bundled vectors (no download); `null` for a name newer than your SDK: show the label.
+
 ### Bridging to native screens
 
 `onAction` sees every action **first**. Open your own Compose screen and return `true`. Keep the

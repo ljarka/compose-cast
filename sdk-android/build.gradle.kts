@@ -67,6 +67,7 @@ dependencies {
     implementation(libs.compose.runtime)
     implementation(libs.compose.foundation)
     implementation(libs.compose.ui)
+    implementation(libs.compose.material.icons.core) // ComposeCastIcons (T-086): vectors only, no Material 3
     implementation(libs.activity.compose) // BackHandler in ComposeCastFlow (T-059); no Material
     testImplementation(libs.kotlin.test)
     testImplementation(libs.junit)

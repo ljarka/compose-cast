@@ -1,5 +1,7 @@
 package io.composecast.server.admin
 
+import io.composecast.protocol.ChromeIcons
+import io.composecast.protocol.ChromeJson
 import io.composecast.protocol.ScreenJson
 import io.composecast.server.mcp.CheckResult
 import io.composecast.server.mcp.ComponentSummary
@@ -33,7 +35,8 @@ internal class AgentAuthoring(
         append("## This server\n\n")
         append("Screen ids: lowercase letters, digits, `-` and `_` (`[a-z0-9][a-z0-9_-]{0,63}`).\n")
         append("Navigate only to screens that exist (list_screens) or that you create with save_draft.\n")
-        append("Data sources (`data`) are set up in the admin panel; reuse them by name.")
+        append("Data sources (`data`) are set up in the admin panel; reuse them by name.\n")
+        append("Icons for `toolbar` actions and navigation items: ${ChromeIcons.NAMES.joinToString()}.")
         call.application.attributes.getOrNull(AiLessonStoreKey)?.approved()?.let { append(lessonsPromptSection(it)) }
     }
 
@@ -130,6 +133,16 @@ internal class AgentAuthoring(
         publishOrProblem { publishing.publish(id, ScreenJson.encode(screen), identity.label) }
             ?.let { return CheckResult(listOf(it)) }
         call.draftUndoHistory.clear(id)
+        return CheckResult(emptyList())
+    }
+
+    override fun navigation(): String = ChromeJson.encode(publishing.navigation())
+
+    override fun setNavigation(json: String): CheckResult {
+        val checked = ChromeJson.checkNavigation(json)
+        val navigation = checked.navigation ?: return CheckResult(checked.problems)
+        publishOrProblem { publishing.publishNavigation(ChromeJson.encode(navigation)) }
+            ?.let { return CheckResult(listOf(it)) }
         return CheckResult(emptyList())
     }
 

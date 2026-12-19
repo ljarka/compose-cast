@@ -174,7 +174,7 @@
           </div>
         </div>
         <#else>
-        <p class="muted" style="margin: 0">AI image generation is not configured. Set up an image model in <a href="/admin/settings">Settings</a>.</p>
+        <p class="muted" style="margin: 0">AI image generation is not configured. Set up an image model in <a href="/admin/agents#ai">Agents</a>.</p>
         </#if>
       </div>
       </#if>
@@ -204,7 +204,7 @@
           </div>
         </div>
         <#else>
-        <p class="muted" style="margin: 0">AI is not configured. Set up Ollama or an OpenAI-compatible provider in <a href="/admin/settings">Settings</a>.</p>
+        <p class="muted" style="margin: 0">AI is not configured. Set up Ollama or an OpenAI-compatible provider in <a href="/admin/agents#ai">Agents</a>.</p>
         </#if>
       </div>
       </#if>

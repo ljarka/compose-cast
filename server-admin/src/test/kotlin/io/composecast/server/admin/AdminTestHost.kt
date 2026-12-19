@@ -1,5 +1,7 @@
 package io.composecast.server.admin
 
+import io.composecast.protocol.ChromeJson
+import io.composecast.protocol.NavigationConfig
 import io.composecast.server.store.AgentTokenStore
 import io.composecast.server.store.AiLessonStore
 import io.composecast.server.store.ComponentStore
@@ -63,6 +65,18 @@ internal class AdminTestHost {
             failWith?.let { throw PublishException(it) }
             settings[SettingsStore.BRAND] = brandJson
         }
+
+        override fun publishNavigation(navigationJson: String) {
+            failWith?.let { throw PublishException(it) }
+            val navigation = ChromeJson.decodeNavigation(navigationJson, "navigation")
+            navigation.items.firstOrNull { screens.live()[it.screen] == null }?.let {
+                throw PublishException("navigation: unknown screen '${it.screen}' (used by the bottom navigation)")
+            }
+            settings[SettingsStore.NAVIGATION] = navigationJson
+        }
+
+        override fun navigation(): NavigationConfig = settings[SettingsStore.NAVIGATION]
+            ?.let { ChromeJson.decodeNavigation(it, "navigation") } ?: NavigationConfig.EMPTY
 
         override fun preview(json: String, owner: String): String {
             failWith?.let { throw PublishException(it) }

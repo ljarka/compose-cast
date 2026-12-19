@@ -32,9 +32,11 @@ Other clients: Streamable HTTP, URL `https://<your server>/admin/api/mcp`, heade
 | `list_components`, `get_brand` | viewer | Custom components with params; brand colors (light/dark) |
 | `validate_screen(id, json)` | viewer | Every problem with its JSON path; nothing saved |
 | `render_preview(id, json?, dark?)` | viewer | Phone PNG + laid-out nodes (with the preview renderer), else the RC tree |
+| `get_navigation` | viewer | The app's bottom navigation bar (`NavigationConfig`, T-086); screens set their native toolbar with `toolbar` |
 | `save_draft(id, json)` | editor | Validates and saves the draft; a new id creates the screen. Apps keep the published version |
 | `phone_preview_link(id)` | editor | A `/connect` link for the Preview app; the phone follows every later `save_draft` |
 | `publish(id)` | editor | Publishes the draft, like the panel's Publish |
+| `set_navigation(json)` | editor | Replaces the bottom navigation bar and makes it live at once (items must open published screens) |
 
 `json` may be the screen object itself or that object as a string.
 

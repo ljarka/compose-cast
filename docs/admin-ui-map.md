@@ -114,6 +114,13 @@ AI on the server in one place (moved from Settings) and agent tokens (T-084). `/
 | `admin:agents.tokens.created` | `agents.ftl` | `AgentsPages.kt` | A new token, shown once, with the `claude mcp add` command |
 | `admin:agents.tokens.list` | `agents.ftl` | `AgentsPages.kt` | Your tokens: name, role, prefix, created, expires, last used, Revoke |
 | `admin:agents.tokens.new` | `agents.ftl` | `AgentsPages.kt` | "New token" form (name, role up to your own, validity) |
+## Navigation (`/admin/navigation`, everyone reads; T-086)
+
+| ID | Template | Handler | Description |
+|---|---|---|---|
+| `admin:navigation.header` | `navigation.ftl` | `NavigationPages.kt` | Navigation page title: the app's bottom navigation bar, drawn natively by the app |
+| `admin:navigation.tabs` | `navigation.ftl` | `NavigationPages.kt` | Up to 5 rows label / icon (catalog) / published screen; editors and admins save (`POST /admin/navigation`, published at once) |
+
 ## Settings (`/admin/settings`)
 
 | ID | Template | Handler | Description |

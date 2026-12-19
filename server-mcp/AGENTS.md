@@ -12,7 +12,7 @@ behind the tools is the `ScreenAuthoring` interface, implemented by `server-admi
 | File | Purpose |
 |---|---|
 | `ScreenAuthoring.kt` | The interface the tools call (one instance per request) + its data types: `ScreenSummary`, `ScreenSource` (data sources as names), `ComponentSummary`, `CheckResult`, `RenderResult`, `PreviewLink`, `AgentCaller` (history label, `canEdit`), `McpSession` |
-| `ComposeCastMcp.kt` | `server(authoring, caller)`: the SDK `Server` with the tools — read: `get_format` (bundled `docs/screen-json-format.md` + `formatNotes()`), `list_screens`, `get_screen`, `list_components`, `get_brand`, `validate_screen`, `render_preview` (PNG as image content + text); write, only for `canEdit`: `save_draft`, `phone_preview_link`, `publish`. `json` arguments may be an object or a string |
+| `ComposeCastMcp.kt` | `server(authoring, caller)`: the SDK `Server` with the tools — read: `get_format` (bundled `docs/screen-json-format.md` + `formatNotes()`), `list_screens`, `get_screen`, `list_components`, `get_brand`, `validate_screen`, `render_preview` (PNG as image content + text); `get_navigation` (T-086); write, only for `canEdit`: `save_draft`, `phone_preview_link`, `publish`, `set_navigation` (live at once). `json` arguments may be an object or a string |
 | `McpRoute.kt` | `Route.mcpEndpoint(path, authenticate)`: stateless Streamable HTTP, JSON responses (a `StreamableHttpServerTransport` without session id per POST, closed after it); `McpJsonResponses` serializes its answers with `McpJson` in the send pipeline's `Before` phase; GET/DELETE → 405 |
 
 Resources: `processResources` copies `docs/screen-json-format.md` to `composecast/` (the server

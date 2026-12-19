@@ -111,6 +111,12 @@ object ComposeCastMcp {
             text(authoring.brand())
         }
         tool(
+            "get_navigation",
+            "The app's bottom navigation bar (NavigationConfig JSON: items with id, label, icon, screen, " +
+                "params; none = no bar). Apps draw it natively; a screen hides it with \"bottomBar\": false " +
+                "and sets its native top app bar with \"toolbar\" (see get_format).",
+        ) { text(authoring.navigation()) }
+        tool(
             "validate_screen",
             "Checks a screen JSON as save_draft would; nothing is saved. Lists every problem with its JSON path.",
             schema(required = listOf("id", "json")) {
@@ -167,6 +173,16 @@ object ComposeCastMcp {
             link.url?.let { text("Open on the phone (or show it as a QR code): $it") }
                 ?: error(link.problems.joinToString("\n").ifBlank { "No preview." })
         }
+        tool(
+            "set_navigation",
+            "Replaces the app's bottom navigation bar and makes it live at once (no draft). `json`: " +
+                "{\"items\": [{\"id\", \"label\", \"icon\", \"screen\", \"params\"?}]}, 2 to 5 items or none; " +
+                "icons from the catalog in get_format; every screen must be published. Only when the user asks.",
+            schema(required = listOf("json")) {
+                put("json", prop("string", "NavigationConfig JSON (an object, or that object as a string)"))
+            },
+            ToolAnnotations(readOnlyHint = false, destructiveHint = true, idempotentHint = true),
+        ) { args -> checkResult(authoring.setNavigation(args.screenJson()), "Navigation published.") }
         tool(
             "publish",
             "Publishes the saved draft: every app gets it on its next load. Do it only when the user asks.",

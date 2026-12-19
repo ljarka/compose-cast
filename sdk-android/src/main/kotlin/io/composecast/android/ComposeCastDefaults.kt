@@ -1,5 +1,10 @@
 package io.composecast.android
 
+import android.content.ActivityNotFoundException
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.util.Log
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -39,6 +44,20 @@ import androidx.compose.ui.unit.sp
  * match your app.
  */
 public object ComposeCastDefaults {
+    /**
+     * Opens a URL with `ACTION_VIEW` ([ComposeCastFlow]'s default for [io.composecast.protocol.Action.OpenUrl],
+     * also for toolbar actions with [perform]); when no app can open it, logs and does nothing.
+     */
+    public fun openUrl(context: Context): (String) -> Unit = { url ->
+        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
+        if (context !is android.app.Activity) intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        try {
+            context.startActivity(intent)
+        } catch (_: ActivityNotFoundException) {
+            Log.w("ComposeCast", "No app can open $url")
+        }
+    }
+
     /** A spinning arc, centered where it is placed. */
     @Composable
     public fun Loading(modifier: Modifier = Modifier, darkTheme: Boolean = isSystemInDarkTheme()) {

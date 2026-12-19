@@ -6,7 +6,10 @@ import androidx.compose.remote.core.RcProfiles
 import io.composecast.protocol.Action
 import io.composecast.protocol.ActionCodec
 import io.composecast.protocol.BrandConfig
+import io.composecast.protocol.ChromeJson
 import io.composecast.protocol.Headers
+import io.composecast.protocol.NavigationConfig
+import io.composecast.protocol.ScreenChrome
 import io.composecast.protocol.UpgradeRequiredResponse
 import io.ktor.client.HttpClient
 import io.ktor.client.HttpClientConfig
@@ -28,6 +31,7 @@ import io.ktor.client.request.HttpRequestBuilder
 import io.ktor.client.request.get
 import io.ktor.client.request.header
 import io.ktor.client.request.url
+import io.ktor.client.statement.bodyAsText
 import io.ktor.client.statement.readRawBytes
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
@@ -106,7 +110,13 @@ public class ComposeCastClient internal constructor(
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, CachedScreen>) = size > config.cacheSize
     }
 
-    private class CachedScreen(val etag: String, val title: String, val bytes: ByteArray, val liveEveryMs: Int?)
+    private class CachedScreen(
+        val etag: String,
+        val title: String,
+        val bytes: ByteArray,
+        val liveEveryMs: Int?,
+        val chrome: ScreenChrome = ScreenChrome.DEFAULT,
+    )
 
     /** [ComposeCastConfig.headers] without the names the protocol sets itself. */
     private suspend fun extraHeaders(): Map<String, String> =
@@ -172,6 +182,9 @@ public class ComposeCastClient internal constructor(
                     title,
                     response.readRawBytes(),
                     response.headers[Headers.LIVE]?.toIntOrNull(),
+                    response.headers[Headers.SCREEN_CHROME]
+                        ?.let { ChromeJson.decodeChrome(URLDecoder.decode(it, Charsets.UTF_8.name())) }
+                        ?: ScreenChrome.DEFAULT,
                 )
                     .also { fresh ->
                         if (fresh.etag.isNotEmpty() && config.cacheSize > 0) synchronized(cache) { cache[key] = fresh }
@@ -179,7 +192,7 @@ public class ComposeCastClient internal constructor(
             }
         }
         return withContext(Dispatchers.Default) {
-            decode(id, screen.title, screen.bytes, screen.liveEveryMs)
+            decode(id, screen.title, screen.bytes, screen.liveEveryMs).also { it.chrome = screen.chrome }
         }
     }
 
@@ -248,6 +261,28 @@ public class ComposeCastClient internal constructor(
     public suspend fun getBrand(): BrandConfig = httpErrors("the brand") {
         val extra = extraHeaders()
         http.get("${config.serverUrl}/brand") { protocolHeaders(extra) }.body()
+    }
+
+    /**
+     * The app's bottom navigation bar (`GET /navigation`, T-086, ADR 0061): no items = no bar, also
+     * from a server older than this feature (404). Draw it with your UI toolkit, keep one
+     * [ComposeCastNavigator] per item ([ComposeCastTabs]) and get each icon from [ComposeCastIcons].
+     * @throws ComposeCastHttpException when the server answers with another non-2xx status
+     */
+    public suspend fun getNavigation(): NavigationConfig {
+        val extra = extraHeaders()
+        val response = http.get("${config.serverUrl}/navigation") {
+            protocolHeaders(extra)
+            expectSuccess = false
+        }
+        return when {
+            response.status == HttpStatusCode.NotFound -> NavigationConfig.EMPTY
+            !response.status.isSuccess() -> throw ComposeCastHttpException(
+                response.status.value,
+                "HTTP ${response.status.value} for the navigation",
+            )
+            else -> ChromeJson.decodeNavigationResponse(response.bodyAsText())
+        }
     }
 
     /** Releases the HTTP client (connections, threads). The client cannot be used afterwards. */

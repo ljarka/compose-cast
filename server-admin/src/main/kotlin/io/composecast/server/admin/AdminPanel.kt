@@ -227,6 +227,7 @@ internal fun Route.adminRoutes(
             screenPages(screens, settings, publishing)
             visualPages(screens, probe, publishing, settings, ai.chat)
             settingsPages(settings, publishing)
+            navigationPages(screens, publishing)
             usersPages(auth)
             agentsPages(settings, ai.lessons, ai.agentTokens)
             templatesPages(screens, settings, publishing)
@@ -270,6 +271,7 @@ internal val SettingsStoreKey = AttributeKey<SettingsStore>("composecast.setting
 internal fun section(path: String): String = when {
     path.startsWith("/admin/components") -> "components"
     path.startsWith("/admin/templates") -> "templates"
+    path.startsWith("/admin/navigation") -> "navigation"
     path.startsWith("/admin/users") -> "users"
     path.startsWith("/admin/agents") || path.startsWith("/admin/tokens") -> "agents"
     path.startsWith("/admin/settings") -> "settings"

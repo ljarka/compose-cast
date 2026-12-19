@@ -1,10 +1,5 @@
 package io.composecast.android
 
-import android.content.ActivityNotFoundException
-import android.content.Context
-import android.content.Intent
-import android.net.Uri
-import android.util.Log
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
@@ -49,7 +44,7 @@ public fun ComposeCastFlow(
     handleSystemBack: Boolean = true,
     darkTheme: Boolean = isSystemInDarkTheme(),
     onAction: (Action) -> Boolean = { false },
-    onOpenUrl: (String) -> Unit = defaultOpenUrl(LocalContext.current),
+    onOpenUrl: (String) -> Unit = ComposeCastDefaults.openUrl(LocalContext.current),
     onStateChanged: ((ComposeCastUiState) -> Unit)? = null,
     hostState: ComposeCastHostState? = null,
     onActionValue: ((Action, Any?) -> Unit)? = null,
@@ -74,14 +69,7 @@ public fun ComposeCastFlow(
             reloadKey = navigator.reloadCount,
             darkTheme = darkTheme,
             onAction = { action ->
-                if (!onAction(action)) {
-                    when (action) {
-                        is Action.Navigate -> navigator.navigate(action)
-                        Action.Reload -> navigator.reload()
-                        is Action.OpenUrl -> onOpenUrl(action.url)
-                        else -> Unit
-                    }
-                }
+                if (!onAction(action)) navigator.perform(action, onOpenUrl)
             },
             onStateChanged = onStateChanged,
             hostState = hostState,
@@ -89,16 +77,5 @@ public fun ComposeCastFlow(
             loading = loading,
             error = error,
         )
-    }
-}
-
-/** Opens [url] with `ACTION_VIEW`; when no app can open it, logs and does nothing (no crash). */
-private fun defaultOpenUrl(context: Context): (String) -> Unit = { url ->
-    val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
-    if (context !is android.app.Activity) intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-    try {
-        context.startActivity(intent)
-    } catch (_: ActivityNotFoundException) {
-        Log.w("ComposeCast", "No app can open $url")
     }
 }

@@ -139,13 +139,15 @@ for f in gradle:
              "uses Robolectric or puts sdk-android and sdk-server on one classpath",
              "only compat-tests (goldens) and preview-renderer (the service) may")
 
-# R13 — sdk-android stays Material-free (ADR 0035): host apps bring their own design system.
+# R13 — sdk-android stays Material-free (ADR 0035): host apps bring their own design system. The one
+# exception is the icon vectors of material-icons-core (ComposeCastIcons, ADR 0061): no components, no theme.
 sdk_build = root / "sdk-android/build.gradle.kts"
-if re.search(r"libs\.[\w.]*material|androidx\.compose\.material", sdk_build.read_text()):
+build_text = re.sub(r"libs\.compose\.material\.icons\.core", "", sdk_build.read_text())
+if re.search(r"libs\.[\w.]*material|androidx\.compose\.material", build_text):
     fail("R13", "docs/decisions/0035-android-sdk-public-api.md", rel(sdk_build),
          "depends on a Material library", "use compose.foundation/ui; Material chrome belongs in app-shell")
 for f in (root / "sdk-android/src/main").rglob("*.kt"):
-    if re.search(r"^import androidx\.compose\.material", f.read_text(), re.M):
+    if re.search(r"^import androidx\.compose\.material(?!\.icons\.)", f.read_text(), re.M):
         fail("R13", "docs/decisions/0035-android-sdk-public-api.md", rel(f),
              "imports androidx.compose.material*", "use compose.foundation/ui; Material chrome belongs in app-shell")
 

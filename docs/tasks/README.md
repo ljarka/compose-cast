@@ -27,6 +27,7 @@ is exactly `ready` (there is at most one), read its file and do exactly that.** 
 | [T-021 Text input (RC-native, alpha25) + native components via `CustomComponent`](T-021-native-components.md) | Roadmap S7 | done (`49392ed`) |
 | [T-085 Lists of on-device data: `repeat` over host lists (address book demo)](T-085-host-lists-local-data.md) | I2 follow-up (owner 2026-12-19) | done (`4b0c86e`) |
 | [T-084 MCP tools for agents: edit screens from Claude Code, see them on the phone](T-084-mcp-tools-for-agents.md) | Roadmap S2c (owner 2026-12-19) | done (`dbced51`) |
+| [T-086 Native toolbar and bottom navigation driven by the server](T-086-native-toolbar-and-bottom-navigation.md) | I2 follow-up (owner 2026-12-19) | done |
 | [T-022 Advanced RC features (templates/nested docs, drag, sensors, 3D)](T-022-advanced-rc-features.md) | Roadmap S8 | ready |
 | [T-045 Generic Preview app + draft preview](T-045-preview-app.md) | Roadmap B | waiting for the owner — B1 Preview app + `/connect`, B2 draft preview done; B3 needs a fresh VPS + signing secrets (T-029 goes on meanwhile) |
 | [T-075 Admin screenshots with the renderer on the host](T-075-admin-screenshots-host-renderer.md) | quality (split from T-074) | later (re-records `data-binding.png`; no arm64 image upstream) |

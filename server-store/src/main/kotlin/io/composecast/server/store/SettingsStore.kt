@@ -30,6 +30,9 @@ class SettingsStore(private val database: StoreDatabase) {
         /** Id of the screen served when an app requests `main` (set in admin; defaults to `main`). */
         const val HOME_SCREEN = "home_screen"
 
+        /** The app's bottom navigation bar: `NavigationConfig` JSON (T-086, ADR 0061); absent = none. */
+        const val NAVIGATION = "navigation"
+
         /** The admin's order of the Screens list: screen ids, one per line (admin display only). */
         const val SCREEN_ORDER = "screen_order"
     }

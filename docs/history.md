@@ -1163,3 +1163,13 @@ README roadmap's "Etap" numbers.
      tokens; everyone reads it, admins change the providers (`POST /admin/agents/ai`), editors decide
      lessons and create tokens. Settings keeps app, brand and debug mode, and saving it no longer
      touches the AI keys. `/admin/tokens` (v0.18.0) redirects to `/admin/agents#tokens`.
+205. **Native toolbar and bottom navigation from the server** (2026-12-20, owner; T-086,
+     [ADR 0061](decisions/0061-native-app-chrome-toolbar-and-bottom-navigation.md)): screens get
+     `toolbar` (navigation icon, up to 3 icon actions, hidden) and `bottomBar: false`, sent as the
+     `X-Composecast-Screen-Chrome` header (in the ETag), never in the RC document; one
+     `NavigationConfig` per app at `GET /navigation` (`navigation.json`, admin **Navigation** page, MCP
+     `get_navigation`/`set_navigation`), checked with the registry. Icons from a 42-name catalog;
+     `sdk-android` maps them to bundled vectors (`ComposeCastIcons`, R13 now allows
+     `material-icons-core`) and adds `getNavigation()`, `ScreenDocument.chrome`, `ComposeCastTabs`
+     and `ComposeCastNavigator.perform`. The address book draws a Material 3 `TopAppBar` and
+     `NavigationBar` from them.

@@ -23,7 +23,7 @@
         </div>
       </div>
     <#else>
-      <p class="muted" style="margin: 0">AI assistant is not configured yet. Set up <strong>Ollama</strong> or an <strong>OpenAI-compatible</strong> provider in <a href="/admin/settings">Settings</a> to create or edit components with AI.</p>
+      <p class="muted" style="margin: 0">AI assistant is not configured yet. Set up <strong>Ollama</strong> or an <strong>OpenAI-compatible</strong> provider in <a href="/admin/agents#ai">Agents</a> to create or edit components with AI.</p>
     </#if>
   </div>
 </div>

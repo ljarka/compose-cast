@@ -1,8 +1,10 @@
 package io.composecast.server
 
 import io.composecast.protocol.BrandConfig
+import io.composecast.protocol.ChromeJson
 import io.composecast.protocol.ErrorResponse
 import io.composecast.protocol.Headers
+import io.composecast.protocol.ScreenChrome
 import io.composecast.protocol.VersionInfo
 import io.composecast.server.sdk.ImageMode
 import io.composecast.server.sdk.RemoteScreen
@@ -63,6 +65,12 @@ fun Application.configureRouting(screens: LiveScreens, healthCheck: () -> Boolea
                 return@get call.respond(HttpStatusCode.NotModified)
             }
             call.response.header(Headers.SCREEN_TITLE, URLEncoder.encode(screen.title, Charsets.UTF_8))
+            if (screen.chrome != ScreenChrome.DEFAULT) {
+                call.response.header(
+                    Headers.SCREEN_CHROME,
+                    URLEncoder.encode(ChromeJson.encode(screen.chrome), Charsets.UTF_8),
+                )
+            }
             call.respondBytes(screen.document, ContentType.Application.OctetStream)
         }
         liveScreens(screens)
@@ -100,6 +108,11 @@ fun Application.configureRouting(screens: LiveScreens, healthCheck: () -> Boolea
                 )
             }
             call.respond(response)
+        }
+        // The app's bottom navigation bar (T-086, ADR 0061); no items = no bar.
+        get("/navigation") {
+            call.response.header(HttpHeaders.CacheControl, "no-cache")
+            call.respond(screens.current.navigation)
         }
         get("/screens") {
             call.respond(screens.current.ids())

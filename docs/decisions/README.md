@@ -66,6 +66,7 @@ one (never silently contradict an accepted ADR).
 | [0058](0058-app-template-is-a-plain-android-app.md) | The app template is a plain Android app with the SDK (amends 0017/0018) | Accepted |
 | [0059](0059-phone-preview-on-by-default.md) | The admin's phone preview is on by default (amends 0032) | Accepted |
 | [0060](0060-mcp-tools-for-agents.md) | MCP tools for agents: `server-mcp`, personal agent tokens, stateless HTTP | Accepted |
+| [0061](0061-native-app-chrome-toolbar-and-bottom-navigation.md) | Native app chrome from the server: toolbar per screen, one bottom navigation (refines 0035 R13) | Accepted |
 
 ## Template
 

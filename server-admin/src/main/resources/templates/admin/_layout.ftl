@@ -398,6 +398,10 @@
       <span>Components</span>
     </a>
     </#if>
+    <a href="/admin/navigation"<#if current == "navigation"> aria-current="page"</#if>>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2.5"/><path d="M3 15.5h18"/><circle cx="8" cy="18.5" r="1"/><circle cx="12" cy="18.5" r="1"/><circle cx="16" cy="18.5" r="1"/></svg>
+      <span>Navigation</span>
+    </a>
     <a href="/admin/templates"<#if current == "templates"> aria-current="page"</#if>>
       <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2.5"/><path d="M3 9h18M9 9v12"/></svg>
       <span>Templates</span>

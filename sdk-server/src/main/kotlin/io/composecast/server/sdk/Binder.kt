@@ -160,6 +160,9 @@ internal class BoundScreen(val definition: ScreenDefinition, private val fetcher
             result.isFailure && !definition.data.getValue(name).optional
         }
         val title = render(definition.title, roots)
+        val toolbar = definition.toolbar?.let { bar ->
+            bar.copy(actions = bar.actions.map { it.copy(action = bindAction(it.action, roots)) })
+        }
         val boundValues = definition.values.mapValues { (_, spec) ->
             spec.copy(default = render(spec.default, roots))
         }
@@ -171,6 +174,8 @@ internal class BoundScreen(val definition: ScreenDefinition, private val fetcher
                 live = definition.live,
                 values = boundValues,
                 host = definition.host,
+                toolbar = toolbar,
+                bottomBar = definition.bottomBar,
                 components = bindComponents(definition.components, roots),
             )
         } else if (definition.error.isNotEmpty()) {
@@ -180,6 +185,8 @@ internal class BoundScreen(val definition: ScreenDefinition, private val fetcher
                 padding = definition.padding,
                 live = definition.live,
                 host = definition.host,
+                toolbar = toolbar,
+                bottomBar = definition.bottomBar,
                 components = bindComponents(definition.error, mapOf(PARAMS to paramsJson)),
             )
         } else {

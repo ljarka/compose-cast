@@ -1,6 +1,7 @@
 package io.composecast.server
 
 import io.composecast.protocol.BrandConfig
+import io.composecast.protocol.ChromeJson
 import io.composecast.server.demo.actionsScreen
 import io.composecast.server.demo.adaptiveScreen
 import io.composecast.server.demo.chartsScreen
@@ -35,7 +36,8 @@ import kotlin.io.path.readText
 
 /**
  * The screens this server serves: from [dataDir] (`screens/<id>.json`, optional `brand.json` with a
- * `BrandConfig`, optional `components/<id>.json` custom components (ADR 0033); ADR 0011 layout) or,
+ * `BrandConfig`, optional `navigation.json` with a `NavigationConfig` (T-086), optional
+ * `components/<id>.json` custom components (ADR 0033); ADR 0011 layout) or,
  * when it is null, the built-in [demoScreens].
  * Renders everything (fetching images), so call it once at startup.
  */
@@ -58,6 +60,10 @@ fun loadScreens(
         }
         componentsFrom(dataDir.resolve("components"))
         screensFrom(dataDir.resolve("screens"))
+        val navigationFile = dataDir.resolve("navigation.json")
+        if (navigationFile.isRegularFile()) {
+            navigation(ChromeJson.decodeNavigation(navigationFile.readText(), source = navigationFile.toString()))
+        }
     }
 }
 

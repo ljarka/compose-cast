@@ -7,6 +7,7 @@ package io.composecast.protocol
 /** Structural problems (no template checks): id, values, components and error components. */
 internal fun ScreenDefinition.screenContentProblems(): List<String> = buildList {
     if (id.isBlank()) add("id: must not be blank")
+    toolbar?.let { addAll(it.problems(::actionProblem)) }
     padding?.let { p ->
         if (listOf(p.start, p.top, p.end, p.bottom).any { it < 0 }) add("padding: must be >= 0, was $p")
     }
@@ -733,6 +734,11 @@ internal fun ScreenDefinition.bindingProblems(): List<String> = buildList {
         addAll(templateProblems(spec.default, "host.$key.default", roots))
     }
     addAll(templateProblems(title, "title", roots))
+    toolbar?.actions?.forEachIndexed { i, item ->
+        item.action.strings().forEach { (field, value) ->
+            addAll(templateProblems(value, "toolbar.actions[$i].action.$field", roots))
+        }
+    }
     var componentRoots = if (values.isNotEmpty()) roots + Roots.VALUES else roots
     if (host.isNotEmpty()) componentRoots = componentRoots + Roots.HOST
     val inputNames = collectInputNames(components)

@@ -1,6 +1,12 @@
 package io.composecast.server
 
+import io.composecast.protocol.Action
+import io.composecast.protocol.ChromeJson
 import io.composecast.protocol.Headers
+import io.composecast.protocol.NavigationConfig
+import io.composecast.protocol.NavigationItem
+import io.composecast.protocol.Toolbar
+import io.composecast.protocol.ToolbarAction
 import io.composecast.server.sdk.DataLoader
 import io.composecast.server.sdk.ImageLoader
 import io.composecast.server.sdk.composeCast
@@ -24,6 +30,7 @@ import javax.imageio.ImageIO
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import io.ktor.server.routing.get as routeGet
 
@@ -37,6 +44,46 @@ class RoutingTest {
     private fun test(block: suspend ApplicationTestBuilder.() -> Unit) = testApplication {
         application { module(screens) }
         block()
+    }
+
+    @Test
+    fun `a screen's chrome travels in a header and the navigation in its own endpoint (T-086)`() {
+        val registry = composeCast(fakeImages, { "{}" }) {
+            screen("plain") { text("Plain") }
+            screen("contacts") {
+                title = "Kontakty"
+                toolbar = Toolbar(actions = listOf(ToolbarAction("add", "Dodaj", Action.Navigate("plain"))))
+                bottomBar = false
+                text("List")
+            }
+            navigation(
+                NavigationConfig(
+                    listOf(
+                        NavigationItem("c", "Kontakty", "person", "contacts"),
+                        NavigationItem("p", "Inne", "list", "plain"),
+                    ),
+                ),
+            )
+        }
+        testApplication {
+            application { module(LiveScreens(registry)) }
+            val plain = client.get("/screens/plain")
+            assertNull(plain.headers[Headers.SCREEN_CHROME])
+            val contacts = client.get("/screens/contacts")
+            val chrome = ChromeJson.decodeChrome(URLDecoder.decode(contacts.headers[Headers.SCREEN_CHROME]!!, "UTF-8"))
+            assertEquals(registry.render("contacts")!!.chrome, chrome)
+            assertEquals(false, chrome?.bottomBar)
+            val navigation = client.get("/navigation")
+            assertEquals("no-cache", navigation.headers[HttpHeaders.CacheControl])
+            assertEquals(registry.navigation, ChromeJson.decodeNavigationResponse(navigation.bodyAsText()))
+        }
+        testApplication {
+            application { module(screens) } // the demo: no navigation
+            assertEquals(
+                NavigationConfig.EMPTY,
+                ChromeJson.decodeNavigationResponse(client.get("/navigation").bodyAsText()),
+            )
+        }
     }
 
     @Test

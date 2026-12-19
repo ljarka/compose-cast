@@ -245,6 +245,37 @@ reaches the server:
 - The app fills it with `ComposeCastHostState.setList(name, items)`; example `examples/demo/screens/contacts.json`
   (+ `contact-new-{pl,fr,nl}.json`, `contact-detail.json`).
 
+### Toolbar and bottom bar: native app chrome (T-086, [ADR 0061](decisions/0061-native-app-chrome-toolbar-and-bottom-navigation.md))
+
+The app draws a native top app bar for each screen and, when the server has a
+[navigation](#navigationjson), a bottom navigation bar. **Neither is in the RC document**: the screen
+describes them, the server sends them in the `X-Composecast-Screen-Chrome` header, and the app draws
+them with its own toolkit (`sdk-android`: `ScreenDocument.chrome`).
+
+```json
+{ "id": "contacts", "title": "Contacts",
+  "toolbar": {
+    "navigation": "auto",
+    "actions": [ { "icon": "add", "label": "Add contact",
+                   "action": { "type": "navigate", "screen": "contact-new-pl" } } ] },
+  "bottomBar": true,
+  "components": [] }
+```
+- The toolbar's title is the screen's `title`. `navigation`: `auto` (default: an arrow back when there
+  is a screen to go back to), `close` (an X, same behavior), `none`. `hidden: true` = no toolbar.
+- `actions`: at most 3 icon buttons. `icon` is a name from the catalog below, `label` its
+  accessibility text (≤ 40 characters), `action` any action that works outside the document:
+  `navigate`, `open_url`, `reload`, `track`, `custom`, `event` (without `value`). `toggle`/`show`/`hide`
+  are refused. Strings may bind `{{params.*}}` and data sources, not `host`/`values`/`inputs`.
+- `bottomBar: false` hides the bottom navigation bar on this screen (details, forms); unset = shown.
+- Icon catalog (`ChromeIcons.NAMES`): `account_box`, `account_circle`, `add`, `add_circle`,
+  `arrow_back`, `arrow_forward`, `build`, `call`, `check`, `check_circle`, `close`, `date_range`,
+  `delete`, `done`, `edit`, `email`, `exit_to_app`, `face`, `favorite`, `favorite_border`, `home`,
+  `info`, `list`, `location_on`, `lock`, `mail_outline`, `menu`, `more_vert`, `notifications`,
+  `person`, `phone`, `place`, `play_arrow`, `refresh`, `search`, `send`, `settings`, `share`,
+  `shopping_cart`, `star`, `thumb_up`, `warning`.
+- Cases: `ChromeTest`.
+
 ### Data sources and bindings (T-006)
 
 A screen may declare `params` (`{"lat": {"default": "52.52"}}`; no default = required → 400),
@@ -358,3 +389,21 @@ Colors are `#RRGGBB` or `#AARRGGBB`. `primaryColor`: buttons, expandable `+`/`�
 the screen (default `#FFFFFF`); optional (T-040) `surfaceColor`: card and expandable background
 (default `#F3EDF7`), `textColor`: text without `color` (default `#1C1B1F`), `outlineColor`: divider
 without `color` (default `#D0C8DC`). A component's own `color` / `modifier.background` wins.
+
+## navigation.json
+
+`<data dir>/navigation.json` (optional; admin mode: **Admin → Navigation**, MCP `set_navigation`) =
+`NavigationConfig`, the app's bottom navigation bar, served by `GET /navigation` (T-086, ADR 0061):
+
+```json
+{ "items": [
+  { "id": "contacts", "label": "Contacts", "icon": "person", "screen": "contacts" },
+  { "id": "about", "label": "About", "icon": "info", "screen": "about", "params": { "from": "tab" } }
+] }
+```
+
+No items (or `{}`) = no bar; otherwise 2 to 5. `id`: letters, digits, `_`, `-`, unique; `label`: ≤ 40
+characters; `icon`: from the catalog above; `screen`: a screen of this server (checked when the
+screens are built, so such a screen cannot be removed); `params`: fixed query parameters. The first
+item is where the app starts; each tab keeps its own back stack (`ComposeCastTabs`).
+

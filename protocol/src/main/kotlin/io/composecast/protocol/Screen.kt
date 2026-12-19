@@ -38,6 +38,16 @@ public data class ScreenDefinition(
      * the SDK's `ComposeCastHostState` writes them.
      */
     val host: Map<String, HostVariable> = emptyMap(),
+    /**
+     * The native top app bar the app draws for this screen (T-086, ADR 0061); null = the default
+     * (title, back arrow when possible, no actions). Never part of the RC document.
+     */
+    val toolbar: Toolbar? = null,
+    /**
+     * `false` hides the app's bottom navigation bar (`/navigation`) on this screen (T-086); unset
+     * (or `true`) shows it. Nullable so that "unset" is the default, like every flag of the format.
+     */
+    val bottomBar: Boolean? = null,
     val components: List<Component> = emptyList(),
     /** Shown instead of [components] when a non-optional data source fails. */
     val error: List<Component> = emptyList(),
@@ -49,7 +59,12 @@ public data class ScreenDefinition(
     val isBound: Boolean
         get() = params.isNotEmpty() || data.isNotEmpty() || Template.hasBindings(title) ||
             values.values.any { Template.hasBindings(it.default) } ||
+            toolbar?.actions.orEmpty().any { item -> item.action.strings().any { Template.hasBindings(it.second) } } ||
             (components + error).any { it.hasBindings() }
+
+    /** The app chrome sent next to the document ([Headers.SCREEN_CHROME]), T-086. */
+    val chrome: ScreenChrome
+        get() = ScreenChrome(toolbar ?: Toolbar(), bottomBar != false)
 
     /**
      * Every problem in this definition, each prefixed with a JSON-like path

@@ -1,5 +1,7 @@
 package io.composecast.server.admin
 
+import io.composecast.protocol.NavigationConfig
+
 /**
  * Making screens and the brand live (T-007 A4, A5). Implemented by `server-app`, which owns what apps are served
  * (`LiveScreens`); this module only calls it. An implementation must leave both the database and the
@@ -15,6 +17,15 @@ interface ScreenPublishing {
     /** Makes [brandJson] (`BrandConfig` JSON, already checked with `problems()`) the brand of
      * `/brand` and every screen (A5). */
     fun publishBrand(brandJson: String)
+
+    /**
+     * T-086: makes [navigationJson] (`NavigationConfig` JSON, already checked) the app's bottom
+     * navigation bar; every item must open a live screen ([PublishException] otherwise).
+     */
+    fun publishNavigation(navigationJson: String)
+
+    /** T-086: the bottom navigation bar as stored; no items = none. */
+    fun navigation(): NavigationConfig
 
     /**
      * T-045 B2, T-032: serves [json] (checked) as a temporary **live** screen for the Preview app,

@@ -1,6 +1,6 @@
 # 0035 — Three-tier Android mobile architecture: public SDK, shell, zero-code apps
 
-- Status: Accepted (owner, 2026-11-27)
+- Status: Accepted (owner, 2026-11-27); R13 refined by [0061](0061-native-app-chrome-toolbar-and-bottom-navigation.md) (icon vectors of `material-icons-core` allowed)
 - Date: 2026-11-27
 - Amends: [0017](0017-apps-in-own-repositories.md), [0018](0018-distribution-like-immich.md) (adds direct `sdk-android` consumption alongside zero-code `app-template` and `app-preview`)
 

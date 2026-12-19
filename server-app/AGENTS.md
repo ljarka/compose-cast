@@ -58,6 +58,7 @@ copy of `demoScreens()`. `./gradlew :server-app:run` runs from the repo root, so
 | GET | `/screens/{id}/debug?k=v` | Plain-text decoded RC tree + etag (dev/debug only) |
 | GET | `/screens` | JSON list of screen ids (static and dynamic) |
 | GET | `/brand` | JSON `BrandConfig` |
+| GET | `/navigation` | JSON `NavigationConfig`: the app's bottom navigation bar (T-086, ADR 0061; `navigation.json` / admin setting `navigation`; `{}` = none). `/screens/{id}` sends a screen's `toolbar`/`bottomBar` as `X-Composecast-Screen-Chrome` |
 | GET | `/connect?screen=` | HTML: open this server (and optionally a screen, e.g. a draft preview) in the compose-cast Preview app (T-045); 400 for a malformed `Host` or `screen` |
 | GET/POST | `/admin/**` | Admin mode only: the admin panel ([server-admin](../server-admin/AGENTS.md)) |
 
