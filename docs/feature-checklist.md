@@ -22,6 +22,7 @@ Tick a box when its task is done (Definition of Done in `AGENTS.md`); open items
 ### Etap 2 — Foundations ✅
 - [x] Remote Compose alpha20 → alpha23 (units revised, [ADR 0004](decisions/0004-units-dp-and-sp.md))
 - [x] Remote Compose alpha23 → alpha25 (DSL migration, behavior unchanged; [remote-compose.md](remote-compose.md))
+- [x] Remote Compose alpha25 → alpha26 + rc-players 4.7.0 → 4.16.0 (no code change; legacy measure default kept; [remote-compose.md](remote-compose.md))
 - [x] Typed actions with parameters (`navigate` with params, `open_url`, `reload`, `track`) — T-001
 - [x] **Serializable screen model** (JSON) — one model for the DSL, JSON files, scripts and the admin panel — T-002 ([ADR 0015](decisions/0015-screen-model-is-the-product.md))
 - [x] **Per-request rendering** with parameters (`dynamicScreen`, `/screens/movie?id=42`); static
@@ -63,7 +64,7 @@ Android only ([ADR 0022](decisions/0022-android-only.md), owner 2026-11-16).
 - [x] Dashboard components on canvas: `gauge`, `sparkline`, `kpi` — T-047 step 1
 - [x] Live screens, server: opt-in `live`, `/screens/{id}/live` WebSocket with RC data-update documents (ADR 0029) — T-047 step 2
 - [x] Live screens in the app: `sdk-android` keeps the socket open while the screen is shown, data updates in place — T-047 step 3
-- [x] Ripple on touch down for every action (`ripple()`; misplaced on alpha25 until alpha26 — remote-compose.md behavior 27)
+- [x] Ripple on touch down for every action (`ripple()`; still misplaced on alpha26, the fix needs the opt-in compositional measure — remote-compose.md behavior 27)
 - [x] Long-press, double-tap, haptics; alpha/scale/rotation/offset/z-order — T-019 ([ADR 0055](decisions/0055-gestures-haptics-and-effects.md))
 - [x] Ripple opt-out per component (`modifier.ripple: false`) — T-019
 - [ ] Tabs / bottom navigation defined by the server (app structure, not only screens)

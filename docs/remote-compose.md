@@ -4,9 +4,9 @@ Facts about `androidx.compose.remote` that compose-cast depends on, **with the v
 verified on**. Update this file whenever you learn or re-verify something; on an RC upgrade go
 through every section.
 
-Current version: **1.0.0-alpha25** (catalog: `remote-compose` in `gradle/libs.versions.toml`).
+Current version: **1.0.0-alpha26** (catalog: `remote-compose` in `gradle/libs.versions.toml`).
 Facts marked alpha23 were re-checked for alpha25 where the playbook says so (see "alpha23 → alpha25"
-below); the others are not known to have changed. **The alpha23 catalog baseline missed alpha24/25
+below), and alpha25 facts for alpha26 (see "alpha25 → alpha26"); the others are not known to have changed. **The alpha23 catalog baseline missed alpha24/25
 additions** (text input, nested documents, 3D, …) — see the
 [gap audit](#alpha24alpha25-gap-audit--beyond-the-alpha23-catalog-verified-2026-12-07) (2026-12-07).
 
@@ -310,6 +310,35 @@ sites, alpha25 49). Mapping we applied (all in `sdk-server/.../render/`):
   renderer image v0.9.1) draws the alpha25 server's `main`, `layouts` and `dashboard` correctly, so
   apps already installed need no update.
 
+### alpha25 → alpha26 (2026-12-19)
+
+Release notes: focus navigation (2D, `PropertyKeys` focus ids, TAB order), `createThemedRemoteColor`,
+public `runRemoteDocumentComposeUiTest`, fixes for `StateLayout` partial relayout and
+`DrawTextAnchored` `NaN`. No code change was needed in `sdk-server` or `sdk-android`: the creation
+DSL we use is unchanged (the only `remote-creation-core` diffs are `RemoteComposeWriter` property
+bundles and `PropertyBundleModifier`). Verified in the published sources jars (alpha25 vs alpha26):
+
+- Unchanged: `ENABLE_IMAGE_URLS = false`, `CHECK_DATA_SIZE = true`, `addBitmapUrl` still 1×1,
+  `HeightRcFloatModifier` still writes the expression first (`written()` stays), `DOCUMENT_API_LEVEL = 8`
+  (alpha25 and alpha26 players are still told apart only by `X-Composecast-Player-Version`, ADR 0056),
+  `parseComponent` package-private, path commands, `RcColor`/`toRecordingModifier` internals,
+  `RcDocCreator` `RestrictTo` count, `RowLayout` wrap measuring (behavior 21).
+- **Measure engine:** the release keeps `DEFAULT_MEASURE_TYPE = ENFORCE_CONSTRAINTS` (4);
+  `COMPOSITIONAL_MEASURE` (5, new `CompositionalMeasurePolicy`/`CompositionalLinearMeasure`) is
+  opt-in per document (`Header.FEATURE_MEASURE_VERSION`) and we do not opt in. Almost every layout
+  diff is gated on `LayoutManager.isCompositionalMeasure(...)`: scroll clamping (behavior 31 holds),
+  the ripple's local coordinates (behavior 27 holds), variable `spacedBy`, padding/weight listeners.
+  Ungated: padding is sanitized (`PaddingModifierOperation.sanitizeValue`: negative or non-finite →
+  0; we never write negative padding), `spacedBy` clamped to ≥ 0, z-index paint order cached.
+- Density (ADR 0004): six of the 18 density files changed, all outside the constant/expression
+  scaling lines; the table holds (new column alpha26 = alpha25).
+- **Player clock** (`RemoteComposeView.computeFrameMillis`, behaviors 33c and 39): draw time is
+  now fresh after idle; touch time is still stale, so `FreshClockPlayer` (ADR 0053) stays.
+- Checked: every screenshot golden pixel-identical once the tests paint a second frame (behavior
+  39); emulator (`Medium_Phone_API_37.0`): Maestro `smoke`, `layouts`, `live`, `gestures`, the
+  `interactive` visibility toggle, a quick tap on the `controls` switch (slides over ~7 frames), a
+  held press low on `main` (behavior 27: no circle under the finger, as on alpha25).
+
 ### alpha24/alpha25 gap audit — beyond the alpha23 catalog (verified 2026-12-07)
 
 Method: opcode diff of the **published** `remote-core` sources jars (alpha23 → alpha24 → alpha25),
@@ -346,7 +375,9 @@ Post-cut fixes (`df416f25a7a`): GONE children skipped in BoxLayout, `resolveCont
 animation alpha flash on mid-flight reversal, FitBox self-hidden candidate fallback, zIndex-aware
 hit-testing, text/image intrinsics; plus lazy per-component state (`26d06001bbf`). **Expect
 layout/paint/hit-test changes when upgrading to alpha26** — re-verify behaviors 9, 14, 15, 21 and
-all goldens.
+all goldens. **Outcome (2026-12-19, published alpha26):** the release did **not** switch the default
+(`DEFAULT_MEASURE_TYPE` is still `ENFORCE_CONSTRAINTS`); the compositional engine ships opt-in, and
+our documents keep the legacy engine (see "alpha25 → alpha26").
 
 ---
 
@@ -563,7 +594,7 @@ all goldens.
     (`RippleModifierOperation2`, local coordinates, grows 300 ms / holds / fades 300 ms) needs
     `FEATURE_UNIFIED_POINTER_INPUT`, reverted in T-073. **Owner decision (2026-12-10): emit
     `ripple()` anyway** (every click: `applyAction`, expandable, designer tap areas) — touch-down
-    feedback, misplaced until alpha26. `androidx-main` (alpha26-dev, 2026-12-10) still starts the
+    feedback, misplaced on alpha25 and alpha26 (alpha26 kept the legacy measure default, so the fix under `COMPOSITIONAL_MEASURE` does not apply to our documents; re-verified 2026-12-19). `androidx-main` (alpha26-dev, 2026-12-10) still starts the
     click ripple on up (b/585818680 open), so `ripple()` stays needed; with the compositional
     default (our header sets no measure version) it lands under the finger — re-check on the phone
     at the alpha26 upgrade. Non-navigating clicks then show two ripples (down + after the click).
@@ -636,7 +667,9 @@ all goldens.
     after an idle period uses the old frame time, the next one the real time, so an animation that
     starts on that first draw is over at once. A finger tap lasts long enough for the ripple to
     wake the callback first, so the switch slides (checked with a 110–120 ms `input swipe`); an
-    instant `adb shell input tap` still shows a jump. Upstream report candidate. Touch actions
+    instant `adb shell input tap` still shows a jump. Upstream report candidate. **alpha26 (2026-12-19):**
+    the draw side is fixed (`mFrameTimeNanos` is reset to 0 when nothing animates, and
+    `computeFrameMillis` uses the current clock then); the touch side below is not (ADR 0053). Touch actions
     (`onTouchDown`) are worse: `doc.touchDown(mARContext, …)` records the change with the context's
     animation time from the last draw, so a press animation jumped even with a ripple. Fixed on our
     side by `sdk-android` `FreshClockPlayer` (ADR 0053): on `ACTION_DOWN` it sets `mFrameTimeNanos`
@@ -767,6 +800,19 @@ all goldens.
       and alpha25 report `DOCUMENT_API_LEVEL = 8`. The server gates `TextField` screens on
       `X-Composecast-Player-Version` (`>= 1.0.0-alpha25`), returning HTTP `426` to older/legacy
       clients (ADR 0056).
+
+39. **The alpha26 player paints its first frame before the measured layout is applied; its time
+    mixes two clocks** (verified alpha26 published sources `RemoteComposeView.java`, Robolectric
+    bounds dump + screenshot tests, 2026-12-19). Under Robolectric the first captured frame of
+    `main` drew the hero image's box ~3× too tall and the `news` template's root without its padding,
+    although the measured bounds (`Component.getX/Y/Width/Height`, walked from
+    `getRootLayoutComponent()`) were identical to alpha25. One more paint shows the alpha25 picture
+    pixel for pixel; a device always paints several frames (emulator: no glitch visible), so the
+    screenshot tests paint twice before capturing (`DemoScreensScreenshotTest`,
+    `TemplatesScreenshotTest`). The player's time is now `computeFrameMillis`:
+    `System.currentTimeMillis()` shifted by `(mFrameTimeNanos - nanoTime)`. Robolectric's
+    Choreographer frame times use another time base, so a test that waits with `Thread.sleep` for an
+    animation to end must also advance the looper and poll (`AnimatedVisibilityTest.bluePixelsWhen`).
 
 ## RC JSON (`RemoteComposeJsonParser`) — spike for custom components (verified alpha23, 2026-11-26)
 
@@ -918,6 +964,14 @@ and running animations stay.
 Verified on **2026-12-06** against all **13** built-in demo screens generated by `server-app`
 (RC `1.0.0-alpha25`, `HEADER v1.1.0`, `DOC_PROFILES 513`, `DENSITY_BEHAVIOR 2`), rendered at
 `412×915` and compared visually against `compat-tests/src/test/screenshots/*.png` (T-067).
+
+**Versions in use (2026-12-19):** `yschimke/rc-players` **4.16.0** (built on RC `1.0.0-alpha26`, like
+the server) in the admin's interactive Wasm preview (`RcPlayerProxy.RC_PLAYER_VERSION`, npm
+`@yschimke/remote-compose-player-cmp`) and the iOS sample (`examples/ios-preview/project.yml`, bare
+tag `4.16.0` = `1dfaa95`; the `v4.16.0` tag carries the `v0.0.0` placeholder XCFramework URL). 4.7.0 →
+4.16.0: the npm `dist/` file list, `index.html` and `rc-cmp-player.js` (`createPlayer`,
+`loadFromUrl`, `setTheme`) are unchanged; the iOS sample builds (`xcodebuild`, simulator). `v4.17.0`
+(2026-12-19) had no bare SwiftPM tag and no npm package yet: take the newest release that has both.
 
 | Player | Repo & commit | Date | Target tested | Result on 13 demo screens |
 |---|---|---|---|---|

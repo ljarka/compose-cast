@@ -130,11 +130,11 @@ class DemoScreensScreenshotTest {
 
     /** Gestures, haptics, ripple opt-out and visual effects (T-019): alpha, rotation, scale, offset, translate, zIndex. */
     @Test
-    fun effects() = capture("effects", repaint = true)
+    fun effects() = capture("effects")
 
     /** The same effects screen in dark theme. */
     @Test
-    fun effectsDark() = capture("effects", file = "effects-dark", darkTheme = true, repaint = true)
+    fun effectsDark() = capture("effects", file = "effects-dark", darkTheme = true)
 
     /** Native RC text input (T-021): search field, live mirror, keyboard & filter options. */
     @Test
@@ -209,7 +209,6 @@ class DemoScreensScreenshotTest {
         registry: ScreenRegistry = this.registry,
         darkTheme: Boolean = false,
         clock: Clock? = null,
-        repaint: Boolean = false,
     ) {
         val screen = requireNotNull(registry.render(id, RenderContext(params))) { "no demo screen '$id'" }
         val document = ScreenDocument.fromBytes(screen.id, screen.title, screen.document, clock = clock)
@@ -221,12 +220,11 @@ class DemoScreensScreenshotTest {
                 }
             }
         }
-        if (repaint) {
-            // A device player always paints more than one frame; Robolectric captures the first. RC
-            // alpha25 reads zIndex and expression-valued graphicsLayer attributes (translate) from the
-            // previous paint (docs/remote-compose.md, behavior 37), so paint once more like the device.
-            compose.onRoot().captureToImage()
-        }
+        // A device player always paints more than one frame; Robolectric captures the first. RC
+        // alpha25 reads zIndex and expression-valued graphicsLayer attributes (translate) from the
+        // previous paint (docs/remote-compose.md, behavior 37), and the alpha26 player draws its first
+        // frame before the measured layout is applied (behavior 39), so paint once more like the device.
+        compose.onRoot().captureToImage()
         compose.onRoot().captureRoboImage("src/test/screenshots/$file.png", roborazziOptions = OPTIONS)
     }
 

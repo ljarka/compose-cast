@@ -8,6 +8,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -71,6 +72,9 @@ class TemplatesScreenshotTest {
                 }
             }
         }
+        // The RC alpha26 player draws its first frame before the measured layout is applied
+        // (docs/remote-compose.md, behavior 39): paint once more, as a device always does.
+        compose.onRoot().captureToImage()
         compose.onRoot().captureRoboImage("src/test/screenshots/template-$id.png", roborazziOptions = OPTIONS)
     }
 

@@ -103,7 +103,7 @@ history — do not edit by hand (`check-docs.sh` fails when it is stale). Detail
 |---|---|
 | Etap 0 — Technical Spike ✅ | 3/3 |
 | Etap 1 — Repository, CI, Tests & Docs ✅ | 6/6 |
-| Etap 2 — Foundations ✅ | 6/6 |
+| Etap 2 — Foundations ✅ | 7/7 |
 | Etap 3 — iOS spike: dropped | 0/0 |
 | Etap 4 — Data sources (APIs) — ADR 0008 | 4/4 |
 | Etap 5 — Components for real apps | 26/30 |
@@ -122,9 +122,9 @@ history — do not edit by hand (`check-docs.sh` fails when it is stale). Detail
 
 ## Recent work (docs/history.md)
 
+- Remote Compose alpha25 → alpha26, rc-players 4.7.0 → 4.16.0
 - T-021 RC text input & player-version capability gate
 - T-019 gestures and visual effects
 - T-020 on-device dynamic values
 - Preview app: brand colors & new screens pinned at top
 - Button group
-- Stepper and segmented indicators

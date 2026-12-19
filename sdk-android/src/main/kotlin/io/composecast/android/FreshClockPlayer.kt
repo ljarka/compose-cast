@@ -14,8 +14,9 @@ import java.lang.reflect.Field
  * animation started by a touch (the expressive button's press, a switch toggled by a quick tap)
  * plays instead of jumping to its end.
  *
- * RC 1.0.0-alpha25 player bug (docs/remote-compose.md behavior 33c, verified in the sources and on
- * the emulator, 2026-12-18): `RemoteComposeView` updates its animation time only in `onDraw`, from
+ * RC 1.0.0-alpha25 player bug, still present for touches on alpha26 (docs/remote-compose.md behavior
+ * 33c, verified in the sources and on the emulator, 2026-12-18 and 2026-12-19): `RemoteComposeView`
+ * updates its animation time only in `onDraw`, from
  * `mFrameTimeNanos`, which only its Choreographer callback updates, and that runs only while
  * something animates. After an idle period a touch handler (`doc.touchDown(mARContext, …)`) and the
  * first draw after it use the last animated frame's time, seconds old, and the next frame the real

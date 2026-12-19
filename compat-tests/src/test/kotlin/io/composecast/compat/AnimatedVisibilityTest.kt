@@ -1,6 +1,7 @@
 package io.composecast.compat
 
 import android.graphics.Bitmap
+import android.os.Looper
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -25,8 +26,10 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import java.time.Duration
 import io.composecast.protocol.Modifier as CcModifier
 
 /**
@@ -41,6 +44,25 @@ class AnimatedVisibilityTest {
 
     @get:Rule
     val compose = createComposeRule()
+
+    /**
+     * Draws frames until [done] holds for the panel's blue pixel count (at most 3 s) and returns the
+     * last count. The player's animation time is `System.currentTimeMillis()` shifted by the
+     * Choreographer frame time since RC alpha26 (`RemoteComposeView.computeFrameMillis`); under
+     * Robolectric the two use different time bases, so one fixed sleep no longer reliably lands after
+     * the 200 ms transition (docs/remote-compose.md, behavior 39). Both clocks are advanced.
+     */
+    private fun bluePixelsWhen(top: Int, bottom: Int, done: (Int) -> Boolean): Int {
+        val deadline = System.currentTimeMillis() + 3_000
+        var blue: Int
+        do {
+            Thread.sleep(50)
+            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(50))
+            compose.waitForIdle()
+            blue = countBluePixels(compose.onRoot().captureToImage().asAndroidBitmap(), top, bottom)
+        } while (!done(blue) && System.currentTimeMillis() < deadline)
+        return blue
+    }
 
     @Test
     fun `clicking toggle button hides and shows target card on device with zero host callbacks`() {
@@ -84,13 +106,8 @@ class AnimatedVisibilityTest {
         // Tap the Toggle button (screen padding 16dp, button height 48dp -> center y = 40dp).
         val buttonY = (16f + 24f) * density
         compose.onRoot().performTouchInput { click(Offset(width / 2f, buttonY)) }
-        // Frame 1 creates AnimateMeasure(startTime = System.currentTimeMillis()); wait > durationMs then draw again.
-        compose.onRoot().captureToImage()
-        Thread.sleep(250)
-        compose.waitForIdle()
-
-        val afterHide = compose.onRoot().captureToImage().asAndroidBitmap()
-        val hiddenBlue = countBluePixels(afterHide, panelTop, panelBottom)
+        // Frame 1 creates AnimateMeasure(startTime = now); draw until the 200 ms transition is over.
+        val hiddenBlue = bluePixelsWhen(panelTop, panelBottom) { it < initialBlue / 10 }
         assertEquals("Toggle must stay on-device (no host action)", emptyList<Action>(), hostActions)
         assertTrue(
             "Expected panel card to be hidden after first toggle, bluePixels=$hiddenBlue (was $initialBlue)",
@@ -99,12 +116,7 @@ class AnimatedVisibilityTest {
 
         // Tap Toggle again -> panel should reappear!
         compose.onRoot().performTouchInput { click(Offset(width / 2f, buttonY)) }
-        compose.onRoot().captureToImage()
-        Thread.sleep(250)
-        compose.waitForIdle()
-
-        val afterShow = compose.onRoot().captureToImage().asAndroidBitmap()
-        val shownBlue = countBluePixels(afterShow, panelTop, panelBottom)
+        val shownBlue = bluePixelsWhen(panelTop, panelBottom) { it > initialBlue / 2 }
         assertTrue(
             "Expected panel card to reappear after second toggle, bluePixels=$shownBlue",
             shownBlue > initialBlue / 2,

@@ -1083,3 +1083,19 @@ README roadmap's "Etap" numbers.
      `search.png`/`search-dark.png`, `TextInputTest` (`protocol`, `compat-tests`),
      `TextInputRenderTest`, `RoutingTest` 426 check. `CustomComponent` native views deferred until
      a real integration needs one (ADR 0040). RC behavior 38 recorded.
+196. **Remote Compose alpha25 → alpha26, rc-players 4.7.0 → 4.16.0** (2026-12-19, owner's request):
+     catalog bump only, no renderer or SDK change (the creation DSL we use is unchanged; the release
+     keeps the legacy `ENFORCE_CONSTRAINTS` measure default, the compositional engine is opt-in).
+     Re-checked every playbook fact in the published sources jars (remote-compose.md "alpha25 →
+     alpha26"; ADR 0004 table holds; ADR 0053 still needed: the touch clock is still stale). The
+     alpha26 player paints its first frame before the measured layout is applied, so the screenshot
+     tests now paint twice like a device (behavior 39; all goldens unchanged) and
+     `AnimatedVisibilityTest` polls both clocks. rc-players: admin interactive Wasm preview
+     (`RC_PLAYER_VERSION`, npm dist unchanged in API) and the iOS sample (bare tag `4.16.0`, builds
+     with `xcodebuild`), both on RC alpha26 like the server. Emulator (API 37): Maestro `smoke`,
+     `layouts`, `live`, `gestures`, visibility toggle, switch quick tap (slides), ripple low on
+     `main` (still misplaced, behavior 27). **Found on the way, fixed separately:** since T-021
+     (`49392ed`) every action tap on a device disabled the RC player (black screen with a red
+     triangle): `HostActions.INPUT_PLACEHOLDER` ended in a bare `}}`, which Android's ICU regex
+     rejects (`ExceptionInInitializerError`) while the JVM, and so Robolectric, accepts it; braces
+     (and `Binding.STEP`'s `]`) are escaped now.

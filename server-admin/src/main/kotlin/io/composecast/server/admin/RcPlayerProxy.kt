@@ -15,7 +15,7 @@ import java.nio.file.Path
 import java.nio.file.StandardCopyOption
 import java.time.Duration
 
-private const val RC_PLAYER_VERSION = "4.7.0"
+private const val RC_PLAYER_VERSION = "4.16.0"
 private const val RC_PLAYER_UPSTREAM =
     "https://unpkg.com/@yschimke/remote-compose-player-cmp@$RC_PLAYER_VERSION/dist/"
 private val RC_PLAYER_PATH = Regex("[a-zA-Z0-9._/-]+")

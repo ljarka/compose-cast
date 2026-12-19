@@ -4,7 +4,7 @@
 [![Latest release](https://img.shields.io/github/v/release/ljarka/compose-cast)](https://github.com/ljarka/compose-cast/releases/latest)
 [![Downloads](https://img.shields.io/github/downloads/ljarka/compose-cast/total)](https://github.com/ljarka/compose-cast/releases)
 [![Lines of code](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/ljarka/compose-cast/badges/loc.json)](.github/workflows/badges.yml)
-[![Remote Compose](https://img.shields.io/badge/Remote%20Compose-1.0.0--alpha25-4285F4)](https://developer.android.com/jetpack/androidx/releases/compose-remote)
+[![Remote Compose](https://img.shields.io/badge/Remote%20Compose-1.0.0--alpha26-4285F4)](https://developer.android.com/jetpack/androidx/releases/compose-remote)
 [![Platform](https://img.shields.io/badge/platform-Android-3DDC84)](docs/decisions/0022-android-only.md)
 [![License](https://img.shields.io/badge/license-Apache%202.0-blue)](LICENSE)
 
@@ -15,7 +15,7 @@ Screens are defined in a Kotlin DSL on the server, rendered to Remote Compose bi
 and played natively on Android by the Remote Compose player — no app update needed to change a
 screen.
 
-> **Status: experimental.** Built on `androidx.compose.remote` **1.0.0-alpha25**, whose creation
+> **Status: experimental.** Built on `androidx.compose.remote` **1.0.0-alpha26**, whose creation
 > and player APIs are marked `@RestrictTo(LIBRARY_GROUP)` and may change between alphas. The
 > whole project depends on that API staying usable; see the risk note in
 > [ADR 0002](docs/decisions/0002-confine-restricted-remote-compose-api.md).
