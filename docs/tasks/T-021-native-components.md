@@ -1,6 +1,6 @@
 # T-021 — Text input & native components: RC `TextInputLayout` first, `CustomComponent` for map/video
 
-Status: ready; spike first · Roadmap: Etap 10 / S7 · Depends on: T-012, T-017 · Module: protocol, sdk-server, sdk-android, server-admin, preview-renderer
+Status: done · Roadmap: Etap 10 / S7 · Depends on: T-012, T-017 · Module: protocol, sdk-server, sdk-android, server-admin, preview-renderer
 
 ## Goal
 
@@ -84,6 +84,16 @@ point for what RC cannot draw — demo-only until a real integration needs one (
 
 ADR, `docs/remote-compose.md`, `sdk-android/AGENTS.md`, `protocol/AGENTS.md`,
 `docs/feature-checklist.md` (Etap 10), `docs/history.md`, specs if a choice changed.
+
+## Result (2026-12-19)
+
+Done via RC alpha25 `TextInputLayout` (op 60) + `X-Composecast-Player-Version` capability gate
+([ADR 0056](../decisions/0056-text-input-and-rc-version-gate.md), `docs/remote-compose.md`
+behavior 38). `Component.TextField` allocates named `input:<name>` strings in `global { }`;
+`{{inputs.<name>}}` works in sibling texts and action params/payloads/args (resolved on device via
+`player.getNamedString`). Alpha23 and legacy `"1.0"` clients receive HTTP `426` on `TextField`
+screens. `CustomComponent` native views (map/video/webview) are deferred until a real integration
+needs one (ADR 0040).
 
 ## Out of scope
 
