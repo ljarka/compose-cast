@@ -128,7 +128,8 @@ How the screen-building parts of the admin panel (`server-admin`) work and why. 
 - **Phone frame (T-048, [ADR 0032](decisions/0032-phone-preview-rendered-by-robolectric.md)):**
   beside the tree and form, `<img src="…/phone.png">` = the saved draft (else live) rendered to RC by
   `ScreenPublishing.document` and drawn by the `preview-renderer` service (real player). Only when
-  `COMPOSECAST_PREVIEW_RENDERER_URL` is set. Errors (data source down, renderer down) are an SVG
+  the renderer is configured (on by default in Docker since ADR 0059; `COMPOSECAST_PREVIEW_RENDERER=0`
+  turns it off). Errors (data source down, renderer down: the message names both fixes) are an SVG
   message in the frame. Measured: edit saved → new image 0.14 s.
 - **Selection frame on the phone:** with a component selected, the image is
   `phone.png?node=<path>` and `PreviewHighlight` frames that component with a 3 dp `#FF2D9B` border

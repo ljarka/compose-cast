@@ -118,7 +118,12 @@ class HttpPhoneRenderer(
         val response = try {
             client.send(request, HttpResponse.BodyHandlers.ofByteArray())
         } catch (e: java.io.IOException) {
-            throw IllegalStateException("the preview renderer is not reachable (${e.javaClass.simpleName})", e)
+            throw IllegalStateException(
+                "the preview renderer at $base is not reachable (${e.javaClass.simpleName}). Start the " +
+                    "preview-renderer container (docker compose up -d) or turn the preview off with " +
+                    "COMPOSECAST_PREVIEW_RENDERER=0",
+                e,
+            )
         }
         check(response.statusCode() == 200) {
             "the preview renderer answered ${response.statusCode()}: ${response.body().decodeToString().take(200)}"

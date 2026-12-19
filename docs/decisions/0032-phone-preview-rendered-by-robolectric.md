@@ -1,6 +1,6 @@
 # 0032 — Phone preview in the panel: the real player under Robolectric, as an optional service
 
-- Status: Accepted
+- Status: Accepted; opt-in part amended by [0059](0059-phone-preview-on-by-default.md) (on by default)
 - Date: 2026-11-24
 - Amends: [0013](0013-admin-preview.md) (option 2 "server-rendered PNG" was rejected because "no
   headless Compose renderer runs on a standard JVM"; that is no longer true). The QR preview on a

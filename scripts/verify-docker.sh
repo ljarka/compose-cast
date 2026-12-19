@@ -102,8 +102,15 @@ INSTALL_PORT="${VERIFY_DOCKER_INSTALL_PORT:-18081}"
 # The HTTPS profile must at least be a valid configuration (certificates need a real domain).
 COMPOSE_PROFILES=https COMPOSECAST_DOMAIN=app.example.com "${COMPOSE[@]}" config --quiet
 
+# ADR 0059: the phone preview renderer starts by default and COMPOSECAST_PREVIEW_RENDERER=0 turns it off.
+"${COMPOSE[@]}" config | grep -A8 'preview-renderer:' | grep -q 'scale: 1' \
+  || { echo "preview-renderer must start by default (scale 1)"; exit 1; }
+COMPOSECAST_PREVIEW_RENDERER=0 "${COMPOSE[@]}" config | grep -A8 'preview-renderer:' | grep -q 'scale: 0' \
+  || { echo "COMPOSECAST_PREVIEW_RENDERER=0 must start no renderer"; exit 1; }
+
 echo "Starting distribution/docker-compose.yml"
-COMPOSECAST_VERSION=verify COMPOSECAST_PORT="127.0.0.1:$INSTALL_PORT" \
+# Only the server image is built here (the renderer has its own check, verify.sh --renderer).
+COMPOSECAST_VERSION=verify COMPOSECAST_PORT="127.0.0.1:$INSTALL_PORT" COMPOSECAST_PREVIEW_RENDERER=0 \
   "${COMPOSE[@]}" up -d --wait --wait-timeout 60 --pull never >/dev/null
 screens=$(curl -fsS "http://127.0.0.1:$INSTALL_PORT/screens" | tr -d ' \n')
 [[ "$screens" == "$expected_screens" ]] || { echo "Unexpected /screens (install): $screens (expected $expected_screens)"; exit 1; }

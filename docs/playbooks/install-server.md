@@ -31,7 +31,8 @@ names the file and the JSON path.
 | `COMPOSECAST_DATA_LOCATION` | `./data` | The app's data directory, mounted at `/data` (files mode only reads it; admin mode keeps `compose-cast.db` there) |
 | `COMPOSECAST_MODE` | `files` | `admin`: the admin panel at `/admin` and a database instead of files (see "Admin panel" below) |
 | `COMPOSECAST_ADMIN_EMAIL`, `COMPOSECAST_ADMIN_PASSWORD` | — | Admin mode: the first admin account (min. 12 characters), required at the first start, ignored once an account exists |
-| `COMPOSECAST_PREVIEW_RENDERER_URL` | — | Admin mode: `http://preview-renderer:8090` with `COMPOSE_PROFILES=preview` (or `https,preview`) shows each screen in a phone frame in the editor (extra container, linux/amd64, ~800 MB RAM; T-048) |
+| `COMPOSECAST_PREVIEW_RENDERER` | `1` | Admin mode: the `preview-renderer` container draws each screen in a phone frame in the editor (T-048, on by default since ADR 0059; linux/amd64, ~800 MB RAM). `0` starts no renderer and turns the frame off (small VPS, ARM host) |
+| `COMPOSECAST_PREVIEW_RENDERER_URL` | `http://preview-renderer:8090` (image) | The renderer's address; change it only for a renderer elsewhere |
 | `COMPOSECAST_ADMIN_ALLOW_HTTP` | `false` | `true`: the login cookie is not `Secure`, so the admin works over plain http (testing only; production uses HTTPS) |
 | `COMPOSECAST_TRUSTED_PROXY_CIDRS` | — | CIDRs allowed to supply `X-Forwarded-For` for admin login throttling; leave unset without a trusted proxy |
 | `COMPOSECAST_PORT` | `8080` | Host port; with HTTPS use `127.0.0.1:8080` so only Caddy is public |

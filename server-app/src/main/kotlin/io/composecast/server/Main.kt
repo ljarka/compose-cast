@@ -66,8 +66,10 @@ import kotlin.time.Duration.Companion.hours
  *   TLS; default false: the panel at `/admin` needs HTTPS or localhost).
  *   `COMPOSECAST_TRUSTED_PROXY_CIDRS`: comma-separated CIDRs for trusted reverse proxies. Only
  *   these peers may supply `X-Forwarded-For`; unset means use the socket peer address.
- *   `COMPOSECAST_PREVIEW_RENDERER_URL` (e.g. `http://preview-renderer:8090`): the optional
- *   `preview-renderer` service (T-048); the screen editor then shows the screen in a phone frame.
+ *   `COMPOSECAST_PREVIEW_RENDERER_URL` (the image sets `http://preview-renderer:8090`, the
+ *   service the distribution compose file starts, ADR 0059): the screen editor shows each screen
+ *   in a phone frame (T-048). `COMPOSECAST_PREVIEW_RENDERER=0` turns it off (the compose file
+ *   then also starts no renderer).
  */
 fun main() {
     val port = System.getenv("PORT")?.toInt() ?: 8080
@@ -127,8 +129,9 @@ fun main() {
                     allowHttp = System.getenv("COMPOSECAST_ADMIN_ALLOW_HTTP").toBoolean(),
                     // The wizard's API probe follows the image rule (T-026): private hosts only for local development.
                     allowPrivateApiHosts = allowPrivateImageHosts,
-                    phoneRenderer = System.getenv("COMPOSECAST_PREVIEW_RENDERER_URL")?.takeIf { it.isNotBlank() }
-                        ?.let { CachingPhoneRenderer(HttpPhoneRenderer(it)) },
+                    phoneRenderer = previewRendererUrl(System::getenv)?.let {
+                        CachingPhoneRenderer(HttpPhoneRenderer(it))
+                    },
                     trustedProxyCidrs = System.getenv("COMPOSECAST_TRUSTED_PROXY_CIDRS")
                         .orEmpty()
                         .split(',')
@@ -239,4 +242,13 @@ fun Application.module(
             }
         }
     }
+}
+
+/**
+ * The phone preview renderer's address (T-048, ADR 0059): `COMPOSECAST_PREVIEW_RENDERER_URL` (set by
+ * the image to the compose service), or null when it is empty or `COMPOSECAST_PREVIEW_RENDERER=0`.
+ */
+internal fun previewRendererUrl(env: (String) -> String?): String? = env("COMPOSECAST_PREVIEW_RENDERER_URL")?.takeIf {
+    it.isNotBlank() &&
+        env("COMPOSECAST_PREVIEW_RENDERER")?.trim() != "0"
 }

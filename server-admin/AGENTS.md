@@ -107,7 +107,7 @@ only in admin mode (`COMPOSECAST_MODE=admin`); files mode has no `/admin`.
 - **Preview (T-045 B2, ADR 0027):** saves nothing; the QR and an "open on this phone" link go
   to `/connect?screen=…`; the server URL comes from `X-Forwarded-Proto` + `Host` (fallback: the
   request's host/port, e.g. the test engine sends no `Host`).
-- **Phone frame (T-048):** only with `adminPanel(phoneRenderer = …)` (server-app: `COMPOSECAST_PREVIEW_RENDERER_URL`);
+- **Phone frame (T-048):** only with `adminPanel(phoneRenderer = …)` (server-app: `COMPOSECAST_PREVIEW_RENDERER_URL`, set by the image; `COMPOSECAST_PREVIEW_RENDERER=0` = off, ADR 0059);
   shows the *saved* draft (every edit is a full form submit + redirect, so the image reloads with
   the page; no HTMX). A static first viewport, no app bar; the QR preview stays for real devices.
 - **Visual editor, palette, field picker:** how they work and why —

@@ -38,6 +38,7 @@ RUN addgroup -S -g 1000 composecast && adduser -S -u 1000 -G composecast compose
 COPY --from=build /src/server-app/build/install/server-app /opt/compose-cast
 ENV COMPOSECAST_DATA_DIR=/data \
     PORT=8080 \
+    COMPOSECAST_PREVIEW_RENDERER_URL=http://preview-renderer:8090 \
     JAVA_OPTS="-XX:MaxRAMPercentage=75"
 VOLUME /data
 EXPOSE 8080

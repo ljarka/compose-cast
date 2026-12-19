@@ -64,6 +64,7 @@ one (never silently contradict an accepted ADR).
 | [0056](0056-text-input-and-rc-version-gate.md) | Text input via RC `TextInputLayout` and player RC-version capability gate (amends 0021) | Accepted |
 | [0057](0057-host-lists-for-on-device-data.md) | Host lists: server-driven lists of on-device data (extends 0042) | Accepted |
 | [0058](0058-app-template-is-a-plain-android-app.md) | The app template is a plain Android app with the SDK (amends 0017/0018) | Accepted |
+| [0059](0059-phone-preview-on-by-default.md) | The admin's phone preview is on by default (amends 0032) | Accepted |
 
 ## Template
 

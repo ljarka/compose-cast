@@ -48,13 +48,14 @@ services:
         condition: service_healthy
     restart: always
 
-  # Phone preview in the admin panel's screen editor (T-048): the app's own player draws each
-  # saved draft. Optional: COMPOSE_PROFILES=preview plus COMPOSECAST_PREVIEW_RENDERER_URL in .env.
-  # linux/amd64 only (Docker Desktop on Apple silicon runs it emulated); needs ~800 MB RAM.
+  # Phone preview in the admin panel's screen editor (T-048, ADR 0059): the app's own player draws
+  # each saved draft. On by default; COMPOSECAST_PREVIEW_RENDERER=0 in .env starts no renderer and
+  # turns the preview off (small VPS: it needs ~800 MB RAM; linux/amd64 only, Docker Desktop on
+  # Apple silicon and ARM servers run it emulated).
   preview-renderer:
     image: ghcr.io/ljarka/compose-cast-preview-renderer:${COMPOSECAST_VERSION:-release}
     platform: linux/amd64
-    profiles: ["preview"]
+    scale: ${COMPOSECAST_PREVIEW_RENDERER:-1}
     restart: always
 
 volumes:

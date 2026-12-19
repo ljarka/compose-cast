@@ -1144,3 +1144,9 @@ README roadmap's "Etap" numbers.
      admin did not show). `MainActivity` started at the fixed id `main`; it now reads `/brand`
      `homeScreen` once (back stack empty, so rotation keeps its place) and falls back to `main`.
      Emulator: the template showed `home` from the owner's `address-book-server` (v0.17.0).
+202. **Phone preview on by default** (2026-12-19, owner: a fresh address-book admin had no preview)
+     → [ADR 0059](decisions/0059-phone-preview-on-by-default.md). The compose file starts
+     `preview-renderer` without a profile (`scale: ${COMPOSECAST_PREVIEW_RENDERER:-1}`), the server image
+     sets `COMPOSECAST_PREVIEW_RENDERER_URL`, and `COMPOSECAST_PREVIEW_RENDERER=0` turns both off. An
+     unreachable renderer shows its address and both fixes in the frame. `verify-docker.sh` checks
+     the compose defaults.
