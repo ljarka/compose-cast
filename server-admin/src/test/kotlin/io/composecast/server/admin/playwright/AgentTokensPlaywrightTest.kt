@@ -9,7 +9,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-/** T-084: Agents page → a token → MCP over a real port (Netty) → revoke. */
+/** T-084: Agents page → a token → MCP over a real port (Netty) → revoke; the AI providers save there. */
 class AgentTokensPlaywrightTest {
     private fun toolsList(baseUrl: String, token: String): HttpResponse<String> = HttpClient.newHttpClient().send(
         HttpRequest.newBuilder(URI.create("$baseUrl/admin/api/mcp"))
@@ -28,14 +28,15 @@ class AgentTokensPlaywrightTest {
                 val page = context.newPage()
                 env.loginAsAdmin(page)
                 page.navigate("/admin/screens")
-                page.click("nav.rail a[href='/admin/tokens']")
-                page.waitForURL("**/admin/tokens")
-                assertThat(page.locator("h1")).containsText("Agent tokens")
-                assertThat(page.getByText("No tokens yet.")).isVisible()
+                page.click("nav.rail a[href='/admin/agents']")
+                page.waitForURL("**/admin/agents")
+                assertThat(page.locator("h1")).containsText("Agents")
+                assertThat(page.locator("#ai")).containsText("AI Assistant")
+                assertThat(page.locator("#tokens")).containsText("No tokens yet.")
 
                 page.fill("#token-name", "claude-code")
                 page.selectOption("#token-role", "editor")
-                page.click("form[action='/admin/tokens'] button[type=submit]")
+                page.click("form[action='/admin/agents/tokens'] button[type=submit]")
                 assertThat(page.locator("#created-token")).isVisible()
                 val token = page.inputValue("#token-value")
                 assertTrue(token.startsWith("cca_"), token)
@@ -49,13 +50,32 @@ class AgentTokensPlaywrightTest {
                 assertEquals(200, listed.statusCode(), listed.body())
                 assertTrue("\"save_draft\"" in listed.body(), listed.body())
 
-                page.navigate("/admin/tokens")
-                assertThat(page.locator("table")).containsText("claude-code")
+                page.navigate("/admin/agents")
+                assertThat(page.locator("#tokens table")).containsText("claude-code")
                 assertThat(page.locator("body")).not().containsText(token)
                 page.click("button[aria-label='Revoke claude-code']")
-                page.waitForURL("**/admin/tokens?revoked")
-                assertThat(page.getByText("No tokens yet.")).isVisible()
+                page.waitForURL("**/admin/agents?revoked#tokens")
+                assertThat(page.locator("#tokens")).containsText("No tokens yet.")
                 assertEquals(401, toolsList(env.baseUrl, token).statusCode())
+            }
+        }
+    }
+
+    @Test
+    fun `an admin configures the AI assistant on the Agents page`() {
+        AdminPlaywrightHarness().use { env ->
+            env.newContext().use { context ->
+                val page = context.newPage()
+                env.loginAsAdmin(page)
+                page.navigate("/admin/agents")
+                page.selectOption("#aiProvider", "ollama")
+                page.fill("#aiBaseUrl", "http://host.docker.internal:11434")
+                page.fill("#aiModel", "gemma3")
+                page.click("form[action='/admin/agents/ai'] button[type=submit]")
+                page.waitForURL("**/admin/agents?saved#ai")
+                assertThat(page.getByText("AI settings saved.")).isVisible()
+                assertEquals("gemma3", page.inputValue("#aiModel"))
+                assertEquals("ollama", env.host.settings[io.composecast.server.admin.AppKeys.AI_PROVIDER])
             }
         }
     }

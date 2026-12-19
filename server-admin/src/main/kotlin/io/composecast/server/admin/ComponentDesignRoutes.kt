@@ -98,7 +98,7 @@ private suspend fun ApplicationCall.componentAiChat(
 ) {
     val stored = components.get(screenId) ?: return componentNotFound()
     val config = AiConfig.from(settings)
-        ?: return aiError("AI provider is not configured. Configure Ollama or OpenAI-compatible API in Settings.")
+        ?: return aiError("AI provider is not configured. Configure Ollama or an OpenAI-compatible API in Agents.")
     val req = try {
         Json { ignoreUnknownKeys = true }.decodeFromString(AiChatRequest.serializer(), receiveText())
     } catch (e: Exception) {

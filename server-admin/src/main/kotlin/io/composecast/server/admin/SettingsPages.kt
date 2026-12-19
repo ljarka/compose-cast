@@ -1,7 +1,6 @@
 package io.composecast.server.admin
 
 import io.composecast.protocol.BrandConfig
-import io.composecast.server.store.AiLessonStore
 import io.composecast.server.store.SettingsStore
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.content.PartData
@@ -23,30 +22,11 @@ import java.net.URI
  * name, applicationId, server URL), kept in `app_settings`. Admins only may change them. No logo:
  * developers set the launcher icon in their own app (ADR 0045).
  */
-internal fun Route.settingsPages(
-    settings: SettingsStore,
-    publishing: ScreenPublishing,
-    lessons: AiLessonStore? = null,
-) {
+internal fun Route.settingsPages(settings: SettingsStore, publishing: ScreenPublishing) {
     route("/settings") {
         get {
             val form = SettingsForm.current(settings)
-            call.settingsPage(settings, form, problems = emptyList(), saved = "saved" in call.request.queryParameters)
-        }
-        // T-080: the screen AI's lessons; the people who create screens (editors) approve or remove them.
-        lessons?.let { store ->
-            post("/lessons/{lesson}/{decision}") {
-                if (!call.adminUser.role.canEdit) return@post call.respond(HttpStatusCode.Forbidden)
-                val id = call.parameters["lesson"]?.toIntOrNull()
-                    ?: return@post call.respond(HttpStatusCode.NotFound)
-                when (call.parameters["decision"]) {
-                    "approve" -> store.approve(id, MAX_AI_LESSONS).first
-                        ?: return@post call.respond(HttpStatusCode.NotFound)
-                    "delete" -> if (!store.delete(id)) return@post call.respond(HttpStatusCode.NotFound)
-                    else -> return@post call.respond(HttpStatusCode.NotFound)
-                }
-                call.seeOther("/admin/settings#lessons")
-            }
+            call.settingsPage(form, problems = emptyList(), saved = "saved" in call.request.queryParameters)
         }
         post {
             if (call.adminUser.role != Role.ADMIN) return@post call.respond(HttpStatusCode.Forbidden)
@@ -68,7 +48,7 @@ internal fun Route.settingsPages(
             }
             if (problems.isNotEmpty() || failure != null) {
                 call.response.status(HttpStatusCode.UnprocessableEntity)
-                return@post call.settingsPage(settings, form, problems + listOfNotNull(failure), saved = false)
+                return@post call.settingsPage(form, problems + listOfNotNull(failure), saved = false)
             }
             form.saveAppSettings(settings)
             call.seeOther("/admin/settings?saved")
@@ -118,47 +98,21 @@ private data class SettingsForm(
     val applicationId: String,
     val serverUrl: String,
     val debugMode: Boolean = false,
-    val aiProvider: String = "",
-    val aiBaseUrl: String = "",
-    val aiModel: String = "",
-    /** null = keep existing key, "" = clear key, non-empty = save new key. */
-    val aiApiKeyUpdate: String? = null,
-    val aiImageProvider: String = "",
-    val aiImageBaseUrl: String = "",
-    val aiImageModel: String = "",
-    /** null = keep existing key, "" = clear key, non-empty = save new key. */
-    val aiImageApiKeyUpdate: String? = null,
 ) {
     fun saveAppSettings(settings: SettingsStore) {
         settings[AppKeys.NAME] = brand.name
         settings[AppKeys.APPLICATION_ID] = applicationId
         settings[AppKeys.SERVER_URL] = serverUrl
         settings[AppKeys.DEBUG_MODE] = if (debugMode) "true" else ""
-        settings[AppKeys.AI_PROVIDER] = aiProvider
-        settings[AppKeys.AI_BASE_URL] = aiBaseUrl
-        settings[AppKeys.AI_MODEL] = aiModel
-        aiApiKeyUpdate?.let { settings[AppKeys.AI_API_KEY] = it }
-        settings[AppKeys.AI_IMAGE_PROVIDER] = aiImageProvider
-        settings[AppKeys.AI_IMAGE_BASE_URL] = aiImageBaseUrl
-        settings[AppKeys.AI_IMAGE_MODEL] = aiImageModel
-        aiImageApiKeyUpdate?.let { settings[AppKeys.AI_IMAGE_API_KEY] = it }
     }
 
     companion object {
-        private val AI_PROVIDERS = setOf("", "ollama", "openai")
-        private val AI_IMAGE_PROVIDERS = setOf("", "openai")
 
         fun current(settings: SettingsStore) = SettingsForm(
             brand = currentBrand(settings),
             applicationId = settings[AppKeys.APPLICATION_ID].orEmpty(),
             serverUrl = settings[AppKeys.SERVER_URL].orEmpty(),
             debugMode = settings[AppKeys.DEBUG_MODE] == "true",
-            aiProvider = settings[AppKeys.AI_PROVIDER].orEmpty(),
-            aiBaseUrl = settings[AppKeys.AI_BASE_URL].orEmpty(),
-            aiModel = settings[AppKeys.AI_MODEL].orEmpty(),
-            aiImageProvider = settings[AppKeys.AI_IMAGE_PROVIDER].orEmpty(),
-            aiImageBaseUrl = settings[AppKeys.AI_IMAGE_BASE_URL].orEmpty(),
-            aiImageModel = settings[AppKeys.AI_IMAGE_MODEL].orEmpty(),
         )
 
         /** Reads the multipart form; returns it with every problem, each starting with the field name. */
@@ -190,131 +144,39 @@ private data class SettingsForm(
                 problems += "applicationId: expected a package name like com.example.app, was '$applicationId'"
             }
             val serverUrl = fields["serverUrl"].orEmpty().trimEnd('/')
-            serverUrlProblem(serverUrl)?.let { problems += "serverUrl: $it" }
+            urlProblem(serverUrl)?.let { problems += "serverUrl: $it" }
             val debugMode = fields["debugMode"] == "on"
-            val aiProvider = fields["aiProvider"].orEmpty().lowercase()
-            val aiBaseUrl = fields["aiBaseUrl"].orEmpty().trimEnd('/')
-            val aiModel = fields["aiModel"].orEmpty()
-            val aiApiKeyUpdate = when {
-                fields["clearAiApiKey"] == "on" -> ""
-                !fields["aiApiKey"].isNullOrEmpty() -> fields["aiApiKey"]
-                else -> null
-            }
-            if (aiProvider !in AI_PROVIDERS) {
-                problems += "aiProvider: expected none, ollama or openai, was '$aiProvider'"
-            }
-            if (aiProvider.isNotEmpty()) {
-                if (aiBaseUrl.isEmpty()) {
-                    problems += "aiBaseUrl: required when an AI provider is enabled"
-                } else {
-                    serverUrlProblem(aiBaseUrl)?.let { problems += "aiBaseUrl: $it" }
-                }
-                if (aiModel.isBlank()) problems += "aiModel: required when an AI provider is enabled"
-            } else if (aiBaseUrl.isNotEmpty()) {
-                serverUrlProblem(aiBaseUrl)?.let { problems += "aiBaseUrl: $it" }
-            }
-            val imageAi = parseImageAi(fields, problems)
             return SettingsForm(
                 brand = brand,
                 applicationId = applicationId,
                 serverUrl = serverUrl,
                 debugMode = debugMode,
-                aiProvider = aiProvider,
-                aiBaseUrl = aiBaseUrl,
-                aiModel = aiModel,
-                aiApiKeyUpdate = aiApiKeyUpdate,
-                aiImageProvider = imageAi.provider,
-                aiImageBaseUrl = imageAi.baseUrl,
-                aiImageModel = imageAi.model,
-                aiImageApiKeyUpdate = imageAi.apiKeyUpdate,
             ) to problems
-        }
-
-        private data class ImageAiFields(
-            val provider: String,
-            val baseUrl: String,
-            val model: String,
-            val apiKeyUpdate: String?,
-        )
-
-        private fun parseImageAi(fields: Map<String, String>, problems: MutableList<String>): ImageAiFields {
-            val provider = fields["aiImageProvider"].orEmpty().lowercase()
-            val baseUrl = fields["aiImageBaseUrl"].orEmpty().trimEnd('/')
-            val model = fields["aiImageModel"].orEmpty()
-            val apiKeyUpdate = when {
-                fields["clearAiImageApiKey"] == "on" -> ""
-                !fields["aiImageApiKey"].isNullOrEmpty() -> fields["aiImageApiKey"]
-                else -> null
-            }
-            if (provider !in AI_IMAGE_PROVIDERS) {
-                problems += "aiImageProvider: expected none or openai, was '$provider'"
-            }
-            if (provider.isNotEmpty()) {
-                if (baseUrl.isEmpty()) {
-                    problems += "aiImageBaseUrl: required when AI image generation is enabled"
-                } else {
-                    serverUrlProblem(baseUrl)?.let { problems += "aiImageBaseUrl: $it" }
-                }
-                if (model.isBlank()) problems += "aiImageModel: required when AI image generation is enabled"
-            } else if (baseUrl.isNotEmpty()) {
-                serverUrlProblem(baseUrl)?.let { problems += "aiImageBaseUrl: $it" }
-            }
-            return ImageAiFields(provider, baseUrl, model, apiKeyUpdate)
-        }
-
-        private fun serverUrlProblem(url: String): String? {
-            if (url.isEmpty()) return null
-            val uri = runCatching { URI(url) }.getOrNull()
-            return when {
-                uri == null || uri.host.isNullOrEmpty() -> "expected a URL like https://app.example.com, was '$url'"
-                uri.scheme !in setOf("http", "https") -> "must start with https:// (or http:// for local testing)"
-                else -> null
-            }
         }
     }
 }
 
-private suspend fun ApplicationCall.settingsPage(
-    settings: SettingsStore,
-    form: SettingsForm,
-    problems: List<String>,
-    saved: Boolean,
-) = respondTemplate(
-    "admin/settings.ftl",
-    page("Settings") + mapOf(
-        "isAdmin" to (adminUser.role == Role.ADMIN),
-        "brand" to form.brand,
-        "applicationId" to form.applicationId,
-        "serverUrl" to form.serverUrl,
-        "debugMode" to form.debugMode,
-        "aiProvider" to form.aiProvider,
-        "aiBaseUrl" to form.aiBaseUrl,
-        "aiModel" to form.aiModel,
-        "hasAiApiKey" to !settings[AppKeys.AI_API_KEY].isNullOrEmpty(),
-        "aiImageProvider" to form.aiImageProvider,
-        "aiImageBaseUrl" to form.aiImageBaseUrl,
-        "aiImageModel" to form.aiImageModel,
-        "hasAiImageApiKey" to !settings[AppKeys.AI_IMAGE_API_KEY].isNullOrEmpty(),
-        "problems" to problems,
-        "saved" to saved,
-        "hasLessons" to application.attributes.contains(AiLessonStoreKey),
-        "lessons" to application.attributes.getOrNull(AiLessonStoreKey)?.list().orEmpty().map(::lessonRow),
-        "maxLessons" to MAX_AI_LESSONS,
-    ),
-)
+private suspend fun ApplicationCall.settingsPage(form: SettingsForm, problems: List<String>, saved: Boolean) =
+    respondTemplate(
+        "admin/settings.ftl",
+        page("Settings") + mapOf(
+            "isAdmin" to (adminUser.role == Role.ADMIN),
+            "brand" to form.brand,
+            "applicationId" to form.applicationId,
+            "serverUrl" to form.serverUrl,
+            "debugMode" to form.debugMode,
+            "problems" to problems,
+            "saved" to saved,
+        ),
+    )
 
-/** One row of the Settings lessons table (T-080). */
-private fun lessonRow(lesson: AiLessonStore.Lesson) = mapOf(
-    "id" to lesson.id,
-    "approved" to lesson.approved,
-    "text" to lesson.text,
-    "signature" to lesson.signature,
-    "protocolSuggestion" to lesson.protocolSuggestion.orEmpty(),
-    "problem" to lesson.problem,
-    "screenId" to lesson.screenId,
-    "occurrences" to lesson.occurrences,
-    "uses" to lesson.uses,
-    "helped" to lesson.helped,
-    "repeats" to lesson.repeats,
-    "lastUsedAt" to lesson.lastUsedAt?.toString()?.take(16)?.replace('T', ' ').orEmpty(),
-)
+/** A problem with [url] (an http(s) URL with a host), or null; empty is no problem. */
+internal fun urlProblem(url: String): String? {
+    if (url.isEmpty()) return null
+    val uri = runCatching { URI(url) }.getOrNull()
+    return when {
+        uri == null || uri.host.isNullOrEmpty() -> "expected a URL like https://app.example.com, was '$url'"
+        uri.scheme !in setOf("http", "https") -> "must start with https:// (or http:// for local testing)"
+        else -> null
+    }
+}

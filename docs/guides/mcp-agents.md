@@ -7,7 +7,7 @@ renders them, and publishes when you say so.
 
 ## 1. Create a token
 
-Admin panel → **Agents** (`/admin/tokens`; editors and admins) → name, role, validity →
+Admin panel → **Agents** (`/admin/agents`) → *Agent tokens (MCP)* (editors and admins) → name, role, validity →
 **Create token**. The token (`cca_…`) is shown **once**, with the command for Claude Code:
 
 ```bash

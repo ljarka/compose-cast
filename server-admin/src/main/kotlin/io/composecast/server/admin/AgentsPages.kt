@@ -1,0 +1,269 @@
+package io.composecast.server.admin
+
+import io.composecast.server.store.AiLessonStore
+import io.composecast.server.store.SettingsStore
+import io.ktor.http.HttpStatusCode
+import io.ktor.server.application.ApplicationCall
+import io.ktor.server.freemarker.respondTemplate
+import io.ktor.server.request.receiveParameters
+import io.ktor.server.response.respond
+import io.ktor.server.routing.Route
+import io.ktor.server.routing.get
+import io.ktor.server.routing.post
+import io.ktor.server.routing.route
+
+/**
+ * `/admin/agents`: everything about AI in one place (owner 2026-12-19). The server's own AI — the
+ * assistant's and the image model's provider (admins change them), the lessons the screen AI learnt
+ * (editors approve them, T-080) — and the tokens of people's own agents for MCP (editors create
+ * their own, T-084). Everyone logged in can read the page.
+ */
+internal fun Route.agentsPages(settings: SettingsStore, lessons: AiLessonStore?, tokens: AgentTokens?) {
+    // The address the v0.18.0 panel and its release notes used for agent tokens.
+    get("/tokens") { call.seeOther("/admin/agents#tokens") }
+    route("/agents") {
+        get {
+            val notice = NOTICES.entries.firstOrNull { it.key in call.request.queryParameters }?.value.orEmpty()
+            call.agentsPage(settings, tokens, AiForm.current(settings), notice = notice)
+        }
+        post("/ai") {
+            if (call.adminUser.role != Role.ADMIN) return@post call.respond(HttpStatusCode.Forbidden)
+            val (form, problems) = AiForm.receive(
+                call.receiveParameters().entries().associate { (k, v) ->
+                    k to v.firstOrNull().orEmpty().trim()
+                },
+            )
+            if (problems.isNotEmpty()) {
+                call.response.status(HttpStatusCode.UnprocessableEntity)
+                return@post call.agentsPage(settings, tokens, form, aiProblems = problems)
+            }
+            form.save(settings)
+            call.seeOther("/admin/agents?saved#ai")
+        }
+        lessons?.let { store ->
+            post("/lessons/{lesson}/{decision}") {
+                if (!call.adminUser.role.canEdit) return@post call.respond(HttpStatusCode.Forbidden)
+                val id = call.parameters["lesson"]?.toIntOrNull()
+                    ?: return@post call.respond(HttpStatusCode.NotFound)
+                when (call.parameters["decision"]) {
+                    "approve" -> store.approve(id, MAX_AI_LESSONS).first
+                        ?: return@post call.respond(HttpStatusCode.NotFound)
+                    "delete" -> if (!store.delete(id)) return@post call.respond(HttpStatusCode.NotFound)
+                    else -> return@post call.respond(HttpStatusCode.NotFound)
+                }
+                call.seeOther("/admin/agents#lessons")
+            }
+        }
+        tokens?.let { agentTokens ->
+            post("/tokens") {
+                val form = call.receiveParameters()
+                val name = form["name"].orEmpty()
+                val role = Role.of(form["role"].orEmpty())
+                val validity = form["validity"].orEmpty()
+                val created = try {
+                    requireNotNull(role) { "Choose a role." }
+                    require(validity in AgentTokens.VALIDITY) { "Choose how long the token is valid." }
+                    agentTokens.create(call.adminUser, name, role, AgentTokens.VALIDITY.getValue(validity))
+                } catch (e: IllegalArgumentException) {
+                    call.response.status(HttpStatusCode.UnprocessableEntity)
+                    return@post call.agentsPage(
+                        settings,
+                        tokens,
+                        AiForm.current(settings),
+                        tokenError = e.message.orEmpty(),
+                        newTokenName = name,
+                    )
+                }
+                // Shown on this response only: the token is not stored and cannot be shown again.
+                call.agentsPage(settings, tokens, AiForm.current(settings), created = created)
+            }
+            post("/tokens/{id}/revoke") {
+                if (!agentTokens.revoke(call.adminUser, call.parameters["id"].orEmpty())) {
+                    return@post call.respond(HttpStatusCode.NotFound)
+                }
+                call.seeOther("/admin/agents?revoked#tokens")
+            }
+        }
+    }
+}
+
+private val NOTICES = mapOf(
+    "saved" to "AI settings saved.",
+    "revoked" to "Token revoked.",
+)
+
+/** Where the MCP endpoint is mounted (inside `/admin`). */
+internal const val MCP_PATH = "/admin/api/mcp"
+
+@Suppress("LongParameterList")
+private suspend fun ApplicationCall.agentsPage(
+    settings: SettingsStore,
+    tokens: AgentTokens?,
+    ai: AiForm,
+    notice: String = "",
+    aiProblems: List<String> = emptyList(),
+    tokenError: String = "",
+    newTokenName: String = "",
+    created: AgentTokens.Created? = null,
+) {
+    val user = adminUser
+    val endpoint = (publicServerUrl() ?: "https://<your server>") + MCP_PATH
+    val lessons = application.attributes.getOrNull(AiLessonStoreKey)
+    respondTemplate(
+        "admin/agents.ftl",
+        page("Agents") + mapOf(
+            "isAdmin" to (user.role == Role.ADMIN),
+            "notice" to notice,
+            "aiProblems" to aiProblems,
+            "aiProvider" to ai.provider,
+            "aiBaseUrl" to ai.baseUrl,
+            "aiModel" to ai.model,
+            "hasAiApiKey" to !settings[AppKeys.AI_API_KEY].isNullOrEmpty(),
+            "aiImageProvider" to ai.imageProvider,
+            "aiImageBaseUrl" to ai.imageBaseUrl,
+            "aiImageModel" to ai.imageModel,
+            "hasAiImageApiKey" to !settings[AppKeys.AI_IMAGE_API_KEY].isNullOrEmpty(),
+            "hasLessons" to (lessons != null),
+            "lessons" to lessons?.list().orEmpty().map(::lessonRow),
+            "maxLessons" to MAX_AI_LESSONS,
+            "hasTokens" to (tokens != null),
+            "tokens" to tokens?.takeIf { user.role.canEdit }?.list(user).orEmpty().map { t ->
+                mapOf(
+                    "id" to t.id,
+                    "name" to t.name,
+                    "role" to t.role,
+                    "prefix" to t.prefix,
+                    *timeFields("createdAt", t.createdAt).toTypedArray(),
+                    *timeFields("expiresAt", t.expiresAt).toTypedArray(),
+                    *timeFields("lastUsedAt", t.lastUsedAt).toTypedArray(),
+                )
+            },
+            "roles" to Role.entries.filter { it <= user.role }.map { it.id },
+            "defaultRole" to Role.EDITOR.coerceAtMost(user.role).id,
+            "validities" to AgentTokens.VALIDITY.keys.toList(),
+            "endpoint" to endpoint,
+            "tokenError" to tokenError,
+            "newTokenName" to newTokenName,
+            "createdToken" to (created?.token ?: ""),
+            "createdName" to (created?.info?.name ?: ""),
+            "command" to (
+                created?.let {
+                    "claude mcp add --transport http composecast $endpoint " +
+                        "--header \"Authorization: Bearer ${it.token}\""
+                } ?: ""
+                ),
+        ),
+    )
+}
+
+/** One row of the lessons table (T-080). */
+private fun lessonRow(lesson: AiLessonStore.Lesson) = mapOf(
+    "id" to lesson.id,
+    "approved" to lesson.approved,
+    "text" to lesson.text,
+    "signature" to lesson.signature,
+    "protocolSuggestion" to lesson.protocolSuggestion.orEmpty(),
+    "problem" to lesson.problem,
+    "screenId" to lesson.screenId,
+    "occurrences" to lesson.occurrences,
+    "uses" to lesson.uses,
+    "helped" to lesson.helped,
+    "repeats" to lesson.repeats,
+    "lastUsedAt" to lesson.lastUsedAt?.toString()?.take(16)?.replace('T', ' ').orEmpty(),
+)
+
+/** The AI providers form: the assistant (chat) and image generation, kept in `app_settings`. */
+private data class AiForm(
+    val provider: String = "",
+    val baseUrl: String = "",
+    val model: String = "",
+    /** null = keep the saved key, "" = clear it, else the new key. */
+    val apiKeyUpdate: String? = null,
+    val imageProvider: String = "",
+    val imageBaseUrl: String = "",
+    val imageModel: String = "",
+    /** null = keep the saved key, "" = clear it, else the new key. */
+    val imageApiKeyUpdate: String? = null,
+) {
+    fun save(settings: SettingsStore) {
+        settings[AppKeys.AI_PROVIDER] = provider
+        settings[AppKeys.AI_BASE_URL] = baseUrl
+        settings[AppKeys.AI_MODEL] = model
+        apiKeyUpdate?.let { settings[AppKeys.AI_API_KEY] = it }
+        settings[AppKeys.AI_IMAGE_PROVIDER] = imageProvider
+        settings[AppKeys.AI_IMAGE_BASE_URL] = imageBaseUrl
+        settings[AppKeys.AI_IMAGE_MODEL] = imageModel
+        imageApiKeyUpdate?.let { settings[AppKeys.AI_IMAGE_API_KEY] = it }
+    }
+
+    companion object {
+        private val PROVIDERS = setOf("", "ollama", "openai")
+        private val IMAGE_PROVIDERS = setOf("", "openai")
+
+        fun current(settings: SettingsStore) = AiForm(
+            provider = settings[AppKeys.AI_PROVIDER].orEmpty(),
+            baseUrl = settings[AppKeys.AI_BASE_URL].orEmpty(),
+            model = settings[AppKeys.AI_MODEL].orEmpty(),
+            imageProvider = settings[AppKeys.AI_IMAGE_PROVIDER].orEmpty(),
+            imageBaseUrl = settings[AppKeys.AI_IMAGE_BASE_URL].orEmpty(),
+            imageModel = settings[AppKeys.AI_IMAGE_MODEL].orEmpty(),
+        )
+
+        /** The form from its fields, with every problem (each starting with the field name). */
+        fun receive(fields: Map<String, String>): Pair<AiForm, List<String>> {
+            val problems = mutableListOf<String>()
+            val chat = provider(fields, "ai", "aiProvider", PROVIDERS, "an AI provider is enabled", problems)
+            val image =
+                provider(
+                    fields,
+                    "aiImage",
+                    "aiImageProvider",
+                    IMAGE_PROVIDERS,
+                    "AI image generation is enabled",
+                    problems,
+                )
+            return AiForm(
+                provider = chat.provider,
+                baseUrl = chat.baseUrl,
+                model = chat.model,
+                apiKeyUpdate = chat.keyUpdate(fields["clearAiApiKey"], fields["aiApiKey"]),
+                imageProvider = image.provider,
+                imageBaseUrl = image.baseUrl,
+                imageModel = image.model,
+                imageApiKeyUpdate = image.keyUpdate(fields["clearAiImageApiKey"], fields["aiImageApiKey"]),
+            ) to problems
+        }
+
+        private class Provider(val provider: String, val baseUrl: String, val model: String) {
+            fun keyUpdate(clear: String?, key: String?): String? = when {
+                clear == "on" -> ""
+                !key.isNullOrEmpty() -> key
+                else -> null
+            }
+        }
+
+        @Suppress("LongParameterList")
+        private fun provider(
+            fields: Map<String, String>,
+            prefix: String,
+            providerField: String,
+            allowed: Set<String>,
+            enabled: String,
+            problems: MutableList<String>,
+        ): Provider {
+            val provider = fields[providerField].orEmpty().lowercase()
+            val baseUrl = fields["${prefix}BaseUrl"].orEmpty().trimEnd('/')
+            val model = fields["${prefix}Model"].orEmpty()
+            if (provider !in allowed) {
+                problems +=
+                    "$providerField: expected ${allowed.map {
+                        it.ifEmpty { "none" }
+                    }.joinToString(", ")}, was '$provider'"
+            }
+            if (provider.isNotEmpty() && baseUrl.isEmpty()) problems += "${prefix}BaseUrl: required when $enabled"
+            urlProblem(baseUrl)?.let { problems += "${prefix}BaseUrl: $it" }
+            if (provider.isNotEmpty() && model.isBlank()) problems += "${prefix}Model: required when $enabled"
+            return Provider(provider, baseUrl, model)
+        }
+    }
+}

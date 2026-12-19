@@ -7,7 +7,6 @@ import io.ktor.client.request.forms.formData
 import io.ktor.client.request.forms.submitFormWithBinaryData
 import io.ktor.client.request.get
 import io.ktor.client.request.header
-import io.ktor.client.request.post
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
@@ -142,47 +141,17 @@ class SettingsPagesTest {
     }
 
     @Test
-    fun `AI lessons are listed with their counters, editors approve and delete them, viewers cannot`() =
-        host.run { client ->
-            val pending = host.lessons.add(
-                "gauge.value",
-                "gauge: quote the value",
-                "Accept numbers",
-                "boom",
-                "events",
-                2,
-                1,
-                20,
-            )
-            val used = host.lessons.add("switch.action", "switch: no action field", null, "boom", "events", 4, 1, 20)
-            host.lessons.approve(used.id, MAX_AI_LESSONS)
-            host.lessons.recordUse(used.id, repeated = false)
-            host.lessons.recordUse(used.id, repeated = true)
-
-            val viewer = with(host) { client.loginAs(Role.VIEWER) }
-            val viewed = client.get("/admin/settings") { header(HttpHeaders.Cookie, viewer) }.bodyAsText()
-            assertContains(viewed, "gauge: quote the value")
-            assertContains(viewed, "Suggested protocol change: Accept numbers")
-            assertContains(viewed, "used 2× · helped 1 · repeated 1")
-            assertFalse("/lessons/${pending.id}/approve" in viewed, "viewers get no buttons")
-            assertEquals(
-                HttpStatusCode.Forbidden,
-                client.post("/admin/settings/lessons/${pending.id}/approve") {
-                    header(HttpHeaders.Cookie, viewer)
-                }.status,
-            )
-
-            val editor = with(host) { client.loginAs(Role.EDITOR) }
-            val approve = client.post("/admin/settings/lessons/${pending.id}/approve") {
-                header(HttpHeaders.Cookie, editor)
-            }
-            assertEquals(HttpStatusCode.SeeOther, approve.status)
-            assertTrue(host.lessons.get(pending.id)!!.approved)
-            client.post("/admin/settings/lessons/${used.id}/delete") { header(HttpHeaders.Cookie, editor) }
-            assertNull(host.lessons.get(used.id))
-            assertEquals(
-                HttpStatusCode.NotFound,
-                client.post("/admin/settings/lessons/999/delete") { header(HttpHeaders.Cookie, editor) }.status,
-            )
-        }
+    fun `saving settings keeps the AI providers, which live on the Agents page`() = host.run { client ->
+        settings[AppKeys.AI_PROVIDER] = "ollama"
+        settings[AppKeys.AI_MODEL] = "gemma3"
+        settings[AppKeys.AI_API_KEY] = "sk-keep"
+        val cookie = with(host) { client.loginAs(Role.ADMIN) }
+        assertEquals(HttpStatusCode.SeeOther, client.save(cookie, valid).status)
+        assertEquals("ollama", settings[AppKeys.AI_PROVIDER])
+        assertEquals("gemma3", settings[AppKeys.AI_MODEL])
+        assertEquals("sk-keep", settings[AppKeys.AI_API_KEY])
+        val page = client.get("/admin/settings") { header(HttpHeaders.Cookie, cookie) }.bodyAsText()
+        assertFalse("aiProvider" in page, "no AI fields in Settings")
+        assertContains(page, """href="/admin/agents"""")
+    }
 }

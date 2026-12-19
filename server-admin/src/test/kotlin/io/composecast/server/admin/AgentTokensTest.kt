@@ -29,7 +29,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-/** T-084: agent tokens in the panel (`/admin/tokens`) and the MCP tools they unlock (`/admin/api/mcp`). */
+/** T-084: agent tokens in the panel (`/admin/agents`) and the MCP tools they unlock (`/admin/api/mcp`). */
 class AgentTokensTest {
     private val host = AdminTestHost()
 
@@ -66,32 +66,46 @@ class AgentTokensTest {
     fun `an editor creates a token shown once with the claude command, lists and revokes it`() = host.run { client ->
         val editor = with(host) { client.loginAs(Role.EDITOR) }
         val viewer = with(host) { client.loginAs(Role.VIEWER) }
-        val screens = client.get("/admin/screens") { header(HttpHeaders.Cookie, editor) }.bodyAsText()
-        assertContains(screens, """href="/admin/tokens"""")
-        val viewerScreens = client.get("/admin/screens") { header(HttpHeaders.Cookie, viewer) }.bodyAsText()
-        assertFalse("""href="/admin/tokens"""" in viewerScreens, "viewers cannot change anything: no tokens")
+        val viewerPage = client.get("/admin/agents") { header(HttpHeaders.Cookie, viewer) }.bodyAsText()
+        assertFalse("""action="/admin/agents/tokens"""" in viewerPage, "viewers cannot change anything: no tokens")
         assertEquals(
             HttpStatusCode.Forbidden,
-            client.get("/admin/tokens") {
-                header(HttpHeaders.Cookie, viewer)
-            }.status,
+            client.form(viewer, "/admin/agents/tokens", "name" to "x", "role" to "viewer", "validity" to "30").status,
         )
 
-        val tooStrong = client.form(editor, "/admin/tokens", "name" to "x", "role" to "admin", "validity" to "30")
+        val tooStrong = client.form(
+            editor,
+            "/admin/agents/tokens",
+            "name" to "x",
+            "role" to "admin",
+            "validity" to "30",
+        )
         assertEquals(HttpStatusCode.UnprocessableEntity, tooStrong.status)
         assertContains(tooStrong.bodyAsText(), "higher role than your own")
-        val noRole = client.form(editor, "/admin/tokens", "name" to "x", "role" to "", "validity" to "30")
+        val noRole = client.form(editor, "/admin/agents/tokens", "name" to "x", "role" to "", "validity" to "30")
         assertEquals(HttpStatusCode.UnprocessableEntity, noRole.status)
-        val badValidity = client.form(editor, "/admin/tokens", "name" to "x", "role" to "viewer", "validity" to "7")
+        val badValidity = client.form(
+            editor,
+            "/admin/agents/tokens",
+            "name" to "x",
+            "role" to "viewer",
+            "validity" to "7",
+        )
         assertEquals(HttpStatusCode.UnprocessableEntity, badValidity.status)
         assertContains(
-            client.get("/admin/tokens") {
+            client.get("/admin/agents") {
                 header(HttpHeaders.Cookie, editor)
             }.bodyAsText(),
             "No tokens yet.",
         )
 
-        val created = client.form(editor, "/admin/tokens", "name" to "claude", "role" to "editor", "validity" to "90")
+        val created = client.form(
+            editor,
+            "/admin/agents/tokens",
+            "name" to "claude",
+            "role" to "editor",
+            "validity" to "90",
+        )
         assertEquals(HttpStatusCode.OK, created.status)
         val page = created.bodyAsText()
         val token = Regex("""value="(cca_[A-Za-z0-9_-]+)"""").find(page)?.groupValues?.get(1)
@@ -104,12 +118,12 @@ class AgentTokensTest {
         )
         assertEquals(HttpStatusCode.OK, client.rpc(token, "tools/list").status)
 
-        val list = client.get("/admin/tokens") { header(HttpHeaders.Cookie, editor) }.bodyAsText()
+        val list = client.get("/admin/agents") { header(HttpHeaders.Cookie, editor) }.bodyAsText()
         assertFalse(token in list, "never shown again")
         assertContains(list, token.take(12) + "…")
 
-        val id = Regex("""/admin/tokens/([0-9a-f]{64})/revoke""").find(list)!!.groupValues[1]
-        assertEquals(HttpStatusCode.SeeOther, client.form(editor, "/admin/tokens/$id/revoke").status)
+        val id = Regex("""/admin/agents/tokens/([0-9a-f]{64})/revoke""").find(list)!!.groupValues[1]
+        assertEquals(HttpStatusCode.SeeOther, client.form(editor, "/admin/agents/tokens/$id/revoke").status)
         assertEquals(HttpStatusCode.Unauthorized, client.rpc(token, "tools/list").status)
     }
 

@@ -55,7 +55,7 @@ internal sealed interface ScreenAiOutcome {
 
     companion object {
         val notConfigured = Failure(
-            "AI provider is not configured. Configure Ollama or OpenAI-compatible API in Settings.",
+            "AI provider is not configured. Configure Ollama or an OpenAI-compatible API in Agents.",
             HttpStatusCode.BadRequest,
         )
     }

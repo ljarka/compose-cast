@@ -408,12 +408,10 @@
       <span>Users</span>
     </a>
     </#if>
-    <#if (canEdit!false) && (hasAgentTokens!false)>
-    <a href="/admin/tokens"<#if current == "tokens"> aria-current="page"</#if>>
+    <a href="/admin/agents"<#if current == "agents"> aria-current="page"</#if>>
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="12" r="4"/><path d="M12 12h9.5M18 12v3.5M21 12v2.5"/></svg>
       <span>Agents</span>
     </a>
-    </#if>
     <a href="/admin/settings"<#if current == "settings"> aria-current="page"</#if>>
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg>
       <span>Settings</span>

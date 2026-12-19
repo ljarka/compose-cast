@@ -112,7 +112,7 @@ internal const val SESSION_COOKIE = "composecast_admin"
 class AuthoringStores(
     val chat: ScreenChatStore? = null,
     val lessons: AiLessonStore? = null,
-    /** T-084: personal agent tokens; null = no `/admin/tokens` and no `/admin/api/mcp`. */
+    /** T-084: personal agent tokens; null = no agent tokens section and no `/admin/api/mcp`. */
     val agentTokens: AgentTokenStore? = null,
 )
 
@@ -125,7 +125,7 @@ internal data class AdminAiSupport(
     val chatHistory: ScreenChatStore? = null,
     /** T-080: lessons of the screen AI; null = it learns nothing. */
     val lessons: AiLessonStore? = null,
-    /** T-084: agent tokens for MCP clients; null = no `/admin/tokens` and no `/admin/api/mcp`. */
+    /** T-084: agent tokens for MCP clients; null = no agent tokens section and no `/admin/api/mcp`. */
     val agentTokens: AgentTokens? = null,
 )
 
@@ -143,7 +143,6 @@ internal fun Route.adminRoutes(
     ai: AdminAiSupport = AdminAiSupport(),
     extra: Route.() -> Unit = {},
 ) {
-    ai.agentTokens?.let { application.attributes.put(AgentTokensKey, it) } // T-084: the "Agents" link
     phoneRenderer?.let { application.attributes.put(PhoneRendererKey, it) } // T-048: editors show the phone frame
     components?.let { application.attributes.put(ComponentStoreKey, it) } // T-049: palette "My components"
     ai.media?.let { application.attributes.put(MediaStoreKey, it) }
@@ -227,9 +226,9 @@ internal fun Route.adminRoutes(
             get { call.seeOther(if (screens.isEmpty()) "/admin/templates" else "/admin/screens") }
             screenPages(screens, settings, publishing)
             visualPages(screens, probe, publishing, settings, ai.chat)
-            settingsPages(settings, publishing, ai.lessons)
+            settingsPages(settings, publishing)
             usersPages(auth)
-            ai.agentTokens?.let { agentTokenPages(it) }
+            agentsPages(settings, ai.lessons, ai.agentTokens)
             templatesPages(screens, settings, publishing)
             phoneRenderer?.let { phonePreview(screens, publishing, it) }
             components?.let { componentPages(it, screens, settings, publishing, phoneRenderer, ai.chat) }
@@ -249,7 +248,6 @@ internal fun ApplicationCall.page(title: String): Map<String, Any> = adminUser.l
         "isAdmin" to (it.role == Role.ADMIN),
         "phone" to hasPhonePreview,
         "hasComponents" to application.attributes.contains(ComponentStoreKey),
-        "hasAgentTokens" to application.attributes.contains(AgentTokensKey),
         "debugMode" to isDebugMode,
         "section" to section(request.path()),
     )
@@ -273,7 +271,7 @@ internal fun section(path: String): String = when {
     path.startsWith("/admin/components") -> "components"
     path.startsWith("/admin/templates") -> "templates"
     path.startsWith("/admin/users") -> "users"
-    path.startsWith("/admin/tokens") -> "tokens"
+    path.startsWith("/admin/agents") || path.startsWith("/admin/tokens") -> "agents"
     path.startsWith("/admin/settings") -> "settings"
     else -> "screens" // screens, the visual editor, revisions
 }

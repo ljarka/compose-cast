@@ -1158,3 +1158,8 @@ README roadmap's "Etap" numbers.
      preview link, publish; data sources stay server-side (hidden, always kept). Spike finding: Ktor
      refuses `ContentNegotiation` on application **and** route, and moving the app's to the routing
      root broke `StatusPages` answers (406), so the MCP route serializes its JSON-RPC itself. Guide: [guides/mcp-agents.md](guides/mcp-agents.md).
+204. **Agents page** (2026-12-19, owner): AI Assistant, AI Image Generation and AI lessons moved
+     from Settings to **Agents** (`/admin/agents`, `AgentsPages.kt`, `agents.ftl`) next to the agent
+     tokens; everyone reads it, admins change the providers (`POST /admin/agents/ai`), editors decide
+     lessons and create tokens. Settings keeps app, brand and debug mode, and saving it no longer
+     touches the AI keys. `/admin/tokens` (v0.18.0) redirects to `/admin/agents#tokens`.

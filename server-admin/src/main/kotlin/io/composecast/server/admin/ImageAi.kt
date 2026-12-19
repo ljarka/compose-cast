@@ -345,7 +345,7 @@ private suspend fun ApplicationCall.generateMediaImage(
     val config = ImageAiConfig.from(settings)
         ?: return respondText(
             buildJsonObject {
-                put("error", "AI image generation is not configured. Configure an image model in Settings.")
+                put("error", "AI image generation is not configured. Configure an image model in Agents.")
             }.toString(),
             ContentType.Application.Json,
             HttpStatusCode.BadRequest,

@@ -40,7 +40,7 @@ Verified on 2026-12-19:
    route serializes JSON-RPC answers with `McpJson` itself, in the send pipeline's `Before` phase
    (`McpJsonResponses`), so the application's JSON never sees them.
 4. **Auth: personal agent tokens** (`agent_tokens`, schema v8). Any editor or admin creates tokens
-   for themselves at **Admin → Agents** (`/admin/tokens`): name, role up to their own, 30/90/365 days
+   for themselves at **Admin → Agents** (`/admin/agents`, which also holds the AI providers and lessons since 2026-12-19; `/admin/tokens` redirects there): name, role up to their own, 30/90/365 days
    or no expiry. Shown once (`cca_` + 256 random bits) with the `claude mcp add` command; stored as
    SHA-256 only; last use recorded (≤ 1 write a minute); revocable; removed with their account. A
    token acts with `min(token role, account's current role)`, so a demoted account's tokens lose

@@ -124,9 +124,9 @@ history — do not edit by hand (`check-docs.sh` fails when it is stale). Detail
 
 ## Recent work (docs/history.md)
 
+- Agents page
 - MCP tools for agents
 - Phone preview on by default
 - App template opens the server's home screen
 - App template = Hello World Android app with the SDK; CI renderer fix; v0.17.0
 - T-085 follow-up: address-book validation rules come from the server
-- T-085 host lists: server-driven lists of on-device data + address book demo

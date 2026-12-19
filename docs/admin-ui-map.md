@@ -100,14 +100,20 @@ headings in `server-admin`.
 | `admin:users.new` | `users.ftl` | `UsersPages.kt` | "Add user" form (email, role, temporary password with generator) |
 
 
-## Agents (`/admin/tokens`, editors and admins, T-084)
+## Agents (`/admin/agents`, everyone reads; owner 2026-12-19)
 
-| ID | Template | Route | What |
+AI on the server in one place (moved from Settings) and agent tokens (T-084). `/admin/tokens` redirects here.
+
+| ID | Template | Handler | Description |
 |---|---|---|---|
-| `admin:tokens.header` | `tokens.ftl` | `AgentTokenPages.kt` | Agent tokens page title, the MCP endpoint and roles |
-| `admin:tokens.created` | `tokens.ftl` | `AgentTokenPages.kt` | A new token, shown once, with the `claude mcp add` command |
-| `admin:tokens.list` | `tokens.ftl` | `AgentTokenPages.kt` | Your tokens: name, role, prefix, created, expires, last used, Revoke |
-| `admin:tokens.new` | `tokens.ftl` | `AgentTokenPages.kt` | "New token" form (name, role up to your own, validity) |
+| `admin:agents.header` | `agents.ftl` | `AgentsPages.kt` | Agents page title and what it holds |
+| `admin:agents.ai` | `agents.ftl` | `AgentsPages.kt` | AI Assistant provider (Ollama or OpenAI-compatible URL, model, optional API key); admins save it with the image provider (`POST /admin/agents/ai`) |
+| `admin:agents.ai-image` | `agents.ftl` | `AgentsPages.kt` | AI Image Generation provider (OpenAI-compatible URL, image model, API key) |
+| `admin:agents.lessons` | `agents.ftl` | `AgentsPages.kt` | AI lessons (T-080): rule, signature, protocol suggestion, status, used/helped/repeated, Approve/Delete for editors |
+| `admin:agents.tokens` | `agents.ftl` | `AgentsPages.kt` | Agent tokens (MCP, T-084): the endpoint and roles; editors and admins only |
+| `admin:agents.tokens.created` | `agents.ftl` | `AgentsPages.kt` | A new token, shown once, with the `claude mcp add` command |
+| `admin:agents.tokens.list` | `agents.ftl` | `AgentsPages.kt` | Your tokens: name, role, prefix, created, expires, last used, Revoke |
+| `admin:agents.tokens.new` | `agents.ftl` | `AgentsPages.kt` | "New token" form (name, role up to your own, validity) |
 ## Settings (`/admin/settings`)
 
 | ID | Template | Handler | Description |
@@ -116,6 +122,4 @@ headings in `server-admin`.
 | `admin:settings.app` | `settings.ftl` | `SettingsPages.kt` | App name, applicationId, server URL fields |
 | `admin:settings.brand` | `settings.ftl` | `SettingsPages.kt` | Brand color inputs (primary, secondary, background, surface, text, outline) |
 | `admin:settings.brandDark` | `settings.ftl` | `SettingsPages.kt` | Optional dark-mode brand color overrides |
-| `admin:settings.ai` | `settings.ftl` | `SettingsPages.kt` | AI Assistant provider configuration (Ollama or OpenAI-compatible URL, model, optional API key) |
-| `admin:settings.lessons` | `settings.ftl` | `SettingsPages.kt` | AI lessons (T-080): rule, signature, protocol suggestion, status, used/helped/repeated, Approve/Delete for editors |
 | `admin:settings.developer` | `settings.ftl` | `SettingsPages.kt` | Debug mode toggle (enables/hides AI reference ID copy buttons) |

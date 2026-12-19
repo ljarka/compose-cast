@@ -112,7 +112,7 @@ The card is the confirmation: the user's tap on Publish is the explicit act (ADR
 - **Lessons** ([ADR 0050](decisions/0050-ai-lessons-approved-by-people.md)): a turn that saves a
   screen right after a refused one asks the model for one rule about the error (signature
   `<type>.<field>` from the validator path); pending until the chat's author taps Remember (or an
-  editor approves it in Settings). Approved ones (≤ 20, least used replaced) are in every screen prompt.
+  editor approves it in Agents → AI lessons). Approved ones (≤ 20, least used replaced) are in every screen prompt.
 - **Navigate targets** ([ADR 0051](decisions/0051-ai-creates-empty-navigate-targets.md)): the prompt
   lists the app's screens; an answer may add `"newScreens"`, created as empty unpublished drafts
   after the change is saved (event `created_screen:<id>` in the chat; undo removes them while

@@ -9,7 +9,6 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.ApplicationCall
 import io.ktor.server.plugins.origin
 import io.ktor.server.response.respondText
-import io.ktor.util.AttributeKey
 import java.security.MessageDigest
 import java.security.SecureRandom
 import java.time.Duration
@@ -86,8 +85,6 @@ class AgentTokens(private val store: AgentTokenStore, private val auth: AdminAut
     }
 }
 
-internal val AgentTokensKey = AttributeKey<AgentTokens>("composecast.agentTokens")
-
 /**
  * Resolves the call's `Authorization: Bearer cca_…` agent token for the MCP endpoint, or answers
  * the call itself and returns null: 403 without HTTPS (as the panel login), 429 after too many bad
@@ -116,7 +113,7 @@ internal suspend fun ApplicationCall.agentSession(
         if (token != null) rateLimiter.recordFailure(clientIp)
         response.headers.append(HttpHeaders.WWWAuthenticate, "Bearer realm=\"compose-cast\"")
         respondText(
-            "Needs an agent token: create one in the admin panel → Agents.",
+            "Needs an agent token: create one in the admin panel → Agents → Agent tokens.",
             status = HttpStatusCode.Unauthorized,
         )
         return null

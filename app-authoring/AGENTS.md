@@ -67,4 +67,4 @@ maestro test -e SERVER=… -e EMAIL=… -e PASSWORD=… -e SCREEN=<new id> -e RE
 
 A fake AI provider is enough for the flow (it checks the app, not the model): any HTTP server that
 answers Ollama's `POST /api/chat` with `{"message":{"content":"<prose>\n```json\n{title, suggestions, components}\n```"}}`,
-configured in Settings (or `app_settings`: `ai.provider=ollama`, `ai.baseUrl`, `ai.model`).
+configured in the admin panel → Agents (or `app_settings`: `ai.provider=ollama`, `ai.baseUrl`, `ai.model`).
