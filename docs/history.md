@@ -1099,3 +1099,12 @@ README roadmap's "Etap" numbers.
      triangle): `HostActions.INPUT_PLACEHOLDER` ended in a bare `}}`, which Android's ICU regex
      rejects (`ExceptionInInitializerError`) while the JVM, and so Robolectric, accepts it; braces
      (and `Binding.STEP`'s `]`) are escaped now.
+197. **T-085 spike: lists of on-device data** (2026-12-19, owner's address book idea: contacts only
+     in the phone's database, everything rendered with RC). An RC document can call the app (host
+     actions) but cannot pull a list from it: the player has no list setter and RC has no lazy list.
+     The spike bound N cards to 3·N indexed `USER:` host variables filled by the SDK sample. It works
+     end to end on the emulator (in-place fill and single-row update, event with the row index,
+     `wrap` text re-measures). Cost grows with rows, not variables: 200 rows scroll at p90 38 ms,
+     and 500 rows jank (static text too). Robolectric does not re-measure host-bound `wrap` text
+     (behavior 40). Design (host lists + `repeat`, window ≤ 200, paging/search on the device,
+     host-driven `showIf` still to verify) in [T-085](tasks/T-085-host-lists-local-data.md).

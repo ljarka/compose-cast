@@ -814,6 +814,18 @@ our documents keep the legacy engine (see "alpha25 → alpha26").
     Choreographer frame times use another time base, so a test that waits with `Thread.sleep` for an
     animation to end must also advance the looper and poll (`AnimatedVisibilityTest.bluePixelsWhen`).
 
+40. **A `wrap` text bound to a host variable re-measures on a device, but not under Robolectric**
+    (verified alpha26, 2026-12-19, T-085 spike: published `remote-core` sources + emulator + a scratch
+    `compat-tests` probe). `CoreText.updateVariables` calls `invalidateMeasure()` when the text
+    changes, and on the emulator a `wrap` text set from `ComposeCastHostState` grows and moves its
+    siblings (`[Ada]` → `[Ada Lovelace Kowalska]`, `0` → `12`). Under Robolectric
+    `captureToImage` keeps the size measured at load, even after two paints: an empty default draws
+    a 1-px sliver, and `"two\nlines"` draws one line. Screenshot tests of host-bound texts need
+    non-empty defaults or values set before the first frame. Also from the same spike: **RC has no
+    lazy list, and cost grows with rows, not with named variables**. 500 static cards scroll as
+    badly as 500 cards bound to 1500 `USER:` variables (emulator gfxinfo p90 ≈ 120 ms), while 200
+    cards scroll at p90 ≈ 38 ms. Numbers: [T-085](tasks/T-085-host-lists-local-data.md).
+
 ## RC JSON (`RemoteComposeJsonParser`) — spike for custom components (verified alpha23, 2026-11-26)
 
 Spike code: branch `spike/rc-json-fragment` (`compat-tests/.../RcJsonFragmentSpikeTest.kt`), run on

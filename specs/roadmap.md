@@ -90,6 +90,7 @@ first-class Material3-free SDK that both `app-shell` and external Android apps u
 |---|---|---|
 | I1 | SDK consumer sample, CI check and developer guide (T-061 = H4) | A standalone app builds against the published SDK; `docs/guides/android-sdk.md` gets a developer from zero to one screen |
 | I2 | **Mixed apps:** native code ↔ server-driven screen in both directions without a refetch — host variables (native → document), app events with arguments (document → native), guide chapter + sample (T-068) | On the emulator a native cart count updates the shown server screen in place, and a server button opens a native screen with arguments |
+| I2b | **Lists of on-device data:** a server screen lists items that live only on the phone (host lists + `repeat`; only the count may reach the server), address book demo with PL/FR/NL forms (T-085; spike done 2026-12-19) | On the emulator 200 local contacts show from one document, the server sees no contact values, paging/search swap values in place |
 | I3 | First real integration: an existing Android app outside this repository embeds `sdk-android` for one screen (T-065; the owner picks the app and the screen) | The screen ships to the app's users from a compose-cast server; every gap found becomes a generic framework task |
 
 ### S. Remote Compose showcase (success criterion 3)
