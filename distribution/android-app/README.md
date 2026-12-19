@@ -3,7 +3,9 @@
 A plain Android app (one `MainActivity`) that shows the screens of your compose-cast server with
 the SDK `io.composecast:sdk-android`.
 
-1. Run a server with a screen `main`, e.g. `data/screens/main.json`:
+1. Run a server with a home screen. The app opens the screen the server names as home (admin
+   panel: "Set as home"; files: `homeScreen` in `brand.json`), or `main` if none, e.g.
+   `data/screens/main.json`:
    ```json
    { "id": "main", "title": "Hello", "components": [ { "type": "text", "text": "Hello World", "style": "h1" } ] }
    ```
@@ -16,6 +18,6 @@ the SDK `io.composecast:sdk-android`.
    `MainActivity`), `app_name` in `app/src/main/res/values/strings.xml`, the release `SERVER_URL`
    (https). `composecast` in `gradle/libs.versions.toml` = your server's release.
 
-Then edit `main.json` on the server: the app shows the change without a new build.
+Then edit the screen on the server: the app shows the change without a new build.
 Next steps (native screens, host values and lists, events, dark mode, R8):
 https://github.com/ljarka/compose-cast/blob/main/docs/guides/android-sdk.md

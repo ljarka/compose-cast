@@ -1140,3 +1140,7 @@ README roadmap's "Etap" numbers.
      the v0.17.0 server image on the emulator. Earlier the same day: the preview-renderer CI job
      (red since T-020: exact PNG height of the demo `main`) now checks width + a height range
      (`b53dd0c`), and v0.17.0 was released (host lists, address book).
+201. **App template opens the server's home screen** (2026-12-19, owner: a screen set as home in the
+     admin did not show). `MainActivity` started at the fixed id `main`; it now reads `/brand`
+     `homeScreen` once (back stack empty, so rotation keeps its place) and falls back to `main`.
+     Emulator: the template showed `home` from the owner's `address-book-server` (v0.17.0).

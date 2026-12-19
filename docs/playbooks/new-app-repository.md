@@ -17,7 +17,7 @@ my-app/
     ├── settings.gradle.kts      # compose-cast's Maven repository
     ├── gradle/libs.versions.toml  # composecast = the server's release
     ├── app/build.gradle.kts     # applicationId, SERVER_URL (debug / release)
-    ├── app/src/main/kotlin/…/MainActivity.kt   # ComposeCastFlow on the screen `main`
+    ├── app/src/main/kotlin/…/MainActivity.kt   # ComposeCastFlow from the server's home screen
     └── gradlew, gradle/wrapper/ # Gradle 9.6.0, included
 ```
 

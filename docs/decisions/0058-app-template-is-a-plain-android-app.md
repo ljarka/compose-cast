@@ -22,9 +22,9 @@ Android project** (not the plugin with an optional shell).
 
 1. **`distribution/android-app/`** is a standard Android project, the way Android Studio makes one:
    `settings.gradle.kts`, a version catalog, `app/` with AGP + the Compose compiler plugin,
-   `io.composecast:sdk-android`, and one `MainActivity` that shows the server's screen `main` with
-   `ComposeCastFlow`. It has its own Gradle wrapper (9.6.0). The server URL is a `BuildConfig`
-   field (debug `http://10.0.2.2:8080`, overridable with `-PserverUrl`; release https), and R8 is on
+   `io.composecast:sdk-android`, and one `MainActivity` that shows the server's home screen
+   (`/brand` `homeScreen`, else `main`) with `ComposeCastFlow`. It has its own Gradle wrapper
+   (9.6.0). The server URL is a `BuildConfig` field (debug `http://10.0.2.2:8080`, overridable with `-PserverUrl`; release https), and R8 is on
    in release. Its README says what to rename.
 2. The no-code variant moves to **`distribution/android-app-no-code/`** (plugin + properties +
    shell, unchanged in function). It now has a wrapper too. It remains for apps that are only

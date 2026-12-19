@@ -360,8 +360,8 @@ Three Android integration paths, from no code to full control:
 **Start an Android app** from the Hello World template ([ADR 0058](docs/decisions/0058-app-template-is-a-plain-android-app.md)):
 download `android-app.zip` from the [latest release](https://github.com/ljarka/compose-cast/releases/latest)
 (SDK version filled in) or copy [`distribution/android-app/`](distribution/android-app). It is a plain
-Android project with its own Gradle wrapper and one `MainActivity` that shows your server's screen
-`main`. `./gradlew installDebug` runs it on the emulator; its README lists what to rename. Then the
+Android project with its own Gradle wrapper and one `MainActivity` that shows your server's home
+screen. `./gradlew installDebug` runs it on the emulator; its README lists what to rename. Then the
 [SDK guide](docs/guides/android-sdk.md) and the [new app repository playbook](docs/playbooks/new-app-repository.md).
 
 **Zero-code alternative** (apps that are only server screens): `android-app-no-code.zip` /
