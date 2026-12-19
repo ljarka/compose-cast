@@ -1,6 +1,6 @@
 # T-021 — Text input & native components: RC `TextInputLayout` first, `CustomComponent` for map/video
 
-Status: queued (after T-019); spike first · Roadmap: Etap 10 / S7 · Depends on: T-012, T-017 · Module: protocol, sdk-server, sdk-android, server-admin, preview-renderer
+Status: ready; spike first · Roadmap: Etap 10 / S7 · Depends on: T-012, T-017 · Module: protocol, sdk-server, sdk-android, server-admin, preview-renderer
 
 ## Goal
 

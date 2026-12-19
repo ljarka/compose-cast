@@ -1,6 +1,6 @@
 # T-019 — Gestures and visual effects
 
-Status: in progress · Roadmap: Etap 5 · Depends on: T-012 · Module: protocol, sdk-server, sdk-android
+Status: done · Roadmap: Etap 5 · Depends on: T-012 · Module: protocol, sdk-server, sdk-android
 
 ## Goal
 
@@ -39,6 +39,14 @@ reach the action router (`adb logcat -s ComposeCast`), haptic felt/logged.
 
 `docs/remote-compose.md` (gesture/ripple behavior on the View player), `protocol/AGENTS.md`,
 `sdk-server/AGENTS.md`, README Etap 5, `docs/history.md`.
+
+## Result (2026-12-19)
+
+Done as designed, with three findings from the RC sources and the emulator (behavior 37,
+[ADR 0055](../decisions/0055-gestures-haptics-and-effects.md)): haptics are `haptic:<kind>` host
+actions (no `performHaptic` inside a click); `translate` and `offset` are both paint-only and add up
+(an `offset` inside a `graphicsLayer` would be clipped); `zIndex` and layer expressions lag one
+paint, so the goldens paint twice. Effects need Android 10+ (`RenderNode`).
 
 ## Out of scope
 

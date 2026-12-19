@@ -5,7 +5,7 @@ history — do not edit by hand (`check-docs.sh` fails when it is stale). Detail
 
 ## Next
 
-- No `ready` task: specify one.
+- **[T-021 Text input (RC-native, alpha25) + native components via `CustomComponent`](tasks/T-021-native-components.md)** (Roadmap S7) — the `ready` task.
 
 ## Task queue (priority order)
 
@@ -28,8 +28,8 @@ history — do not edit by hand (`check-docs.sh` fails when it is stale). Detail
 | [T-018 Canvas: progress bar, bar/area charts, rating, gradient backgrounds](tasks/T-018-canvas-charts.md) | Roadmap S3 | done (`8c2655e`) |
 | [T-017 Stateful components (tabs, toggles, visibility)](tasks/T-017-stateful-components.md) | Roadmap S4 | done (`a5ff2fe`) |
 | [T-020 Dynamic values (clock, light/dark, conditions)](tasks/T-020-dynamic-values.md) | Roadmap S5 | done (`6262d14`) |
-| [T-019 Gestures and visual effects](tasks/T-019-gestures-effects.md) | Roadmap S6 | in progress |
-| [T-021 Text input (RC-native, alpha25) + native components via `CustomComponent`](tasks/T-021-native-components.md) | Roadmap S7 | queued (after T-019); spike first |
+| [T-019 Gestures and visual effects](tasks/T-019-gestures-effects.md) | Roadmap S6 | done (`4f9830b`) |
+| [T-021 Text input (RC-native, alpha25) + native components via `CustomComponent`](tasks/T-021-native-components.md) | Roadmap S7 | ready (spike first) |
 | [T-022 Advanced RC features (templates/nested docs, drag, sensors, 3D)](tasks/T-022-advanced-rc-features.md) | Roadmap S8 | queued (after T-021) |
 | [T-045 Generic Preview app + draft preview](tasks/T-045-preview-app.md) | Roadmap B | waiting for the owner — B1 Preview app + `/connect`, B2 draft preview done; B3 needs a fresh VPS + signing secrets (T-029 goes on meanwhile) |
 | [T-075 Admin screenshots with the renderer on the host](tasks/T-075-admin-screenshots-host-renderer.md) | quality (split from T-074) | later (re-records `data-binding.png`; no arm64 image upstream) |
@@ -106,7 +106,7 @@ history — do not edit by hand (`check-docs.sh` fails when it is stale). Detail
 | Etap 2 — Foundations ✅ | 6/6 |
 | Etap 3 — iOS spike: dropped | 0/0 |
 | Etap 4 — Data sources (APIs) — ADR 0008 | 4/4 |
-| Etap 5 — Components for real apps | 24/29 |
+| Etap 5 — Components for real apps | 26/30 |
 | Etap 6 — Distribution: server on a VPS, apps in their own repositories | 6/7 |
 | Etap 7 — App shells & SDKs | 8/12 |
 | Etap 8 — Admin panel MVP | 20/24 |
@@ -122,9 +122,9 @@ history — do not edit by hand (`check-docs.sh` fails when it is stale). Detail
 
 ## Recent work (docs/history.md)
 
+- T-019 gestures and visual effects
 - T-020 on-device dynamic values
 - Preview app: brand colors & new screens pinned at top
 - Button group
 - Stepper and segmented indicators
 - Expressive button; touch-started animations play
-- Segment and tab labels no longer flash grey
