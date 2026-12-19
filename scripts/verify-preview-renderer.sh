@@ -49,7 +49,11 @@ curl -sf "http://127.0.0.1:$SERVER_PORT/screens/main" -o "$WORK/main.rc"
 code=$(curl -s -o "$WORK/main.png" -w '%{http_code}' --data-binary @"$WORK/main.rc" "http://127.0.0.1:$RENDERER_PORT/render")
 [[ "$code" == 200 ]] || { echo "render answered $code"; exit 1; }
 size=$(python3 -I -c 'import struct,sys; d=open(sys.argv[1],"rb").read(24); assert d[:8]==b"\x89PNG\r\n\x1a\n", "not a PNG"; print("%dx%d" % struct.unpack(">II", d[16:24]))' "$WORK/main.png")
-[[ "$size" == "1078x2906" ]] || { echo "unexpected PNG size $size"; exit 1; }
+# The admin phone frame is 1078 px wide; the height is the whole `main` document and grows with
+# every showcase link (2762, 2906, 3194, 3482 …), so only a sane range is checked: pixels are the
+# job of the compat goldens, this script proves the image renders a real document end to end.
+width=${size%x*}; height=${size#*x}
+[[ "$width" == 1078 && "$height" -ge 2000 && "$height" -le 20000 ]] || { echo "unexpected PNG size $size"; exit 1; }
 
 code=$(curl -s -o /dev/null -w '%{http_code}' --data-binary "not a document" "http://127.0.0.1:$RENDERER_PORT/render")
 [[ "$code" == 400 ]] || { echo "garbage answered $code, expected 400"; exit 1; }
