@@ -23,4 +23,10 @@ internal val FIELD_HELP = mapOf(
     "transition" to "enter/exit animation (fade, slideTop, slideBottom, slideLeft, slideRight, none)",
     "durationMs" to "animation duration in milliseconds",
     "fillFraction" to "0–1 of the parent's width",
+    "haptic" to "haptic feedback fired with the component's gestures",
+    "ripple" to "false turns off the touch ripple for this component's gestures",
+    "alpha" to "0–1 opacity of the component and its children",
+    "rotation" to "degrees clockwise around the center",
+    "scale" to "uniform scale > 0 around the center",
+    "zIndex" to "paint order among siblings (higher on top; whole-number steps)",
 )

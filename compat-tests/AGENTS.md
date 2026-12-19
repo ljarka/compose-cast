@@ -25,6 +25,8 @@ This module only. Touches both `sdk-server` and `sdk-android` at test time — t
 | `StepperTest.kt` | `stepper` moves its screen value by `step` on the device and stops at the range end (value read back through `Action.Event`) |
 | `DynamicValuesTest.kt` | T-020: live clock & countdown update when a mutable `Clock` advances with no refetch, `ThemedColor` switches live light ↔ dark, `showIf` hides/shows across phone vs tablet widths, and `number` grouping renders on the player |
 | `src/test/screenshots/dynamic*.png` | Goldens for the demo `dynamic` screen: phone light (`dynamic.png`), phone dark (`dynamic-dark.png`), tablet light (`dynamic-tablet.png`) with a fixed UTC clock (T-020) |
+| `GesturesTest.kt` | T-019: tap, long press and double tap dispatch distinct actions on one component through the real player (double tap = `tap` then `double`), long-press/double-tap-only components ignore a single tap, `haptic:` host actions never reach `onAction` |
+| `src/test/screenshots/effects*.png` | Goldens for the demo `effects` screen (T-019), light and dark; captured with `repaint = true` (painted twice like a device: `zIndex` and layer expressions lag one paint, remote-compose.md behavior 37) |
 | `CustomComponentTapTest.kt` | T-049/T-057 taps located via `ScreenDocument.layoutNodes()` (semantics descriptions on the tile/tap-area wrappers), never fixed coordinates — layout shifts (e.g. T-066 captions) must not break them |
 | `src/test/screenshots/host.png` | Golden for the demo `host` screen (T-068) |
 | `src/test/screenshots/sdk-error-slot.png` | Golden for the SDK's default error slot (`ComposeCastDefaults.Error`, T-059) |

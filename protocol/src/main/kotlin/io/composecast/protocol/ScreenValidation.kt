@@ -88,7 +88,7 @@ private fun componentWarnings(list: List<Component>, path: String, visibilityIds
         list.forEachIndexed { i, component ->
             val at = "$path[$i]"
             if ((component is Component.Image || component is Component.Icon) &&
-                component.modifier.action != null &&
+                component.modifier.hasGestureAction &&
                 component.modifier.semantics?.hidden != true &&
                 component.modifier.semantics?.description.isNullOrBlank()
             ) {
@@ -110,6 +110,8 @@ private fun componentWarnings(list: List<Component>, path: String, visibilityIds
             }
             if (component is Component.Button) checkTarget(component.action, "action")
             checkTarget(component.modifier.action, "modifier.action")
+            checkTarget(component.modifier.longPressAction, "modifier.longPressAction")
+            checkTarget(component.modifier.doubleTapAction, "modifier.doubleTapAction")
             component.childLists().forEach { (field, children) ->
                 addAll(componentWarnings(children, "$at.$field", visibilityIds))
             }
@@ -560,6 +562,9 @@ private fun modifierProblems(m: Modifier, at: String, parent: Parent): List<Stri
         screenColorProblem(border.color)?.let { add("$at.border.color: $it") }
     }
     m.action?.let { action -> actionProblem(action)?.let { add("$at.action: $it") } }
+    m.longPressAction?.let { action -> actionProblem(action)?.let { add("$at.longPressAction: $it") } }
+    m.doubleTapAction?.let { action -> actionProblem(action)?.let { add("$at.doubleTapAction: $it") } }
+    addAll(effectProblems(m, at))
     m.showIf?.let { addAll(showIfProblems(it, "$at.showIf")) }
     m.minWidth?.let { if (it < 0) add("$at.minWidth: must be >= 0, was $it") }
     m.maxWidth?.let { if (it < 0) add("$at.maxWidth: must be >= 0, was $it") }

@@ -81,7 +81,8 @@ private class RowContext(
 private val PRIMARY_SIZE_KEYS = listOf("width", "height", "weight")
 private val ADVANCED_SIZE_KEYS = listOf("minWidth", "maxWidth", "minHeight", "maxHeight", "fillFraction")
 private val APPEARANCE_KEYS = listOf("background", "cornerRadius", "shape")
-private val INTERACTION_KEYS = listOf("scroll", "action")
+private val INTERACTION_KEYS = listOf("scroll", "action", "longPressAction", "doubleTapAction", "haptic", "ripple")
+private val EFFECT_KEYS = listOf("alpha", "rotation", "scale", "zIndex")
 
 private fun MutableList<Map<String, Any>>.emitModifierSections(
     modFields: List<FormSchema.Field>,
@@ -131,7 +132,7 @@ private fun MutableList<Map<String, Any>>.emitModifierSections(
         add(mapOf("input" to "end"))
     }
 
-    // 4. Behavior & Interaction (Scroll + inline Action variant)
+    // 4. Behavior & Interaction (Scroll, inline Action / gesture variants, haptic, ripple)
     val interaction = INTERACTION_KEYS.mapNotNull { byKey[it] }
     consumed += interaction.map { it.key }
     if (interaction.isNotEmpty()) {
@@ -149,6 +150,9 @@ private fun MutableList<Map<String, Any>>.emitModifierSections(
         }
         add(mapOf("input" to "end"))
     }
+
+    // 4b. Visual effects (alpha, rotation, scale, zIndex, translate, offset — T-019)
+    emitEffectsSection(byKey, consumed, ctx)
 
     // 5. Visibility & Animation
     (byKey["visibility"]?.kind as? FormSchema.Kind.Group)?.let { vis ->
@@ -194,6 +198,35 @@ private fun MutableList<Map<String, Any>>.emitModifierSections(
     if (remaining.isNotEmpty()) {
         emitGroupStart("modifier.other", "Other modifier", open = FormSchema.filledIn(remaining, ctx.value))
         remaining.forEach { emitField(it, ctx) }
+        add(mapOf("input" to "end"))
+    }
+}
+
+/** Visual effects of T-019: alpha, rotation, scale, zIndex, then translate and offset x/y, one grid. */
+private fun MutableList<Map<String, Any>>.emitEffectsSection(
+    byKey: Map<String, FormSchema.Field>,
+    consumed: MutableSet<String>,
+    ctx: RowContext,
+) {
+    val scalarEffects = EFFECT_KEYS.mapNotNull { byKey[it] }
+    val translateFields = (byKey["translate"]?.kind as? FormSchema.Kind.Group)?.fields.orEmpty().map { f ->
+        f.copy(label = "Translate ${f.label.lowercase()}")
+    }
+    val offsetFields = (byKey["offset"]?.kind as? FormSchema.Kind.Group)?.fields.orEmpty().map { f ->
+        f.copy(label = "Offset ${f.label.lowercase()}")
+    }
+    consumed += scalarEffects.map { it.key }
+    if (translateFields.isNotEmpty()) consumed += "translate"
+    if (offsetFields.isNotEmpty()) consumed += "offset"
+    val allEffects = scalarEffects + translateFields + offsetFields
+    if (allEffects.isNotEmpty()) {
+        emitGroupStart(
+            path = "modifier.effects",
+            label = "Effects",
+            grid = "grid-2",
+            open = FormSchema.filledIn(allEffects, ctx.value),
+        )
+        allEffects.forEach { emitField(it, ctx) }
         add(mapOf("input" to "end"))
     }
 }

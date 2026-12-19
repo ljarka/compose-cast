@@ -125,12 +125,12 @@ compose-cast tasks that expose each group: T-012…T-021 ([queue](tasks/README.m
 | State | `StateLayout(stateIndex)`, `remoteInteger/Bool/Float/NamedX`, `Modifier.visibility(RcInteger)`, `animationSpec`, `defineVisibilityAnimation` | done (T-008, T-017) | `onboarding` (onboarding.png), `interactive` (interactive.png), `controls` (controls.png, controls-dark.png) |
 | Text | `Text(text \| RcText, color, fontSize, fontWeight, textAlign, overflow: Clip/Visible/Ellipsis/StartEllipsis/MiddleEllipsis, maxLines)`, `remoteTextStyle`, `Modifier.marquee`, `alignByBaseline` | T-013 | `components` (components.png) |
 | Image | `Image(image, contentDescription, contentScale: Fit/Crop/FillBounds/FillWidth/FillHeight/Inside/None, alpha)`, `Icon` (= Image, Fit) | T-013 | `collections`, `components` (collections.png, components.png) |
-| Size / layout modifiers | `padding`, `size`, `width/height` (Float, RcFloat, dp), `fillMaxWidth/Height/Size(fraction)`, `fillParentMax*`, `wrapContent*`, `widthIn/heightIn`, `requiredWidthIn/HeightIn`, `weight` (Row/Column/Flow scopes), `offset`, `zIndex` | T-012, T-015, T-019 | `layouts`, `adaptive` (layouts.png, adaptive-phone.png); `offset`/`zIndex`: T-019 |
+| Size / layout modifiers | `padding`, `size`, `width/height` (Float, RcFloat, dp), `fillMaxWidth/Height/Size(fraction)`, `fillParentMax*`, `wrapContent*`, `widthIn/heightIn`, `requiredWidthIn/HeightIn`, `weight` (Row/Column/Flow scopes), `offset`, `zIndex` | T-012, T-015, T-019 | `layouts`, `adaptive` (layouts.png, adaptive-phone.png); `offset`/`zIndex`: `effects` (behavior 37) |
 | Decoration | `background(color \| RcColor)`, `clip(Shape)` (`RectShape`, `RoundedRectShape`, `CircleShape`), `border(width, corner, color, RcBorderShape: Rectangle/Circle/RoundedRectangle)`, `dynamicBorder` | T-012, T-013 | `components`, `layouts` (components.png, layouts.png) |
 | Scroll | `verticalScroll(position)`, `horizontalScroll()` | T-014 | `collections` (collections.png) |
-| Input | `onClick`, `onLongClick`, `onDoubleClick`, `onTouchDown/Up/Cancel`, `ripple()`, `performHaptic(RcHaptic)`, `addTouch` | T-019 | `actions` (onClick), `interactive` (`addTouch` slider); long-press/double-tap/ripple/haptics: T-019 |
+| Input | `onClick`, `onLongClick`, `onDoubleClick`, `onTouchDown/Up/Cancel`, `ripple()`, `performHaptic(RcHaptic)`, `addTouch` | T-019 | `actions` (onClick), `interactive` (`addTouch` slider); long-press/double-tap/ripple, haptics as host actions: `effects` (behavior 37); `addTouch` drag: T-022 |
 | Actions in a click | `hostAction(name)`, `setValue(var, value \| expression)`, `runAction` | done / T-017 | `actions` (actions.png), `interactive`, `host` (host.png: `Action.Event` + value) |
-| Effects | `graphicsLayer { scaleX/Y, alpha, rotationZ, translationX/Y }`, `drawWithContent` | T-019 | T-019 |
+| Effects | `graphicsLayer { scaleX/Y, alpha, rotationZ, translationX/Y }`, `drawWithContent` | T-019 | `effects` (alpha, rotation, scale, translate; behavior 37); `drawWithContent`: not used |
 | Accessibility | `semantics { contentDescription, role, text, stateDescription, enabled, clickable }` | T-016 | `main`/`collections` (image alt → contentDescription, button roles); explicit semantics fields: admin editor (T-016) |
 | Theming (light/dark) | `writer.addThemedColor(group, 0, 0, lightArgb, darkArgb)` emits a `ColorTheme` op (`ComponentData` + `VariableProvider`) wrapped in `RcColor`; `RemoteComposePlayer.setTheme(THEME_LIGHT / THEME_DARK)` switches locally (must be set explicitly: `ColorTheme` checks `theme == -3` (`LIGHT`) and defaults `0` (`SYSTEM`) to dark). Note: `RcScope.remoteThemedColor(String, Int, String, Int)` uses the older `Theme` + `LoopOperation` path which does not emit `ColorTheme` and does not switch inside `writer.root { }`. Verified in alpha23 bytecode & Robolectric 2026-11-27. | done | compat `brand-colors.png` + `CustomComponentThemeTest` (light/dark); SDK `darkTheme` |
 | Canvas | `Canvas { drawRect/Circle/Line/Arc/Sector/Oval/RoundRect/Path/TweenPath/TextAnchored/TextOnPath/TextOnCircle/Bitmap/ScaledBitmap }`, paint, shaders (gradients), paths (`remotePath`, `remoteXYPath`, `remotePolarPath`), `save/restore/scale/skew` | T-018 | `dashboard` (dashboard.png), `charts` (charts.png, charts-tablet.png, charts-dark.png), `custom` (custom.png) |
@@ -141,7 +141,7 @@ compose-cast tasks that expose each group: T-012…T-021 ([queue](tasks/README.m
 | Nested documents (alpha24) | `LAYOUT_RC_DOC`, `MAP_RC_DOC_VARIABLES`, `BinaryData`, `player.setRcResolver` | T-022 | T-022 |
 | Property bundles (alpha25) | `MODIFIER_PROPERTY_BUNDLE`, `PROPERTY_BUNDLE_LOOKUP` | — | not applicable: dynamic values reverted upstream (alpha26-dev), no use case yet |
 | Data maps & functions | `remoteDataMap`, `lookupText/Float/Int/Boolean`, `remoteFunction` | T-020 | T-020 |
-| Dispatched events | `Modifier.onEvent`, `MODIFIER_EVENT_HANDLER`, `EventManager` | T-019 | T-019 |
+| Dispatched events | `Modifier.onEvent`, `MODIFIER_EVENT_HANDLER`, `EventManager` | T-022 | not used (T-019 needed none; with drag in T-022) |
 | Clip path (alpha25) | `MODIFIER_CLIP_PATH`, `RcScope.clipPath(RcPath)`, `PathShape` | T-018 | T-018 |
 | 3D scenes (alpha24) | `scene3D { }`, ops 110–120, `VECTOR_EXPRESSION`, `RcVec` | T-022 | T-022 |
 | Paths: relative/conic/AVD | `rMoveTo/rLineTo/rCubicTo/rQuadTo/rConicTo`, `conicTo`, `pathDash`, `parseAvdPathData` | T-018 | `custom` (SVG paths `M L H C S Q A a Z`); relative/conic/AVD: T-018 |
@@ -716,6 +716,35 @@ all goldens.
       notifies listeners, so `FloatExpression` (`ifElse`) in `global { }` drives
       `ComponentVisibilityOperation` (`modifier.showIf`) in `DATA` mode and before every layout pass
       (frame 1 + live resize) without `ConditionalOperations` paint-order lag.
+37. **Long-press, double-tap, haptics, `graphicsLayer`, `offset`, `zIndex`** (verified alpha25
+    published sources `MultiClickModifier.java`, `RemoteComposeView.java`, `HapticFeedback.java`,
+    `HapticSupport.java`, `GraphicsLayerModifierOperation.java`, `AnimatableValue.java`,
+    `OffsetModifierOperation.java`, `ZIndexModifierOperation.java`, `LayoutComponent.java`,
+    `AndroidPaintContext.java`; API 37 emulator + Robolectric `GesturesTest`, 2026-12-19, T-019,
+    ADR 0055):
+    - `onClick` / `onLongClick` / `onDoubleClick` are `MultiClickModifier` click types 0/1/2 on one
+      component. `RemoteComposeView` detects long press (`ViewConfiguration.getLongPressTimeout()`,
+      fired from the frame loop while held) and double tap (`getDoubleTapTimeout()`, slop) unless the
+      header sets `FEATURE_CLICK_VERSION = 1`. **The first tap of a double tap runs `onClick`**, the
+      second runs `onDoubleClick` (emulator: `custom:tap` then `custom:double-tap` 128 ms apart).
+    - The player adds its own haptic per gesture: `hapticEffect(3)` (`KEYBOARD_TAP`) after a click or
+      double click, `hapticEffect(0)` (`NO_HAPTICS`) after a long press.
+    - `performHaptic` writes `HapticFeedback`, which is **not** an `ActionOperation`; click modifiers
+      run only action operations, so it can't fire with a gesture (the `RcActionScope` has no
+      haptic either). compose-cast sends `haptic:<kind>` host actions instead (ADR 0055).
+    - `graphicsLayer` = a `RenderNode` per component (`startGraphicsLayer(w, h)`, **API 29+, no
+      version check**), clipped to the component's bounds; pivot defaults to the center (no
+      transform origin written); `translationX/Y` are **pixels** (no density scaling, unlike
+      `offset`); alpha/rotation/scale apply to background, border and children.
+    - Layer attributes are read (`fillInAttributes`) **before** the modifiers' `paint()` evaluates
+      them: an expression value (e.g. `density() * dp`) is `0` on the first paint. `zIndex` likewise:
+      `ZIndexModifierOperation.getValue()` is the value of the last paint, so the parent sorts with
+      zeros on frame 1. A device always paints again after load (emulator: correct 0.4 s after a
+      reload); a single-frame Robolectric capture does not, so goldens paint twice.
+    - `zIndex` sorts siblings with `(int) (a.getZIndex() - b.getZIndex())`: differences below 1 do not
+      reorder. `offset` is paint-only (`layout()` empty; dp scaled by density under
+      `DENSITY_BEHAVIOR_DP`), so it moves neither layout nor touch area; inside a layer it would be
+      clipped.
 
 ## RC JSON (`RemoteComposeJsonParser`) — spike for custom components (verified alpha23, 2026-11-26)
 

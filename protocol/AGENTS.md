@@ -22,6 +22,7 @@ This module only. **Do not** import `sdk-server`, `server-app`, or `sdk-android`
 | `ComponentOptions.kt` | `TextStyle`, `FontWeight`, `TextAlign`, `TextOverflow`, `ContentScale`, `ButtonVariant`, `ChartKind` |
 | `Binding.kt` | Data sources (T-006, [ADR 0008](../docs/decisions/0008-server-side-data-sources.md)): `ParamSpec`, `DataSource`, `RepeatItems` (path or zipped parallel arrays), `Template` parser for `{{path \| filter:arg}}` (unquoted `a.b` args are paths, `FilterCall.paths`, T-041), `Filters` (names/arity incl. `countdown` and `number` + `NUMBER_STYLES`, `PATH_ARGUMENTS`), allowed roots (`Roots.DEVICE` reserved for T-020) |
 | `DeviceValues.kt` | T-020 ([ADR 0054](../docs/decisions/0054-device-dynamic-values.md)): `DeviceValues` (`now`, `windowWidth`, `windowHeight`, `apiLevel`), `parseDatePattern` (`DateField`), `parseCountdownFormat` (`CountdownField`), `countdownTarget` (ISO-8601 → epoch ms), and validation |
+| `Gestures.kt` | T-019 ([ADR 0055](../docs/decisions/0055-gestures-haptics-and-effects.md)): `Offset` (dp pair of `translate`/`offset`), `Haptic` (wire names; the `RcHaptic` mapping lives in the renderer), `HapticCodec` (`haptic:<kind>` host action, not an `Action`), `Modifier.hasGestureAction`, `effectProblems` (alpha `[0,1]`, scale `> 0`, finite rotation/zIndex, shifts within ±10000 dp). `Modifier` fields: `longPressAction`, `doubleTapAction`, `haptic`, `ripple`, `alpha`, `rotation`, `scale`, `translate`, `offset`, `zIndex` |
 | `ThemedColor.kt` | T-020 ([ADR 0054](../docs/decisions/0054-device-dynamic-values.md)): `ThemedColor` (`of(light, dark)` → `{{themed:#…\|#…}}`, `parse`, `isThemed`) + `ColorSerializer` (accepts string or `{ "light", "dark" }`, writes `{ "light", "dark" }`, `PrimitiveKind.STRING` descriptor for admin forms) |
 | `Action.kt` | `Action` (Navigate, OpenUrl, Reload, Track, Custom, Event (T-068); on-device: Toggle, Show, Hide) + `ActionCodec` (wire form) |
 | `Actions.kt` | `Actions` (wire type names, used only by the codec), `Headers` (HTTP headers, incl. `LIVE` = `X-Composecast-Live`), `PreviewIds` (`__preview-` prefix shared by server and app, ADR 0027/0030) |
@@ -34,7 +35,8 @@ Inside a Remote Compose document an action is the host-action name (a string, ma
 `track:<enc event>[?params]`, `custom:<payload raw>`, `event:<enc name>[?args]`; `enc` = URL encoding (UTF-8). Params keep
 insertion order. `ActionCodec.decode` returns `null` for unknown/malformed input (old apps ignore
 newer actions); there is no "unknown" `Action`, so JSON definitions stay strict.
-Details and test cases: `ActionCodecTest`.
+Details and test cases: `ActionCodecTest`. `haptic:<kind>` (T-019, `HapticCodec`) is a separate host
+action the SDK performs and never decodes as an `Action` (ADR 0055); `GesturesTest`.
 
 ## Screen JSON format
 

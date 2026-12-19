@@ -1,5 +1,6 @@
 package io.composecast.android
 
+import android.content.pm.ApplicationInfo
 import android.util.Log
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.remote.player.core.RemoteDocument
@@ -19,14 +20,15 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import io.composecast.protocol.Action
-import io.composecast.protocol.ActionCodec
 import kotlinx.coroutines.flow.Flow
 
 /**
  * Renders a [ScreenDocument] with the Remote Compose player.
  *
- * Host actions from the document are decoded with [ActionCodec] and delivered as typed [Action]s.
- * Unknown or malformed actions (e.g. a newer server) are logged and ignored.
+ * Host actions from the document are decoded with [io.composecast.protocol.ActionCodec] and
+ * delivered as typed [Action]s. Unknown or malformed actions (e.g. a newer server) are logged and
+ * ignored. `haptic:<kind>` host actions (`modifier.haptic`, T-019) are performed on the player view
+ * and not delivered.
  *
  * [live] keeps a live screen current (T-047, ADR 0029): pass [ComposeCastClient.liveScreen] when
  * [ScreenDocument.liveEveryMs] is set. It is collected only while the app is at least started (the
@@ -123,13 +125,20 @@ private fun RemoteComposePlayer.show(
 ) {
     setDocument(document)
     this.document.document.clearActionCallbacks()
+    val debuggable = (context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
     this.document.document.addActionCallback { name, value ->
-        val action = ActionCodec.decode(name)
-        if (action != null) {
-            onAction(action)
-            onActionValue?.invoke(action, value)
-        } else {
-            Log.w("ComposeCast", "Ignoring unknown action '$name'")
-        }
+        routeHostAction(
+            name,
+            value,
+            perform = { haptic ->
+                if (debuggable) Log.d("ComposeCast", "Haptic: ${haptic.wireName}")
+                performHapticFeedback(hapticConstant(haptic))
+            },
+            onAction = { action ->
+                if (debuggable) Log.d("ComposeCast", "Action: $name")
+                onAction(action)
+            },
+            onActionValue = onActionValue,
+        )
     }
 }

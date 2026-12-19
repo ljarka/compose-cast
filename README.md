@@ -127,9 +127,9 @@ What the demo screens demonstrate, per RC capability group (full matrix with gol
 | Containers / Flow / Adaptive | ✅ `layouts`, `collections`, `adaptive` |
 | State (expand, visibility, slider, stepper) | ✅ `onboarding`, `interactive` |
 | Text / Image / Decoration | ✅ `components`, `collections` |
-| Size & layout modifiers / Scroll | ✅ `layouts`, `adaptive`, `collections` (offset/zIndex ⏳ T-019) |
-| Input & actions | ✅ `actions`, `interactive`, `host` (gestures/ripple/haptics ⏳ T-019) |
-| Effects (graphicsLayer) | ⏳ T-019 |
+| Size & layout modifiers / Scroll | ✅ `layouts`, `adaptive`, `collections`, `effects` (offset/zIndex) |
+| Input & actions | ✅ `actions`, `interactive`, `host`, `effects` (long-press, double-tap, ripple opt-out, haptics) |
+| Effects (graphicsLayer) | ✅ `effects` (alpha, rotation, scale, translate) |
 | Accessibility | ✅ image alt/roles + admin semantics fields (T-016) |
 | Theming light/dark | ✅ brand colors + `darkTheme` |
 | Canvas (gauges, charts, designer) | ✅ `dashboard`, `custom` |

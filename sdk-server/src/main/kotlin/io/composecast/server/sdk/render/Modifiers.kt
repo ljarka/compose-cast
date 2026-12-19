@@ -1,6 +1,7 @@
 package io.composecast.server.sdk.render
 
 import androidx.compose.remote.creation.dsl.Modifier
+import androidx.compose.remote.creation.dsl.RcActionScope
 import androidx.compose.remote.creation.dsl.RcBorderShape
 import androidx.compose.remote.creation.dsl.RcColor
 import androidx.compose.remote.creation.dsl.RcFloat
@@ -16,11 +17,15 @@ import androidx.compose.remote.creation.dsl.border
 import androidx.compose.remote.creation.dsl.clip
 import androidx.compose.remote.creation.dsl.fillMaxHeight
 import androidx.compose.remote.creation.dsl.fillMaxWidth
+import androidx.compose.remote.creation.dsl.graphicsLayer
 import androidx.compose.remote.creation.dsl.height
 import androidx.compose.remote.creation.dsl.heightIn
 import androidx.compose.remote.creation.dsl.horizontalCollapsiblePriority
 import androidx.compose.remote.creation.dsl.horizontalScroll
+import androidx.compose.remote.creation.dsl.offset
 import androidx.compose.remote.creation.dsl.onClick
+import androidx.compose.remote.creation.dsl.onDoubleClick
+import androidx.compose.remote.creation.dsl.onLongClick
 import androidx.compose.remote.creation.dsl.padding
 import androidx.compose.remote.creation.dsl.rcColor
 import androidx.compose.remote.creation.dsl.ripple
@@ -30,13 +35,17 @@ import androidx.compose.remote.creation.dsl.verticalScroll
 import androidx.compose.remote.creation.dsl.visibility
 import androidx.compose.remote.creation.dsl.width
 import androidx.compose.remote.creation.dsl.widthIn
+import androidx.compose.remote.creation.dsl.zIndex
 import io.composecast.protocol.Action
 import io.composecast.protocol.ActionCodec
 import io.composecast.protocol.Dimension
+import io.composecast.protocol.Haptic
+import io.composecast.protocol.HapticCodec
 import io.composecast.protocol.Padding
 import io.composecast.protocol.ScrollDirection
 import io.composecast.protocol.Shape
 import io.composecast.protocol.VisibilityTransition
+import io.composecast.protocol.hasGestureAction
 import io.composecast.server.sdk.render.RemoteComposeRenderer.Companion.parseColor
 import androidx.compose.remote.core.operations.layout.Component as RcComponent
 import io.composecast.protocol.Modifier as CcModifier
@@ -79,10 +88,16 @@ internal fun RcScope.boxModel(
 ): Modifier {
     var r: Modifier = Modifier
         .applyVisibility(env, m)
+        .applyEffects(this@boxModel, m)
         .applySizing(m, slot, defaultWidth, defaultHeight)
         .applyDecoration(env, m, defaultBackground, defaultCornerRadius)
-    m.action?.let { action -> r = r.applyAction(env, action) }
-    r = r.semantics(m, defaultRole, hasAction = m.action != null || defaultClickable)
+    r = r.applyGestures(env, m)
+    m.action?.let { action -> r = r.applyAction(env, action, ripple = m.ripple != false, haptic = m.haptic) }
+    r = r.semantics(
+        m,
+        defaultRole,
+        hasAction = m.hasGestureAction || defaultClickable,
+    )
     r = decorate(r)
     when (m.scroll) {
         ScrollDirection.Vertical -> r = r.verticalScroll()
@@ -193,35 +208,110 @@ private fun Modifier.applyDecoration(
     return r
 }
 
+/** Which pointer gesture runs an action (T-019). */
+internal enum class Gesture { Tap, LongPress, DoubleTap }
+
 /**
  * Applies [action] as a click handler: on-device RC state mutations stay local, others call the host.
  * Every click gets `ripple()` first: like Compose's clickable it shows on touch down, while the
  * click's own ripple starts only after the click (RC alpha25), too late when the action navigates.
  * [ripple] = false leaves the feedback to the component (the expressive button morphs its shape).
+ * [gesture] picks tap, long press or double tap (T-019); [haptic] is sent to the host as a
+ * `haptic:<kind>` host action next to the action, because RC's `performHaptic` cannot run inside a
+ * click action (docs/remote-compose.md, behavior 37).
  */
-internal fun Modifier.applyAction(env: RenderEnv, action: Action, ripple: Boolean = true): Modifier = when (action) {
-    is Action.Toggle -> env.visibility[action.target]?.let { v ->
-        feedback(ripple).onClick { setValue(v.state, v.toggled) }
-    } ?: this
-    is Action.Show -> env.visibility[action.target]?.let { v ->
-        feedback(ripple).onClick { setValue(v.state, RcComponent.Visibility.VISIBLE) }
-    } ?: this
-    is Action.Event -> {
-        val encoded = ActionCodec.encode(action)
-        when (val value = action.value?.let { resolveEventValue(env, it) }) {
-            is RcFloat -> feedback(ripple).onClick { hostAction(encoded, value) }
-            is RcText -> feedback(ripple).onClick { hostAction(encoded, value) }
-            else -> feedback(ripple).onClick { hostAction(encoded) }
-        }
+internal fun Modifier.applyAction(
+    env: RenderEnv,
+    action: Action,
+    ripple: Boolean = true,
+    gesture: Gesture = Gesture.Tap,
+    haptic: Haptic? = null,
+): Modifier {
+    val hapticName = haptic?.let { HapticCodec.encode(it) }
+    fun Modifier.on(block: RcActionScope.() -> Unit): Modifier = feedback(ripple).onGesture(gesture) {
+        hapticName?.let { hostAction(it) }
+        block()
     }
-    is Action.Hide -> env.visibility[action.target]?.let { v ->
-        feedback(ripple).onClick { setValue(v.state, RcComponent.Visibility.GONE) }
-    } ?: this
-    else -> feedback(ripple).onClick { hostAction(ActionCodec.encode(action)) }
+    return when (action) {
+        is Action.Toggle -> env.visibility[action.target]?.let { v -> on { setValue(v.state, v.toggled) } } ?: this
+        is Action.Show -> env.visibility[action.target]?.let { v ->
+            on { setValue(v.state, RcComponent.Visibility.VISIBLE) }
+        } ?: this
+        is Action.Event -> {
+            val encoded = ActionCodec.encode(action)
+            when (val value = action.value?.let { resolveEventValue(env, it) }) {
+                is RcFloat -> on { hostAction(encoded, value) }
+                is RcText -> on { hostAction(encoded, value) }
+                else -> on { hostAction(encoded) }
+            }
+        }
+        is Action.Hide -> env.visibility[action.target]?.let { v ->
+            on { setValue(v.state, RcComponent.Visibility.GONE) }
+        } ?: this
+        else -> on { hostAction(ActionCodec.encode(action)) }
+    }
+}
+
+private fun Modifier.onGesture(gesture: Gesture, block: RcActionScope.() -> Unit): Modifier = when (gesture) {
+    Gesture.Tap -> onClick(block)
+    Gesture.LongPress -> onLongClick(block)
+    Gesture.DoubleTap -> onDoubleClick(block)
+}
+
+/**
+ * Long-press and double-tap actions of [m] (T-019); the tap action is applied by the caller. The
+ * ripple starts on touch down for every gesture, so a component that has only a long-press or
+ * double-tap action gets its `ripple()` here.
+ */
+private fun Modifier.applyGestures(env: RenderEnv, m: CcModifier): Modifier {
+    var r = this
+    val ripple = m.ripple != false
+    val rippleHere = ripple && m.action == null
+    m.longPressAction?.let {
+        r =
+            r.applyAction(env, it, ripple = rippleHere, gesture = Gesture.LongPress, haptic = m.haptic)
+    }
+    m.doubleTapAction?.let {
+        val first = rippleHere && m.longPressAction == null
+        r = r.applyAction(env, it, ripple = first, gesture = Gesture.DoubleTap, haptic = m.haptic)
+    }
+    return r
 }
 
 /** Touch-down feedback: the ripple, or nothing when the component shows its own (expressive button). */
 private fun Modifier.feedback(ripple: Boolean): Modifier = if (ripple) ripple() else this
+
+/**
+ * Effects of T-019 as the outermost modifiers, so they move, fade and scale the whole component
+ * (background, border, children). RC alpha25 (docs/remote-compose.md, behavior 37): `offset` and the
+ * layer's translation are both paint-only, so `translate` and `offset` add up to one shift. Without
+ * alpha, rotation or scale it is an `offset` modifier (dp, exact from the first frame). With them it
+ * goes into the one `graphicsLayer` as a pixel translation (`density()` expression): an `offset`
+ * inside the layer would be clipped by the layer's bounds.
+ */
+private fun Modifier.applyEffects(scope: RcScope, m: CcModifier): Modifier {
+    var r = this
+    m.zIndex?.let { r = r.zIndex(it) }
+    val shift = listOfNotNull(m.translate, m.offset).takeIf { it.isNotEmpty() }
+        ?.let { shifts -> shifts.sumOf { it.x.toDouble() }.toFloat() to shifts.sumOf { it.y.toDouble() }.toFloat() }
+    if (m.alpha == null && m.rotation == null && m.scale == null) {
+        shift?.let { (x, y) -> r = r.offset(x, y) }
+        return r
+    }
+    return r.graphicsLayer {
+        m.alpha?.let { alpha = it }
+        m.rotation?.let { rotationZ = it }
+        m.scale?.let {
+            scaleX = it
+            scaleY = it
+        }
+        // The layer's translation is in pixels (not dp like offset): scale by the density.
+        shift?.let { (x, y) ->
+            translationX(scope.density() * x)
+            translationY(scope.density() * y)
+        }
+    }
+}
 
 /** Accessibility semantics (T-016): hidden → cleared; otherwise description, state, role, clickable. */
 private fun Modifier.semantics(m: CcModifier, defaultRole: RcRole?, hasAction: Boolean): Modifier {

@@ -1,0 +1,24 @@
+# Gestures & effects (T-019) against the demo server (docs/playbooks/verify-on-emulator.md).
+# Run: adb logcat -c; maestro test app-template/maestro/gestures.yaml; adb logcat -d -s ComposeCast | grep -E 'Action|Haptic'
+# Expected (debug build): Haptic: confirm + Action: custom:tap / custom:long-press / custom:tap, custom:double-tap;
+# Haptic: longPress + custom:save-options, custom:quick-save; Haptic: click + custom:quiet.
+appId: ${APP_ID}
+env:
+    APP_ID: io.composecast.demo
+---
+- launchApp:
+    stopApp: true
+- scrollUntilVisible:
+    element: "Gestures & effects"
+- tapOn: "Gestures & effects"
+- assertVisible: "Opacity (alpha)"
+- tapOn: "Gesture pad"
+- waitForAnimationToEnd
+- longPressOn: "Gesture pad"
+- waitForAnimationToEnd
+- doubleTapOn: "Gesture pad"
+- waitForAnimationToEnd
+- longPressOn: "Hold for more"
+- tapOn: "Hold for more"
+- tapOn: "No ripple"
+- assertVisible: "Opacity (alpha)"

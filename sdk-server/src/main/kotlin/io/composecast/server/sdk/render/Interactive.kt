@@ -63,7 +63,13 @@ internal fun RcScope.renderButton(env: RenderEnv, node: Component.Button, slot: 
                 r = r.border(1f, BUTTON_RADIUS, primary, RcBorderShape.RoundedRectangle)
             }
             if (node.modifier.action == null) {
-                r = r.applyAction(env, node.action)
+                val hasGestures = node.modifier.longPressAction != null || node.modifier.doubleTapAction != null
+                r = r.applyAction(
+                    env,
+                    node.action,
+                    ripple = node.modifier.ripple != false && !hasGestures,
+                    haptic = node.modifier.haptic,
+                )
             }
             r
         },
@@ -98,7 +104,7 @@ private fun RcScope.renderExpressiveButton(env: RenderEnv, node: Component.Butto
     Box(
         modifier = boxModel(
             env,
-            m.copy(background = null, action = null),
+            m.copy(background = null, action = null, ripple = false),
             slot,
             defaultPadding = Padding(BUTTON_PADDING),
             defaultRole = RcRole.Button,
@@ -107,7 +113,7 @@ private fun RcScope.renderExpressiveButton(env: RenderEnv, node: Component.Butto
             it.onTouchDown { setValue(pressed, 1f) }
                 .onTouchUp { setValue(pressed, 0f) }
                 .onTouchCancel { setValue(pressed, 0f) }
-                .applyAction(env, m.action ?: node.action, ripple = false)
+                .applyAction(env, m.action ?: node.action, ripple = false, haptic = m.haptic)
         },
         horizontal = RcHorizontalPositioning.Center,
         vertical = RcVerticalPositioning.Center,
@@ -178,7 +184,7 @@ internal fun RcScope.renderExpandable(env: RenderEnv, node: Component.Expandable
                 .fillMaxWidth()
                 .clip(RcShape.roundedCorner(BUTTON_RADIUS, BUTTON_RADIUS, BUTTON_RADIUS, BUTTON_RADIUS))
                 .background(env.theme.surface)
-                .ripple()
+                .let { if (node.modifier.ripple != false) it.ripple() else it }
                 .onClick { setValue(state, nextState) }
                 .padding(14f),
             vertical = RcVerticalPositioning.Center,
@@ -204,7 +210,7 @@ internal fun RcScope.renderExpandable(env: RenderEnv, node: Component.Expandable
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .ripple()
+                    .let { if (node.modifier.ripple != false) it.ripple() else it }
                     .onClick { setValue(state, nextState) }
                     .padding(14f),
                 vertical = RcVerticalPositioning.Center,

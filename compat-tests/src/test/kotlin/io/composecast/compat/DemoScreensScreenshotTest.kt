@@ -8,6 +8,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -127,6 +128,14 @@ class DemoScreensScreenshotTest {
     @Config(sdk = [35], qualifiers = RobolectricDeviceQualifiers.MediumTablet)
     fun dynamicTablet() = capture("dynamic", file = "dynamic-tablet", clock = FIXED_CLOCK)
 
+    /** Gestures, haptics, ripple opt-out and visual effects (T-019): alpha, rotation, scale, offset, translate, zIndex. */
+    @Test
+    fun effects() = capture("effects", repaint = true)
+
+    /** The same effects screen in dark theme. */
+    @Test
+    fun effectsDark() = capture("effects", file = "effects-dark", darkTheme = true, repaint = true)
+
     /** Interactive on-device sliders driving gauges, KPIs and text with no server round-trip. */
     @Test
     fun interactive() = capture("interactive")
@@ -192,6 +201,7 @@ class DemoScreensScreenshotTest {
         registry: ScreenRegistry = this.registry,
         darkTheme: Boolean = false,
         clock: Clock? = null,
+        repaint: Boolean = false,
     ) {
         val screen = requireNotNull(registry.render(id, RenderContext(params))) { "no demo screen '$id'" }
         val document = ScreenDocument.fromBytes(screen.id, screen.title, screen.document, clock = clock)
@@ -202,6 +212,12 @@ class DemoScreensScreenshotTest {
                     ComposeCastScreen(document, Modifier.fillMaxSize().padding(padding), darkTheme = darkTheme)
                 }
             }
+        }
+        if (repaint) {
+            // A device player always paints more than one frame; Robolectric captures the first. RC
+            // alpha25 reads zIndex and expression-valued graphicsLayer attributes (translate) from the
+            // previous paint (docs/remote-compose.md, behavior 37), so paint once more like the device.
+            compose.onRoot().captureToImage()
         }
         compose.onRoot().captureRoboImage("src/test/screenshots/$file.png", roborazziOptions = OPTIONS)
     }

@@ -1057,3 +1057,16 @@ README roadmap's "Etap" numbers.
      goldens `dynamic.png`/`dynamic-dark.png`/`dynamic-tablet.png`, `DynamicValuesTest`, and verified
      on the API 37 emulator (clock + countdown ticking 5 s with zero HTTP requests, `uimode night yes`
      switching themed colors live). RC behavior 36 recorded.
+194. **T-019 gestures and visual effects** (2026-12-19, [ADR 0055](decisions/0055-gestures-haptics-and-effects.md)):
+     `modifier.longPressAction` / `doubleTapAction` (RC `onLongClick` / `onDoubleClick`, bound like
+     `action`), `modifier.haptic` sent as a `haptic:<kind>` host action before each gesture's action
+     and performed by `sdk-android` (RC `performHaptic` is not an action operation, so it can't run in
+     a click), `modifier.ripple: false` (one ripple per component otherwise), and effects `alpha`,
+     `rotation`, `scale`, `translate`, `offset`, `zIndex` as the outermost modifiers (`translate` +
+     `offset` fold into one shift: an RC `offset` without a layer, the layer's pixel translation with
+     one, so the RenderNode does not clip it). Admin forms: gesture fields in *Behavior & Interaction*,
+     new *Effects* section. Demo `effects` (+ JSON), goldens `effects.png`/`effects-dark.png` painted
+     twice like a device (`zIndex` and layer expressions read the previous paint), `GesturesTest`,
+     `GesturesRenderTest`, `HostActionsTest`, Maestro `gestures.yaml`. Emulator (API 37): tap,
+     long-press, double-tap (`tap` then `double-tap`) and button long-press vs tap reach the action
+     router, each with its haptic logged. RC behavior 37 recorded.

@@ -60,6 +60,7 @@ one (never silently contradict an accepted ADR).
 | [0052](0052-inspiration-images-in-the-phone-chat.md) | Inspiration images in the phone chat, kept with their message; only the newest goes to the model | Accepted |
 | [0053](0053-sdk-refreshes-the-player-clock-on-touch-down.md) | sdk-android refreshes the RC player's clock on touch down (RC alpha25 bug workaround) | Accepted |
 | [0054](0054-device-dynamic-values.md) | On-device dynamic values (`{{device.*}}`, themed colors, `showIf`) | Accepted |
+| [0055](0055-gestures-haptics-and-effects.md) | Gestures, haptics as host actions, and paint-only effects | Accepted |
 
 ## Template
 

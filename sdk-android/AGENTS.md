@@ -20,7 +20,7 @@ AndroidX Remote Compose player (`remote-player-view`).
 | `ComposeCastScreen` | Composable: `AndroidView` hosting `RemoteComposePlayer`; `live: Flow<ScreenDocument>?` (applies data updates in place, full documents replace the screen; collected only while the app is started); `onAction(Action)`, `hostState`, `onActionValue` (T-068) |
 | `ComposeCastHostState` + `rememberComposeCastHostState` | Host-app-owned values (`Int`/`Float`/`String`) applied to the shown document in place without refetching; `Saver` survives rotation (T-068, ADR 0042) |
 
-## Usage (T-059, the recommended level)
+## Usage (T-059, recommended)
 
 ```kotlin
 val client = rememberComposeCastClient(remember { ComposeCastConfig(serverUrl = "https://cast.example.com") })
@@ -28,27 +28,8 @@ val navigator = rememberComposeCastNavigator(startScreen = "main")
 ComposeCastFlow(client, navigator, Modifier.fillMaxSize(), onAction = { action ->
     action is Action.Custom && openNativeScreen(action.payload) // true = handled here
 })
-// one screen inside a native screen: ComposeCastView(client, "promo", params = mapOf("id" to "42"))
-```
-
-## Usage Pattern (low level: full control)
-
-```kotlin
-val client = ComposeCastClient(ComposeCastConfig(serverUrl = "http://10.0.2.2:8080"))
-
-val screen by produceState<ScreenDocument?>(null) { value = client.getScreen("main") }
-// with params (Action.Navigate.params): GET /screens/movie?id=42, URL-encoded by Ktor
-// client.getScreen("movie", mapOf("id" to "42"))
-
-screen?.let {
-    ComposeCastScreen(screen = it, modifier = Modifier.fillMaxSize()) { action ->
-        when (action) {   // io.composecast.protocol.Action
-            is Action.Navigate -> { /* push action (screen + params) */ }
-            is Action.OpenUrl -> { /* Intent.ACTION_VIEW */ }
-            Action.Reload, is Action.Track, is Action.Custom -> { }
-        }
-    }
-}
+// single screen: ComposeCastView(client, "promo", params = mapOf("id" to "42"))
+// low level: ComposeCastScreen(screen = client.getScreen("main"), onAction = { ... }) — see docs/guides/android-sdk.md
 ```
 
 ## Action Routing
@@ -58,11 +39,17 @@ Buttons emit RC host actions encoded by `protocol`'s `ActionCodec` (grammar in
 names are logged (`Log.w`, tag `ComposeCast`) and ignored. `protocol` is an `api` dependency because
 `Action` is part of this module's public API.
 
+- `haptic:<kind>` host actions (T-019, ADR 0055) never reach `onAction`: `HostActions.kt`
+  (`routeHostAction`, `hapticConstant` = the player's `HapticSupport` table with API fallbacks)
+  performs them on the player view; unknown kinds are ignored silently (`HostActionsTest`).
+
 ## Logging
 
 `ComposeCastConfig(logEnabled = true)` logs HTTP requests to logcat, tag `ComposeCast`
 (`adb logcat -s ComposeCast`). Ktor's default logger needs SLF4J, which Android lacks — the client
-installs an `android.util.Log` logger.
+installs an `android.util.Log` logger. Debuggable apps also log every routed host action
+(`Action: <name>`) and haptic (`Haptic: <kind>`) at debug level (T-019: how the emulator check
+sees long-press / double-tap reach the action router).
 
 ## Decisions
 

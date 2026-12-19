@@ -14,6 +14,8 @@ until [ "$($ADB shell getprop sys.boot_completed | tr -d '\r')" = 1 ]; do sleep 
 # 2. Server (restart it after server-side changes: screens are rendered at start).
 #    It logs every request ("200 OK: GET - /screens/main"); add COMPOSECAST_DATA_DIR=examples/demo
 #    to serve the JSON screens instead of the DSL ones.
+#    Restarting it: kill only the listener (lsof -ti tcp:8080 -sTCP:LISTEN). A plain `lsof -ti :8080`
+#    also matches the emulator's qemu (it holds the app's connection to 10.0.2.2:8080) and kills it.
 ./gradlew :server-app:run > server.log 2>&1 &
 until curl -s localhost:8080/health >/dev/null; do sleep 1; done
 
@@ -31,6 +33,7 @@ $ADB shell am start -W -n io.composecast.demo/io.composecast.shell.ComposeCastAc
 # 4. Click with Maestro (the project's UI automation tool; flows in app-template/maestro/)
 maestro test app-template/maestro/smoke.yaml                     # launch, tap "Get started", back
 maestro test -e APP_ID=<id> app-template/maestro/smoke.yaml      # an app built from another properties file
+maestro test app-template/maestro/gestures.yaml                  # T-019: tap/long-press/double-tap + haptics; then adb logcat -d -s ComposeCast | grep -E 'Action|Haptic'
 maestro test app-template/maestro/live.yaml                      # live screen (T-047): server logs "Live 'live' opened" / "closed after N frames"
 #    live draft preview (T-032): server in admin mode + Preview app (./gradlew :app-preview:installDebug)
 #    SERVER=http://localhost:8080 EMAIL=… PASSWORD=… ./scripts/verify-live-preview.sh   # edit → phone < 3 s

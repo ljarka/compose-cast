@@ -23,8 +23,12 @@ class FormSchemaTest {
         setOf(
             "action.params",
             "modifier.action.params",
+            "modifier.longPressAction.params",
+            "modifier.doubleTapAction.params",
             "action.args",
             "modifier.action.args",
+            "modifier.longPressAction.args",
+            "modifier.doubleTapAction.args",
             "items",
             "args",
             "labels",

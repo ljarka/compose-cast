@@ -63,6 +63,29 @@ public data class Modifier(
     val visibility: Visibility? = null,
     /** Shown only while every set device condition holds (window size, API level), T-020. */
     val showIf: ShowIf? = null,
+    /** Runs when the component is pressed for a long time; same actions as [action] (T-019). */
+    val longPressAction: Action? = null,
+    /** Runs on the second of two quick taps; the first tap still runs [action] (T-019). */
+    val doubleTapAction: Action? = null,
+    /** Haptic feedback fired with every gesture action of the component (T-019). */
+    val haptic: Haptic? = null,
+    /** `false` turns the touch ripple off for this component's gestures (default: on, T-019). */
+    val ripple: Boolean? = null,
+    /** Opacity `[0, 1]` of the component with everything inside it (T-019). */
+    val alpha: Float? = null,
+    /** Degrees clockwise around the center, painted only: the layout does not move (T-019). */
+    val rotation: Float? = null,
+    /** Uniform scale `> 0` around the center, painted only (T-019). */
+    val scale: Float? = null,
+    /** dp, painted only: the layout and the touch area stay where they are (T-019). */
+    val translate: Offset? = null,
+    /**
+     * dp, painted only like [translate] (RC alpha25 `offset` does not move the layout or the touch
+     * area); both add up to one shift (T-019).
+     */
+    val offset: Offset? = null,
+    /** Paint order among siblings: higher values on top; use whole numbers (RC sorts by `(int) (a - b)`, T-019). */
+    val zIndex: Float? = null,
 ) {
     val isEmpty: Boolean get() = this == NONE
 

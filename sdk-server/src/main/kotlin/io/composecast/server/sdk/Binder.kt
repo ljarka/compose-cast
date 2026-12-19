@@ -333,6 +333,8 @@ internal class BoundScreen(val definition: ScreenDefinition, private val fetcher
     /** Only the action is bindable (colors and sizes are not data). */
     private fun bindModifier(m: Modifier, roots: Map<String, JsonElement>): Modifier {
         val boundAction = m.action?.let { bindAction(it, roots) }
+        val boundLongPress = m.longPressAction?.let { bindAction(it, roots) }
+        val boundDoubleTap = m.doubleTapAction?.let { bindAction(it, roots) }
         val boundSemantics = m.semantics?.let { s ->
             s.copy(
                 description = s.description?.let { render(it, roots) },
@@ -342,10 +344,18 @@ internal class BoundScreen(val definition: ScreenDefinition, private val fetcher
         val boundVisibility = m.visibility?.let { vis ->
             vis.copy(id = render(vis.id, roots))
         }
-        return if (boundAction == m.action && boundSemantics == m.semantics && boundVisibility == m.visibility) {
+        return if (boundAction == m.action && boundLongPress == m.longPressAction &&
+            boundDoubleTap == m.doubleTapAction && boundSemantics == m.semantics && boundVisibility == m.visibility
+        ) {
             m
         } else {
-            m.copy(action = boundAction, semantics = boundSemantics, visibility = boundVisibility)
+            m.copy(
+                action = boundAction,
+                longPressAction = boundLongPress,
+                doubleTapAction = boundDoubleTap,
+                semantics = boundSemantics,
+                visibility = boundVisibility,
+            )
         }
     }
 

@@ -449,6 +449,8 @@ public sealed interface Component {
         is Slider,
         -> emptyList()
     } + modifier.action?.strings().orEmpty().map { (field, value) -> "modifier.action.$field" to value } +
+        modifier.longPressAction?.strings().orEmpty().map { (f, v) -> "modifier.longPressAction.$f" to v } +
+        modifier.doubleTapAction?.strings().orEmpty().map { (f, v) -> "modifier.doubleTapAction.$f" to v } +
         listOfNotNull(
             modifier.semantics?.description?.let { "modifier.semantics.description" to it },
             modifier.semantics?.stateDescription?.let { "modifier.semantics.stateDescription" to it },

@@ -17,6 +17,7 @@ class FormRowsTest {
                 "modifier.padding",
                 "modifier.appearance",
                 "modifier.interaction",
+                "modifier.effects",
                 "modifier.visibility",
                 "modifier.showIf",
                 "modifier.semantics",

@@ -48,6 +48,13 @@ bundled demo screens and templates now say `"padding": 16` to keep their look.
   `width`/`height` (dp, `"fill"`, `"wrap"`), `weight` (direct children of row/column only),
   `background`, `gradient` (`{colors: [2..4 colors], angle: 90, kind: "linear"|"radial"}`, T-018),
   `cornerRadius` **or** `shape: "circle"`, `border {width=1, color}`, `action`.
+  Gestures (T-019, ADR 0055): `longPressAction`, `doubleTapAction` (any action, like `action`; the
+  first tap of a double tap still runs `action`), `haptic` (`click`, `longPress`, `contextClick`,
+  `confirm`, `reject`, `toggleOn`, `toggleOff`, `tick`, `dragStart`: fired with every gesture
+  action), `ripple: false` (no touch ripple). Effects, painted only (layout and touch area stay):
+  `alpha` (`0..1`), `rotation` (degrees, clockwise, around the center), `scale` (`> 0`, around the
+  center), `translate {x, y}` and `offset {x, y}` (dp, they add up), `zIndex` (paint order among
+  siblings, whole numbers). Alpha/rotation/scale/translate need Android 10+.
   Unordered box model: size includes padding; background/gradient/border/clip cover the whole size; no margin.
 - Defaults: children of a column/the screen fill the width, children of a row wrap; `spacer.height`
   is space along the parent's direction. Max nesting depth 32. Cases: `LayoutTest`.

@@ -101,6 +101,9 @@ ComposeCastView(
 )
 ```
 
+`modifier.haptic` (T-019) arrives as a `haptic:<kind>` host action that the SDK performs on the
+player view itself; it never reaches `onAction`.
+
 - `params` are the server screen's query parameters (data sources bind them).
 - Changing `screenId` or `params` fetches the new screen; `reloadKey` refetches the same one.
 - `onStateChanged` reports `ComposeCastUiState.Loading / Ready(screen) / Error(error)` — e.g. to

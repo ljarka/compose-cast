@@ -151,6 +151,17 @@
     },
     {
       "type": "button",
+      "label": "Gestures & effects",
+      "action": {
+        "type": "navigate",
+        "screen": "effects"
+      }
+    },
+    {
+      "type": "spacer"
+    },
+    {
+      "type": "button",
       "label": "Actions",
       "action": {
         "type": "navigate",
