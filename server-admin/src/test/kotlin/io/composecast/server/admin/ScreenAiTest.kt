@@ -93,9 +93,9 @@ class ScreenAiTest {
     }
 
     private fun configureAi() {
-        host.settings[AppKeys.AI_PROVIDER] = "ollama"
-        host.settings[AppKeys.AI_BASE_URL] = "http://ai.example.com"
-        host.settings[AppKeys.AI_MODEL] = "test-model"
+        host.serverSettings[AppKeys.AI_PROVIDER] = "ollama"
+        host.serverSettings[AppKeys.AI_BASE_URL] = "http://ai.example.com"
+        host.serverSettings[AppKeys.AI_MODEL] = "test-model"
     }
 
     @Test
@@ -264,9 +264,9 @@ class ScreenAiTest {
 
     @Test
     fun `AI screen chat forwards inspiration images and rejects unsupported image MIME types`() {
-        host.settings[AppKeys.AI_PROVIDER] = "openai"
-        host.settings[AppKeys.AI_BASE_URL] = "http://ai.example.com/v1"
-        host.settings[AppKeys.AI_MODEL] = "vision-model"
+        host.serverSettings[AppKeys.AI_PROVIDER] = "openai"
+        host.serverSettings[AppKeys.AI_BASE_URL] = "http://ai.example.com/v1"
+        host.serverSettings[AppKeys.AI_MODEL] = "vision-model"
         host.screens.publish("main", initialJson, by = "import")
         var sentBody = ""
         val ai = ComponentAiClient { _, _, body ->
@@ -468,9 +468,9 @@ class ScreenAiTest {
     @Test
     fun `AI screen chat generates newImages, substitutes placeholders, and removes them on undo`() {
         configureAi()
-        host.settings[AppKeys.AI_IMAGE_PROVIDER] = "openai"
-        host.settings[AppKeys.AI_IMAGE_BASE_URL] = "http://img.example.com/v1"
-        host.settings[AppKeys.AI_IMAGE_MODEL] = "gpt-image-1"
+        host.serverSettings[AppKeys.AI_IMAGE_PROVIDER] = "openai"
+        host.serverSettings[AppKeys.AI_IMAGE_BASE_URL] = "http://img.example.com/v1"
+        host.serverSettings[AppKeys.AI_IMAGE_MODEL] = "gpt-image-1"
         host.screens.publish("main", initialJson, by = "import")
 
         val pngBytes = byteArrayOf(

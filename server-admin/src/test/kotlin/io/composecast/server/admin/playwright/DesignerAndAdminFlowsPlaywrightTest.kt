@@ -371,9 +371,9 @@ class DesignerAndAdminFlowsPlaywrightTest {
     @Test
     fun `AI chat applies generated changes automatically and can undo them`() {
         val host = AdminTestHost().apply {
-            settings[AppKeys.AI_PROVIDER] = "ollama"
-            settings[AppKeys.AI_BASE_URL] = "http://localhost:11434"
-            settings[AppKeys.AI_MODEL] = "test-model"
+            serverSettings[AppKeys.AI_PROVIDER] = "ollama"
+            serverSettings[AppKeys.AI_BASE_URL] = "http://localhost:11434"
+            serverSettings[AppKeys.AI_MODEL] = "test-model"
         }
         AdminPlaywrightHarness(host).use { env ->
             env.newContext().use { context ->

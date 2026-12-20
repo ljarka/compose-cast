@@ -1,6 +1,6 @@
 # T-090 — Several apps per server: serve every app under `/{slug}`, `GET /apps`
 
-Status: queued (after T-089) · ADR [0062](../decisions/0062-several-apps-per-server.md) · Roadmap: M2 ·
+Status: ready · ADR [0062](../decisions/0062-several-apps-per-server.md) · Roadmap: M2 ·
 Depends on: T-089 · Module: server-app, sdk-server, docs
 
 ## Goal

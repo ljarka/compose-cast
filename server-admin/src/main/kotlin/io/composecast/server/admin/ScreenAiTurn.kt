@@ -82,7 +82,8 @@ internal suspend fun ApplicationCall.screenAiTurn(
     expectedJson: String?,
     canAskQuestions: Boolean = false,
 ): ScreenAiOutcome {
-    val config = AiConfig.from(settings) ?: return ScreenAiOutcome.notConfigured
+    val server = serverSettings ?: return ScreenAiOutcome.notConfigured
+    val config = AiConfig.from(server) ?: return ScreenAiOutcome.notConfigured
     if (messages.isEmpty()) return ScreenAiOutcome.Failure("Message cannot be empty.", HttpStatusCode.BadRequest)
     if (hasInvalidImage(messages)) {
         return ScreenAiOutcome.Failure(
@@ -114,7 +115,7 @@ internal suspend fun ApplicationCall.screenAiTurn(
     val brand = settings[SettingsStore.BRAND]?.let { Json.decodeFromString(BrandConfig.serializer(), it) }
     val componentStore = application.attributes.getOrNull(ComponentStoreKey)
     val mediaStore = application.attributes.getOrNull(MediaStoreKey)
-    val imageConfig = if (mediaStore != null) ImageAiConfig.from(settings) else null
+    val imageConfig = if (mediaStore != null) ImageAiConfig.from(server) else null
     val existingComponents = customComponents()
     val allScreens = screens.list().associate { it.id to screenTitle(it) }
     val basePrompt = ScreenAi.systemPrompt(

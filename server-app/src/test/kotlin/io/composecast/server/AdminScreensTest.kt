@@ -6,12 +6,15 @@ import io.composecast.protocol.Headers
 import io.composecast.protocol.NavigationConfig
 import io.composecast.protocol.ScreenJson
 import io.composecast.server.admin.AdminAuth
+import io.composecast.server.admin.AdminStores
 import io.composecast.server.sdk.DataLoader
 import io.composecast.server.sdk.Documents
 import io.composecast.server.sdk.ImageLoader
 import io.composecast.server.sdk.RenderContext
 import io.composecast.server.sdk.ScreenRegistry
+import io.composecast.server.store.AppStore
 import io.composecast.server.store.ScreenStore
+import io.composecast.server.store.ServerSettingsStore
 import io.composecast.server.store.SettingsStore
 import io.composecast.server.store.UserStore
 import io.ktor.client.HttpClient
@@ -140,9 +143,14 @@ class AdminScreensTest {
         val database = AdminScreens.openDatabase(dataDir)
         val auth = AdminAuth(UserStore(database), bcryptCost = 4)
         val screens = LiveScreens(loadScreens(dataDir, fakeImages, fixtureData))
+        val stores = AdminStores(
+            AppStore(database),
+            ServerSettingsStore(database),
+            ScreenStore(database),
+            SettingsStore(database),
+        )
         for ((admin, expected) in listOf(
-            AdminPanelConfig(auth, ScreenStore(database), SettingsStore(database), AdminPublishing(admin(), screens)) to
-                HttpStatusCode.SeeOther,
+            AdminPanelConfig(auth, stores, AdminPublishing(admin(), screens)) to HttpStatusCode.SeeOther,
             null to HttpStatusCode.NotFound,
         )) {
             testApplication {
@@ -163,9 +171,10 @@ class AdminScreensTest {
         auth.bootstrapAdmin("owner@example.com", "correct horse battery")
         val live = LiveScreens(admin.load())
         val store = ScreenStore(database)
+        val stores = AdminStores(AppStore(database), ServerSettingsStore(database), store, SettingsStore(database))
         testApplication {
             application {
-                module(live, AdminPanelConfig(auth, store, SettingsStore(database), AdminPublishing(admin, live)))
+                module(live, AdminPanelConfig(auth, stores, AdminPublishing(admin, live)))
             }
             val client = createClient { followRedirects = false }
             val login = client.submitForm(

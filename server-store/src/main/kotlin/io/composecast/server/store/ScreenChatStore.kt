@@ -10,10 +10,18 @@ import java.time.Clock
 import java.time.Instant
 
 /**
- * The phone authoring chat's history (T-079): turns of one conversation per screen and user, oldest
- * first. Stores text (and a user's inspiration image, T-083) and never parses it, like [ScreenStore].
+ * The phone authoring chat's history (T-079, scoped per app since T-089): turns of one
+ * conversation per app, screen and user, oldest first. Stores text (and a user's inspiration
+ * image, T-083) and never parses it, like [ScreenStore].
  */
-class ScreenChatStore(private val database: StoreDatabase, private val clock: Clock = Clock.systemUTC()) {
+class ScreenChatStore(
+    private val database: StoreDatabase,
+    private val clock: Clock = Clock.systemUTC(),
+    val appId: String = AppSlug.DEFAULT,
+) {
+    /** Returns a view of this store scoped to [slug]. */
+    fun forApp(slug: String): ScreenChatStore = ScreenChatStore(database, clock, slug)
+
     data class Turn(
         val id: Int,
         val screenId: String,
@@ -48,6 +56,7 @@ class ScreenChatStore(private val database: StoreDatabase, private val clock: Cl
         val now = Instant.now(clock)
         val id = database.tx {
             ScreenChatTurns.insert {
+                it[ScreenChatTurns.appId] = this@ScreenChatStore.appId
                 it[ScreenChatTurns.screenId] = screenId
                 it[ScreenChatTurns.userId] = userId
                 it[ScreenChatTurns.role] = role
@@ -76,30 +85,34 @@ class ScreenChatStore(private val database: StoreDatabase, private val clock: Cl
         )
     }
 
-    /** The conversation of [userId] about [screenId], oldest first (without image bytes: [image]). */
+    /** The conversation of [userId] about [screenId] in [appId], oldest first (without image bytes: [image]). */
     fun turns(screenId: String, userId: Int): List<Turn> = database.tx {
         ScreenChatTurns.select(turnColumns)
-            .where { (ScreenChatTurns.screenId eq screenId) and (ScreenChatTurns.userId eq userId) }
+            .where {
+                (ScreenChatTurns.appId eq appId) and
+                    (ScreenChatTurns.screenId eq screenId) and
+                    (ScreenChatTurns.userId eq userId)
+            }
             .orderBy(ScreenChatTurns.id)
             .map(::turn)
     }
 
-    /** Turn [id] of [userId]'s conversation about [screenId], or null. */
+    /** Turn [id] of [userId]'s conversation about [screenId] in [appId], or null. */
     fun turn(screenId: String, userId: Int, id: Int): Turn? = database.tx {
         ScreenChatTurns.select(turnColumns)
             .where {
-                (ScreenChatTurns.id eq id) and (ScreenChatTurns.screenId eq screenId) and
-                    (ScreenChatTurns.userId eq userId)
+                (ScreenChatTurns.appId eq appId) and (ScreenChatTurns.id eq id) and
+                    (ScreenChatTurns.screenId eq screenId) and (ScreenChatTurns.userId eq userId)
             }
             .singleOrNull()?.let(::turn)
     }
 
-    /** T-083: the image sent with turn [id] of [userId]'s conversation about [screenId], or null. */
+    /** T-083: the image sent with turn [id] of [userId]'s conversation about [screenId] in [appId], or null. */
     fun image(screenId: String, userId: Int, id: Int): Image? = database.tx {
         ScreenChatTurns.select(ScreenChatTurns.image, ScreenChatTurns.imageMime)
             .where {
-                (ScreenChatTurns.id eq id) and (ScreenChatTurns.screenId eq screenId) and
-                    (ScreenChatTurns.userId eq userId)
+                (ScreenChatTurns.appId eq appId) and (ScreenChatTurns.id eq id) and
+                    (ScreenChatTurns.screenId eq screenId) and (ScreenChatTurns.userId eq userId)
             }
             .singleOrNull()
             ?.let { row ->
@@ -109,9 +122,11 @@ class ScreenChatStore(private val database: StoreDatabase, private val clock: Cl
             }
     }
 
-    /** Marks turn [id] as undone; returns false when there is no such turn. */
+    /** Marks turn [id] in [appId] as undone; returns false when there is no such turn. */
     fun markUndone(id: Int): Boolean = database.tx {
-        ScreenChatTurns.update({ ScreenChatTurns.id eq id }) { it[undone] = true } > 0
+        ScreenChatTurns.update({ (ScreenChatTurns.appId eq appId) and (ScreenChatTurns.id eq id) }) {
+            it[undone] = true
+        } > 0
     }
 
     private fun turn(row: ResultRow) = Turn(

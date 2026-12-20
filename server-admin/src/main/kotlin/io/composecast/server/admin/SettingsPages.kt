@@ -1,6 +1,8 @@
 package io.composecast.server.admin
 
 import io.composecast.protocol.BrandConfig
+import io.composecast.server.store.AppStore
+import io.composecast.server.store.ServerSettingsStore
 import io.composecast.server.store.SettingsStore
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.content.PartData
@@ -22,18 +24,24 @@ import java.net.URI
  * name, applicationId, server URL), kept in `app_settings`. Admins only may change them. No logo:
  * developers set the launcher icon in their own app (ADR 0045).
  */
-internal fun Route.settingsPages(settings: SettingsStore, publishing: ScreenPublishing) {
+internal fun Route.settingsPages(
+    settings: SettingsStore,
+    serverSettings: ServerSettingsStore,
+    apps: AppStore,
+    publishing: ScreenPublishing,
+) {
     route("/settings") {
         get {
-            val form = SettingsForm.current(settings)
+            val form = SettingsForm.current(settings, serverSettings, apps)
             call.settingsPage(form, problems = emptyList(), saved = "saved" in call.request.queryParameters)
         }
         post {
             if (call.adminUser.role != Role.ADMIN) return@post call.respond(HttpStatusCode.Forbidden)
             val (form, problems) = try {
-                SettingsForm.receive(call, SettingsForm.current(settings))
+                SettingsForm.receive(call, SettingsForm.current(settings, serverSettings, apps))
             } catch (e: Exception) { // a body over the limit or a broken request
-                SettingsForm.current(settings) to listOf("could not read the form (${e.message})")
+                SettingsForm.current(settings, serverSettings, apps) to
+                    listOf("could not read the form (${e.message})")
             }
             val brandJson = Json.encodeToString(BrandConfig.serializer(), form.brand)
             val failure = if (problems.isEmpty()) {
@@ -50,7 +58,7 @@ internal fun Route.settingsPages(settings: SettingsStore, publishing: ScreenPubl
                 call.response.status(HttpStatusCode.UnprocessableEntity)
                 return@post call.settingsPage(form, problems + listOfNotNull(failure), saved = false)
             }
-            form.saveAppSettings(settings)
+            form.saveAppSettings(settings, serverSettings, apps)
             call.seeOther("/admin/settings?saved")
         }
     }
@@ -60,30 +68,29 @@ internal fun Route.settingsPages(settings: SettingsStore, publishing: ScreenPubl
 private val DEFAULT_BRAND = BrandConfig(name = "My app", primaryColor = "#6200EE", secondaryColor = "#03DAC6")
 
 /** The saved brand, or the built-in look named after the app (settings form, phone API). */
-internal fun currentBrand(settings: SettingsStore): BrandConfig =
+internal fun currentBrand(settings: SettingsStore, apps: AppStore? = null): BrandConfig =
     settings[SettingsStore.BRAND]?.let { Json.decodeFromString(BrandConfig.serializer(), it) }
-        ?: DEFAULT_BRAND.copy(name = settings[AppKeys.NAME] ?: DEFAULT_BRAND.name)
+        ?: DEFAULT_BRAND.copy(name = apps?.get(settings.appId)?.name ?: DEFAULT_BRAND.name)
 
-/** `app_settings` keys of the app build (T-010 reads them; names follow `compose-cast.properties`). */
+/** Setting keys: per-app (`app_settings`) and server-wide (`server_settings`, ADR 0062 §3). */
 internal object AppKeys {
-    const val NAME = "app.name"
     const val APPLICATION_ID = "app.applicationId"
     const val SERVER_URL = "app.serverUrl"
 
-    /** Admin debug mode: `"true"` shows copyable AI reference IDs next to headings. */
-    const val DEBUG_MODE = "admin.debugMode"
+    /** Admin debug mode (server-wide): `"true"` shows copyable AI reference IDs next to headings. */
+    const val DEBUG_MODE = ServerSettingsStore.DEBUG_MODE
 
-    /** AI assistant provider config (`""`, `"ollama"`, or `"openai"`). */
-    const val AI_PROVIDER = "ai.provider"
-    const val AI_BASE_URL = "ai.baseUrl"
-    const val AI_MODEL = "ai.model"
-    const val AI_API_KEY = "ai.apiKey"
+    /** AI assistant provider config (server-wide: `""`, `"ollama"`, or `"openai"`). */
+    const val AI_PROVIDER = ServerSettingsStore.AI_PROVIDER
+    const val AI_BASE_URL = ServerSettingsStore.AI_BASE_URL
+    const val AI_MODEL = ServerSettingsStore.AI_MODEL
+    const val AI_API_KEY = ServerSettingsStore.AI_API_KEY
 
-    /** AI image generation config (`""` or `"openai"`). */
-    const val AI_IMAGE_PROVIDER = "ai.image.provider"
-    const val AI_IMAGE_BASE_URL = "ai.image.baseUrl"
-    const val AI_IMAGE_MODEL = "ai.image.model"
-    const val AI_IMAGE_API_KEY = "ai.image.apiKey"
+    /** AI image generation config (server-wide: `""` or `"openai"`). */
+    const val AI_IMAGE_PROVIDER = ServerSettingsStore.AI_IMAGE_PROVIDER
+    const val AI_IMAGE_BASE_URL = ServerSettingsStore.AI_IMAGE_BASE_URL
+    const val AI_IMAGE_MODEL = ServerSettingsStore.AI_IMAGE_MODEL
+    const val AI_IMAGE_API_KEY = ServerSettingsStore.AI_IMAGE_API_KEY
 }
 
 /** The form has no file fields: text values only. */
@@ -99,20 +106,20 @@ private data class SettingsForm(
     val serverUrl: String,
     val debugMode: Boolean = false,
 ) {
-    fun saveAppSettings(settings: SettingsStore) {
-        settings[AppKeys.NAME] = brand.name
+    fun saveAppSettings(settings: SettingsStore, serverSettings: ServerSettingsStore, apps: AppStore) {
+        apps.rename(settings.appId, brand.name)
         settings[AppKeys.APPLICATION_ID] = applicationId
         settings[AppKeys.SERVER_URL] = serverUrl
-        settings[AppKeys.DEBUG_MODE] = if (debugMode) "true" else ""
+        serverSettings[AppKeys.DEBUG_MODE] = if (debugMode) "true" else ""
     }
 
     companion object {
 
-        fun current(settings: SettingsStore) = SettingsForm(
-            brand = currentBrand(settings),
+        fun current(settings: SettingsStore, serverSettings: ServerSettingsStore, apps: AppStore) = SettingsForm(
+            brand = currentBrand(settings, apps),
             applicationId = settings[AppKeys.APPLICATION_ID].orEmpty(),
             serverUrl = settings[AppKeys.SERVER_URL].orEmpty(),
-            debugMode = settings[AppKeys.DEBUG_MODE] == "true",
+            debugMode = serverSettings[AppKeys.DEBUG_MODE] == "true",
         )
 
         /** Reads the multipart form; returns it with every problem, each starting with the field name. */

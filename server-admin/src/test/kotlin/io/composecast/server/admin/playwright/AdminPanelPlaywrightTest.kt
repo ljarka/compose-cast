@@ -276,7 +276,7 @@ class AdminPanelPlaywrightTest {
                 page.click("form[action='/admin/settings'] button[type=submit]")
                 page.waitForLoadState()
 
-                assertEquals("Playwright Demo App", env.host.settings["app.name"])
+                assertEquals("Playwright Demo App", env.host.apps.default()?.name)
             }
         }
     }

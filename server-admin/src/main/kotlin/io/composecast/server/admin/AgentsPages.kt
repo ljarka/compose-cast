@@ -1,7 +1,7 @@
 package io.composecast.server.admin
 
 import io.composecast.server.store.AiLessonStore
-import io.composecast.server.store.SettingsStore
+import io.composecast.server.store.ServerSettingsStore
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.ApplicationCall
 import io.ktor.server.freemarker.respondTemplate
@@ -18,7 +18,7 @@ import io.ktor.server.routing.route
  * (editors approve them, T-080) — and the tokens of people's own agents for MCP (editors create
  * their own, T-084). Everyone logged in can read the page.
  */
-internal fun Route.agentsPages(settings: SettingsStore, lessons: AiLessonStore?, tokens: AgentTokens?) {
+internal fun Route.agentsPages(settings: ServerSettingsStore, lessons: AiLessonStore?, tokens: AgentTokens?) {
     // The address the v0.18.0 panel and its release notes used for agent tokens.
     get("/tokens") { call.seeOther("/admin/agents#tokens") }
     route("/agents") {
@@ -97,7 +97,7 @@ internal const val MCP_PATH = "/admin/api/mcp"
 
 @Suppress("LongParameterList")
 private suspend fun ApplicationCall.agentsPage(
-    settings: SettingsStore,
+    settings: ServerSettingsStore,
     tokens: AgentTokens?,
     ai: AiForm,
     notice: String = "",
@@ -172,7 +172,7 @@ private fun lessonRow(lesson: AiLessonStore.Lesson) = mapOf(
     "lastUsedAt" to lesson.lastUsedAt?.toString()?.take(16)?.replace('T', ' ').orEmpty(),
 )
 
-/** The AI providers form: the assistant (chat) and image generation, kept in `app_settings`. */
+/** The AI providers form: the assistant (chat) and image generation, kept in `server_settings`. */
 private data class AiForm(
     val provider: String = "",
     val baseUrl: String = "",
@@ -185,7 +185,7 @@ private data class AiForm(
     /** null = keep the saved key, "" = clear it, else the new key. */
     val imageApiKeyUpdate: String? = null,
 ) {
-    fun save(settings: SettingsStore) {
+    fun save(settings: ServerSettingsStore) {
         settings[AppKeys.AI_PROVIDER] = provider
         settings[AppKeys.AI_BASE_URL] = baseUrl
         settings[AppKeys.AI_MODEL] = model
@@ -200,7 +200,7 @@ private data class AiForm(
         private val PROVIDERS = setOf("", "ollama", "openai")
         private val IMAGE_PROVIDERS = setOf("", "openai")
 
-        fun current(settings: SettingsStore) = AiForm(
+        fun current(settings: ServerSettingsStore) = AiForm(
             provider = settings[AppKeys.AI_PROVIDER].orEmpty(),
             baseUrl = settings[AppKeys.AI_BASE_URL].orEmpty(),
             model = settings[AppKeys.AI_MODEL].orEmpty(),

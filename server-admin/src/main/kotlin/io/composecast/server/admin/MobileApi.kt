@@ -4,6 +4,7 @@ import io.composecast.protocol.ScreenDefinition
 import io.composecast.protocol.ScreenJson
 import io.composecast.server.store.ScreenChatStore
 import io.composecast.server.store.ScreenStore
+import io.composecast.server.store.ServerSettingsStore
 import io.composecast.server.store.SettingsStore
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
@@ -37,6 +38,7 @@ internal class MobileApi(
     val auth: AdminAuth,
     val screens: ScreenStore,
     val settings: SettingsStore,
+    val serverSettings: ServerSettingsStore,
     val publishing: ScreenPublishing,
     val chat: ScreenChatStore,
     val aiClient: ComponentAiClient,

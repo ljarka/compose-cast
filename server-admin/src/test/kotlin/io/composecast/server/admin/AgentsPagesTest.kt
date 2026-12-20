@@ -19,7 +19,7 @@ import kotlin.test.assertTrue
 /** `/admin/agents`: the AI providers, the AI lessons (T-080) and agent tokens (T-084) in one place. */
 class AgentsPagesTest {
     private val host = AdminTestHost()
-    private val settings = host.settings
+    private val settings = host.serverSettings
 
     private suspend fun HttpClient.saveAi(cookie: String, vararg fields: Pair<String, String>) =
         submitForm("/admin/agents/ai", parameters { fields.forEach { (k, v) -> append(k, v) } }) {

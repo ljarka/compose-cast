@@ -33,12 +33,12 @@ class ImageAiTest {
 
     @Test
     fun `OpenRouter base URL uses chat modalities with its own image config, stores asset, and serves it`() {
-        host.settings[AppKeys.AI_BASE_URL] = "https://other.example.com/v1"
-        host.settings[AppKeys.AI_API_KEY] = "sk-chat-key-must-not-be-used"
-        host.settings[AppKeys.AI_IMAGE_PROVIDER] = "openai"
-        host.settings[AppKeys.AI_IMAGE_BASE_URL] = "https://openrouter.ai/api/v1"
-        host.settings[AppKeys.AI_IMAGE_MODEL] = "google/gemini-2.5-flash-image-preview"
-        host.settings[AppKeys.AI_IMAGE_API_KEY] = "sk-or-image-secret"
+        host.serverSettings[AppKeys.AI_BASE_URL] = "https://other.example.com/v1"
+        host.serverSettings[AppKeys.AI_API_KEY] = "sk-chat-key-must-not-be-used"
+        host.serverSettings[AppKeys.AI_IMAGE_PROVIDER] = "openai"
+        host.serverSettings[AppKeys.AI_IMAGE_BASE_URL] = "https://openrouter.ai/api/v1"
+        host.serverSettings[AppKeys.AI_IMAGE_MODEL] = "google/gemini-2.5-flash-image-preview"
+        host.serverSettings[AppKeys.AI_IMAGE_API_KEY] = "sk-or-image-secret"
 
         var sentUrl = ""
         var sentAuth = ""
@@ -112,10 +112,10 @@ class ImageAiTest {
 
     @Test
     fun `OpenAI images endpoint decodes b64_json and viewers cannot generate images`() {
-        host.settings[AppKeys.AI_IMAGE_PROVIDER] = "openai"
-        host.settings[AppKeys.AI_IMAGE_BASE_URL] = "https://api.openai.com/v1"
-        host.settings[AppKeys.AI_IMAGE_MODEL] = "gpt-image-1"
-        host.settings[AppKeys.AI_IMAGE_API_KEY] = "sk-img"
+        host.serverSettings[AppKeys.AI_IMAGE_PROVIDER] = "openai"
+        host.serverSettings[AppKeys.AI_IMAGE_BASE_URL] = "https://api.openai.com/v1"
+        host.serverSettings[AppKeys.AI_IMAGE_MODEL] = "gpt-image-1"
+        host.serverSettings[AppKeys.AI_IMAGE_API_KEY] = "sk-img"
 
         var sentUrl = ""
         val client = ImageAiClient(

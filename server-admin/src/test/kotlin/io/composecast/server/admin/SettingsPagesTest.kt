@@ -50,7 +50,7 @@ class SettingsPagesTest {
         assertEquals("/admin/settings?saved", saved.headers[HttpHeaders.Location])
 
         assertEquals(BrandConfig("Acme", "#112233", "#445566", "#FFFFFF", textColor = "#FF101010"), brand())
-        assertEquals("Acme", settings[AppKeys.NAME])
+        assertEquals("Acme", host.apps.default()?.name)
         assertEquals("com.acme.app", settings[AppKeys.APPLICATION_ID])
         assertEquals("https://app.acme.com", settings[AppKeys.SERVER_URL], "trailing slash dropped")
 
@@ -99,7 +99,7 @@ class SettingsPagesTest {
         val response = client.save(cookie, valid)
         assertEquals(HttpStatusCode.UnprocessableEntity, response.status)
         assertContains(response.bodyAsText(), "Not saved, nothing changed")
-        assertNull(settings[AppKeys.NAME])
+        assertEquals("App", host.apps.default()?.name)
     }
 
     @Test
@@ -124,7 +124,7 @@ class SettingsPagesTest {
 
         val enabled = client.save(cookie, valid + ("debugMode" to "on"))
         assertEquals(HttpStatusCode.SeeOther, enabled.status)
-        assertEquals("true", settings[AppKeys.DEBUG_MODE])
+        assertEquals("true", host.serverSettings[AppKeys.DEBUG_MODE])
 
         val onSettings = client.get("/admin/settings") { header(HttpHeaders.Cookie, cookie) }.bodyAsText()
         assertContains(onSettings, """data-ui-id="admin:settings.header"""")
@@ -135,21 +135,21 @@ class SettingsPagesTest {
 
         val disabled = client.save(cookie, valid)
         assertEquals(HttpStatusCode.SeeOther, disabled.status)
-        assertEquals("", settings[AppKeys.DEBUG_MODE])
+        assertEquals("", host.serverSettings[AppKeys.DEBUG_MODE])
         val offAgain = client.get("/admin/screens") { header(HttpHeaders.Cookie, cookie) }.bodyAsText()
         assertFalse("data-ui-id=" in offAgain)
     }
 
     @Test
     fun `saving settings keeps the AI providers, which live on the Agents page`() = host.run { client ->
-        settings[AppKeys.AI_PROVIDER] = "ollama"
-        settings[AppKeys.AI_MODEL] = "gemma3"
-        settings[AppKeys.AI_API_KEY] = "sk-keep"
+        host.serverSettings[AppKeys.AI_PROVIDER] = "ollama"
+        host.serverSettings[AppKeys.AI_MODEL] = "gemma3"
+        host.serverSettings[AppKeys.AI_API_KEY] = "sk-keep"
         val cookie = with(host) { client.loginAs(Role.ADMIN) }
         assertEquals(HttpStatusCode.SeeOther, client.save(cookie, valid).status)
-        assertEquals("ollama", settings[AppKeys.AI_PROVIDER])
-        assertEquals("gemma3", settings[AppKeys.AI_MODEL])
-        assertEquals("sk-keep", settings[AppKeys.AI_API_KEY])
+        assertEquals("ollama", host.serverSettings[AppKeys.AI_PROVIDER])
+        assertEquals("gemma3", host.serverSettings[AppKeys.AI_MODEL])
+        assertEquals("sk-keep", host.serverSettings[AppKeys.AI_API_KEY])
         val page = client.get("/admin/settings") { header(HttpHeaders.Cookie, cookie) }.bodyAsText()
         assertFalse("aiProvider" in page, "no AI fields in Settings")
         assertContains(page, """href="/admin/agents"""")

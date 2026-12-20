@@ -33,9 +33,9 @@ class VisualEditorPlaywrightTest {
         val generated = """
             {"title":"Generated screen","components":[{"type":"column","children":[{"type":"text","text":"New layout"}]}]}
         """.trimIndent()
-        host.settings[AppKeys.AI_PROVIDER] = "ollama"
-        host.settings[AppKeys.AI_BASE_URL] = "http://ai.example.com"
-        host.settings[AppKeys.AI_MODEL] = "test-model"
+        host.serverSettings[AppKeys.AI_PROVIDER] = "ollama"
+        host.serverSettings[AppKeys.AI_BASE_URL] = "http://ai.example.com"
+        host.serverSettings[AppKeys.AI_MODEL] = "test-model"
         host.screens.publish("ai-screen", original, by = "import")
         val aiClient = ComponentAiClient { _, _, _ ->
             200 to buildJsonObject {
@@ -84,9 +84,9 @@ class VisualEditorPlaywrightTest {
         val generated = """
             {"title":"From image","components":[{"type":"column","children":[{"type":"text","text":"Inspired"}]}]}
         """.trimIndent()
-        host.settings[AppKeys.AI_PROVIDER] = "openai"
-        host.settings[AppKeys.AI_BASE_URL] = "http://ai.example.com/v1"
-        host.settings[AppKeys.AI_MODEL] = "vision-model"
+        host.serverSettings[AppKeys.AI_PROVIDER] = "openai"
+        host.serverSettings[AppKeys.AI_BASE_URL] = "http://ai.example.com/v1"
+        host.serverSettings[AppKeys.AI_MODEL] = "vision-model"
         host.screens.publish("img-screen", original, by = "import")
         var sentBody = ""
         val aiClient = ComponentAiClient { _, _, body ->
@@ -197,9 +197,9 @@ class VisualEditorPlaywrightTest {
               ]
             }
         """.trimIndent()
-        host.settings[AppKeys.AI_PROVIDER] = "ollama"
-        host.settings[AppKeys.AI_BASE_URL] = "http://ai.example.com"
-        host.settings[AppKeys.AI_MODEL] = "test-model"
+        host.serverSettings[AppKeys.AI_PROVIDER] = "ollama"
+        host.serverSettings[AppKeys.AI_BASE_URL] = "http://ai.example.com"
+        host.serverSettings[AppKeys.AI_MODEL] = "test-model"
         host.screens.publish("custom-ai", original, by = "import")
         val aiClient = ComponentAiClient { _, _, _ ->
             200 to buildJsonObject {
@@ -246,9 +246,9 @@ class VisualEditorPlaywrightTest {
                 components = listOf(Component.Image(url = "https://example.com/old.png", alt = "")),
             ),
         )
-        host.settings[AppKeys.AI_IMAGE_PROVIDER] = "openai"
-        host.settings[AppKeys.AI_IMAGE_BASE_URL] = "http://img.example.com/v1"
-        host.settings[AppKeys.AI_IMAGE_MODEL] = "gpt-image-1"
+        host.serverSettings[AppKeys.AI_IMAGE_PROVIDER] = "openai"
+        host.serverSettings[AppKeys.AI_IMAGE_BASE_URL] = "http://img.example.com/v1"
+        host.serverSettings[AppKeys.AI_IMAGE_MODEL] = "gpt-image-1"
         host.screens.publish("hero-img", original, by = "import")
 
         val tinyPng = byteArrayOf(

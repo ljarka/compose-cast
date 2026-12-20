@@ -1,6 +1,6 @@
 # T-089 — Several apps per server: apps in the admin database
 
-Status: ready · ADR [0062](../decisions/0062-several-apps-per-server.md) · Roadmap: M1 (owner 2026-12-20) ·
+Status: done · ADR [0062](../decisions/0062-several-apps-per-server.md) · Roadmap: M1 (owner 2026-12-20) ·
 Depends on: — · Module: server-store, server-admin (callers only), server-app (callers only)
 
 ## Goal (owner)

@@ -1195,3 +1195,10 @@ README roadmap's "Etap" numbers.
      at the root, public `GET /apps`, roles per app, agent tokens per app, app picker in the Preview
      app's Settings ([ADR 0062](decisions/0062-several-apps-per-server.md), supersedes mission
      principle 4). Tasks T-089 → T-093 queued before T-022.
+211. **Apps in the admin database** (2026-12-20; T-089,
+     [ADR 0062](decisions/0062-several-apps-per-server.md)): schema v9 (`MigrationV9`, table rebuild
+     with `PRAGMA foreign_keys = OFF` + `foreign_key_check`) adds `apps` (`apps.name` = single source
+     of truth), `app_members`, `server_settings` (`ai.*`, `admin.debugMode`) and `app_id` on every
+     per-app table (`ai_lessons` stays server-wide); `AppStore`, `AppSlug`, `ServerSettingsStore`, and
+     `forApp(slug)` views on every per-app store; callers wired to the default app with no visible
+     change yet.

@@ -47,12 +47,17 @@ internal class AdminPlaywrightHarness(
             routing {
                 adminRoutes(
                     auth = host.auth,
-                    screens = host.screens,
-                    settings = host.settings,
+                    stores = io.composecast.server.admin.AdminStores(
+                        apps = host.apps,
+                        serverSettings = host.serverSettings,
+                        screens = host.screens,
+                        settings = host.settings,
+                        components = host.components,
+                        media = host.media,
+                    ),
                     publishing = host.publishing,
                     allowHttp = true,
                     probe = host.probe,
-                    components = host.components,
                     ai = AdminAiSupport(
                         chat = aiClient,
                         image = imageAiClient,

@@ -2,6 +2,7 @@ package io.composecast.server
 
 import io.composecast.protocol.UpgradeRequiredResponse
 import io.composecast.server.admin.AdminAuth
+import io.composecast.server.admin.AdminStores
 import io.composecast.server.admin.AuthoringStores
 import io.composecast.server.admin.CachingPhoneRenderer
 import io.composecast.server.admin.HttpPhoneRenderer
@@ -15,10 +16,13 @@ import io.composecast.server.sdk.ScreenParameterException
 import io.composecast.server.sdk.UnsupportedClientVersionException
 import io.composecast.server.store.AgentTokenStore
 import io.composecast.server.store.AiLessonStore
+import io.composecast.server.store.AppSlug
+import io.composecast.server.store.AppStore
 import io.composecast.server.store.ComponentStore
 import io.composecast.server.store.MediaStore
 import io.composecast.server.store.ScreenChatStore
 import io.composecast.server.store.ScreenStore
+import io.composecast.server.store.ServerSettingsStore
 import io.composecast.server.store.SettingsStore
 import io.composecast.server.store.UserStore
 import io.ktor.http.CacheControl
@@ -105,14 +109,21 @@ fun main() {
             }
             val database = AdminScreens.openDatabase(dataDir)
             healthCheck = database::ping
-            val mediaStore = MediaStore(database)
+            val appStore = AppStore(database)
+            val serverSettings = ServerSettingsStore(database)
+            val defaultApp = appStore.default()?.slug ?: AppSlug.DEFAULT
+            val screenStore = ScreenStore(database).forApp(defaultApp)
+            val settingsStore = SettingsStore(database).forApp(defaultApp)
+            val componentStore = ComponentStore(database).forApp(defaultApp)
+            val mediaStore = MediaStore(database).forApp(defaultApp)
             val adminScreens = AdminScreens(
-                ScreenStore(database),
-                SettingsStore(database),
+                screenStore,
+                settingsStore,
                 imageLoader,
                 dataLoader = dataLoader,
-                components = ComponentStore(database),
+                components = componentStore,
                 media = mediaStore,
+                apps = appStore,
             )
             adminScreens.importIfEmpty(dataDir)
             val userStore = UserStore(database)
@@ -122,11 +133,8 @@ fun main() {
             LiveScreens(adminScreens.load(), initialHome = adminScreens.homeScreen()).also { live ->
                 admin = AdminPanelConfig(
                     auth,
-                    ScreenStore(database),
-                    SettingsStore(database),
+                    AdminStores(appStore, serverSettings, screenStore, settingsStore, componentStore, mediaStore),
                     AdminPublishing(adminScreens, live),
-                    components = ComponentStore(database),
-                    media = mediaStore,
                     allowHttp = System.getenv("COMPOSECAST_ADMIN_ALLOW_HTTP").toBoolean(),
                     // The wizard's API probe follows the image rule (T-026): private hosts only for local development.
                     allowPrivateApiHosts = allowPrivateImageHosts,
@@ -141,9 +149,9 @@ fun main() {
                         .toSet(),
                     pruneExpiredSessions = userStore::deleteExpiredSessions,
                     authoring = AuthoringStores(
-                        ScreenChatStore(database),
+                        ScreenChatStore(database).forApp(defaultApp),
                         AiLessonStore(database),
-                        AgentTokenStore(database),
+                        AgentTokenStore(database).forApp(defaultApp),
                     ),
                 )
             }
@@ -158,16 +166,11 @@ fun main() {
 /** The admin panel of admin mode (T-007); `null` in files mode, where `/admin` does not exist. */
 class AdminPanelConfig(
     val auth: AdminAuth,
-    val screens: ScreenStore,
-    val settings: SettingsStore,
+    val stores: AdminStores,
     val publishing: ScreenPublishing,
     val allowHttp: Boolean = false,
     val allowPrivateApiHosts: Boolean = false,
     val phoneRenderer: PhoneRenderer? = null,
-    /** Custom components page (T-049); null = not shown. */
-    val components: ComponentStore? = null,
-    /** Stored media assets (AI-generated images served at `/media/{id}`); null = disabled. */
-    val media: MediaStore? = null,
     /** Periodically removes expired admin sessions (T-053); null in tests without a background loop. */
     val pruneExpiredSessions: (() -> Int)? = null,
     /** CIDRs allowed to supply X-Forwarded-For for the admin login limiter. */
@@ -213,18 +216,15 @@ fun Application.module(
     admin?.let {
         adminPanel(
             it.auth,
-            it.screens,
-            it.settings,
+            it.stores,
             it.publishing,
             it.allowHttp,
             it.allowPrivateApiHosts,
             it.phoneRenderer,
-            it.components,
-            it.media,
             it.trustedProxyCidrs,
             it.authoring,
         )
-        it.media?.let { mediaStore ->
+        it.stores.media?.let { mediaStore ->
             routing {
                 get("/media/{id}") {
                     val id = call.parameters["id"].orEmpty()

@@ -37,9 +37,9 @@ internal abstract class MobileChatTestBase {
     )
 
     protected fun configureAi() {
-        host.settings[AppKeys.AI_PROVIDER] = "ollama"
-        host.settings[AppKeys.AI_BASE_URL] = "http://ai.example.com"
-        host.settings[AppKeys.AI_MODEL] = "test-model"
+        host.serverSettings[AppKeys.AI_PROVIDER] = "ollama"
+        host.serverSettings[AppKeys.AI_BASE_URL] = "http://ai.example.com"
+        host.serverSettings[AppKeys.AI_MODEL] = "test-model"
     }
 
     protected fun json(response: String) = Json.parseToJsonElement(response).jsonObject

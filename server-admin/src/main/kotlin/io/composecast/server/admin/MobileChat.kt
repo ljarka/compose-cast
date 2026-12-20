@@ -31,7 +31,7 @@ internal suspend fun ApplicationCall.chatTurn(deps: MobileApi) {
     if (message.length > MAX_CHAT_MESSAGE) {
         return error(HttpStatusCode.BadRequest, "too_long", "A message may have at most $MAX_CHAT_MESSAGE characters.")
     }
-    if (AiConfig.from(deps.settings) == null) {
+    if (AiConfig.from(deps.serverSettings) == null) {
         return error(HttpStatusCode.BadRequest, "ai_not_configured", ScreenAiOutcome.notConfigured.message)
     }
     val user = adminUser
@@ -99,7 +99,7 @@ private suspend fun ApplicationCall.learnFromPreviousFailure(
     val store = application.attributes.getOrNull(AiLessonStoreKey) ?: return
     val failed = before.lastOrNull()
         ?.takeIf { it.role == ROLE_AGENT && !it.undone && !it.problems.isNullOrBlank() } ?: return
-    val config = AiConfig.from(deps.settings) ?: return
+    val config = AiConfig.from(deps.serverSettings) ?: return
     learnFromFix(
         store = store,
         aiClient = deps.aiClient,

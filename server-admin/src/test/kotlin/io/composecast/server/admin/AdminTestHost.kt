@@ -4,10 +4,12 @@ import io.composecast.protocol.ChromeJson
 import io.composecast.protocol.NavigationConfig
 import io.composecast.server.store.AgentTokenStore
 import io.composecast.server.store.AiLessonStore
+import io.composecast.server.store.AppStore
 import io.composecast.server.store.ComponentStore
 import io.composecast.server.store.MediaStore
 import io.composecast.server.store.ScreenChatStore
 import io.composecast.server.store.ScreenStore
+import io.composecast.server.store.ServerSettingsStore
 import io.composecast.server.store.SettingsStore
 import io.composecast.server.store.StoreDatabase
 import io.composecast.server.store.UserStore
@@ -33,6 +35,8 @@ internal class AdminTestHost {
     val databaseFile = Files.createTempDirectory("composecast-admin").resolve("compose-cast.db")
     private val database = StoreDatabase.open(databaseFile)
     val auth = AdminAuth(UserStore(database), bcryptCost = 4) // the minimum: fast tests
+    val apps = AppStore(database)
+    val serverSettings = ServerSettingsStore(database)
     val screens = ScreenStore(database)
     val settings = SettingsStore(database)
     val components = ComponentStore(database)
@@ -176,13 +180,18 @@ internal class AdminTestHost {
             root = routing {
                 adminRoutes(
                     auth,
-                    screens,
-                    settings,
+                    AdminStores(
+                        apps = apps,
+                        serverSettings = serverSettings,
+                        screens = screens,
+                        settings = settings,
+                        components = components.takeIf { withComponents },
+                        media = media.takeIf { withMedia },
+                    ),
                     publishing,
                     allowHttp,
                     probe = probe,
                     phoneRenderer = phoneRenderer,
-                    components = components.takeIf { withComponents },
                     ai = AdminAiSupport(
                         chat = aiClient,
                         image = imageAiClient,

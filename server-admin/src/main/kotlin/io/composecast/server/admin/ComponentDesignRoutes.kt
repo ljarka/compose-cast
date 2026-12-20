@@ -63,7 +63,7 @@ internal fun Route.componentDesignRoutes(
                 *timeFields("draftUpdatedAt", stored.updatedAt).toTypedArray(),
                 "history" to historyRows(components, stored.id),
                 "phoneImage" to (phoneRenderer != null),
-                "hasAi" to (AiConfig.from(settings) != null),
+                "hasAi" to call.hasAi,
             ),
         )
     }
@@ -97,7 +97,7 @@ private suspend fun ApplicationCall.componentAiChat(
     aiClient: ComponentAiClient,
 ) {
     val stored = components.get(screenId) ?: return componentNotFound()
-    val config = AiConfig.from(settings)
+    val config = serverSettings?.let { AiConfig.from(it) }
         ?: return aiError("AI provider is not configured. Configure Ollama or an OpenAI-compatible API in Agents.")
     val req = try {
         Json { ignoreUnknownKeys = true }.decodeFromString(AiChatRequest.serializer(), receiveText())

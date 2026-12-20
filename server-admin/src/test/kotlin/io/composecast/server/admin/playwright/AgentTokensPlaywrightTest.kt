@@ -75,7 +75,7 @@ class AgentTokensPlaywrightTest {
                 page.waitForURL("**/admin/agents?saved#ai")
                 assertThat(page.getByText("AI settings saved.")).isVisible()
                 assertEquals("gemma3", page.inputValue("#aiModel"))
-                assertEquals("ollama", env.host.settings[io.composecast.server.admin.AppKeys.AI_PROVIDER])
+                assertEquals("ollama", env.host.serverSettings[io.composecast.server.admin.AppKeys.AI_PROVIDER])
             }
         }
     }

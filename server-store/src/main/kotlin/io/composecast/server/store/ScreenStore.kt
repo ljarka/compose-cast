@@ -14,20 +14,28 @@ import java.time.Clock
 import java.time.Instant
 
 /**
- * documents of the admin mode (T-007). Stores screen JSON as text and never parses it: callers
- * validate (`ScreenDefinition.problems()`) before [saveDraft] / [publish], so the store stays
- * independent of the screen model and nothing invalid is ever stored as live.
+ * Documents of the admin mode (T-007, scoped per app since T-089). Stores screen JSON as text and
+ * never parses it: callers validate (`ScreenDefinition.problems()`) before [saveDraft] / [publish],
+ * so the store stays independent of the screen model and nothing invalid is ever stored as live.
  */
 open class ScreenStore internal constructor(
     private val database: StoreDatabase,
     private val clock: Clock,
-    tables: DocumentTables,
+    private val tables: DocumentTables,
+    val appId: String = AppSlug.DEFAULT,
 ) {
-    constructor(database: StoreDatabase, clock: Clock = Clock.systemUTC()) : this(database, clock, ScreenTables)
+    constructor(
+        database: StoreDatabase,
+        clock: Clock = Clock.systemUTC(),
+        appId: String = AppSlug.DEFAULT,
+    ) : this(database, clock, ScreenTables, appId)
 
     private val documents = tables.documents
     private val history = tables.history
     private val chatTurns = tables.chatTurns
+
+    /** Returns a view of this store scoped to [slug]. */
+    open fun forApp(slug: String): ScreenStore = ScreenStore(database, clock, tables, slug)
 
     data class StoredScreen(
         val id: String,
@@ -46,31 +54,40 @@ open class ScreenStore internal constructor(
         val publishedBy: String,
     )
 
-    fun isEmpty(): Boolean = database.tx { documents.selectAll().empty() }
+    fun isEmpty(): Boolean = database.tx {
+        documents.selectAll().where { documents.appId eq appId }.empty()
+    }
 
-    /** All screens, ordered by id. */
-    fun list(): List<StoredScreen> = database.tx { documents.selectAll().orderBy(documents.id).map(::screen) }
+    /** All screens of [appId], ordered by id. */
+    fun list(): List<StoredScreen> = database.tx {
+        documents.selectAll().where { documents.appId eq appId }.orderBy(documents.id).map(::screen)
+    }
 
-    fun get(id: String): StoredScreen? =
-        database.tx { documents.selectAll().where { documents.id eq id }.singleOrNull()?.let(::screen) }
+    fun get(id: String): StoredScreen? = database.tx {
+        documents.selectAll()
+            .where { (documents.appId eq appId) and (documents.id eq id) }
+            .singleOrNull()?.let(::screen)
+    }
 
     /** Removes [id], its history and (screens) its chat turns; returns true when a row was deleted. */
     fun delete(id: String): Boolean = database.tx {
-        history.deleteWhere { history.screenId eq id }
-        chatTurns?.let { turns -> turns.deleteWhere { turns.screenId eq id } }
-        documents.deleteWhere { documents.id eq id } > 0
+        history.deleteWhere { (history.appId eq appId) and (history.screenId eq id) }
+        chatTurns?.let { turns -> turns.deleteWhere { (turns.appId eq appId) and (turns.screenId eq id) } }
+        documents.deleteWhere { (documents.appId eq appId) and (documents.id eq id) } > 0
     }
 
     /** Removes a single past revision [revisionId] of [screenId]; returns true when a row was deleted. */
     fun deleteRevision(screenId: String, revisionId: Int): Boolean = database.tx {
         history.deleteWhere {
-            (history.screenId eq screenId) and (history.id eq revisionId)
+            (history.appId eq appId) and (history.screenId eq screenId) and (history.id eq revisionId)
         } > 0
     }
 
-    /** Live JSON of every published screen, ordered by id: what apps are served. */
+    /** Live JSON of every published screen in [appId], ordered by id: what apps are served. */
     fun live(): Map<String, String> = database.tx {
-        documents.selectAll().where { documents.liveJson.isNotNull() }.orderBy(documents.id)
+        documents.selectAll()
+            .where { (documents.appId eq appId) and documents.liveJson.isNotNull() }
+            .orderBy(documents.id)
             .associate { it[documents.id] to it[documents.liveJson]!! }
     }
 
@@ -78,12 +95,13 @@ open class ScreenStore internal constructor(
     fun saveDraft(id: String, json: String) {
         val now = now()
         database.tx {
-            val updated = documents.update({ documents.id eq id }) {
+            val updated = documents.update({ (documents.appId eq appId) and (documents.id eq id) }) {
                 it[draftJson] = json
                 it[updatedAt] = now
             }
             if (updated == 0) {
                 documents.insert {
+                    it[documents.appId] = this@ScreenStore.appId
                     it[documents.id] = id
                     it[draftJson] = json
                     it[updatedAt] = now
@@ -95,7 +113,10 @@ open class ScreenStore internal constructor(
     /** Clears the pending draft of a published screen, reverting the editor to its live version. */
     fun discardDraft(id: String): Boolean = database.tx {
         documents.update(
-            { (documents.id eq id) and documents.liveJson.isNotNull() and documents.draftJson.isNotNull() },
+            {
+                (documents.appId eq appId) and (documents.id eq id) and
+                    documents.liveJson.isNotNull() and documents.draftJson.isNotNull()
+            },
         ) {
             it[draftJson] = null
         } > 0
@@ -122,7 +143,7 @@ open class ScreenStore internal constructor(
         now: String,
         keepDraft: Boolean = false,
     ) {
-        val updated = documents.update({ documents.id eq id }) {
+        val updated = documents.update({ (documents.appId eq appId) and (documents.id eq id) }) {
             it[liveJson] = json
             if (!keepDraft) it[draftJson] = null
             it[updatedAt] = now
@@ -131,6 +152,7 @@ open class ScreenStore internal constructor(
         }
         if (updated == 0) {
             documents.insert {
+                it[documents.appId] = this@ScreenStore.appId
                 it[documents.id] = id
                 it[liveJson] = json
                 it[updatedAt] = now
@@ -139,6 +161,7 @@ open class ScreenStore internal constructor(
             }
         }
         history.insert {
+            it[history.appId] = this@ScreenStore.appId
             it[screenId] = id
             it[history.json] = json
             it[publishedAt] = now
@@ -148,7 +171,8 @@ open class ScreenStore internal constructor(
 
     /** Published versions of [id], newest first. */
     fun history(id: String): List<Revision> = database.tx {
-        history.selectAll().where { history.screenId eq id }
+        history.selectAll()
+            .where { (history.appId eq appId) and (history.screenId eq id) }
             .orderBy(history.id, SortOrder.DESC)
             .map(::revision)
     }
@@ -156,7 +180,7 @@ open class ScreenStore internal constructor(
     /** Revision [revisionId] of [id], or null. */
     fun revision(id: String, revisionId: Int): Revision? = database.tx {
         history.selectAll()
-            .where { (history.screenId eq id) and (history.id eq revisionId) }
+            .where { (history.appId eq appId) and (history.screenId eq id) and (history.id eq revisionId) }
             .singleOrNull()?.let(::revision)
     }
 
@@ -191,9 +215,14 @@ open class ScreenStore internal constructor(
 }
 
 /**
- * Custom components of the admin mode (T-049, ADR 0033): drafts, publish, history and rollback like
- * screens, in their own tables (`components`, `component_history`). Callers validate
- * (`CustomComponents.check`) before storing.
+ * Custom components of the admin mode (T-049, ADR 0033, scoped per app since T-089): drafts,
+ * publish, history and rollback like screens, in their own tables (`components`,
+ * `component_history`). Callers validate (`CustomComponents.check`) before storing.
  */
-class ComponentStore(database: StoreDatabase, clock: Clock = Clock.systemUTC()) :
-    ScreenStore(database, clock, ComponentTables)
+class ComponentStore(
+    private val database: StoreDatabase,
+    private val clock: Clock = Clock.systemUTC(),
+    appId: String = AppSlug.DEFAULT,
+) : ScreenStore(database, clock, ComponentTables, appId) {
+    override fun forApp(slug: String): ComponentStore = ComponentStore(database, clock, slug)
+}

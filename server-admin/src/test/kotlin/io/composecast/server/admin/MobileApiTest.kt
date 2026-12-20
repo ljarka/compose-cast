@@ -52,9 +52,9 @@ class MobileApiTest {
     )
 
     private fun configureAi() {
-        host.settings[AppKeys.AI_PROVIDER] = "ollama"
-        host.settings[AppKeys.AI_BASE_URL] = "http://ai.example.com"
-        host.settings[AppKeys.AI_MODEL] = "test-model"
+        host.serverSettings[AppKeys.AI_PROVIDER] = "ollama"
+        host.serverSettings[AppKeys.AI_BASE_URL] = "http://ai.example.com"
+        host.serverSettings[AppKeys.AI_MODEL] = "test-model"
     }
 
     private fun reply(text: String, suggestions: String = "") =

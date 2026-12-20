@@ -23,6 +23,7 @@ import io.composecast.server.sdk.RemoteScreen
 import io.composecast.server.sdk.RenderContext
 import io.composecast.server.sdk.ScreenRegistry
 import io.composecast.server.sdk.composeCast
+import io.composecast.server.store.AppStore
 import io.composecast.server.store.ComponentStore
 import io.composecast.server.store.MediaStore
 import io.composecast.server.store.ScreenStore
@@ -48,6 +49,8 @@ class AdminScreens(
     private val components: ComponentStore? = null,
     /** Stored media assets (AI-generated images served at `/media/{id}`); null = none. */
     private val media: MediaStore? = null,
+    /** Apps table (T-089); when set, `apps.name` is kept in sync with the published brand's name. */
+    private val apps: AppStore? = null,
 ) {
     private val effectiveImageLoader: ImageLoader = if (media == null) {
         imageLoader
@@ -66,7 +69,10 @@ class AdminScreens(
     fun importIfEmpty(dataDir: Path): Int {
         if (!screens.isEmpty() || !dataDir.resolve("screens").isDirectory()) return 0
         val files = loadScreens(dataDir, effectiveImageLoader, dataLoader) // validates everything first
-        files.brand?.let { settings[SettingsStore.BRAND] = Json.encodeToString(BrandConfig.serializer(), it) }
+        files.brand?.let {
+            settings[SettingsStore.BRAND] = Json.encodeToString(BrandConfig.serializer(), it)
+            if (it.name.isNotBlank()) apps?.rename(screens.appId, it.name)
+        }
         files.navigation.takeIf { it.items.isNotEmpty() }?.let {
             settings[SettingsStore.NAVIGATION] =
                 ChromeJson.encode(it)
@@ -129,6 +135,7 @@ class AdminScreens(
         require(brand.problems().isEmpty()) { brand.problems().joinToString("; ") }
         val registry = build(screens.live(), brandJson)
         settings[SettingsStore.BRAND] = brandJson
+        if (brand.name.isNotBlank()) apps?.rename(screens.appId, brand.name)
         serve(registry)
     }
 

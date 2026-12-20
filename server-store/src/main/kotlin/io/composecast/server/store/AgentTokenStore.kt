@@ -13,10 +13,18 @@ import java.time.Instant
 import java.time.temporal.ChronoUnit
 
 /**
- * Personal agent tokens (T-084): what an account's AI agents (MCP clients) sign in with. Stores what
- * it is given: the token's hash as id (made by `server-admin`), a display prefix, the role as text.
+ * Personal agent tokens (T-084, per app since T-089): what an account's AI agents (MCP clients)
+ * sign in with. Stores what it is given: the token's hash as id (made by `server-admin`), a
+ * display prefix, the role as text, and the app it is bound to.
  */
-class AgentTokenStore(private val database: StoreDatabase, private val clock: Clock = Clock.systemUTC()) {
+class AgentTokenStore(
+    private val database: StoreDatabase,
+    private val clock: Clock = Clock.systemUTC(),
+    val appId: String = AppSlug.DEFAULT,
+) {
+    /** Returns a view of this store scoped to [slug]. */
+    fun forApp(slug: String): AgentTokenStore = AgentTokenStore(database, clock, slug)
+
     data class Token(
         /** SHA-256 of the token (hex); never the token itself. */
         val id: String,
@@ -27,35 +35,39 @@ class AgentTokenStore(private val database: StoreDatabase, private val clock: Cl
         val createdAt: Instant,
         val expiresAt: Instant?,
         val lastUsedAt: Instant?,
+        val appId: String = AppSlug.DEFAULT,
     )
 
     fun create(id: String, userId: Int, name: String, role: String, prefix: String, expiresAt: Instant?): Token {
         val now = now()
+        val exp = expiresAt?.truncatedTo(ChronoUnit.SECONDS)
         database.tx {
             AgentTokens.insert {
                 it[AgentTokens.id] = id
+                it[AgentTokens.appId] = this@AgentTokenStore.appId
                 it[AgentTokens.userId] = userId
                 it[AgentTokens.name] = name
                 it[AgentTokens.role] = role
                 it[AgentTokens.prefix] = prefix
                 it[AgentTokens.createdAt] = now.toString()
-                it[AgentTokens.expiresAt] = expiresAt?.truncatedTo(ChronoUnit.SECONDS)?.toString()
+                it[AgentTokens.expiresAt] = exp?.toString()
             }
         }
-        return Token(id, userId, name, role, prefix, now, expiresAt?.truncatedTo(ChronoUnit.SECONDS), null)
+        return Token(id, userId, name, role, prefix, now, exp, null, appId)
     }
 
-    /** The tokens of [userId], newest first. */
+    /** The tokens of [userId] for [appId], newest first. */
     fun list(userId: Int): List<Token> = database.tx {
         AgentTokens.selectAll()
-            .where { AgentTokens.userId eq userId }
+            .where { (AgentTokens.appId eq appId) and (AgentTokens.userId eq userId) }
             .orderBy(AgentTokens.createdAt to SortOrder.DESC)
             .map(::token)
     }
 
     /**
-     * The unexpired token with hash [id], its use recorded (at most once a minute, so a busy agent
-     * does not write on every call); an expired one is deleted.
+     * The unexpired token with hash [id] (any app: `/admin/api/mcp` resolves the app from the
+     * token), its use recorded (at most once a minute, so a busy agent does not write on every
+     * call); an expired one is deleted.
      */
     fun use(id: String): Token? = database.tx {
         val row = AgentTokens.selectAll().where { AgentTokens.id eq id }.singleOrNull() ?: return@tx null
@@ -71,9 +83,11 @@ class AgentTokenStore(private val database: StoreDatabase, private val clock: Cl
         token
     }
 
-    /** Revokes token [id] of [userId]; false when [userId] has no such token. */
+    /** Revokes token [id] of [userId] in [appId]; false when no such token exists. */
     fun revoke(userId: Int, id: String): Boolean = database.tx {
-        AgentTokens.deleteWhere { (AgentTokens.id eq id) and (AgentTokens.userId eq userId) } > 0
+        AgentTokens.deleteWhere {
+            (AgentTokens.appId eq appId) and (AgentTokens.id eq id) and (AgentTokens.userId eq userId)
+        } > 0
     }
 
     private fun now() = clock.instant().truncatedTo(ChronoUnit.SECONDS)
@@ -87,5 +101,6 @@ class AgentTokenStore(private val database: StoreDatabase, private val clock: Cl
         createdAt = Instant.parse(row[AgentTokens.createdAt]),
         expiresAt = row[AgentTokens.expiresAt]?.let(Instant::parse),
         lastUsedAt = row[AgentTokens.lastUsedAt]?.let(Instant::parse),
+        appId = row[AgentTokens.appId],
     )
 }

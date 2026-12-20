@@ -3,7 +3,7 @@ package io.composecast.server.admin
 import io.composecast.server.sdk.HttpImageLoader
 import io.composecast.server.sdk.ImageLoader
 import io.composecast.server.store.MediaStore
-import io.composecast.server.store.SettingsStore
+import io.composecast.server.store.ServerSettingsStore
 import io.ktor.http.CacheControl
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
@@ -58,7 +58,7 @@ internal data class ImageAiConfig(
     val apiKey: String = "",
 ) {
     companion object {
-        fun from(settings: SettingsStore): ImageAiConfig? {
+        fun from(settings: ServerSettingsStore): ImageAiConfig? {
             val provider = settings[AppKeys.AI_IMAGE_PROVIDER]?.trim()?.lowercase().orEmpty()
             val baseUrl = settings[AppKeys.AI_IMAGE_BASE_URL]?.trim()?.trimEnd('/').orEmpty()
             val model = settings[AppKeys.AI_IMAGE_MODEL]?.trim().orEmpty()
@@ -320,7 +320,7 @@ internal class ImageAiClient(
 
 private val LenientImageJson = Json { ignoreUnknownKeys = true }
 
-internal fun Route.mediaRoutes(media: MediaStore, settings: SettingsStore, imageAiClient: ImageAiClient) {
+internal fun Route.mediaRoutes(media: MediaStore, settings: ServerSettingsStore, imageAiClient: ImageAiClient) {
     route("/media") {
         get("/{id}") {
             val id = call.parameters["id"].orEmpty()
@@ -339,7 +339,7 @@ internal fun Route.mediaRoutes(media: MediaStore, settings: SettingsStore, image
 
 private suspend fun ApplicationCall.generateMediaImage(
     media: MediaStore,
-    settings: SettingsStore,
+    settings: ServerSettingsStore,
     imageAiClient: ImageAiClient,
 ) {
     val config = ImageAiConfig.from(settings)

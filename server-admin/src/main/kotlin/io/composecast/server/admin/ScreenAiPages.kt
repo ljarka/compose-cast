@@ -45,7 +45,7 @@ private suspend fun ApplicationCall.screenAiChat(
     publishing: ScreenPublishing,
     aiClient: ComponentAiClient,
 ) {
-    if (AiConfig.from(settings) == null) return respondOutcome(ScreenAiOutcome.notConfigured)
+    if (serverSettings?.let { AiConfig.from(it) } == null) return respondOutcome(ScreenAiOutcome.notConfigured)
     val req = try {
         LenientJson.decodeFromString(ScreenAiChatRequest.serializer(), receiveText())
     } catch (e: Exception) {

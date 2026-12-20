@@ -64,9 +64,9 @@ class ComponentAiTest {
             }.toString()
         }
 
-        host.settings[AppKeys.AI_PROVIDER] = "ollama"
-        host.settings[AppKeys.AI_BASE_URL] = "http://host.docker.internal:11434"
-        host.settings[AppKeys.AI_MODEL] = "llama3.2-vision"
+        host.serverSettings[AppKeys.AI_PROVIDER] = "ollama"
+        host.serverSettings[AppKeys.AI_BASE_URL] = "http://host.docker.internal:11434"
+        host.serverSettings[AppKeys.AI_MODEL] = "llama3.2-vision"
         host.components.saveDraft("promo", validPromoJson())
 
         host.run(withComponents = true, aiClient = fakeAi) { client ->
@@ -133,10 +133,10 @@ class ComponentAiTest {
             }.toString()
         }
 
-        host.settings[AppKeys.AI_PROVIDER] = "openai"
-        host.settings[AppKeys.AI_BASE_URL] = "https://api.example.com/v1"
-        host.settings[AppKeys.AI_MODEL] = "gpt-4o"
-        host.settings[AppKeys.AI_API_KEY] = "sk-secret"
+        host.serverSettings[AppKeys.AI_PROVIDER] = "openai"
+        host.serverSettings[AppKeys.AI_BASE_URL] = "https://api.example.com/v1"
+        host.serverSettings[AppKeys.AI_MODEL] = "gpt-4o"
+        host.serverSettings[AppKeys.AI_API_KEY] = "sk-secret"
         host.components.saveDraft("promo", validPromoJson())
 
         host.run(withComponents = true, aiClient = fakeAi) { client ->

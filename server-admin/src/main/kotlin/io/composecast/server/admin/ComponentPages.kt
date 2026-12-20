@@ -99,7 +99,7 @@ internal fun Route.componentPages(
                     checkComponent(stored.id, json, settings),
                     notice,
                     phoneRenderer != null,
-                    hasAi = AiConfig.from(settings) != null,
+                    hasAi = call.hasAi,
                 )
             }
             post {

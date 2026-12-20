@@ -1,7 +1,7 @@
 package io.composecast.server.admin
 
 import io.composecast.server.sdk.CustomComponents
-import io.composecast.server.store.SettingsStore
+import io.composecast.server.store.ServerSettingsStore
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -27,7 +27,7 @@ import java.time.Duration
  */
 internal data class AiConfig(val provider: String, val baseUrl: String, val model: String, val apiKey: String = "") {
     companion object {
-        fun from(settings: SettingsStore): AiConfig? {
+        fun from(settings: ServerSettingsStore): AiConfig? {
             val provider = settings[AppKeys.AI_PROVIDER]?.trim()?.lowercase().orEmpty()
             val baseUrl = settings[AppKeys.AI_BASE_URL]?.trim()?.trimEnd('/').orEmpty()
             val model = settings[AppKeys.AI_MODEL]?.trim().orEmpty()

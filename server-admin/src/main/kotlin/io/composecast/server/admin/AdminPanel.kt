@@ -7,10 +7,12 @@ import freemarker.template.TemplateExceptionHandler
 import io.composecast.server.mcp.mcpEndpoint
 import io.composecast.server.store.AgentTokenStore
 import io.composecast.server.store.AiLessonStore
+import io.composecast.server.store.AppStore
 import io.composecast.server.store.ComponentStore
 import io.composecast.server.store.MediaStore
 import io.composecast.server.store.ScreenChatStore
 import io.composecast.server.store.ScreenStore
+import io.composecast.server.store.ServerSettingsStore
 import io.composecast.server.store.SettingsStore
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpMethod
@@ -58,14 +60,11 @@ import kotlinx.serialization.Serializable
  */
 fun Application.adminPanel(
     auth: AdminAuth,
-    screens: ScreenStore,
-    settings: SettingsStore,
+    stores: AdminStores,
     publishing: ScreenPublishing,
     allowHttp: Boolean = false,
     allowPrivateApiHosts: Boolean = false,
     phoneRenderer: PhoneRenderer? = null,
-    components: ComponentStore? = null,
-    media: MediaStore? = null,
     trustedProxyCidrs: Set<String> = emptySet(),
     authoring: AuthoringStores = AuthoringStores(),
 ) {
@@ -73,16 +72,14 @@ fun Application.adminPanel(
     routing {
         adminRoutes(
             auth,
-            screens,
-            settings,
+            stores,
             publishing,
             allowHttp,
             ApiProbe(allowPrivateHosts = allowPrivateApiHosts),
             phoneRenderer = phoneRenderer,
-            components = components,
             rateLimiter = LoginRateLimiter(trustedProxyCidrs = trustedProxyCidrs),
             ai = AdminAiSupport(
-                media = media,
+                media = stores.media,
                 chatHistory = authoring.chat,
                 lessons = authoring.lessons,
                 agentTokens = authoring.agentTokens?.let { AgentTokens(it, auth) },
@@ -104,6 +101,19 @@ internal fun Configuration.adminFreeMarker() {
 internal data class AdminSession(val token: String)
 
 internal const val SESSION_COOKIE = "composecast_admin"
+
+/**
+ * Core database stores used by the admin panel (ADR 0062, T-089): server-wide [apps] and
+ * [serverSettings] plus per-app [screens], [settings], optional [components] and [media].
+ */
+class AdminStores(
+    val apps: AppStore,
+    val serverSettings: ServerSettingsStore,
+    val screens: ScreenStore,
+    val settings: SettingsStore,
+    val components: ComponentStore? = null,
+    val media: MediaStore? = null,
+)
 
 /**
  * The stores of AI authoring: [chat] = the phone chat's history (T-079; null = no
@@ -132,23 +142,28 @@ internal data class AdminAiSupport(
 /** [extra] adds routes behind the login (tests use it to check the role policy on mutating routes). */
 internal fun Route.adminRoutes(
     auth: AdminAuth,
-    screens: ScreenStore,
-    settings: SettingsStore,
+    stores: AdminStores,
     publishing: ScreenPublishing,
     allowHttp: Boolean,
     probe: ApiProbe = ApiProbe(),
     phoneRenderer: PhoneRenderer? = null,
-    components: ComponentStore? = null,
     rateLimiter: LoginRateLimiter = LoginRateLimiter(),
     ai: AdminAiSupport = AdminAiSupport(),
     extra: Route.() -> Unit = {},
 ) {
+    val screens = stores.screens
+    val settings = stores.settings
+    val serverSettings = stores.serverSettings
+    val apps = stores.apps
+    val components = stores.components
     phoneRenderer?.let { application.attributes.put(PhoneRendererKey, it) } // T-048: editors show the phone frame
     components?.let { application.attributes.put(ComponentStoreKey, it) } // T-049: palette "My components"
     ai.media?.let { application.attributes.put(MediaStoreKey, it) }
     ai.lessons?.let { application.attributes.put(AiLessonStoreKey, it) }
     application.attributes.put(ImageAiClientKey, ai.image)
     application.attributes.put(SettingsStoreKey, settings)
+    application.attributes.put(ServerSettingsStoreKey, serverSettings)
+    application.attributes.put(AppStoreKey, apps)
     application.attributes.put(DraftUndoHistoryKey, DraftUndoHistory())
     route("/admin") {
         install(SecurityHeaders)
@@ -200,7 +215,9 @@ internal fun Route.adminRoutes(
         }
         // T-079: the phone authoring chat (JSON + bearer token), only with a chat store.
         ai.chatHistory?.let {
-            mobileApi(MobileApi(auth, screens, settings, publishing, it, ai.chat, rateLimiter, allowHttp))
+            mobileApi(
+                MobileApi(auth, screens, settings, serverSettings, publishing, it, ai.chat, rateLimiter, allowHttp),
+            )
         }
 
         // T-084: MCP tools for agents (bearer agent token, no cookie).
@@ -226,14 +243,14 @@ internal fun Route.adminRoutes(
             get { call.seeOther(if (screens.isEmpty()) "/admin/templates" else "/admin/screens") }
             screenPages(screens, settings, publishing)
             visualPages(screens, probe, publishing, settings, ai.chat)
-            settingsPages(settings, publishing)
+            settingsPages(settings, serverSettings, apps, publishing)
             navigationPages(screens, publishing)
             usersPages(auth)
-            agentsPages(settings, ai.lessons, ai.agentTokens)
+            agentsPages(serverSettings, ai.lessons, ai.agentTokens)
             templatesPages(screens, settings, publishing)
             phoneRenderer?.let { phonePreview(screens, publishing, it) }
             components?.let { componentPages(it, screens, settings, publishing, phoneRenderer, ai.chat) }
-            ai.media?.let { mediaRoutes(it, settings, ai.image) }
+            ai.media?.let { mediaRoutes(it, serverSettings, ai.image) }
             extra()
         }
     }
@@ -254,18 +271,23 @@ internal fun ApplicationCall.page(title: String): Map<String, Any> = adminUser.l
     )
 }
 
-/** Whether admin debug mode (AI section reference IDs on headings) is enabled in settings. */
+/** Whether admin debug mode (AI section reference IDs on headings) is enabled in server settings. */
 internal val ApplicationCall.isDebugMode: Boolean
-    get() = application.attributes.getOrNull(SettingsStoreKey)?.get(AppKeys.DEBUG_MODE) == "true"
+    get() = application.attributes.getOrNull(ServerSettingsStoreKey)?.get(AppKeys.DEBUG_MODE) == "true"
 
 internal val ApplicationCall.hasAi: Boolean
-    get() = application.attributes.getOrNull(SettingsStoreKey)?.let { AiConfig.from(it) != null } == true
+    get() = application.attributes.getOrNull(ServerSettingsStoreKey)?.let { AiConfig.from(it) != null } == true
 
 internal val ApplicationCall.hasImageAi: Boolean
     get() = application.attributes.contains(MediaStoreKey) &&
-        application.attributes.getOrNull(SettingsStoreKey)?.let { ImageAiConfig.from(it) != null } == true
+        application.attributes.getOrNull(ServerSettingsStoreKey)?.let { ImageAiConfig.from(it) != null } == true
 
 internal val SettingsStoreKey = AttributeKey<SettingsStore>("composecast.settingsStore")
+internal val ServerSettingsStoreKey = AttributeKey<ServerSettingsStore>("composecast.serverSettingsStore")
+internal val AppStoreKey = AttributeKey<AppStore>("composecast.appStore")
+
+internal val ApplicationCall.serverSettings: ServerSettingsStore?
+    get() = application.attributes.getOrNull(ServerSettingsStoreKey)
 
 /** The side menu item a page belongs to (`_layout.ftl` marks it as the current page). */
 internal fun section(path: String): String = when {
