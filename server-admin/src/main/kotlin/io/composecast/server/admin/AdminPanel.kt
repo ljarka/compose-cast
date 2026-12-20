@@ -304,7 +304,6 @@ internal fun ApplicationCall.page(title: String): Map<String, Any> {
     val user = adminUser
     val ctx = appContextOrNull
     val effectiveRole = ctx?.effectiveRole ?: user.role
-    val allApps = application.attributes.getOrNull(AppStoreKey)?.list().orEmpty()
     return buildMap {
         put("title", title)
         put("user", user)
@@ -317,7 +316,6 @@ internal fun ApplicationCall.page(title: String): Map<String, Any> {
         put("debugMode", isDebugMode)
         put("section", section(request.path()))
         put("appBase", ctx?.basePath ?: "")
-        put("allApps", allApps.map { mapOf("slug" to it.slug, "name" to it.name, "isDefault" to it.isDefault) })
         if (ctx != null) {
             put("app", mapOf("slug" to ctx.slug, "name" to ctx.app.name, "isDefault" to ctx.app.isDefault))
         }

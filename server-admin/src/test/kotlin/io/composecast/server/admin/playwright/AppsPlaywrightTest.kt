@@ -37,12 +37,11 @@ class AppsPlaywrightTest {
                 page.click("#new-app button[type=submit]")
                 page.waitForURL("**/admin/apps/allegro/screens")
                 assertContains(page.content(), "Allegro")
-                assertTrue(page.locator("details.app-switcher").isVisible, "app switcher is always shown inside an app")
                 // Inside an app the header shows its name and a back arrow to all apps.
-                assertContains(page.locator("details.app-switcher summary").textContent().orEmpty(), "Allegro")
+                assertEquals("Allegro", page.locator("#crumb-current").textContent())
                 assertEquals("/admin/apps", page.locator("header .crumb-back").getAttribute("href"))
                 // ... but not inside an app: its menu holds only the app's pages.
-                for (href in listOf("/admin/agents", "/admin/server", "/admin/users")) {
+                for (href in listOf("/admin/apps", "/admin/agents", "/admin/server", "/admin/users")) {
                     assertEquals(0, page.locator("nav.rail a[href='$href']").count(), href)
                 }
 

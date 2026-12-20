@@ -410,7 +410,7 @@
 <header>
   <div style="display:flex;align-items:center;gap:12px">
     <a href="/admin/apps" style="text-decoration:none;color:inherit"><strong class="brand"><@logo/>compose-cast admin<#if debugMode!false><span class="debug-badge">debug</span></#if></strong></a>
-    <#-- Where you are (owner 2026-12-20): Apps, a server page, or the app (back arrow = all apps). -->
+    <#-- Where you are (owner 2026-12-20): Apps, a server page, or the app's name (back arrow = all apps; no switcher). -->
     <#assign crumbLabels = {"apps": "Apps", "agents": "Agents", "server": "Server", "users": "Users"}>
     <#assign crumbSection = section!"">
     <#if app?? || crumbLabels[crumbSection]??>
@@ -420,20 +420,7 @@
     </#if>
     <#if !app??><span class="crumb-current" id="crumb-current">${crumbLabels[crumbSection]}</span></#if>
     </#if>
-    <#if app??>
-      <details class="app-switcher" style="position:relative">
-        <summary style="cursor:pointer;list-style:none;padding:4px 10px;border:1px solid var(--line-strong);border-radius:4px;font:600 13px var(--mono);background:var(--bg)">${app.name} <span class="muted">(${app.slug})</span> ▾</summary>
-        <div style="position:absolute;top:calc(100% + 4px);left:0;min-width:220px;z-index:50;background:var(--card);border:1px solid var(--line-strong);border-radius:6px;padding:6px;box-shadow:0 6px 20px rgba(0,0,0,.18)">
-          <#list allApps![] as a>
-            <a href="/admin/apps/${a.slug}/screens" style="display:flex;justify-content:space-between;align-items:center;padding:6px 8px;border-radius:4px;text-decoration:none;color:var(--fg);font:13px var(--mono)<#if a.slug == app.slug>;background:var(--accent-bg);font-weight:700</#if>">
-              <span>${a.name}</span><span class="muted">${a.slug}</span>
-            </a>
-          </#list>
-          <div style="border-top:1px solid var(--line);margin:6px 0"></div>
-          <a href="/admin/apps" style="display:block;padding:6px 8px;border-radius:4px;text-decoration:none;font:600 12px var(--mono)">All apps →</a>
-        </div>
-      </details>
-    </#if>
+    <#if app??><span class="crumb-current" id="crumb-current" title="${app.slug}">${app.name}</span></#if>
   </div>
   <div class="header-actions">
     <button type="button" id="theme-toggle" class="theme-toggle" aria-label="Toggle dark/light mode" title="Switch admin theme"></button>
@@ -446,10 +433,6 @@
 <div class="shell">
   <#assign current = section!"">
   <nav class="rail" aria-label="Main">
-    <a href="/admin/apps"<#if current == "apps"> aria-current="page"</#if>>
-      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.5"/></svg>
-      <span>Apps</span>
-    </a>
     <#if app??>
     <a href="${appBase}/screens"<#if current == "screens"> aria-current="page"</#if>>
       <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M10.5 18.5h3"/></svg>
@@ -474,7 +457,12 @@
       <span>Settings</span>
     </a>
     <#else>
-    <#-- Server-wide pages: only outside an app (the apps list, Agents, Server, Users). -->
+    <#-- Server-wide pages: only outside an app (the apps list, Agents, Server, Users). Inside an app the
+         header's back arrow and the logo lead back to Apps (owner 2026-12-20). -->
+    <a href="/admin/apps"<#if current == "apps"> aria-current="page"</#if>>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.5"/></svg>
+      <span>Apps</span>
+    </a>
     <a href="/admin/agents"<#if current == "agents"> aria-current="page"</#if>>
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="12" r="4"/><path d="M12 12h9.5M18 12v3.5M21 12v2.5"/></svg>
       <span>Agents</span>

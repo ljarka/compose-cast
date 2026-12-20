@@ -1212,7 +1212,7 @@ README roadmap's "Etap" numbers.
      [ADR 0062](decisions/0062-several-apps-per-server.md)): `/admin` always opens `/admin/apps`
      (cards with QR to `/{slug}/connect`, thumbnails with chrome, create empty/template, make default,
      delete with slug confirmation including the last app); all app pages live under
-     `/admin/apps/{slug}/…` with an always-visible header switcher and legacy redirects from old URLs;
+     `/admin/apps/{slug}/…` with the app's name and a back arrow in the header (owner 2026-12-20: no switcher) and legacy redirects from old URLs;
      central `AppContext`/`RequireApp` gives everyone default read-only access and enforces per-app
      `editor`/`admin` roles; server-wide AI providers, AI lessons and `admin.debugMode` move to
      `/admin/server`; `DraftUndoHistory` is keyed by `(appId, screenId)`.
@@ -1263,4 +1263,5 @@ README roadmap's "Etap" numbers.
      (`admin:agents.lessons`, `/admin/agents/lessons/{id}/approve|delete`) moved from
      `/admin/server` to `/admin/agents`, where the editor's "set up AI" links already pointed;
      Server keeps debug mode only. Deleting an app is a trash icon with a confirmation dialog and
-     the app card's QR fits its box.
+     the app card's QR fits its box. Inside an app the header shows just its name (no switcher)
+     and the side menu drops Apps too: the back arrow or the logo lead to the apps list.
