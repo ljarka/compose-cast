@@ -13,6 +13,6 @@ class AuthoringExtension : ShellExtension {
     override val label: String get() = "Create screens with AI"
 
     @Composable
-    override fun Content(serverUrl: String, client: ComposeCastClient, onClose: () -> Unit) =
-        AuthoringScreen(serverUrl = serverUrl, client = client, onClose = onClose)
+    override fun Content(serverRootUrl: String, appSlug: String?, client: ComposeCastClient, onClose: () -> Unit) =
+        AuthoringScreen(serverRootUrl = serverRootUrl, appSlug = appSlug, client = client, onClose = onClose)
 }

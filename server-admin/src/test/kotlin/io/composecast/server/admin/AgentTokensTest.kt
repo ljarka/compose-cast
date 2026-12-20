@@ -66,16 +66,16 @@ class AgentTokensTest {
     fun `an editor creates a token shown once with the claude command, lists and revokes it`() = host.run { client ->
         val editor = with(host) { client.loginAs(Role.EDITOR) }
         val viewer = with(host) { client.loginAs(Role.VIEWER) }
-        val viewerPage = client.get("/admin/apps/default/agents") { header(HttpHeaders.Cookie, viewer) }.bodyAsText()
+        val viewerPage = client.get("/admin/agents") { header(HttpHeaders.Cookie, viewer) }.bodyAsText()
         assertFalse(
-            """action="/admin/apps/default/agents/tokens"""" in viewerPage,
+            """action="/admin/agents/tokens"""" in viewerPage,
             "viewers cannot change anything: no tokens",
         )
         assertEquals(
             HttpStatusCode.Forbidden,
             client.form(
                 viewer,
-                "/admin/apps/default/agents/tokens",
+                "/admin/agents/tokens",
                 "name" to "x",
                 "role" to "viewer",
                 "validity" to "30",
@@ -84,7 +84,7 @@ class AgentTokensTest {
 
         val tooStrong = client.form(
             editor,
-            "/admin/apps/default/agents/tokens",
+            "/admin/agents/tokens",
             "name" to "x",
             "role" to "admin",
             "validity" to "30",
@@ -93,7 +93,7 @@ class AgentTokensTest {
         assertContains(tooStrong.bodyAsText(), "higher role than your own")
         val noRole = client.form(
             editor,
-            "/admin/apps/default/agents/tokens",
+            "/admin/agents/tokens",
             "name" to "x",
             "role" to "",
             "validity" to "30",
@@ -101,21 +101,21 @@ class AgentTokensTest {
         assertEquals(HttpStatusCode.UnprocessableEntity, noRole.status)
         val badValidity = client.form(
             editor,
-            "/admin/apps/default/agents/tokens",
+            "/admin/agents/tokens",
             "name" to "x",
             "role" to "viewer",
             "validity" to "7",
         )
         assertEquals(HttpStatusCode.UnprocessableEntity, badValidity.status)
         assertTrue(
-            client.get("/admin/apps/default/agents") {
+            client.get("/admin/agents") {
                 header(HttpHeaders.Cookie, editor)
             }.bodyAsText().contains("Agent tokens"),
         )
 
         val created = client.form(
             editor,
-            "/admin/apps/default/agents/tokens",
+            "/admin/agents/tokens",
             "name" to "claude",
             "role" to "editor",
             "validity" to "90",
@@ -126,20 +126,20 @@ class AgentTokensTest {
         assertNotNull(token, "the new token is shown")
         assertTrue(
             Regex(
-                """claude mcp add --transport http compose-cast-default http://localhost(:80)?/admin/api/mcp --header""",
+                """claude mcp add --transport http compose-cast http://localhost(:80)?/admin/api/mcp --header""",
             ).containsMatchIn(page),
             page,
         )
         assertEquals(HttpStatusCode.OK, client.rpc(token, "tools/list").status)
 
-        val list = client.get("/admin/apps/default/agents") { header(HttpHeaders.Cookie, editor) }.bodyAsText()
+        val list = client.get("/admin/agents") { header(HttpHeaders.Cookie, editor) }.bodyAsText()
         assertFalse(token in list, "never shown again")
         assertContains(list, token.take(12) + "…")
 
-        val id = Regex("""/admin/apps/default/agents/tokens/([0-9a-f]{64})/revoke""").find(list)!!.groupValues[1]
+        val id = Regex("""/admin/agents/tokens/([0-9a-f]{64})/revoke""").find(list)!!.groupValues[1]
         assertEquals(
             HttpStatusCode.SeeOther,
-            client.form(editor, "/admin/apps/default/agents/tokens/$id/revoke").status,
+            client.form(editor, "/admin/agents/tokens/$id/revoke").status,
         )
         assertEquals(HttpStatusCode.Unauthorized, client.rpc(token, "tools/list").status)
     }
@@ -165,6 +165,7 @@ class AgentTokensTest {
     @Test
     fun `an agent writes, checks and publishes a screen while data sources stay on the server`() = host.run { client ->
         val user = host.auth.createUser("dev@example.com", host.password, Role.EDITOR)
+        host.apps.setMember(io.composecast.server.store.AppSlug.DEFAULT, user.id, Role.EDITOR.id)
         val token = host.agentTokens.create(user, "claude", Role.EDITOR, null).token
         val weather = ScreenJson.encode(
             ScreenJson.check(
@@ -209,7 +210,10 @@ class AgentTokensTest {
         assertEquals("agent:${user.id}:claude", host.updatedPreviews.last().first, "the agent's phone preview follows")
 
         val link = client.tool(token, "phone_preview_link", """{"id":"contacts"}""").text()
-        assertTrue(Regex("""http://localhost(:80)?/connect\?screen=__preview-test\d""").containsMatchIn(link), link)
+        assertTrue(
+            Regex("""http://localhost(:80)?/default/connect\?screen=__preview-test\d""").containsMatchIn(link),
+            link,
+        )
 
         assertFalse(client.tool(token, "publish", """{"id":"contacts"}""").isError())
         val live = host.screens.get("contacts")!!
@@ -224,9 +228,66 @@ class AgentTokensTest {
     @Test
     fun `a demoted account's token loses its write tools`() = host.run { client ->
         val user = host.auth.createUser("dev@example.com", host.password, Role.EDITOR)
+        host.apps.setMember(io.composecast.server.store.AppSlug.DEFAULT, user.id, Role.EDITOR.id)
         val token = host.agentTokens.create(user, "claude", Role.EDITOR, null).token
         assertTrue("publish" in client.toolNames(token))
         host.auth.updateRole(user.id, Role.VIEWER)
+        host.apps.removeMember(io.composecast.server.store.AppSlug.DEFAULT, user.id)
         assertFalse("publish" in client.toolNames(token))
     }
+
+    @Test
+    fun `shared MCP token lists apps, reads any app, and writes only apps where the account has edit role`() =
+        host.run { client ->
+            host.apps.create("allegro", "Allegro")
+            val user = host.auth.createUser("dev@example.com", host.password, Role.VIEWER)
+            host.apps.setMember("allegro", user.id, Role.EDITOR.id)
+            val token = host.agentTokens.create(user.copy(role = Role.EDITOR), "claude", Role.EDITOR, null).token
+
+            host.screens.forApp("default").publish(
+                "home",
+                ScreenJson.encode(ScreenDefinition("home", "Default Home")),
+                "admin",
+            )
+            host.screens.forApp("allegro").publish(
+                "deals",
+                ScreenJson.encode(ScreenDefinition("deals", "Allegro Deals")),
+                "admin",
+            )
+
+            // list_apps reports both apps with effective roles for this token.
+            val appsText = client.tool(token, "list_apps", "{}").text()
+            assertContains(appsText, "\"allegro\"")
+            assertContains(appsText, "\"editor\"")
+            assertContains(appsText, "\"default\"")
+            assertContains(appsText, "\"viewer\"")
+
+            // Can read screens of both apps.
+            assertContains(client.tool(token, "list_screens", "{}").text(), "\"home\"")
+            assertContains(client.tool(token, "list_screens", """{"app":"allegro"}""").text(), "\"deals\"")
+
+            // Can save and publish on allegro.
+            val ok = client.tool(
+                token,
+                "save_draft",
+                """{"app":"allegro","id":"cart","json":{"id":"cart","title":"Cart"}}""",
+            )
+            assertFalse(ok.isError(), ok.text())
+            assertNotNull(host.screens.forApp("allegro").get("cart"))
+            assertNull(host.screens.forApp("default").get("cart"))
+
+            // Refused to write on default (read-only viewer there).
+            val denied = client.tool(
+                token,
+                "save_draft",
+                """{"app":"default","id":"cart","json":{"id":"cart","title":"Cart"}}""",
+            )
+            assertTrue(denied.isError())
+            assertContains(denied.text(), "Read-only")
+
+            // Unknown app fails cleanly.
+            val unknown = client.tool(token, "list_screens", """{"app":"nope"}""")
+            assertTrue(unknown.isError())
+            assertContains(unknown.text(), "Unknown app 'nope'")
+        }
 }

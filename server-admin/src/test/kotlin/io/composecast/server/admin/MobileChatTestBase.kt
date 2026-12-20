@@ -45,7 +45,8 @@ internal abstract class MobileChatTestBase {
     protected fun json(response: String) = Json.parseToJsonElement(response).jsonObject
 
     protected suspend fun HttpClient.signIn(email: String = "editor@example.com"): String {
-        host.auth.createUser(email, host.password, Role.EDITOR)
+        val user = host.auth.createUser(email, host.password, Role.EDITOR)
+        host.apps.setMember(io.composecast.server.store.AppSlug.DEFAULT, user.id, Role.EDITOR.id)
         val response = post("$api/login") {
             contentType(ContentType.Application.Json)
             setBody("""{"email":"$email","password":"${host.password}"}""")

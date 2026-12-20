@@ -2,6 +2,7 @@ package io.composecast.server.admin
 
 import io.composecast.protocol.ScreenDefinition
 import io.composecast.protocol.ScreenJson
+import io.composecast.server.store.AppStore
 import io.composecast.server.store.ScreenChatStore
 import io.composecast.server.store.ScreenStore
 import io.composecast.server.store.ServerSettingsStore
@@ -33,23 +34,47 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 
-/** What the phone API needs from the panel (T-079). */
+/** What the phone API needs from the panel (T-079, multi-app T-092). */
 internal class MobileApi(
     val auth: AdminAuth,
+    val stores: AdminStores,
+    val publishing: AppPublishing,
+    val chat: ScreenChatStore,
+    val aiClient: ComponentAiClient,
+    val rateLimiter: LoginRateLimiter,
+    val allowHttp: Boolean,
+) {
+    fun forApp(app: AppStore.App): MobileAppApi = MobileAppApi(
+        app = app,
+        screens = stores.screens.forApp(app.slug),
+        settings = stores.settings.forApp(app.slug),
+        serverSettings = stores.serverSettings,
+        publishing = publishing.forApp(app.slug),
+        chat = chat.forApp(app.slug),
+        aiClient = aiClient,
+        apps = stores.apps,
+    )
+}
+
+/** One app's slice of [MobileApi] for a single request. */
+internal class MobileAppApi(
+    val app: AppStore.App,
     val screens: ScreenStore,
     val settings: SettingsStore,
     val serverSettings: ServerSettingsStore,
     val publishing: ScreenPublishing,
     val chat: ScreenChatStore,
     val aiClient: ComponentAiClient,
-    val rateLimiter: LoginRateLimiter,
-    val allowHttp: Boolean,
-)
+    val apps: AppStore,
+) {
+    val slug: String get() = app.slug
+}
 
 /**
- * The phone authoring chat's JSON API at `/admin/api/mobile` (T-079, ADR 0047): the Preview app signs
- * in with an admin account and gets a bearer token (the same `sessions` row as a panel cookie), then
- * chats with the screen AI (ADR 0036: the AI saves only drafts) and publishes by an explicit tap.
+ * The phone authoring chat's JSON API at `/admin/api/mobile` (T-079, ADR 0047, multi-app T-092):
+ * the Preview app signs in at the server root (one session across all apps — switching apps never
+ * logs out), then chats with the screen AI per screen under `/apps/{slug}/screens/{id}/…` (legacy
+ * `/screens/…` and `/brand` routes target the default app). AI lessons are server-wide.
  *
  * Every chat answer is the whole conversation ([chatState]); errors are `{"error", "code"}`.
  */
@@ -57,36 +82,81 @@ internal fun Route.mobileApi(deps: MobileApi) = route("/api/mobile") {
     post("/login") { call.mobileLogin(deps) }
     post("/logout") {
         call.bearerToken()?.let { token ->
-            deps.auth.user(token)?.let { deps.publishing.stopPreviews(it.previewOwner) }
+            deps.auth.user(token)?.let { deps.publishing.stopAllPreviews(it.previewOwner) }
             deps.auth.logout(token)
         }
         call.respond(HttpStatusCode.NoContent)
     }
     withBearer(deps) {
-        route("/brand") {
-            get { call.respondJson(call.brandColorsState(deps)) }
-            put { call.saveBrandColors(deps) }
+        get("/me") {
+            call.respondJson(
+                buildJsonObject {
+                    put("email", call.adminUser.email)
+                    put("role", call.adminUser.role.id)
+                    putApps(call.adminUser, deps.stores.apps)
+                },
+            )
         }
-        route("/screens") {
-            get { call.respondJson(screenList(deps)) }
-            post { call.createScreen(deps) }
-            route("/{id}") {
-                delete { call.deleteScreen(deps) }
-                get("/chat") {
-                    val stored = deps.screens.get(call.screenId) ?: return@get call.noScreen()
-                    call.respondJson(call.chatState(deps, stored))
+        // Server-wide AI lessons (ADR 0062).
+        post("/lessons/{lesson}/approve") { call.decideServerLesson(approve = true) }
+        post("/lessons/{lesson}/dismiss") { call.decideServerLesson(approve = false) }
+        // Per-app routes (`/admin/api/mobile/apps/{slug}/…`).
+        route("/apps/{slug}") { mobileAppRoutes(deps) }
+        // Legacy default-app aliases (`/admin/api/mobile/screens…`, `/admin/api/mobile/brand`).
+        mobileAppRoutes(deps)
+    }
+}
+
+private fun Route.mobileAppRoutes(deps: MobileApi) {
+    route("/brand") {
+        get { call.withMobileApp(deps, requireEdit = false) { respondJson(brandColorsState(it)) } }
+        put { call.withMobileApp(deps, requireEdit = false) { saveBrandColors(it) } }
+    }
+    route("/screens") {
+        get { call.withMobileApp(deps, requireEdit = false) { respondJson(screenList(it)) } }
+        post { call.withMobileApp(deps, requireEdit = true) { createScreen(it) } }
+        route("/{id}") {
+            delete { call.withMobileApp(deps, requireEdit = true) { deleteScreen(it) } }
+            get("/chat") {
+                call.withMobileApp(deps, requireEdit = false) { appApi ->
+                    val stored = appApi.screens.get(screenId) ?: return@withMobileApp noScreen()
+                    respondJson(chatState(appApi, stored))
                 }
-                post("/chat") { call.chatTurn(deps) }
-                post("/undo") { call.undoTurn(deps) }
-                post("/publish") { call.publishDraft(deps) }
-                post("/home") { call.setHome(deps) }
-                get("/turns/{turn}/document") { call.turnDocument(deps) }
-                get("/turns/{turn}/image") { call.turnImage(deps) }
-                post("/lessons/{lesson}/approve") { call.decideLesson(deps, approve = true) }
-                post("/lessons/{lesson}/dismiss") { call.decideLesson(deps, approve = false) }
+            }
+            post("/chat") { call.withMobileApp(deps, requireEdit = true) { chatTurn(it) } }
+            post("/undo") { call.withMobileApp(deps, requireEdit = true) { undoTurn(it) } }
+            post("/publish") { call.withMobileApp(deps, requireEdit = true) { publishDraft(it) } }
+            post("/home") { call.withMobileApp(deps, requireEdit = true) { setHome(it) } }
+            get("/turns/{turn}/document") { call.withMobileApp(deps, requireEdit = false) { turnDocument(it) } }
+            get("/turns/{turn}/image") { call.withMobileApp(deps, requireEdit = false) { turnImage(it) } }
+            post("/lessons/{lesson}/approve") {
+                call.withMobileApp(deps, requireEdit = true) { decideLesson(it, approve = true) }
+            }
+            post("/lessons/{lesson}/dismiss") {
+                call.withMobileApp(deps, requireEdit = true) { decideLesson(it, approve = false) }
             }
         }
     }
+}
+
+private suspend fun ApplicationCall.withMobileApp(
+    deps: MobileApi,
+    requireEdit: Boolean,
+    block: suspend ApplicationCall.(MobileAppApi) -> Unit,
+) {
+    val slug = (this as? io.ktor.server.routing.RoutingCall)?.pathParameters?.get("slug")
+    val app = if (slug != null) deps.stores.apps.get(slug) else deps.stores.apps.default()
+    if (app == null) {
+        return error(
+            HttpStatusCode.NotFound,
+            "unknown_app",
+            if (slug != null) "No app '$slug'." else "No apps on this server.",
+        )
+    }
+    if (requireEdit && !effectiveAppRole(adminUser, deps.stores.apps, app.slug).canEdit) {
+        return error(HttpStatusCode.Forbidden, "read_only", "Read-only access to ${app.name}.")
+    }
+    block(deps.forApp(app))
 }
 
 @Serializable
@@ -124,8 +194,8 @@ private suspend fun ApplicationCall.mobileLogin(deps: MobileApi) {
         return error(HttpStatusCode.Unauthorized, "wrong_credentials", "Wrong email or password.")
     }
     deps.rateLimiter.recordSuccess(clientIp)
-    if (!login.user.role.canEdit) {
-        // Owner 2026-12-12: chatting, undo and publish need an editor; a viewer gets no token at all.
+    if (!canEditAnyApp(login.user, deps.stores.apps)) {
+        // Owner 2026-12-12: chatting, undo and publish need edit access to at least one app.
         deps.auth.logout(login.token)
         return error(HttpStatusCode.Forbidden, "needs_editor", "Creating screens needs the editor role.")
     }
@@ -135,13 +205,36 @@ private suspend fun ApplicationCall.mobileLogin(deps: MobileApi) {
             put("email", login.user.email)
             put("role", login.user.role.id)
             put("expiresAt", login.expiresAt.toString())
+            putApps(login.user, deps.stores.apps)
         },
     )
 }
 
-private fun screenList(deps: MobileApi) = buildJsonObject {
+private fun kotlinx.serialization.json.JsonObjectBuilder.putApps(user: AdminUser, apps: AppStore) {
+    putJsonArray("apps") {
+        apps.list().forEach { app ->
+            val role = effectiveAppRole(user, apps, app.slug)
+            add(
+                buildJsonObject {
+                    put("slug", app.slug)
+                    put("name", app.name)
+                    put("default", app.isDefault)
+                    put("role", role.id)
+                    put("canEdit", role.canEdit)
+                },
+            )
+        }
+    }
+}
+
+private fun ApplicationCall.screenList(deps: MobileAppApi) = buildJsonObject {
     val home = deps.settings[SettingsStore.HOME_SCREEN]?.takeIf { it.isNotBlank() } ?: "main"
     val (fresh, rest) = deps.screens.list().partition(::isNewScreen)
+    val role = effectiveAppRole(adminUser, deps.apps, deps.slug)
+    put("appSlug", deps.slug)
+    put("appName", deps.app.name)
+    put("role", role.id)
+    put("canEdit", role.canEdit)
     putJsonArray("screens") {
         // Newly added empty drafts (e.g. created by the AI from a chat) go first, newest on top.
         fresh.sortedWith(compareByDescending<ScreenStore.StoredScreen> { it.updatedAt }.thenBy { it.id })
@@ -167,7 +260,7 @@ internal fun isNewScreen(stored: ScreenStore.StoredScreen): Boolean =
 internal fun screenTitle(stored: ScreenStore.StoredScreen): String =
     ScreenJson.check(stored.draftJson ?: stored.liveJson.orEmpty()).screen?.title ?: stored.id
 
-private suspend fun ApplicationCall.createScreen(deps: MobileApi) {
+private suspend fun ApplicationCall.createScreen(deps: MobileAppApi) {
     val req = decode(NewScreenRequest.serializer()) ?: return
     val id = req.id.trim()
     if (!SCREEN_ID.matches(id)) {
@@ -183,14 +276,14 @@ private suspend fun ApplicationCall.createScreen(deps: MobileApi) {
     respondJson(screenEntry(deps.screens.get(id)!!, home), HttpStatusCode.Created)
 }
 
-private suspend fun ApplicationCall.setHome(deps: MobileApi) {
+private suspend fun ApplicationCall.setHome(deps: MobileAppApi) {
     val stored = deps.screens.get(screenId) ?: return noScreen()
     val failure = publishOrProblem { deps.publishing.setHome(stored.id) }
     if (failure != null) return error(HttpStatusCode.UnprocessableEntity, "not_published", failure)
     respondJson(screenList(deps))
 }
 
-private suspend fun ApplicationCall.deleteScreen(deps: MobileApi) {
+private suspend fun ApplicationCall.deleteScreen(deps: MobileAppApi) {
     val stored = deps.screens.get(screenId) ?: return noScreen()
     val failure = publishOrProblem { deps.publishing.delete(stored.id) }
     if (failure != null) return error(HttpStatusCode.UnprocessableEntity, "cannot_delete", failure)
@@ -226,7 +319,7 @@ private val RequireBearer = createRouteScopedPlugin("MobileRequireBearer", ::Req
         val user = call.bearerToken()?.let(deps.auth::user)
         when {
             user == null -> call.error(HttpStatusCode.Unauthorized, "unauthorized", "Sign in again.")
-            !user.role.canEdit ->
+            !canEditAnyApp(user, deps.stores.apps) ->
                 call.error(HttpStatusCode.Forbidden, "needs_editor", "Creating screens needs the editor role.")
             else -> call.attributes.put(AdminUserKey, user)
         }

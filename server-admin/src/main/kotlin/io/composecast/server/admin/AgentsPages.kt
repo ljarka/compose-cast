@@ -1,7 +1,7 @@
 package io.composecast.server.admin
 
-import io.composecast.server.store.AgentTokenStore
 import io.composecast.server.store.AiLessonStore
+import io.composecast.server.store.AppStore
 import io.composecast.server.store.ServerSettingsStore
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.ApplicationCall
@@ -14,27 +14,25 @@ import io.ktor.server.routing.post
 import io.ktor.server.routing.route
 
 /**
- * `/admin/apps/{slug}/agents` (T-084, T-091): personal agent tokens scoped to this app.
+ * `/admin/agents` (T-084, T-092): personal server-wide MCP agent tokens shared across all apps.
+ * Effective permissions on each app are `min(token.role, account's role on that app)`.
  * Server-wide AI providers and AI lessons live on `/admin/server`.
  */
-internal fun Route.agentsPages(tokenStore: AgentTokenStore?, auth: AdminAuth) {
-    get("/tokens") { call.seeOther("${call.appBase}/agents#tokens") }
+internal fun Route.agentsPages(tokens: AgentTokens?, apps: AppStore) {
+    get("/tokens") { call.seeOther("/admin/agents#tokens") }
     route("/agents") {
         get {
-            val ctx = call.appContext
-            val tokens = tokenStore?.let { AgentTokens(it.forApp(ctx.slug), auth) }
             val notice = NOTICES.entries.firstOrNull { it.key in call.request.queryParameters }?.value.orEmpty()
-            call.agentsPage(tokens, notice = notice)
+            call.agentsPage(tokens, apps, notice = notice)
         }
-        tokenStore?.let { rawStore ->
+        tokens?.let { agentTokens ->
             post("/tokens") {
-                val ctx = call.appContext
-                val agentTokens = AgentTokens(rawStore.forApp(ctx.slug), auth)
                 val form = call.receiveParameters()
                 val name = form["name"].orEmpty()
                 val role = Role.of(form["role"].orEmpty())
                 val validity = form["validity"].orEmpty()
-                val effectiveUser = call.adminUser.copy(role = ctx.effectiveRole)
+                val maxRole = maxTokenRole(call.adminUser, apps)
+                val effectiveUser = call.adminUser.copy(role = maxRole)
                 val created = try {
                     requireNotNull(role) { "Choose a role." }
                     require(validity in AgentTokens.VALIDITY) { "Choose how long the token is valid." }
@@ -43,23 +41,28 @@ internal fun Route.agentsPages(tokenStore: AgentTokenStore?, auth: AdminAuth) {
                     call.response.status(HttpStatusCode.UnprocessableEntity)
                     return@post call.agentsPage(
                         agentTokens,
+                        apps,
                         tokenError = e.message.orEmpty(),
                         newTokenName = name,
                     )
                 }
                 // Shown on this response only: the token is not stored and cannot be shown again.
-                call.agentsPage(agentTokens, created = created)
+                call.agentsPage(agentTokens, apps, created = created)
             }
             post("/tokens/{id}/revoke") {
-                val ctx = call.appContext
-                val agentTokens = AgentTokens(rawStore.forApp(ctx.slug), auth)
                 if (!agentTokens.revoke(call.adminUser, call.parameters["id"].orEmpty())) {
                     return@post call.respond(HttpStatusCode.NotFound)
                 }
-                call.seeOther("${ctx.basePath}/agents?revoked#tokens")
+                call.seeOther("/admin/agents?revoked#tokens")
             }
         }
     }
+}
+
+private fun maxTokenRole(user: AdminUser, apps: AppStore): Role {
+    if (user.role == Role.ADMIN) return Role.ADMIN
+    val memberships = apps.membershipsFor(user.id)
+    return memberships.mapNotNull { Role.of(it.role) }.maxOrNull() ?: Role.VIEWER
 }
 
 private val NOTICES = mapOf(
@@ -71,21 +74,23 @@ internal const val MCP_PATH = "/admin/api/mcp"
 
 private suspend fun ApplicationCall.agentsPage(
     tokens: AgentTokens?,
+    apps: AppStore,
     notice: String = "",
     tokenError: String = "",
     newTokenName: String = "",
     created: AgentTokens.Created? = null,
 ) {
-    val ctx = appContext
     val user = adminUser
-    val role = ctx.effectiveRole
+    val maxRole = maxTokenRole(user, apps)
+    val canCreate = maxRole.canEdit
     val endpoint = (publicServerUrl() ?: "https://<your server>") + MCP_PATH
     respondTemplate(
         "admin/agents.ftl",
         page("Agents") + mapOf(
+            "canEdit" to canCreate,
             "notice" to notice,
             "hasTokens" to (tokens != null),
-            "tokens" to tokens?.takeIf { role.canEdit }?.list(user).orEmpty().map { t ->
+            "tokens" to tokens?.takeIf { canCreate }?.list(user).orEmpty().map { t ->
                 mapOf(
                     "id" to t.id,
                     "name" to t.name,
@@ -96,8 +101,8 @@ private suspend fun ApplicationCall.agentsPage(
                     *timeFields("lastUsedAt", t.lastUsedAt).toTypedArray(),
                 )
             },
-            "roles" to Role.entries.filter { it <= role }.map { it.id },
-            "defaultRole" to Role.EDITOR.coerceAtMost(role).id,
+            "roles" to Role.entries.filter { it <= maxRole }.map { it.id },
+            "defaultRole" to Role.EDITOR.coerceAtMost(maxRole).id,
             "validities" to AgentTokens.VALIDITY.keys.toList(),
             "endpoint" to endpoint,
             "tokenError" to tokenError,
@@ -106,7 +111,7 @@ private suspend fun ApplicationCall.agentsPage(
             "createdName" to (created?.info?.name ?: ""),
             "command" to (
                 created?.let {
-                    "claude mcp add --transport http compose-cast-${ctx.slug} $endpoint " +
+                    "claude mcp add --transport http compose-cast $endpoint " +
                         "--header \"Authorization: Bearer ${it.token}\""
                 } ?: ""
                 ),

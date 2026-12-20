@@ -40,10 +40,11 @@ file, served at the root (`/screens/{id}`, `/brand`, `/navigation`, `/connect`, 
    clients pointing to it simply get 404 and show their error screen). Export/import of an app is a
    later task.
 3. **Per app:** screens, components, brand, home screen, navigation, screen order, history, preview
-   (`__preview`) screens, chat turns, media and agent tokens. **Per server (shared):** user accounts
-   and sessions, AI provider settings (assistant + image generation), AI lessons (`ai_lessons` —
-   protocol/model lessons apply to every app), `admin.debugMode` (server settings), and the bundled
-   templates (they create an app's screens).
+   (`__preview`) screens, chat turns, and media. **Per server (shared):** user accounts and
+   sessions, AI provider settings (assistant + image generation), AI lessons (`ai_lessons` —
+   protocol/model lessons apply to every app), **MCP agent tokens** (owner 2026-12-20: one shared
+   token per server, scoped by the account's role on each app), `admin.debugMode` (server
+   settings), and the bundled templates (they create an app's screens).
 4. **URLs: a path prefix.** Every public endpoint of an app is served under `/{slug}`:
    `/{slug}/screens/{id}` (+ `/live`, `/debug`), `/{slug}/brand`, `/{slug}/navigation`,
    `/{slug}/connect`, `/{slug}/media/{id}`. An app's server URL is **always** `https://host/{slug}`
@@ -60,20 +61,22 @@ file, served at the root (`/screens/{id}`, `/brand`, `/navigation`, `/connect`, 
 7. **Admin.** `/admin` **always** opens the apps list (`/admin/apps`, Google Play's "All apps"),
    even when the server has one app (or zero apps), so creating another app is always one click
    away. App pages live under `/admin/apps/{slug}/…` (Screens, Components, Navigation, Templates,
-   Settings, Agents); server pages stay at the top level (Apps, Users, Server settings / AI
-   providers & AI lessons). Old `/admin/screens…` URLs redirect to the default app (or `/admin/apps`
-   if none exists).
+   Settings); server pages stay at the top level (Apps, Agents / MCP tokens, Server settings / AI
+   providers & AI lessons, Users). Old `/admin/screens…` URLs redirect to the default app (or
+   `/admin/apps` if none exists).
 8. **Roles per app.** Accounts stay per server. The global role `admin` = server admin (full access
    to every app, users, server settings, AI providers, AI lessons, creating and deleting apps). Every
    other account has **read-only (`viewer`) access to all apps by default**; to edit or administer an
    app, it must be granted a per-app role (`editor` or `admin`) in `app_members`. The migration gives
    every existing `editor` account `editor` on `default` (existing `viewer`s need no row because
    read-only access to all apps is the default).
-9. **Agents.** An agent token belongs to one app, chosen when it is created; the MCP endpoint
-   `/admin/api/mcp` resolves the app from the token, so the tools need no `app` argument. The phone
-   authoring chat (mobile API) authenticates against the **server root** (one session across all
-   apps, never logged out when switching apps) and targets the app the Preview app is currently
-   connected to.
+9. **Agents (owner 2026-12-20).** MCP agent tokens are **server-wide** (shared across all apps on
+   the server, managed on `/admin/agents`); `list_apps` lists every app with the token's effective
+   role (`min(token.role, account's role on that app)`), and every app-scoped MCP tool accepts an
+   optional `app` slug (defaulting to the server's default app). The phone authoring chat (mobile
+   API) authenticates against the **server root** (one session across all apps, never logged out
+   when switching apps) and targets the app the Preview app is currently connected to (chat per
+   screen within that app).
 10. **Preview app only** (owner): switching apps is a Preview app feature (`app.preview=true`);
     branded/template apps connect to one fixed `https://host/{slug}` URL. In the Preview app, a
     `/{slug}/connect` link (the admin's QR code) selects that app directly; Settings lists the

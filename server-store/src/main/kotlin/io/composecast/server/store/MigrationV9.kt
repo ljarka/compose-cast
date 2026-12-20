@@ -205,7 +205,7 @@ internal object MigrationV9 {
             """
             CREATE TABLE agent_tokens_v9 (
                 id VARCHAR(64) PRIMARY KEY,
-                app_id VARCHAR(32) NOT NULL REFERENCES apps(id),
+                app_id VARCHAR(32) NOT NULL DEFAULT '${AppSlug.DEFAULT}',
                 user_id INTEGER NOT NULL REFERENCES users(id),
                 name VARCHAR(64) NOT NULL,
                 role VARCHAR(16) NOT NULL,

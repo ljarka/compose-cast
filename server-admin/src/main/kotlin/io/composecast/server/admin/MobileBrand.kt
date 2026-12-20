@@ -73,7 +73,7 @@ internal data class BrandColors(
  * `{colors: {…}, effective: {light: {…}, dark: {…}}, canEdit}`: `effective` = what screens are drawn
  * with (the defaults for unset colors, [BrandTheme]); `canEdit` is false for editors.
  */
-internal fun ApplicationCall.brandColorsState(deps: MobileApi): JsonObject = buildJsonObject {
+internal fun ApplicationCall.brandColorsState(deps: MobileAppApi): JsonObject = buildJsonObject {
     val brand = currentBrand(deps.settings)
     put("colors", Json.encodeToJsonElement(BrandColors.serializer(), BrandColors.of(brand)))
     val theme = BrandTheme.of(brand)
@@ -84,11 +84,11 @@ internal fun ApplicationCall.brandColorsState(deps: MobileApi): JsonObject = bui
             put("dark", JsonObject(theme.dark.mapValues { JsonPrimitive(it.value) }))
         },
     )
-    put("canEdit", adminUser.role == Role.ADMIN)
+    put("canEdit", effectiveAppRole(adminUser, deps.apps, deps.slug) == Role.ADMIN)
 }
 
-internal suspend fun ApplicationCall.saveBrandColors(deps: MobileApi) {
-    if (adminUser.role != Role.ADMIN) {
+internal suspend fun ApplicationCall.saveBrandColors(deps: MobileAppApi) {
+    if (effectiveAppRole(adminUser, deps.apps, deps.slug) != Role.ADMIN) {
         return error(HttpStatusCode.Forbidden, "needs_admin", "Only an admin can change the brand colors.")
     }
     val req = decode(BrandColors.serializer()) ?: return

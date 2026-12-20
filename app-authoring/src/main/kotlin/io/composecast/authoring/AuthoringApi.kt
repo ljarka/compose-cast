@@ -28,9 +28,24 @@ import kotlinx.serialization.json.put
 import java.io.Closeable
 import java.util.Base64
 
-/** A successful sign-in (T-079): the bearer token for [serverUrl]'s `/admin/api/mobile`. */
 @Serializable
-internal data class LoginResult(val token: String, val email: String, val role: String, val expiresAt: String)
+internal data class AppAccess(
+    val slug: String,
+    val name: String,
+    val default: Boolean = false,
+    val role: String = "viewer",
+    val canEdit: Boolean = false,
+)
+
+/** A successful sign-in (T-079, multi-app T-092): the bearer token for `/admin/api/mobile`. */
+@Serializable
+internal data class LoginResult(
+    val token: String,
+    val email: String,
+    val role: String,
+    val expiresAt: String,
+    val apps: List<AppAccess> = emptyList(),
+)
 
 @Serializable
 internal data class ScreenEntry(
@@ -42,7 +57,13 @@ internal data class ScreenEntry(
 )
 
 @Serializable
-internal data class ScreensResponse(val screens: List<ScreenEntry>)
+internal data class ScreensResponse(
+    val screens: List<ScreenEntry>,
+    val appSlug: String? = null,
+    val appName: String? = null,
+    val role: String? = null,
+    val canEdit: Boolean = true,
+)
 
 /** One message of the conversation; [a2ui] = the A2UI v0.9 messages of its controls (agent turns). */
 @Serializable
@@ -123,8 +144,10 @@ internal class AuthoringException(val status: Int, val code: String, message: St
  * The phone authoring API of one server (T-079): JSON over Ktor, `Authorization: Bearer [token]`.
  * No content negotiation plugin: kotlinx-serialization by hand keeps the dependencies small.
  */
-internal class AuthoringApi(serverUrl: String, engine: HttpClientEngine? = null) : Closeable {
-    private val base = serverUrl.trimEnd('/') + "/admin/api/mobile"
+internal class AuthoringApi(serverRootUrl: String, engine: HttpClientEngine? = null, val appSlug: String? = null) :
+    Closeable {
+    private val base = serverRootUrl.trimEnd('/') + "/admin/api/mobile"
+    private val appPrefix = appSlug?.takeIf { it.isNotBlank() }?.let { "/apps/$it" }.orEmpty()
     private val http = if (engine != null) HttpClient(engine) { timeouts() } else HttpClient(OkHttp) { timeouts() }
 
     /** Set after [login] (or from the token store); sent with every call. */
@@ -147,11 +170,12 @@ internal class AuthoringApi(serverUrl: String, engine: HttpClientEngine? = null)
         token = null
     }
 
-    suspend fun screens(): List<ScreenEntry> = call(HttpMethod.Get, "/screens", ScreensResponse.serializer()).screens
+    suspend fun screensResponse(): ScreensResponse =
+        call(HttpMethod.Get, "$appPrefix/screens", ScreensResponse.serializer())
 
     suspend fun createScreen(id: String, title: String): ScreenEntry = call(
         HttpMethod.Post,
-        "/screens",
+        "$appPrefix/screens",
         ScreenEntry.serializer(),
         buildJsonObject {
             put("id", id)
@@ -160,12 +184,12 @@ internal class AuthoringApi(serverUrl: String, engine: HttpClientEngine? = null)
     )
 
     suspend fun chat(screenId: String): ChatState =
-        call(HttpMethod.Get, "/screens/$screenId/chat", ChatState.serializer())
+        call(HttpMethod.Get, "$appPrefix/screens/$screenId/chat", ChatState.serializer())
 
     /** One message, with an optional inspiration [image] (T-083). */
     suspend fun send(screenId: String, message: String, image: ChatImage? = null): ChatState = call(
         HttpMethod.Post,
-        "/screens/$screenId/chat",
+        "$appPrefix/screens/$screenId/chat",
         ChatState.serializer(),
         buildJsonObject {
             put("message", message)
@@ -177,39 +201,39 @@ internal class AuthoringApi(serverUrl: String, engine: HttpClientEngine? = null)
     )
 
     suspend fun undo(screenId: String): ChatState =
-        call(HttpMethod.Post, "/screens/$screenId/undo", ChatState.serializer())
+        call(HttpMethod.Post, "$appPrefix/screens/$screenId/undo", ChatState.serializer())
 
     suspend fun publish(screenId: String): ChatState =
-        call(HttpMethod.Post, "/screens/$screenId/publish", ChatState.serializer())
+        call(HttpMethod.Post, "$appPrefix/screens/$screenId/publish", ChatState.serializer())
 
     /** T-080: approves (Remember) or dismisses a lesson of this chat. */
     suspend fun lesson(screenId: String, lessonId: Int, approve: Boolean): ChatState = call(
         HttpMethod.Post,
-        "/screens/$screenId/lessons/$lessonId/${if (approve) "approve" else "dismiss"}",
+        "$appPrefix/screens/$screenId/lessons/$lessonId/${if (approve) "approve" else "dismiss"}",
         ChatState.serializer(),
     )
 
-    suspend fun brand(): BrandState = call(HttpMethod.Get, "/brand", BrandState.serializer())
+    suspend fun brand(): BrandState = call(HttpMethod.Get, "$appPrefix/brand", BrandState.serializer())
 
     /** Saves the colors; the server rebuilds every screen with them. */
     suspend fun saveBrand(colors: BrandColors): BrandState = call(
         HttpMethod.Put,
-        "/brand",
+        "$appPrefix/brand",
         BrandState.serializer(),
         ApiJson.encodeToJsonElement(BrandColors.serializer(), colors).jsonObject,
     )
 
     suspend fun setHome(screenId: String): List<ScreenEntry> =
-        call(HttpMethod.Post, "/screens/$screenId/home", ScreensResponse.serializer()).screens
+        call(HttpMethod.Post, "$appPrefix/screens/$screenId/home", ScreensResponse.serializer()).screens
 
     suspend fun deleteScreen(screenId: String): List<ScreenEntry> =
-        call(HttpMethod.Delete, "/screens/$screenId", ScreensResponse.serializer()).screens
+        call(HttpMethod.Delete, "$appPrefix/screens/$screenId", ScreensResponse.serializer()).screens
 
     /** The Remote Compose document of the screen as turn [turnId] saved it (its preview in the chat). */
     suspend fun document(screenId: String, turnId: Int): ByteArray {
         val response = send(
             HttpMethod.Get,
-            "/screens/$screenId/turns/$turnId/document",
+            "$appPrefix/screens/$screenId/turns/$turnId/document",
             body = null,
             extraHeaders = mapOf(Headers.CLIENT_IMAGES to "1"),
         )
@@ -218,7 +242,7 @@ internal class AuthoringApi(serverUrl: String, engine: HttpClientEngine? = null)
 
     /** T-083: the inspiration image the user sent with turn [turnId]. */
     suspend fun image(screenId: String, turnId: Int): ByteArray =
-        send(HttpMethod.Get, "/screens/$screenId/turns/$turnId/image", body = null).readRawBytes()
+        send(HttpMethod.Get, "$appPrefix/screens/$screenId/turns/$turnId/image", body = null).readRawBytes()
 
     override fun close() = http.close()
 

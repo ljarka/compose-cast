@@ -147,7 +147,7 @@ internal fun ComposeCastApp(
 
     var showExtension by rememberSaveable { mutableStateOf(false) }
     if (showExtension && extension != null) {
-        extension.Content(serverUrl, client) { showExtension = false.also { syncHome(false) } }
+        extension.Content(serverUrl, null, client) { showExtension = false.also { syncHome(false) } }
         return
     }
 

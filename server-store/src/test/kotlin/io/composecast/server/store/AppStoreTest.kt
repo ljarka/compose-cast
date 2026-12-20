@@ -129,7 +129,7 @@ class AppStoreTest {
         assertEquals(listOf("tok-a"), allegroTokens.list(user.id).map { it.id })
         assertEquals(listOf("tok-b"), inpostTokens.list(user.id).map { it.id })
 
-        // Deleting allegro cascades all its data, leaving inpost and server-wide data untouched.
+        // Deleting allegro cascades its per-app data, leaving inpost and server-wide data (incl. MCP tokens) untouched.
         assertTrue(apps.delete("allegro"))
         assertNull(apps.get("allegro"))
         assertTrue(allegroScreens.list().isEmpty())
@@ -137,7 +137,7 @@ class AppStoreTest {
         assertNull(allegroSettings[SettingsStore.HOME_SCREEN])
         assertTrue(allegroChat.turns("main", user.id).isEmpty())
         assertNull(allegroMedia.get("hero.png"))
-        assertNull(allegroTokens.use("tok-a"))
+        assertNotNull(allegroTokens.use("tok-a"))
 
         assertEquals("""{"id":"main","title":"InPost"}""", inpostScreens.get("main")?.liveJson)
         assertEquals("""{"id":"badge","app":"b"}""", inpostComponents.get("badge")?.liveJson)

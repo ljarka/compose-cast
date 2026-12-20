@@ -31,12 +31,12 @@ class AgentsPagesTest {
         val viewer = with(host) { client.loginAs(Role.VIEWER) }
         val editor = with(host) { client.loginAs(Role.EDITOR) }
         val screens = client.get("/admin/apps/default/screens") { header(HttpHeaders.Cookie, viewer) }.bodyAsText()
-        assertContains(screens, """href="/admin/apps/default/agents"""")
+        assertContains(screens, """href="/admin/agents"""")
         assertContains(screens, """href="/admin/server"""")
         val serverPage = client.get("/admin/server") { header(HttpHeaders.Cookie, viewer) }.bodyAsText()
         assertContains(serverPage, "Only server admins can change the AI providers.")
         assertFalse("Save AI settings" in serverPage)
-        val agentsPage = client.get("/admin/apps/default/agents") { header(HttpHeaders.Cookie, viewer) }.bodyAsText()
+        val agentsPage = client.get("/admin/agents") { header(HttpHeaders.Cookie, viewer) }.bodyAsText()
         assertContains(agentsPage, "Editors and admins can create agent tokens.")
         assertEquals(
             HttpStatusCode.Forbidden,
@@ -44,9 +44,9 @@ class AgentsPagesTest {
         )
         assertNull(settings[AppKeys.AI_PROVIDER])
 
-        val old = client.get("/admin/apps/default/tokens") { header(HttpHeaders.Cookie, editor) }
+        val old = client.get("/admin/tokens") { header(HttpHeaders.Cookie, editor) }
         assertEquals(HttpStatusCode.SeeOther, old.status, "the v0.18.0 address still leads there")
-        assertEquals("/admin/apps/default/agents#tokens", old.headers[HttpHeaders.Location])
+        assertEquals("/admin/agents#tokens", old.headers[HttpHeaders.Location])
     }
 
     @Test

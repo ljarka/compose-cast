@@ -53,7 +53,7 @@ private fun sniffedType(bytes: ByteArray): String? {
 internal fun ScreenChatStore.Image.base64(): String = Base64.getEncoder().encodeToString(bytes)
 
 /** `GET …/turns/{turn}/image`: the inspiration image the user sent with turn `{turn}`. */
-internal suspend fun ApplicationCall.turnImage(deps: MobileApi) {
+internal suspend fun ApplicationCall.turnImage(deps: MobileAppApi) {
     val turnId = (this as io.ktor.server.routing.RoutingCall).pathParameters["turn"]?.toIntOrNull()
     val image = turnId?.let { deps.chat.image(screenId, adminUser.id, it) }
         ?: return error(HttpStatusCode.NotFound, "not_found", "This message has no image.")

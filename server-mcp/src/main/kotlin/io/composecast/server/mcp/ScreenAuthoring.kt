@@ -11,6 +11,18 @@ interface ScreenAuthoring {
     /** Server-specific notes appended to the format reference: approved AI lessons and the like. */
     fun formatNotes(): String
 
+    /** All apps on the server and this token's effective role on each (T-092). */
+    fun apps(): List<AppSummary> = emptyList()
+
+    /**
+     * Returns an authoring view scoped to app [slug] (null = the server's default app).
+     * Throws [IllegalArgumentException] when [slug] does not exist or the server has no apps.
+     */
+    fun forApp(slug: String?): ScreenAuthoring = this
+
+    /** Whether the caller may edit this app (checked before every write tool). */
+    fun canEdit(): Boolean = true
+
     fun screens(): List<ScreenSummary>
 
     /** Draft and live JSON of [id] (data sources as names only); null = no such screen. */
@@ -42,6 +54,8 @@ interface ScreenAuthoring {
     /** Validates [json] (`NavigationConfig`) and makes it the live bottom navigation bar at once (T-086). */
     fun setNavigation(json: String): CheckResult
 }
+
+data class AppSummary(val slug: String, val name: String, val isDefault: Boolean, val role: String)
 
 data class ScreenSummary(val id: String, val title: String, val status: String, val home: Boolean)
 

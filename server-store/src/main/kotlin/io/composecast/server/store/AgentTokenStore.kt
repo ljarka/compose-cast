@@ -64,10 +64,17 @@ class AgentTokenStore(
             .map(::token)
     }
 
+    /** All tokens of [userId] across the server (T-092: shared server-wide MCP tokens), newest first. */
+    fun listAll(userId: Int): List<Token> = database.tx {
+        AgentTokens.selectAll()
+            .where { AgentTokens.userId eq userId }
+            .orderBy(AgentTokens.createdAt to SortOrder.DESC)
+            .map(::token)
+    }
+
     /**
-     * The unexpired token with hash [id] (any app: `/admin/api/mcp` resolves the app from the
-     * token), its use recorded (at most once a minute, so a busy agent does not write on every
-     * call); an expired one is deleted.
+     * The unexpired token with hash [id], its use recorded (at most once a minute, so a busy agent
+     * does not write on every call); an expired one is deleted.
      */
     fun use(id: String): Token? = database.tx {
         val row = AgentTokens.selectAll().where { AgentTokens.id eq id }.singleOrNull() ?: return@tx null
@@ -88,6 +95,11 @@ class AgentTokenStore(
         AgentTokens.deleteWhere {
             (AgentTokens.appId eq appId) and (AgentTokens.id eq id) and (AgentTokens.userId eq userId)
         } > 0
+    }
+
+    /** Revokes token [id] of [userId] regardless of app (T-092: server-wide MCP tokens). */
+    fun revokeAny(userId: Int, id: String): Boolean = database.tx {
+        AgentTokens.deleteWhere { (AgentTokens.id eq id) and (AgentTokens.userId eq userId) } > 0
     }
 
     private fun now() = clock.instant().truncatedTo(ChronoUnit.SECONDS)

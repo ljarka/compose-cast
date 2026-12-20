@@ -154,12 +154,10 @@ internal fun Route.adminRoutes(
     ai: AdminAiSupport = AdminAiSupport(),
     extra: Route.() -> Unit = {},
 ) {
-    val screens = stores.screens
     val settings = stores.settings
     val serverSettings = stores.serverSettings
     val apps = stores.apps
     val components = stores.components
-    val defaultPublishing = publishing.forApp(apps.default()?.slug ?: io.composecast.server.store.AppSlug.DEFAULT)
     phoneRenderer?.let { application.attributes.put(PhoneRendererKey, it) } // T-048: editors show the phone frame
     components?.let { application.attributes.put(ComponentStoreKey, it) } // T-049: palette "My components"
     ai.media?.let { application.attributes.put(MediaStoreKey, it) }
@@ -186,15 +184,13 @@ internal fun Route.adminRoutes(
         // it works without internet access (ADR 0046). Public: open-source files, no user data.
         staticResources("/assets/vendor", "admin-assets/vendor")
         loginRoutes(auth, publishing, rateLimiter, allowHttp)
-        // T-079: the phone authoring chat (JSON + bearer token), only with a chat store.
+        // T-079 / T-092: the phone authoring chat (JSON + bearer token), only with a chat store.
         ai.chatHistory?.let {
             mobileApi(
                 MobileApi(
                     auth,
-                    screens,
-                    settings,
-                    serverSettings,
-                    defaultPublishing,
+                    stores,
+                    publishing,
                     it,
                     ai.chat,
                     rateLimiter,
@@ -202,11 +198,11 @@ internal fun Route.adminRoutes(
                 ),
             )
         }
-        // T-084: MCP tools for agents (bearer agent token, no cookie).
+        // T-084 / T-092: MCP tools for agents (shared server-wide bearer agent token, no cookie).
         ai.agentTokens?.let { tokens ->
             mcpEndpoint("/api/mcp") { call ->
-                call.agentSession(tokens, rateLimiter, allowHttp) { identity ->
-                    AgentAuthoring(call, identity, screens, settings, defaultPublishing)
+                call.agentSession(tokens, apps, rateLimiter, allowHttp) { identity ->
+                    AgentAuthoring(call, identity, stores, publishing)
                 }
             }
         }
@@ -214,6 +210,7 @@ internal fun Route.adminRoutes(
             // T-091 (owner 2026-12-20): /admin always opens the apps list, even with 1 or 0 apps.
             get { call.seeOther("/admin/apps") }
             appsPages(stores, publishing)
+            agentsPages(ai.agentTokens, apps)
             serverPages(serverSettings, apps, ai.lessons)
             usersPages(auth, apps)
             phoneRenderer?.let {
@@ -222,11 +219,11 @@ internal fun Route.adminRoutes(
             legacyRedirects(apps)
             inApp(stores, publishing) {
                 get { call.seeOther("${call.appBase}/screens") }
+                get("/agents") { call.seeOther("/admin/agents") }
                 screenPages()
                 visualPages(probe, ai.chat)
                 settingsPages(auth, apps)
                 navigationPages()
-                agentsPages(ai.rawAgentTokens, auth)
                 templatesPages()
                 phoneRenderer?.let { phonePreview(it) }
                 components?.let { componentPages(phoneRenderer, ai.chat) }
@@ -298,7 +295,7 @@ private fun Route.legacyRedirects(apps: AppStore) {
         val suffix = if (query.isEmpty()) "" else "?$query"
         seeOther("/admin/apps/$defaultSlug/$subpath$suffix")
     }
-    listOf("screens", "components", "navigation", "templates", "settings", "agents", "tokens").forEach { root ->
+    listOf("screens", "components", "navigation", "templates", "settings").forEach { root ->
         get("/$root") { call.redirectToDefault(root) }
         get("/$root/{tail...}") {
             val tail = call.parameters.getAll("tail").orEmpty().joinToString("/")
@@ -418,7 +415,10 @@ private val RequireUser = createRouteScopedPlugin("AdminRequireUser", ::RequireU
             user == null -> call.respond(HttpStatusCode.Unauthorized)
             call.request.httpMethod !in SAFE_METHODS &&
                 !APP_SCOPED_PATH.matches(path) &&
-                !(path.startsWith("/admin/server/lessons/") && canEditAnyApp(user, apps)) &&
+                !(
+                    (path.startsWith("/admin/server/lessons/") || path.startsWith("/admin/agents/tokens")) &&
+                        canEditAnyApp(user, apps)
+                    ) &&
                 !user.role.canEdit -> call.respond(HttpStatusCode.Forbidden)
             else -> call.attributes.put(AdminUserKey, user)
         }

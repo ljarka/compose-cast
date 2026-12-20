@@ -2,7 +2,10 @@ package io.composecast.server.admin
 
 import io.composecast.protocol.ChromeIcons
 import io.composecast.protocol.ChromeJson
+import io.composecast.protocol.ComponentDefinition
+import io.composecast.protocol.ComponentJson
 import io.composecast.protocol.ScreenJson
+import io.composecast.server.mcp.AppSummary
 import io.composecast.server.mcp.CheckResult
 import io.composecast.server.mcp.ComponentSummary
 import io.composecast.server.mcp.PreviewLink
@@ -18,18 +21,49 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 
 /**
- * The MCP tools' backend (T-084): the same stores, checks and publishing as the panel's editor, for
- * one agent request. Data sources are server-owned for agents (ADR 0036, ADR 0060): screens are
- * shown without `data`, and a saved screen always keeps the stored `data`.
+ * The MCP tools' backend (T-084, multi-app T-092): the same stores, checks and publishing as the
+ * panel's editor, for one agent request. A single shared server-wide token can target any app via
+ * [forApp]; effective permissions on each app are `min(token.role, effectiveAppRole(user, app))`.
+ * Data sources are server-owned for agents (ADR 0036, ADR 0060): screens are shown without `data`,
+ * and a saved screen always keeps the stored `data`.
  */
 internal class AgentAuthoring(
     private val call: ApplicationCall,
     private val identity: AgentTokens.Identity,
-    private val screens: ScreenStore,
-    private val settings: SettingsStore,
-    private val publishing: ScreenPublishing,
+    private val stores: AdminStores,
+    private val allPublishing: AppPublishing,
+    private val appSlug: String? = null,
 ) : ScreenAuthoring {
     private val previewOwner = "agent:${identity.user.id}:${identity.name}"
+
+    private val resolvedSlug: String by lazy {
+        if (appSlug != null) {
+            requireNotNull(stores.apps.get(appSlug)) { "Unknown app '$appSlug'. list_apps shows the apps." }.slug
+        } else {
+            requireNotNull(stores.apps.default()) { "No apps on this server." }.slug
+        }
+    }
+
+    private val screens: ScreenStore by lazy { stores.screens.forApp(resolvedSlug) }
+    private val settings: SettingsStore by lazy { stores.settings.forApp(resolvedSlug) }
+    private val publishing: ScreenPublishing by lazy { allPublishing.forApp(resolvedSlug) }
+
+    override fun apps(): List<AppSummary> = stores.apps.list().map { app ->
+        val role = minOf(identity.role, effectiveAppRole(identity.user, stores.apps, app.slug))
+        AppSummary(slug = app.slug, name = app.name, isDefault = app.isDefault, role = role.id)
+    }
+
+    override fun forApp(slug: String?): ScreenAuthoring {
+        val target = if (slug == null) {
+            requireNotNull(stores.apps.default()) { "No apps on this server." }.slug
+        } else {
+            requireNotNull(stores.apps.get(slug)) { "Unknown app '$slug'. list_apps shows the apps." }.slug
+        }
+        return AgentAuthoring(call, identity, stores, allPublishing, target)
+    }
+
+    override fun canEdit(): Boolean =
+        minOf(identity.role, effectiveAppRole(identity.user, stores.apps, resolvedSlug)).canEdit
 
     override fun formatNotes(): String = buildString {
         append("## This server\n\n")
@@ -58,7 +92,7 @@ internal class AgentAuthoring(
         )
     }
 
-    override fun components(): List<ComponentSummary> = call.customComponents().values.map { c ->
+    override fun components(): List<ComponentSummary> = appCustomComponents().values.map { c ->
         ComponentSummary(
             id = c.id,
             title = c.title,
@@ -107,7 +141,7 @@ internal class AgentAuthoring(
         val checked = checked(id, json)
         val canonical = checked.canonical ?: return checked.result
         val before = screens.get(id)?.let { it.draftJson ?: it.liveJson }.orEmpty()
-        call.draftUndoHistory.record(id, DraftUndoHistory.Snapshot(before, ""), canonical)
+        call.draftUndoHistory.record(id, DraftUndoHistory.Snapshot(before, ""), canonical, resolvedSlug)
         screens.saveDraft(id, canonical)
         publishing.updatePreview(canonical, previewOwner) // the agent's phone preview follows
         return checked.result
@@ -118,7 +152,7 @@ internal class AgentAuthoring(
         val json = stored.draftJson ?: stored.liveJson ?: return PreviewLink(null, listOf("Screen '$id' is empty."))
         val serverUrl = call.publicServerUrl() ?: return PreviewLink(null, listOf("Unknown server address."))
         return try {
-            PreviewLink("$serverUrl/connect?screen=${publishing.preview(json, previewOwner)}")
+            PreviewLink("$serverUrl/$resolvedSlug/connect?screen=${publishing.preview(json, previewOwner)}")
         } catch (e: PublishException) {
             PreviewLink(null, listOf("No preview: ${e.message}"))
         }
@@ -132,7 +166,7 @@ internal class AgentAuthoring(
             ?: return CheckResult(listOf("The stored draft is invalid; save_draft a fixed one first."))
         publishOrProblem { publishing.publish(id, ScreenJson.encode(screen), identity.label) }
             ?.let { return CheckResult(listOf(it)) }
-        call.draftUndoHistory.clear(id)
+        call.draftUndoHistory.clear(id, resolvedSlug)
         return CheckResult(emptyList())
     }
 
@@ -145,6 +179,11 @@ internal class AgentAuthoring(
             ?.let { return CheckResult(listOf(it)) }
         return CheckResult(emptyList())
     }
+
+    private fun appCustomComponents(): Map<String, ComponentDefinition> =
+        stores.components?.forApp(resolvedSlug)?.live().orEmpty().mapNotNull { (id, json) ->
+            ComponentJson.check(json).definition?.let { id to it }
+        }.toMap()
 
     private class Checked(val result: CheckResult, val canonical: String?)
 
@@ -174,7 +213,7 @@ internal class AgentAuthoring(
         val problems = buildList {
             addAll(result.problems)
             if (screen != null && screen.id != id) add("id: must be '$id' (the id given to the tool)")
-            if (screen != null) addAll(customUseProblems(screen, call.customComponents()))
+            if (screen != null) addAll(customUseProblems(screen, appCustomComponents()))
         }
         val canonical = screen?.takeIf { problems.isEmpty() }?.let(ScreenJson::encode)
         return Checked(CheckResult(problems, screen?.warnings().orEmpty(), notes), canonical)

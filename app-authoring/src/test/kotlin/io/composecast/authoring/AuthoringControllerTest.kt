@@ -260,7 +260,7 @@ class AuthoringControllerTest {
     fun `error JSON with extra fields keeps code and message`() {
         answers["GET /admin/api/mobile/screens"] =
             HttpStatusCode.Unauthorized to """{"error":"Token expired","code":"unauthorized","extra":123}"""
-        val error = runCatching { runBlocking { api.screens() } }.exceptionOrNull() as AuthoringException
+        val error = runCatching { runBlocking { api.screensResponse() } }.exceptionOrNull() as AuthoringException
         assertEquals("unauthorized", error.code)
         assertEquals("Token expired", error.message)
         assertTrue(error.signedOut)
@@ -290,9 +290,25 @@ class AuthoringControllerTest {
     }
 
     @Test
+    fun `appSlug scopes screen requests to apps path while keeping login at server root and tracks canEditApp`() {
+        store.put(server, Session("tok", "alice@x.com"))
+        answers["GET /admin/api/mobile/apps/allegro/screens"] = HttpStatusCode.OK to
+            """{"appSlug":"allegro","appName":"Allegro","role":"viewer","canEdit":false,""" +
+            """"screens":[{"id":"deals","title":"Deals","status":"published","home":true}]}"""
+        val scopedApi = AuthoringApi(server, engine, appSlug = "allegro")
+        val controller = AuthoringController(server, scopedApi, store, CoroutineScope(job + Dispatchers.Unconfined))
+        controller.loadScreens()
+        settle()
+        assertEquals(listOf("deals"), controller.screens?.map { it.id })
+        assertEquals("Allegro", controller.appName)
+        assertFalse(controller.canEditApp)
+        assertEquals("Bearer tok", requests.single().headers[HttpHeaders.Authorization])
+    }
+
+    @Test
     fun `an unreachable server is a network error`() {
         val failing = AuthoringApi(server, MockEngine { throw java.io.IOException("refused") })
-        val error = runCatching { runBlocking { failing.screens() } }.exceptionOrNull() as AuthoringException
+        val error = runCatching { runBlocking { failing.screensResponse() } }.exceptionOrNull() as AuthoringException
         assertEquals("network", error.code)
         assertTrue("refused" in error.message.orEmpty())
     }
@@ -344,7 +360,7 @@ class AuthoringControllerTest {
     @Test
     fun `requests configure socket and request timeouts for slow AI turns`() {
         answer(HttpMethod.Get, "/screens", """{"screens":[]}""")
-        runBlocking { api.screens() }
+        runBlocking { api.screensResponse() }
         val timeout = requests.single().getCapabilityOrNull(HttpTimeoutCapability)
         assertEquals(180_000L, timeout?.requestTimeoutMillis)
         assertEquals(180_000L, timeout?.socketTimeoutMillis)

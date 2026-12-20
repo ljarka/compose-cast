@@ -133,7 +133,6 @@ class AppStore(private val database: StoreDatabase, private val clock: Clock = C
             "Cannot delete the default app '$slug' while other apps exist; make another app default first."
         }
         AppMembers.deleteWhere { AppMembers.appId eq slug }
-        AgentTokens.deleteWhere { AgentTokens.appId eq slug }
         MediaAssets.deleteWhere { MediaAssets.appId eq slug }
         ScreenChatTurns.deleteWhere { ScreenChatTurns.appId eq slug }
         AppSettings.deleteWhere { AppSettings.appId eq slug }

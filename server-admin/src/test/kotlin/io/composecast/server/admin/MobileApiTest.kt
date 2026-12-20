@@ -63,7 +63,10 @@ class MobileApiTest {
     private fun json(response: String) = Json.parseToJsonElement(response).jsonObject
 
     private suspend fun HttpClient.signIn(role: Role = Role.EDITOR, email: String = "${role.id}@example.com"): String {
-        host.auth.createUser(email, host.password, role)
+        val user = host.auth.createUser(email, host.password, role)
+        if (role == Role.EDITOR) {
+            host.apps.setMember(io.composecast.server.store.AppSlug.DEFAULT, user.id, Role.EDITOR.id)
+        }
         val response = post("$api/login") { jsonBody("""{"email":"$email","password":"${host.password}"}""") }
         assertEquals(HttpStatusCode.OK, response.status, response.bodyAsText())
         return json(response.bodyAsText())["token"]!!.jsonPrimitive.content
@@ -589,6 +592,7 @@ class MobileApiTest {
         val token = client.signIn()
         val editorId = host.auth.findByEmail("editor@example.com")!!.id
         host.auth.updateRole(editorId, Role.VIEWER)
+        host.apps.removeMember(io.composecast.server.store.AppSlug.DEFAULT, editorId)
 
         val response = client.call(HttpMethod.Get, "/screens", token)
         assertEquals(HttpStatusCode.Forbidden, response.status)

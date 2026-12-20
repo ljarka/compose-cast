@@ -86,12 +86,17 @@ import kotlinx.coroutines.withContext
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun AuthoringScreen(serverUrl: String, client: ComposeCastClient, onClose: () -> Unit) {
+internal fun AuthoringScreen(
+    serverRootUrl: String,
+    appSlug: String? = null,
+    client: ComposeCastClient,
+    onClose: () -> Unit,
+) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val api = remember(serverUrl) { AuthoringApi(serverUrl) }
+    val api = remember(serverRootUrl, appSlug) { AuthoringApi(serverRootUrl, appSlug = appSlug) }
     DisposableEffect(api) { onDispose { api.close() } }
-    val controller = remember(api) { AuthoringController(serverUrl, api, TokenStore(context), scope) }
+    val controller = remember(api) { AuthoringController(serverRootUrl, api, TokenStore(context), scope) }
     var fullPreview by remember { mutableStateOf<PreviewTarget?>(null) }
 
     val chat = controller.chat
@@ -130,7 +135,7 @@ internal fun AuthoringScreen(serverUrl: String, client: ComposeCastClient, onClo
     Scaffold(
         topBar = {
             AuthoringTopBar(
-                serverUrl = serverUrl,
+                serverUrl = controller.appName?.let { "$it · $serverRootUrl" } ?: serverRootUrl,
                 controller = controller,
                 chat = chat,
                 brandOpen = brandOpen,
@@ -152,10 +157,10 @@ internal fun AuthoringScreen(serverUrl: String, client: ComposeCastClient, onClo
             .padding(padding)
             .imePadding()
         when {
-            controller.session == null -> LoginForm(serverUrl, controller.busy, modifier, controller::login)
+            controller.session == null -> LoginForm(serverRootUrl, controller.busy, modifier, controller::login)
             brandOpen -> BrandColorsScreen(controller, editedBrand, { editedBrand = it }, modifier)
-            chat == null -> ScreenList(controller, modifier)
-            else -> ChatView(chat, controller, client, modifier, onOpenPreview = { fullPreview = it })
+            chat == null -> ScreenList(controller, appSlug, modifier)
+            else -> ChatView(chat, controller, appSlug, client, modifier, onOpenPreview = { fullPreview = it })
         }
     }
 }
@@ -265,7 +270,7 @@ private fun LoginForm(serverUrl: String, busy: Boolean, modifier: Modifier, onLo
 }
 
 @Composable
-private fun ScreenList(controller: AuthoringController, modifier: Modifier) {
+private fun ScreenList(controller: AuthoringController, appSlug: String?, modifier: Modifier) {
     LaunchedEffect(controller) { if (controller.screens == null) controller.loadScreens() }
     var creating by rememberSaveable { mutableStateOf(false) }
     var removing by remember { mutableStateOf<ScreenEntry?>(null) }
@@ -278,12 +283,25 @@ private fun ScreenList(controller: AuthoringController, modifier: Modifier) {
     }
     Column(modifier) {
         if (controller.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
-        ListItem(
-            headlineContent = { Text("New screen") },
-            supportingContent = { Text("Describe it to the AI") },
-            leadingContent = { Icon(painterResource(R.drawable.ic_add), contentDescription = null) },
-            modifier = Modifier.clickable { creating = true },
-        )
+        if (!controller.canEditApp) {
+            Surface(
+                color = MaterialTheme.colorScheme.surfaceVariant,
+                modifier = Modifier.fillMaxWidth().testTag("authoring:readonly"),
+            ) {
+                Text(
+                    "Read-only access to ${controller.appName ?: appSlug ?: "this app"}.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                )
+            }
+        } else {
+            ListItem(
+                headlineContent = { Text("New screen") },
+                supportingContent = { Text("Describe it to the AI") },
+                leadingContent = { Icon(painterResource(R.drawable.ic_add), contentDescription = null) },
+                modifier = Modifier.clickable { creating = true },
+            )
+        }
         ListItem(
             headlineContent = { Text("Brand colors") },
             supportingContent = { Text("Light and dark colors of every screen") },
@@ -447,13 +465,27 @@ private fun NewScreenDialog(onDismiss: () -> Unit, onCreate: (String, String) ->
 private fun ChatView(
     chat: ChatState,
     controller: AuthoringController,
+    appSlug: String?,
     client: ComposeCastClient,
     modifier: Modifier,
     onOpenPreview: (PreviewTarget) -> Unit,
 ) {
     Column(modifier) {
         ChatTranscript(chat, controller, client, onOpenPreview, Modifier.weight(1f))
-        MessageInput(controller)
+        if (controller.canEditApp) {
+            MessageInput(controller)
+        } else {
+            Surface(
+                color = MaterialTheme.colorScheme.surfaceVariant,
+                modifier = Modifier.fillMaxWidth().testTag("authoring:readonly"),
+            ) {
+                Text(
+                    "Read-only access to ${controller.appName ?: appSlug ?: "this app"}.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                )
+            }
+        }
     }
 }
 

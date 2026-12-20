@@ -27,10 +27,12 @@ interface ShellExtension {
 
     /**
      * The extension's screen, shown instead of the app until [onClose] (it handles system Back).
-     * [client] plays screens of [serverUrl], the server the app is connected to.
+     * [serverRootUrl] is the server's root URL (for shared server-level auth/session), [appSlug]
+     * is the active app slug (null = the server's default app), and [client] plays screens of the
+     * active app.
      */
     @Composable
-    fun Content(serverUrl: String, client: ComposeCastClient, onClose: () -> Unit)
+    fun Content(serverRootUrl: String, appSlug: String? = null, client: ComposeCastClient, onClose: () -> Unit)
 }
 
 /** Finds the [ShellExtension] declared in the merged manifest. */

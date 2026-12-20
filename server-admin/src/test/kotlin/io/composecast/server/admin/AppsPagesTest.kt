@@ -168,7 +168,7 @@ class AppsPagesTest {
             "/admin/screens" to "/admin/apps/${AppSlug.DEFAULT}/screens",
             "/admin/screens/main?saved" to "/admin/apps/${AppSlug.DEFAULT}/screens/main?saved=",
             "/admin/settings" to "/admin/apps/${AppSlug.DEFAULT}/settings",
-            "/admin/agents" to "/admin/apps/${AppSlug.DEFAULT}/agents",
+            "/admin/apps/${AppSlug.DEFAULT}/agents" to "/admin/agents",
             "/admin/navigation" to "/admin/apps/${AppSlug.DEFAULT}/navigation",
             "/admin/templates" to "/admin/apps/${AppSlug.DEFAULT}/templates",
         )) {

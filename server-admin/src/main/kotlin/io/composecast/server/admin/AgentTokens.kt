@@ -33,12 +33,12 @@ class AgentTokens(private val store: AgentTokenStore, private val auth: AdminAut
 
     private val random = SecureRandom()
 
-    /** Creates a token of [user] named [name] with [role] (at most the user's own role). */
+    /** Creates a token of [user] named [name] with [role] (at most [user.role]). */
     fun create(user: AdminUser, name: String, role: Role, validFor: Duration?): Created {
         val trimmed = name.trim()
         require(NAME.matches(trimmed)) { "Name: 1–64 letters, digits, spaces, dots, dashes or underscores." }
         require(role <= user.role) { "A token cannot have a higher role than your own (${user.role.id})." }
-        require(store.list(user.id).none { it.name == trimmed }) { "You already have a token named '$trimmed'." }
+        require(store.listAll(user.id).none { it.name == trimmed }) { "You already have a token named '$trimmed'." }
         val token =
             PREFIX + ByteArray(32).also(random::nextBytes).let(Base64.getUrlEncoder().withoutPadding()::encodeToString)
         val info = store.create(
@@ -52,17 +52,21 @@ class AgentTokens(private val store: AgentTokenStore, private val auth: AdminAut
         return Created(token, info)
     }
 
-    fun list(user: AdminUser): List<AgentTokenStore.Token> = store.list(user.id)
+    fun list(user: AdminUser): List<AgentTokenStore.Token> = store.listAll(user.id)
 
-    fun revoke(user: AdminUser, id: String): Boolean = store.revoke(user.id, id)
+    fun revoke(user: AdminUser, id: String): Boolean = store.revokeAny(user.id, id)
 
-    /** The identity of a valid [token], or null (unknown, expired, revoked, account gone). */
+    /**
+     * The identity of a valid [token], or null (unknown, expired, revoked, account gone).
+     * [Identity.role] is the token's own cap; per-app access is further bounded by the account's
+     * effective role on each app (`min(token.role, effectiveAppRole(user, app))`).
+     */
     fun identity(token: String): Identity? {
         if (!token.startsWith(PREFIX) || token.length > MAX_TOKEN_LENGTH) return null
         val stored = store.use(hash(token)) ?: return null
         val user = auth.findUser(stored.userId) ?: return null
         val role = Role.of(stored.role) ?: return null
-        return Identity(user, minOf(role, user.role), stored.name)
+        return Identity(user, role, stored.name)
     }
 
     private fun hash(token: String): String =
@@ -92,6 +96,7 @@ class AgentTokens(private val store: AgentTokenStore, private val auth: AdminAut
  */
 internal suspend fun ApplicationCall.agentSession(
     tokens: AgentTokens,
+    apps: io.composecast.server.store.AppStore,
     rateLimiter: LoginRateLimiter,
     allowHttp: Boolean,
     authoring: (AgentTokens.Identity) -> ScreenAuthoring,
@@ -120,6 +125,6 @@ internal suspend fun ApplicationCall.agentSession(
     }
     return McpSession(
         authoring(identity),
-        AgentCaller(identity.label, canEdit = identity.role.canEdit),
+        AgentCaller(identity.label, canEdit = identity.role.canEdit && canEditAnyApp(identity.user, apps)),
     )
 }

@@ -28,31 +28,32 @@ class AgentTokensPlaywrightTest {
                 val page = context.newPage()
                 env.loginAsAdmin(page)
                 page.navigate("/admin/apps/default/screens")
-                page.click("nav.rail a[href='/admin/apps/default/agents']")
-                page.waitForURL("**/admin/apps/default/agents")
+                page.click("nav.rail a[href='/admin/agents']")
+                page.waitForURL("**/admin/agents")
                 assertThat(page.locator("h1")).containsText("Agents")
                 assertThat(page.locator("#tokens")).containsText("No tokens yet.")
 
                 page.fill("#token-name", "claude-code")
                 page.selectOption("#token-role", "editor")
-                page.click("form[action='/admin/apps/default/agents/tokens'] button[type=submit]")
+                page.click("form[action='/admin/agents/tokens'] button[type=submit]")
                 assertThat(page.locator("#created-token")).isVisible()
                 val token = page.locator("#created-token").textContent()!!.trim()
                 assertTrue(token.startsWith("cca_"), token)
                 assertTrue(
                     page.locator("#tokens pre").textContent()!!
-                        .contains("claude mcp add --transport http compose-cast-default ${env.baseUrl}/admin/api/mcp"),
+                        .contains("claude mcp add --transport http compose-cast ${env.baseUrl}/admin/api/mcp"),
                 )
 
                 val listed = toolsList(env.baseUrl, token)
                 assertEquals(200, listed.statusCode(), listed.body())
                 assertTrue("\"save_draft\"" in listed.body(), listed.body())
+                assertTrue("\"list_apps\"" in listed.body(), listed.body())
 
-                page.navigate("/admin/apps/default/agents")
+                page.navigate("/admin/agents")
                 assertThat(page.locator("#tokens table")).containsText("claude-code")
                 assertThat(page.locator("body")).not().containsText(token)
                 page.click("button[aria-label='Revoke claude-code']")
-                page.waitForURL("**/admin/apps/default/agents?revoked#tokens")
+                page.waitForURL("**/admin/agents?revoked#tokens")
                 assertThat(page.locator("#tokens")).containsText("No tokens yet.")
                 assertEquals(401, toolsList(env.baseUrl, token).statusCode())
             }

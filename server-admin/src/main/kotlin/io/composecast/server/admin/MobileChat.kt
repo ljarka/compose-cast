@@ -6,6 +6,7 @@ import io.composecast.server.store.ScreenChatStore
 import io.composecast.server.store.ScreenStore
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.ApplicationCall
+import io.ktor.server.response.respond
 import io.ktor.server.response.respondBytes
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -20,7 +21,7 @@ import kotlinx.serialization.json.putJsonArray
 
 // T-079: the phone chat's turns, undo and publish (routes in `MobileApi.kt`).
 
-internal suspend fun ApplicationCall.chatTurn(deps: MobileApi) {
+internal suspend fun ApplicationCall.chatTurn(deps: MobileAppApi) {
     val stored = deps.screens.get(screenId) ?: return noScreen()
     val request = decode(ChatRequest.serializer()) ?: return
     val image = chatImage(request.imageBase64, request.imageMime)?.getOrElse {
@@ -91,7 +92,7 @@ internal suspend fun ApplicationCall.chatTurn(deps: MobileApi) {
  * waits on this turn's card for the person's approval.
  */
 private suspend fun ApplicationCall.learnFromPreviousFailure(
-    deps: MobileApi,
+    deps: MobileAppApi,
     before: List<ScreenChatStore.Turn>,
     outcome: ScreenAiOutcome.Applied,
     turnId: Int,
@@ -114,8 +115,19 @@ private suspend fun ApplicationCall.learnFromPreviousFailure(
     )
 }
 
+/** T-080 / T-092: Remember ([approve]) or Dismiss a server-wide AI lesson without an app slug. */
+internal suspend fun ApplicationCall.decideServerLesson(approve: Boolean) {
+    val store = application.attributes.getOrNull(AiLessonStoreKey)
+    val lessonId = (this as io.ktor.server.routing.RoutingCall).pathParameters["lesson"]?.toIntOrNull()
+    val lesson = lessonId?.let { store?.get(it) }
+        ?.takeIf { it.userId == adminUser.id }
+        ?: return error(HttpStatusCode.NotFound, "not_found", "No such lesson.")
+    if (approve) store!!.approve(lesson.id, MAX_AI_LESSONS) else store!!.delete(lesson.id)
+    respond(HttpStatusCode.NoContent)
+}
+
 /** T-080: Remember ([approve]) or Dismiss a lesson of this chat; only the person who chatted decides here. */
-internal suspend fun ApplicationCall.decideLesson(deps: MobileApi, approve: Boolean) {
+internal suspend fun ApplicationCall.decideLesson(deps: MobileAppApi, approve: Boolean) {
     val stored = deps.screens.get(screenId) ?: return noScreen()
     val store = application.attributes.getOrNull(AiLessonStoreKey)
     val lessonId = (this as io.ktor.server.routing.RoutingCall).pathParameters["lesson"]?.toIntOrNull()
@@ -126,7 +138,7 @@ internal suspend fun ApplicationCall.decideLesson(deps: MobileApi, approve: Bool
     respondJson(chatState(deps, stored))
 }
 
-internal suspend fun ApplicationCall.undoTurn(deps: MobileApi) {
+internal suspend fun ApplicationCall.undoTurn(deps: MobileAppApi) {
     val stored = deps.screens.get(screenId) ?: return noScreen()
     val turns = deps.chat.turns(stored.id, adminUser.id)
     val turn = undoableTurn(turns)
@@ -150,7 +162,7 @@ internal suspend fun ApplicationCall.undoTurn(deps: MobileApi) {
     respondJson(chatState(deps, deps.screens.get(stored.id) ?: stored))
 }
 
-internal suspend fun ApplicationCall.publishDraft(deps: MobileApi) {
+internal suspend fun ApplicationCall.publishDraft(deps: MobileAppApi) {
     val stored = deps.screens.get(screenId) ?: return noScreen()
     val draft = stored.draftJson
         ?: return error(HttpStatusCode.Conflict, "nothing_to_publish", "There is no draft to publish.")
@@ -158,7 +170,7 @@ internal suspend fun ApplicationCall.publishDraft(deps: MobileApi) {
         ?: return error(HttpStatusCode.UnprocessableEntity, "invalid", "The draft is not a valid screen.")
     val failure = publishOrProblem { deps.publishing.publish(stored.id, ScreenJson.encode(screen), adminUser.email) }
     if (failure != null) return error(HttpStatusCode.UnprocessableEntity, "publish_failed", failure)
-    draftUndoHistory.clear(stored.id)
+    draftUndoHistory.clear(stored.id, deps.slug)
     deps.chat.append(stored.id, adminUser.id, ROLE_EVENT, EVENT_PUBLISHED)
     respondJson(chatState(deps, deps.screens.get(stored.id) ?: stored))
 }
@@ -238,7 +250,7 @@ private fun undoableTurn(turns: List<ScreenChatStore.Turn>): ScreenChatStore.Tur
  * The whole conversation of the signed-in user about [stored], with A2UI controls per agent turn and
  * a draft preview id (`__preview-…`, ADR 0027/0030) for the app's `ComposeCastScreen`.
  */
-internal fun ApplicationCall.chatState(deps: MobileApi, stored: ScreenStore.StoredScreen): JsonObject {
+internal fun ApplicationCall.chatState(deps: MobileAppApi, stored: ScreenStore.StoredScreen): JsonObject {
     val user = adminUser
     val turns = deps.chat.turns(stored.id, user.id)
     val turnIds = turns.map { it.id }.toSet()
@@ -363,7 +375,7 @@ private fun failureCode(status: HttpStatusCode) = when (status) {
  * The Remote Compose document of the screen as turn `{turn}` saved it (T-079): its preview in the
  * chat, rendered like for an app (live brand, real data) by [ScreenPublishing.document]; nothing saved.
  */
-internal suspend fun ApplicationCall.turnDocument(deps: MobileApi) {
+internal suspend fun ApplicationCall.turnDocument(deps: MobileAppApi) {
     val turnId = (this as io.ktor.server.routing.RoutingCall).pathParameters["turn"]?.toIntOrNull()
         ?: return error(HttpStatusCode.NotFound, "not_found", "No such turn.")
     val json = deps.chat.turn(screenId, adminUser.id, turnId)?.screenJson

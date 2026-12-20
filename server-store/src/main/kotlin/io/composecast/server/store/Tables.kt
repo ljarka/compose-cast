@@ -107,14 +107,14 @@ internal object Sessions : Table("sessions") {
 }
 
 /**
- * Personal agent tokens (T-084, per app since T-089): bearer tokens an account creates for its own
- * AI agents (MCP clients). `id` is the SHA-256 of the token, so a copied database grants no access;
- * `role` is at most the creator's role in [appId], interpreted by `server-admin`. Removed with
- * their user or their app.
+ * Personal agent tokens (T-084, server-wide per owner 2026-12-20 / T-092): bearer tokens an
+ * account creates for its own AI agents (MCP clients). `id` is the SHA-256 of the token, so a
+ * copied database grants no access; `role` is the token's cap, further bounded per app by the
+ * account's role on each app. Removed with their user, not with an app.
  */
 internal object AgentTokens : Table("agent_tokens") {
     val id = varchar("id", 64)
-    val appId = varchar("app_id", 32).references(Apps.id).index()
+    val appId = varchar("app_id", 32).default(AppSlug.DEFAULT).index()
     val userId = integer("user_id").references(Users.id).index()
     val name = varchar("name", 64)
     val role = varchar("role", 16)

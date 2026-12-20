@@ -1,6 +1,6 @@
 # T-093 — Several apps per server: choose the app in the Preview app
 
-Status: queued (after T-092) · ADR [0062](../decisions/0062-several-apps-per-server.md) · Roadmap: M5 ·
+Status: ready · ADR [0062](../decisions/0062-several-apps-per-server.md) · Roadmap: M5 ·
 Depends on: T-090 (T-092 for the chat) · Module: app-shell, app-preview, app-authoring, sdk-android (client call), docs
 
 ## Goal (owner)

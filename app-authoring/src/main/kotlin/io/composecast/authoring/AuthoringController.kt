@@ -66,6 +66,15 @@ internal class AuthoringController(
         private set
     var screens by mutableStateOf<List<ScreenEntry>?>(null)
         private set
+
+    /** T-092: whether the signed-in account can edit the active app (false = read-only viewer). */
+    var canEditApp by mutableStateOf(true)
+        private set
+
+    /** T-092: display name of the active app (from the server, when multi-app). */
+    var appName by mutableStateOf<String?>(null)
+        private set
+
     var chat by mutableStateOf<ChatState?>(null)
         private set
 
@@ -107,7 +116,10 @@ internal class AuthoringController(
     fun login(email: String, password: String) = run {
         val result = api.login(email.trim(), password)
         session = Session(result.token, result.email).also { sessions.put(serverUrl, it) }
-        screens = api.screens()
+        val response = api.screensResponse()
+        screens = response.screens
+        canEditApp = response.canEdit
+        appName = response.appName
     }
 
     fun logout() = run {
@@ -115,7 +127,12 @@ internal class AuthoringController(
         signedOut()
     }
 
-    fun loadScreens() = run { screens = api.screens() }
+    fun loadScreens() = run {
+        val response = api.screensResponse()
+        screens = response.screens
+        canEditApp = response.canEdit
+        appName = response.appName
+    }
 
     fun setHome(screenId: String) = run { screens = api.setHome(screenId) }
 
@@ -123,7 +140,7 @@ internal class AuthoringController(
 
     fun createScreen(id: String, title: String) = run {
         val created = api.createScreen(id.trim(), title.trim())
-        screens = api.screens()
+        screens = api.screensResponse().screens
         chat = api.chat(created.id)
     }
 

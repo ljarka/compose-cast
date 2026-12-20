@@ -1216,3 +1216,13 @@ README roadmap's "Etap" numbers.
      central `AppContext`/`RequireApp` gives everyone default read-only access and enforces per-app
      `editor`/`admin` roles; server-wide AI providers, AI lessons and `admin.debugMode` move to
      `/admin/server`; `DraftUndoHistory` is keyed by `(appId, screenId)`.
+214. **Multi-app MCP and phone authoring chat** (2026-12-20; T-092,
+     [ADR 0062](decisions/0062-several-apps-per-server.md)): per owner decision, MCP agent tokens
+     stay shared per server (`/admin/agents`, never deleted with an app); `list_apps` reports every
+     app and the token's effective role (`min(token, app role)`), and every app-scoped MCP tool
+     accepts an optional `app` slug (default = server default app) with per-app write checks;
+     `/admin/api/mobile` authenticates at the server root (`POST /login` and `GET /me` return
+     per-app roles), scopes screens/chat/brand under `/apps/{slug}/…` (with default-app aliases and
+     `403 read_only` for viewer-only apps), and keeps AI lessons server-wide; `ShellExtension` and
+     `app-authoring` split `serverRootUrl` and `appSlug` so switching apps keeps the session and
+     shows a read-only banner on viewer-only apps.

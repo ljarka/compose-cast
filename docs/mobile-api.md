@@ -9,24 +9,29 @@ Mounted only in admin mode, and only when `server-app` passes a `ScreenChatStore
 ## Endpoints
 
 All bodies are JSON. Every route except `login` and `logout` needs `Authorization: Bearer <token>`.
+Authentication is **per server** (switching apps in the Preview app never signs out); app-scoped
+routes live under `/admin/api/mobile/apps/{slug}/…` (legacy `/screens…` and `/brand` routes without
+`/apps/{slug}` target the server's default app).
 
 | Endpoint | Body | Answer |
 |---|---|---|
-| `POST /admin/api/mobile/login` | `{email, password}` | `{token, email, role, expiresAt}` |
-| `POST /admin/api/mobile/logout` | – (the bearer header) | 204; the token is revoked, the user's previews stop |
-| `GET /admin/api/mobile/brand` | – | `{colors, effective: {light, dark}, canEdit}`: the server's light/dark brand colors and effective defaults (`canEdit` is true for admins only) |
-| `PUT /admin/api/mobile/brand` | `{primaryColor, secondaryColor, backgroundColor, …}` | admin-only (403 `needs_admin` for editors); saves the brand colors and rebuilds every screen |
-| `GET /admin/api/mobile/screens` | – | `{screens: [{id, title, status, home, isNew}]}`: empty unpublished drafts (`isNew: true`, e.g. created from the chat) first, newest on top, then the rest in the panel's order; `status` = `published` \| `draft` \| `unpublished` |
-| `POST /admin/api/mobile/screens` | `{id, title?}` | 201 + one screen entry (an empty unpublished draft) |
-| `GET /admin/api/mobile/screens/{id}/chat` | – | chat state (below) |
-| `POST /admin/api/mobile/screens/{id}/chat` | `{message, imageBase64?, imageMime?}` (≤ 4000 chars; image: PNG/JPEG/WebP ≤ 5 MB, then the text may be empty, T-083) | chat state after one AI turn |
-| `POST /admin/api/mobile/screens/{id}/undo` | – | chat state after undoing the newest AI change |
-| `POST /admin/api/mobile/screens/{id}/publish` | – | chat state after publishing the draft |
-| `POST /admin/api/mobile/screens/{id}/home` | – | sets a published screen as home; answers `{screens: […]}` (422 `not_published` for an unpublished draft) |
-| `DELETE /admin/api/mobile/screens/{id}` | – | removes a non-home screen (and its chat history); answers `{screens: […]}` (422 `cannot_delete` for the home screen) |
-| `POST /admin/api/mobile/screens/{id}/lessons/{lesson}/approve` · `…/dismiss` | – | chat state after Remember / Dismiss of a lesson of this chat (T-080, ADR 0050); 404 for another user's lesson |
-| `GET /admin/api/mobile/screens/{id}/turns/{turn}/image` | – | the inspiration image sent with that user message (its own type; T-083, [ADR 0052](decisions/0052-inspiration-images-in-the-phone-chat.md)); 404 for another user's turn or a message without one |
-| `GET /admin/api/mobile/screens/{id}/turns/{turn}/document` | – | the Remote Compose document of the screen as that turn saved it (`application/octet-stream`, rendered by `ScreenPublishing.document`: live brand, real data); 404 for another user's turn or a turn without a screen |
+| `POST /admin/api/mobile/login` | `{email, password}` | `{token, email, role, expiresAt, apps: [{slug, name, default, role, canEdit}]}` |
+| `POST /admin/api/mobile/logout` | – (the bearer header) | 204; the token is revoked, all of the user's previews stop |
+| `GET /admin/api/mobile/me` | – | `{email, role, apps: [{slug, name, default, role, canEdit}]}` |
+| `POST /admin/api/mobile/lessons/{lesson}/approve` · `…/dismiss` | – | 204; server-wide AI lesson decision (T-080, ADR 0062) |
+| `GET /admin/api/mobile/apps/{slug}/brand` (or `/brand`) | – | `{colors, effective: {light, dark}, canEdit}`: the app's light/dark brand colors and effective defaults (`canEdit` is true for app/server admins only) |
+| `PUT /admin/api/mobile/apps/{slug}/brand` (or `/brand`) | `{primaryColor, secondaryColor, backgroundColor, …}` | app/server admin-only (403 `needs_admin`); saves the brand colors and rebuilds every screen of the app |
+| `GET /admin/api/mobile/apps/{slug}/screens` (or `/screens`) | – | `{appSlug, appName, role, canEdit, screens: [{id, title, status, home, isNew}]}`: empty unpublished drafts (`isNew: true`, e.g. created from the chat) first, newest on top, then the rest in the panel's order; `status` = `published` \| `draft` \| `unpublished` |
+| `POST /admin/api/mobile/apps/{slug}/screens` (or `/screens`) | `{id, title?}` | 201 + one screen entry (403 `read_only` when the user has viewer-only access to the app) |
+| `GET /admin/api/mobile/apps/{slug}/screens/{id}/chat` | – | chat state (below) |
+| `POST /admin/api/mobile/apps/{slug}/screens/{id}/chat` | `{message, imageBase64?, imageMime?}` (≤ 4000 chars; image: PNG/JPEG/WebP ≤ 5 MB, then the text may be empty, T-083) | chat state after one AI turn |
+| `POST /admin/api/mobile/apps/{slug}/screens/{id}/undo` | – | chat state after undoing the newest AI change |
+| `POST /admin/api/mobile/apps/{slug}/screens/{id}/publish` | – | chat state after publishing the draft |
+| `POST /admin/api/mobile/apps/{slug}/screens/{id}/home` | – | sets a published screen as home; answers `{screens: […]}` (422 `not_published` for an unpublished draft) |
+| `DELETE /admin/api/mobile/apps/{slug}/screens/{id}` | – | removes a non-home screen (and its chat history); answers `{screens: […]}` (422 `cannot_delete` for the home screen) |
+| `POST /admin/api/mobile/apps/{slug}/screens/{id}/lessons/{lesson}/approve` · `…/dismiss` | – | chat state after Remember / Dismiss of a lesson of this chat (T-080, ADR 0050); 404 for another user's lesson |
+| `GET /admin/api/mobile/apps/{slug}/screens/{id}/turns/{turn}/image` | – | the inspiration image sent with that user message (its own type; T-083, [ADR 0052](decisions/0052-inspiration-images-in-the-phone-chat.md)); 404 for another user's turn or a message without one |
+| `GET /admin/api/mobile/apps/{slug}/screens/{id}/turns/{turn}/document` | – | the Remote Compose document of the screen as that turn saved it (`application/octet-stream`, rendered by `ScreenPublishing.document`: live brand, real data); 404 for another user's turn or a turn without a screen |
 
 **Chat state** = the whole conversation of the signed-in user about the screen, so the app just
 re-renders it after every call:
@@ -52,8 +57,8 @@ re-renders it after every call:
 - `problems`: the model's answer was not a valid screen; nothing was saved.
 
 **Errors**: `{"error": "<message for people>", "code": "<for the app>"}`. Codes: `https_required`
-(400), `rate_limited` (429), `wrong_credentials` (401), `needs_editor` (403), `unauthorized` (401,
-sign in again), `not_found`, `exists` (409), `invalid_id` (422), `empty` / `too_long` (400),
+(400), `rate_limited` (429), `wrong_credentials` (401), `needs_editor` / `read_only` / `needs_admin` (403), `unauthorized` (401,
+sign in again), `unknown_app` / `not_found` (404), `exists` (409), `invalid_id` (422), `empty` / `too_long` (400),
 `invalid_image` (400), `ai_not_configured` (400), `ai_failed` (502), `conflict` (409, the screen changed meanwhile),
 `nothing_to_undo` / `nothing_to_publish` (409), `publish_failed` / `invalid` / `not_published` / `cannot_delete` (422).
 

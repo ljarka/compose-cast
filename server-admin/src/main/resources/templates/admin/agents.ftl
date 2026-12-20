@@ -5,12 +5,12 @@
     <h1>Agents <@layout.uid "admin:agents.header"/></h1>
     <#if notice?has_content><span class="ok header-notice">${notice}</span></#if>
   </div>
-  <p class="muted" style="margin-top:0">Agent tokens for <strong>${app.name}</strong> (<code>${app.slug}</code>). Server-wide AI providers and AI lessons live in <a href="/admin/server">Server settings</a>.</p>
+  <p class="muted" style="margin-top:0">Server-wide MCP agent tokens shared across all apps (each token acts with at most your role on each app). AI providers and AI lessons live in <a href="/admin/server">Server settings</a>.</p>
 
   <#if hasTokens!false>
   <section class="card" id="tokens">
     <h2 style="margin-top: 0">Agent tokens (MCP) <@layout.uid "admin:agents.tokens"/></h2>
-    <p class="muted" style="margin-top: 0">Connect Claude Code or another MCP client to <code>${endpoint}</code> with a personal token bound to this app.</p>
+    <p class="muted" style="margin-top: 0">Connect Claude Code or another MCP client to <code>${endpoint}</code> with a personal token.</p>
 
     <#if createdToken?has_content>
       <div class="card" style="background: var(--accent-bg); border-color: var(--accent); margin-bottom: 16px">
@@ -39,7 +39,7 @@
                 <td><#if t.expiresAt?has_content><time datetime="${t.expiresAtIso}" title="${t.expiresAtExact}">${t.expiresAt}</time><#else>never</#if></td>
                 <td><#if t.lastUsedAt?has_content><time datetime="${t.lastUsedAtIso}" title="${t.lastUsedAtExact}">${t.lastUsedAt}</time><#else>never</#if></td>
                 <td style="text-align:right">
-                  <form method="post" action="${appBase}/agents/tokens/${t.id}/revoke" style="margin: 0">
+                  <form method="post" action="/admin/agents/tokens/${t.id}/revoke" style="margin: 0">
                     <button type="submit" class="chip" aria-label="Revoke ${t.name}" style="margin: 0">Revoke</button>
                   </form>
                 </td>
@@ -50,7 +50,7 @@
       </#if>
 
       <#if tokenError?has_content><p class="error">${tokenError}</p></#if>
-      <form method="post" action="${appBase}/agents/tokens">
+      <form method="post" action="/admin/agents/tokens">
         <div class="row">
           <div>
             <label for="token-name">Token name</label>
