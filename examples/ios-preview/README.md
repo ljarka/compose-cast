@@ -33,6 +33,19 @@ Select an iPhone Simulator and press **Run (⌘R)**.
   the server's `/screens` list automatically.
 - Use the **Screens** menu in the top-right toolbar to jump between screens, or tap buttons
   inside screens (`navigate:`, `back`, `reload`, `open_url:` are handled via `onEvent`).
+- **Native chrome** (T-086, [ADR 0061](../../docs/decisions/0061-native-app-chrome-toolbar-and-bottom-navigation.md)),
+  drawn with SwiftUI, never in the RC document:
+  - `GET /navigation` with 2–5 items = a `TabView`, one back stack per tab; tapping the selected
+    tab again goes back to its first screen. No items, an older server (404) or a
+    `COMPOSECAST_SCREEN` that is not a tab's screen = one stack, no bar.
+  - `X-Composecast-Screen-Title` is the navigation title; `X-Composecast-Screen-Chrome` gives the
+    toolbar: `navigation` (`auto` back chevron, `close` X, `none`), up to 3 icon actions
+    (`navigate`, `reload`, `open_url`; `event`/`track`/`custom` show up as the last event),
+    `hidden` (no navigation bar; the Preview controls move to a floating ⋮) and `bottomBar: false`
+    (tab bar hidden on that screen).
+  - Catalog icons (`ChromeIcons.NAMES`) map to SF Symbols in `Sources/Chrome.swift`; an unknown name
+    shows its label. With screen actions, the Preview controls (Screens, Reload, Server settings)
+    move to a ⋮ menu next to them.
 - Live screens (such as `live` or admin draft previews advertising `X-Composecast-Live`) connect to
   `/screens/<id>/live` over WebSocket and update automatically while the app is active.
 - Optional scheme environment variables (override the saved URL/screen):

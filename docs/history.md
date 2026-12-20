@@ -1282,3 +1282,10 @@ README roadmap's "Etap" numbers.
      app exactly like the panel (not the home screen or a navigation target; draft, history and chat
      turns go too, the same id in other apps stays). Same day the moved screens were removed from the
      default app (Allegro), which keeps `allegro2` and its tab screens.
+223. **ios-preview draws the native chrome** (2026-12-20; T-086 follow-up, owner): the experimental
+     iOS app (ADR 0041) reads `/navigation` (a SwiftUI `TabView`, one back stack per tab, reselect =
+     back to the root) and the screen's title and `X-Composecast-Screen-Chrome` header (toolbar
+     navigation icon, up to 3 actions as SF Symbols, `hidden`, `bottomBar: false`), like `app-shell`.
+     Checked on the iPhone 17 Pro simulator with Maestro against a data dir with `navigation.json`.
+     Found on the way: the demo `search` screen crashes rc-players 4.16.0 (`rcDownloadableFontRequests`
+     throws), with or without this change.
