@@ -788,6 +788,15 @@ our documents keep the legacy engine (see "alpha25 → alpha26").
       bound `CoreText` (`color`, `fontSize`, `fontWeight`, `textAlign`, `padding`, hint = 40% alpha
       of text color), writing edits back into `RemoteComposeState` on every keystroke (or on done/blur
       with `FLAG_COMMIT_ON_DONE`).
+    - **Content is pinned to the box top and the hint follows the text**: the constructor passes
+      `BoxLayout.TOP` as the content's vertical positioning (not a wire attribute), and `paintHint`
+      draws the hint at `text.getY() + text.getPaddingTop()` — so no screen-JSON modifier can
+      vertically center the hint or the text. `renderTextField` centers single-line fields with an
+      explicit dp height by wrapping the bound text in a `Row(vertical = Center)` that fills the box
+      (the player finds the bound text nested anywhere, `findTextComponent`); verified alpha26
+      (Robolectric `build/scratch/centered-hint.png` probe): hint, entered text and the editor
+      overlay center together. A `fillMaxSize` container on a **wrap**-height field blows the box up
+      to the viewport instead (the same probe caught it), hence the dp-height condition.
     - Touching outside the `EditText` (e.g. a Search/Submit button) triggers
       `AndroidTextInputSupport.onTouchDown` → `dismiss(true)` → `session.setText(...)` **before**
       the button's click runs, and returns `false` so the button still receives the tap.

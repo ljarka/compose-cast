@@ -126,7 +126,10 @@ file and the JSON path; a file must be named `<id>.json`.
   `GesturesRenderTest`.
 - **Text input & RC version gate (T-021, [ADR 0056](../docs/decisions/0056-text-input-and-rc-version-gate.md),
   remote-compose.md behavior 38):** `render/InputStates.kt` (`InputStates`, `renderTextField`) emits
-  `TextInputLayout` (op 60) over named `input:<name>` strings in `global { }`; `ScreenRegistry.render`
+  `TextInputLayout` (op 60) over named `input:<name>` strings in `global { }`; single-line fields with
+  an explicit dp height wrap the bound text in a box-filling `Row(vertical = Center)` so hint and text
+  center together (the player pins content to the box top; wrap/multi-line fields stay untouched);
+  `ScreenRegistry.render`
   checks `RenderContext.playerVersion` against `ScreenDefinition.requiredRcVersion()` and throws
   `UnsupportedClientVersionException` (426) for alpha23 / legacy `"1.0"` players. Tests: `TextInputRenderTest`.
 

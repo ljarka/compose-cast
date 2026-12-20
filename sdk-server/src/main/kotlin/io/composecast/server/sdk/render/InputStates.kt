@@ -8,7 +8,9 @@ import androidx.compose.remote.creation.dsl.RcInputFilter
 import androidx.compose.remote.creation.dsl.RcKeyboardType
 import androidx.compose.remote.creation.dsl.RcScope
 import androidx.compose.remote.creation.dsl.RcText
+import androidx.compose.remote.creation.dsl.RcVerticalPositioning
 import androidx.compose.remote.creation.dsl.border
+import androidx.compose.remote.creation.dsl.fillMaxSize
 import androidx.compose.remote.creation.dsl.fillMaxWidth
 import io.composecast.protocol.Capitalization
 import io.composecast.protocol.Component
@@ -87,13 +89,31 @@ internal fun RcScope.renderTextField(env: RenderEnv, node: Component.TextField, 
         autoCorrect = node.autoCorrect,
         capitalization = node.capitalization.toRc(),
     ) {
-        Text(
-            rcText,
-            modifier = Modifier.fillMaxWidth(),
-            color = env.theme.text,
-            fontSize = sp(FIELD_FONT_SP),
-            maxLines = if (node.multiLine) Int.MAX_VALUE else 1,
-        )
+        val content = {
+            Text(
+                rcText,
+                modifier = Modifier.fillMaxWidth(),
+                color = env.theme.text,
+                fontSize = sp(FIELD_FONT_SP),
+                maxLines = if (node.multiLine) Int.MAX_VALUE else 1,
+            )
+        }
+        if (node.multiLine || node.modifier.height !is Dimension.Dp) {
+            // A wrap field is tight around its text (nothing to center); a fill height can be
+            // unbounded (a scrolling column), where filling would blow the box up. Only an
+            // explicit dp height gets the centering container below.
+            content()
+        } else {
+            // The player places the content at the box top (TextInputLayout hardcodes
+            // vertical positioning TOP) and paints the hint at the bound text's place, so a
+            // single-line field with room below its text would show both at the top. The
+            // content is free and the player finds the bound text nested anywhere, so a
+            // box-filling vertically centered container centers both (verified alpha26,
+            // docs/remote-compose.md #38).
+            Row(modifier = Modifier.fillMaxSize(), vertical = RcVerticalPositioning.Center) {
+                content()
+            }
+        }
     }
 }
 

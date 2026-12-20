@@ -1327,3 +1327,9 @@ README roadmap's "Etap" numbers.
      shared `AiTraces.kt`, keeping the phone chat event note and marking traces `redacted`. Added
      the `#traces` section + "Test provider" canary probe (`POST /admin/agents/probe` → `__probe__`
      row) on `/admin/agents`, and MCP tools `get_ai_traces` (viewer) and `ai_probe` (editor).
+228. **Vertically centered single-line `TextField`** (2026-12-20; owner): the player places
+     `TextInputLayout` content at the box top and paints the hint at the bound text's place, so a
+     field taller than its text showed both at the top. `renderTextField` now wraps single-line
+     content with an explicit dp height in a box-filling `Row(vertical = Center)`; the hint, the
+     entered text and the editor overlay center together. Wrap/multi-line fields are untouched, so
+     the demo goldens are unchanged ([remote-compose.md](remote-compose.md) #38).
