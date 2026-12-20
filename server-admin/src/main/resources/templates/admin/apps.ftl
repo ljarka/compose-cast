@@ -79,7 +79,7 @@
             <div class="muted" style="font-size:13px">${a.screenCount} <#if a.screenCount == 1>screen<#else>screens</#if></div>
             <details style="position:relative;z-index:2;margin-top:4px">
               <summary class="muted" style="cursor:pointer;font:12px var(--mono)">Preview QR</summary>
-              <div style="margin-top:8px;padding:8px;background:#fff;border-radius:6px;display:inline-block;width:136px">${a.qrSvg?no_esc}</div>
+              <div class="app-qr">${a.qrSvg?no_esc}</div>
               <div class="muted" style="font:11px var(--mono);margin-top:4px;word-break:break-all"><a href="${a.connectUrl}">${a.connectUrl}</a></div>
             </details>
             <#if isAdmin!false>
@@ -90,13 +90,22 @@
                   </form>
                 </#if>
                 <#if a.canDelete>
-                  <details style="margin:0">
-                    <summary class="chip" style="cursor:pointer;list-style:none;color:var(--error)">Delete</summary>
-                    <form method="post" action="/admin/apps/${a.slug}/delete" style="margin-top:8px;display:flex;gap:6px;align-items:center">
-                      <input name="confirm" placeholder="Type ${a.slug}" required style="width:140px;padding:4px 8px;font-size:12px">
-                      <button type="submit" style="margin:0;padding:5px 10px;background:var(--error)">Confirm</button>
+                  <button type="button" class="chip app-delete" style="margin:0 0 0 auto" data-dialog="delete-${a.slug}"
+                          aria-label="Delete ${a.name}" title="Delete ${a.name}">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg>
+                  </button>
+                  <dialog id="delete-${a.slug}" class="app-dialog">
+                    <form method="post" action="/admin/apps/${a.slug}/delete" style="margin:0">
+                      <h3>Delete ${a.name}?</h3>
+                      <p class="muted">Its screens, drafts, history, settings and media are removed for good. Phones using
+                        <code>/${a.slug}</code> stop working. Type <strong>${a.slug}</strong> to confirm.</p>
+                      <input name="confirm" placeholder="${a.slug}" required autocomplete="off" pattern="${a.slug}" style="width:100%">
+                      <div class="app-dialog-actions">
+                        <button type="button" class="chip" data-close>Cancel</button>
+                        <button type="submit" class="danger-solid">Delete app</button>
+                      </div>
                     </form>
-                  </details>
+                  </dialog>
                 </#if>
               </div>
             </#if>
@@ -106,7 +115,25 @@
     </div>
   </#if>
 </main>
+<style>
+  .app-qr { margin-top: 8px; padding: 8px; background: #fff; border-radius: 6px; width: 136px; box-sizing: border-box; }
+  .app-qr svg { display: block; width: 100%; height: auto; }
+  button.app-delete { display: inline-flex; align-items: center; padding: 4px 6px; color: var(--error); }
+  button.app-delete svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  dialog.app-dialog { padding: 20px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); color: var(--fg);
+    max-width: 400px; width: calc(100vw - 32px); box-shadow: 0 16px 48px rgba(0,0,0,.4); }
+  dialog.app-dialog::backdrop { background: rgba(0,0,0,.55); }
+  dialog.app-dialog h3 { margin: 0 0 8px; font-size: 16px; }
+  .app-dialog-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+  .app-dialog-actions button { margin: 0; }
+  button.danger-solid { background: var(--error); }
+</style>
 <script>
+  document.querySelectorAll("[data-dialog]").forEach(function (b) {
+    const dialog = document.getElementById(b.dataset.dialog);
+    b.addEventListener("click", function () { dialog.showModal(); dialog.querySelector("input").focus(); });
+    dialog.querySelector("[data-close]").addEventListener("click", function () { dialog.close(); });
+  });
   (function () {
     const input = document.getElementById("app-slug");
     const hint = document.getElementById("slug-hint");

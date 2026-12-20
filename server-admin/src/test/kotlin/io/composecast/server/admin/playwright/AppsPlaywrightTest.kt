@@ -60,16 +60,27 @@ class AppsPlaywrightTest {
                 // Delete allegro (requires slug confirmation), then delete default (last remaining app).
                 page.navigate("/admin/apps")
                 val allegroCard = page.locator("article.screen-card", Page.LocatorOptions().setHasText("Allegro"))
-                allegroCard.locator("summary:has-text('Delete')").click()
-                allegroCard.locator("input[name=confirm]").fill("allegro")
-                allegroCard.locator("button:has-text('Confirm')").click()
+                // QR fits its white box (was overflowing it).
+                allegroCard.locator("summary:has-text('Preview QR')").click()
+                val qrBox = allegroCard.locator(".app-qr").boundingBox()!!
+                val qrSvg = allegroCard.locator(".app-qr svg").boundingBox()!!
+                assertTrue(qrSvg.x + qrSvg.width <= qrBox.x + qrBox.width + 0.5, "QR inside its box")
+                // The trash icon opens a confirmation dialog; Cancel closes it without deleting.
+                allegroCard.locator("button.app-delete").click()
+                val dialog = page.locator("dialog#delete-allegro")
+                assertTrue(dialog.isVisible)
+                dialog.locator("button[data-close]").click()
+                assertFalse(dialog.isVisible)
+                allegroCard.locator("button.app-delete").click()
+                dialog.locator("input[name=confirm]").fill("allegro")
+                dialog.locator("button[type=submit]").click()
                 page.waitForURL("**/admin/apps?deleted")
                 assertFalse("Allegro" in page.locator(".screen-grid").textContent().orEmpty())
 
                 val defaultCard = page.locator("article.screen-card").first()
-                defaultCard.locator("summary:has-text('Delete')").click()
-                defaultCard.locator("input[name=confirm]").fill("default")
-                defaultCard.locator("button:has-text('Confirm')").click()
+                defaultCard.locator("button.app-delete").click()
+                page.locator("dialog#delete-default input[name=confirm]").fill("default")
+                page.locator("dialog#delete-default button[type=submit]").click()
                 page.waitForURL("**/admin/apps?deleted")
                 assertContains(page.content(), "No apps yet.")
             }
