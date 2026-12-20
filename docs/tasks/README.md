@@ -31,7 +31,7 @@ is exactly `ready` (there is at most one), read its file and do exactly that.** 
 | [T-087 The Preview app and no-code apps draw the toolbar and bottom navigation](T-087-shell-draws-app-chrome.md) | I2 follow-up (owner 2026-12-20) | done (`1d20434`) |
 | [T-088 The admin phone preview draws the toolbar and bottom navigation](T-088-admin-phone-preview-chrome.md) | I2 follow-up (owner 2026-12-20) | done (`55daf99`, `b7c7b24`, `ebd9127`) |
 | [T-089 Several apps per server: apps in the admin database](T-089-apps-in-the-store.md) | Roadmap M1 (owner 2026-12-20, ADR 0062) | done (`52884cc`) |
-| [T-090 Several apps per server: serve every app under `/{slug}`, `GET /apps`](T-090-serve-apps-under-a-path.md) | Roadmap M2 | done |
+| [T-090 Several apps per server: serve every app under `/{slug}`, `GET /apps`](T-090-serve-apps-under-a-path.md) | Roadmap M2 | done (`2e94e15`) |
 | [T-091 Several apps per server: apps in the admin panel, roles per app](T-091-admin-apps.md) | Roadmap M3 | ready |
 | [T-092 Several apps per server: agent tokens and the phone authoring chat per app](T-092-agents-per-app.md) | Roadmap M4 | queued (after T-091) |
 | [T-093 Several apps per server: choose the app in the Preview app](T-093-preview-app-picker.md) | Roadmap M5 | queued (after T-092) |
