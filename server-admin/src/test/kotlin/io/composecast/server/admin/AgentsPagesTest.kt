@@ -22,7 +22,7 @@ class AgentsPagesTest {
     private val settings = host.serverSettings
 
     private suspend fun HttpClient.saveAi(cookie: String, vararg fields: Pair<String, String>) =
-        submitForm("/admin/server/ai", parameters { fields.forEach { (k, v) -> append(k, v) } }) {
+        submitForm("/admin/agents/ai", parameters { fields.forEach { (k, v) -> append(k, v) } }) {
             header(HttpHeaders.Cookie, cookie)
         }
 
@@ -37,10 +37,13 @@ class AgentsPagesTest {
         val screens = client.get("/admin/apps/default/screens") { header(HttpHeaders.Cookie, viewer) }.bodyAsText()
         assertFalse("""href="/admin/agents"""" in screens)
         assertFalse("""href="/admin/server"""" in screens)
-        val serverPage = client.get("/admin/server") { header(HttpHeaders.Cookie, viewer) }.bodyAsText()
-        assertContains(serverPage, "Only server admins can change the AI providers.")
-        assertFalse("Save AI settings" in serverPage)
         val agentsPage = client.get("/admin/agents") { header(HttpHeaders.Cookie, viewer) }.bodyAsText()
+        assertContains(agentsPage, "Only server admins can change the AI providers.")
+        assertFalse("Save AI settings" in agentsPage)
+        // The AI providers and lessons moved to Agents (owner 2026-12-20): Server keeps debug mode only.
+        val serverPage = client.get("/admin/server") { header(HttpHeaders.Cookie, viewer) }.bodyAsText()
+        assertFalse("id=\"ai\"" in serverPage)
+        assertFalse("id=\"lessons\"" in serverPage)
         assertContains(agentsPage, "Editors and admins can create agent tokens.")
         assertEquals(
             HttpStatusCode.Forbidden,
@@ -68,13 +71,13 @@ class AgentsPagesTest {
             "aiImageApiKey" to "sk-image",
         )
         assertEquals(HttpStatusCode.SeeOther, saved.status)
-        assertEquals("/admin/server?saved#ai", saved.headers[HttpHeaders.Location])
+        assertEquals("/admin/agents?saved#ai", saved.headers[HttpHeaders.Location])
         assertEquals("openai", settings[AppKeys.AI_PROVIDER])
         assertEquals("https://api.openai.com/v1", settings[AppKeys.AI_BASE_URL], "trailing slash dropped")
         assertEquals("sk-chat", settings[AppKeys.AI_API_KEY])
         assertEquals("gpt-image-1", settings[AppKeys.AI_IMAGE_MODEL])
         assertEquals("sk-image", settings[AppKeys.AI_IMAGE_API_KEY])
-        val page = client.get("/admin/server?saved") { header(HttpHeaders.Cookie, admin) }.bodyAsText()
+        val page = client.get("/admin/agents?saved") { header(HttpHeaders.Cookie, admin) }.bodyAsText()
         assertContains(page, "AI settings saved.")
         assertFalse("sk-chat" in page || "sk-image" in page, "keys are never shown")
 
@@ -127,30 +130,30 @@ class AgentsPagesTest {
             host.lessons.recordUse(used.id, repeated = true)
 
             val viewer = with(host) { client.loginAs(Role.VIEWER) }
-            val viewed = client.get("/admin/server") { header(HttpHeaders.Cookie, viewer) }.bodyAsText()
+            val viewed = client.get("/admin/agents") { header(HttpHeaders.Cookie, viewer) }.bodyAsText()
             assertContains(viewed, "gauge: quote the value")
             assertContains(viewed, "Protocol idea: Accept numbers")
             assertContains(viewed, "2× used · 1× repeated")
             assertFalse("/lessons/${pending.id}/approve" in viewed, "viewers get no buttons")
             assertEquals(
                 HttpStatusCode.Forbidden,
-                client.post("/admin/server/lessons/${pending.id}/approve") {
+                client.post("/admin/agents/lessons/${pending.id}/approve") {
                     header(HttpHeaders.Cookie, viewer)
                 }.status,
             )
 
             val editor = with(host) { client.loginAs(Role.EDITOR) }
-            val approve = client.post("/admin/server/lessons/${pending.id}/approve") {
+            val approve = client.post("/admin/agents/lessons/${pending.id}/approve") {
                 header(HttpHeaders.Cookie, editor)
             }
             assertEquals(HttpStatusCode.SeeOther, approve.status)
-            assertEquals("/admin/server#lessons", approve.headers[HttpHeaders.Location])
+            assertEquals("/admin/agents#lessons", approve.headers[HttpHeaders.Location])
             assertTrue(host.lessons.get(pending.id)!!.approved)
-            client.post("/admin/server/lessons/${used.id}/delete") { header(HttpHeaders.Cookie, editor) }
+            client.post("/admin/agents/lessons/${used.id}/delete") { header(HttpHeaders.Cookie, editor) }
             assertNull(host.lessons.get(used.id))
             assertEquals(
                 HttpStatusCode.NotFound,
-                client.post("/admin/server/lessons/999/delete") { header(HttpHeaders.Cookie, editor) }.status,
+                client.post("/admin/agents/lessons/999/delete") { header(HttpHeaders.Cookie, editor) }.status,
             )
         }
 }

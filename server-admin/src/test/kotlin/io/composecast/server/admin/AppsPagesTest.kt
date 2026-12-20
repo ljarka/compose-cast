@@ -98,7 +98,7 @@ class AppsPagesTest {
         host.auth.createUser("legacy@example.com", host.password, Role.EDITOR)
         val cookie = client.login("legacy@example.com", host.password).sessionCookie()
 
-        val lesson = client.form(cookie, "/admin/server/lessons/1/approve")
+        val lesson = client.form(cookie, "/admin/agents/lessons/1/approve")
         val screen = client.form(cookie, "/admin/apps/default/screens", "id" to "x")
 
         assertEquals(HttpStatusCode.Forbidden, lesson.status)

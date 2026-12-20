@@ -205,8 +205,8 @@ internal fun Route.adminRoutes(
             // T-091 (owner 2026-12-20): /admin always opens the apps list, even with 1 or 0 apps.
             get { call.seeOther("/admin/apps") }
             appsPages(stores, publishing)
-            agentsPages(ai.agentTokens, apps)
-            serverPages(serverSettings, apps, ai.lessons)
+            agentsPages(ai.agentTokens, apps, serverSettings, ai.lessons)
+            serverPages(serverSettings)
             usersPages(auth, apps)
             phoneRenderer?.let {
                 get("/rc-player/{path...}") { call.respondRcPlayerAsset() }
@@ -410,7 +410,7 @@ private val RequireUser = createRouteScopedPlugin("AdminRequireUser", ::RequireU
             call.request.httpMethod !in SAFE_METHODS &&
                 !APP_SCOPED_PATH.matches(path) &&
                 !(
-                    (path.startsWith("/admin/server/lessons/") || path.startsWith("/admin/agents/tokens")) &&
+                    (path.startsWith("/admin/agents/lessons/") || path.startsWith("/admin/agents/tokens")) &&
                         canEditAnyApp(user, apps)
                     ) &&
                 user.role != Role.ADMIN -> call.respond(HttpStatusCode.Forbidden)

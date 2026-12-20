@@ -1258,3 +1258,9 @@ README roadmap's "Etap" numbers.
      or a back arrow to all apps plus the server page's name or the app switcher; the Create app
      form's slug hint moved under the row so the fields line up; Settings and Server texts now say
      agent tokens are server-wide.
+219. **AI settings on Agents** (2026-12-20; owner, after T-091): the AI providers form
+     (`admin:agents.ai`, `admin:agents.ai-image`, `POST /admin/agents/ai`) and AI lessons
+     (`admin:agents.lessons`, `/admin/agents/lessons/{id}/approve|delete`) moved from
+     `/admin/server` to `/admin/agents`, where the editor's "set up AI" links already pointed;
+     Server keeps debug mode only. Deleting an app is a trash icon with a confirmation dialog and
+     the app card's QR fits its box.

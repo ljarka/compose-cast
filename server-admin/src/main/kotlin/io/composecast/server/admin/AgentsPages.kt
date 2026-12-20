@@ -16,14 +16,48 @@ import io.ktor.server.routing.route
 /**
  * `/admin/agents` (T-084, T-092): personal server-wide MCP agent tokens shared across all apps.
  * Effective permissions on each app are `min(token.role, account's role on that app)`.
- * Server-wide AI providers and AI lessons live on `/admin/server`.
+ * The server-wide AI providers (server admins) and AI lessons (editors of any app + admins) live
+ * here too (owner 2026-12-20).
  */
-internal fun Route.agentsPages(tokens: AgentTokens?, apps: AppStore) {
+internal fun Route.agentsPages(
+    tokens: AgentTokens?,
+    apps: AppStore,
+    serverSettings: ServerSettingsStore,
+    lessons: AiLessonStore?,
+) {
     get("/tokens") { call.seeOther("/admin/agents#tokens") }
     route("/agents") {
         get {
             val notice = NOTICES.entries.firstOrNull { it.key in call.request.queryParameters }?.value.orEmpty()
-            call.agentsPage(tokens, apps, notice = notice)
+            call.agentsPage(tokens, apps, serverSettings, notice = notice)
+        }
+        post("/ai") {
+            if (call.adminUser.role != Role.ADMIN) return@post call.respond(HttpStatusCode.Forbidden)
+            val (form, problems) = AiForm.receive(
+                call.receiveParameters().entries().associate { (k, v) ->
+                    k to v.firstOrNull().orEmpty().trim()
+                },
+            )
+            if (problems.isNotEmpty()) {
+                call.response.status(HttpStatusCode.UnprocessableEntity)
+                return@post call.agentsPage(tokens, apps, serverSettings, ai = form, aiProblems = problems)
+            }
+            form.save(serverSettings)
+            call.seeOther("/admin/agents?saved#ai")
+        }
+        lessons?.let { store ->
+            post("/lessons/{lesson}/{decision}") {
+                if (!canEditAnyApp(call.adminUser, apps)) return@post call.respond(HttpStatusCode.Forbidden)
+                val id = call.parameters["lesson"]?.toIntOrNull()
+                    ?: return@post call.respond(HttpStatusCode.NotFound)
+                when (call.parameters["decision"]) {
+                    "approve" -> store.approve(id, MAX_AI_LESSONS).first
+                        ?: return@post call.respond(HttpStatusCode.NotFound)
+                    "delete" -> if (!store.delete(id)) return@post call.respond(HttpStatusCode.NotFound)
+                    else -> return@post call.respond(HttpStatusCode.NotFound)
+                }
+                call.seeOther("/admin/agents#lessons")
+            }
         }
         tokens?.let { agentTokens ->
             post("/tokens") {
@@ -42,12 +76,13 @@ internal fun Route.agentsPages(tokens: AgentTokens?, apps: AppStore) {
                     return@post call.agentsPage(
                         agentTokens,
                         apps,
+                        serverSettings,
                         tokenError = e.message.orEmpty(),
                         newTokenName = name,
                     )
                 }
                 // Shown on this response only: the token is not stored and cannot be shown again.
-                call.agentsPage(agentTokens, apps, created = created)
+                call.agentsPage(agentTokens, apps, serverSettings, created = created)
             }
             post("/tokens/{id}/revoke") {
                 if (!agentTokens.revoke(call.adminUser, call.parameters["id"].orEmpty())) {
@@ -67,6 +102,7 @@ private fun maxTokenRole(user: AdminUser, apps: AppStore): Role {
 
 private val NOTICES = mapOf(
     "revoked" to "Token revoked.",
+    "saved" to "AI settings saved.",
 )
 
 /** Where the MCP endpoint is mounted (inside `/admin`). */
@@ -75,7 +111,10 @@ internal const val MCP_PATH = "/admin/api/mcp"
 private suspend fun ApplicationCall.agentsPage(
     tokens: AgentTokens?,
     apps: AppStore,
+    serverSettings: ServerSettingsStore,
     notice: String = "",
+    ai: AiForm = AiForm.current(serverSettings),
+    aiProblems: List<String> = emptyList(),
     tokenError: String = "",
     newTokenName: String = "",
     created: AgentTokens.Created? = null,
@@ -84,10 +123,25 @@ private suspend fun ApplicationCall.agentsPage(
     val maxRole = maxTokenRole(user, apps)
     val canCreate = maxRole.canEdit
     val endpoint = (publicServerUrl() ?: "https://<your server>") + MCP_PATH
+    val lessons = application.attributes.getOrNull(AiLessonStoreKey)
     respondTemplate(
         "admin/agents.ftl",
         page("Agents") + mapOf(
             "canEdit" to canCreate,
+            "isAdmin" to (user.role == Role.ADMIN),
+            "canManageLessons" to canEditAnyApp(user, apps),
+            "aiProblems" to aiProblems,
+            "aiProvider" to ai.provider,
+            "aiBaseUrl" to ai.baseUrl,
+            "aiModel" to ai.model,
+            "hasAiApiKey" to !serverSettings[AppKeys.AI_API_KEY].isNullOrEmpty(),
+            "aiImageProvider" to ai.imageProvider,
+            "aiImageBaseUrl" to ai.imageBaseUrl,
+            "aiImageModel" to ai.imageModel,
+            "hasAiImageApiKey" to !serverSettings[AppKeys.AI_IMAGE_API_KEY].isNullOrEmpty(),
+            "hasLessons" to (lessons != null),
+            "lessons" to lessons?.list().orEmpty().map(::lessonRow),
+            "maxLessons" to MAX_AI_LESSONS,
             "notice" to notice,
             "hasTokens" to (tokens != null),
             "tokens" to tokens?.takeIf { canCreate }?.list(user).orEmpty().map { t ->
@@ -119,7 +173,7 @@ private suspend fun ApplicationCall.agentsPage(
     )
 }
 
-/** One row of the lessons table (T-080, shown on `/admin/server`). */
+/** One row of the lessons table (T-080, shown on `/admin/agents`). */
 internal fun lessonRow(lesson: AiLessonStore.Lesson) = mapOf(
     "id" to lesson.id,
     "approved" to lesson.approved,

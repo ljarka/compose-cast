@@ -109,24 +109,24 @@ headings in `server-admin`.
 
 ## Server settings (`/admin/server`; T-091)
 
-Server-wide AI providers, AI lessons and Developer debug mode (shared across every app).
+Developer debug mode (shared across every app). The AI providers and AI lessons moved to Agents (owner 2026-12-20).
 
 | ID | Template | Handler | Description |
 |---|---|---|---|
 | `admin:server.header` | `server.ftl` | `ServerPages.kt` | Server settings header |
-| `admin:server.ai` | `server.ftl` | `ServerPages.kt` | AI Assistant provider (Ollama or OpenAI-compatible; `POST /admin/server/ai`) |
-| `admin:server.ai-image` | `server.ftl` | `ServerPages.kt` | AI Image Generation provider |
-| `admin:server.lessons` | `server.ftl` | `ServerPages.kt` | AI lessons (T-080, server-wide): Approve/Delete for editors of any app and admins |
 | `admin:server.developer` | `server.ftl` | `ServerPages.kt` | Debug mode toggle (`admin.debugMode`, `POST /admin/server/debug`) |
 
-## Agents (`/admin/apps/{slug}/agents`, everyone reads; T-084, T-091)
+## Agents (`/admin/agents`, server-wide, everyone reads; T-084, T-092; AI providers + lessons since 2026-12-20)
 
-Per-app agent tokens (MCP). `/admin/agents` and `/admin/tokens` redirect to the default app.
+Server-wide AI: agent tokens (MCP), AI providers (server admins) and AI lessons. `/admin/apps/{slug}/agents` and `/admin/tokens` redirect here.
 
 | ID | Template | Handler | Description |
 |---|---|---|---|
-| `admin:agents.header` | `agents.ftl` | `AgentsPages.kt` | Per-app Agents page title |
-| `admin:agents.tokens` | `agents.ftl` | `AgentsPages.kt` | Agent tokens (MCP, T-084) bound to this app; editors and admins only |
+| `admin:agents.header` | `agents.ftl` | `AgentsPages.kt` | Agents page title |
+| `admin:agents.tokens` | `agents.ftl` | `AgentsPages.kt` | Agent tokens (MCP, T-084), server-wide; editors and admins only |
+| `admin:agents.ai` | `agents.ftl` | `AgentsPages.kt` | AI Assistant provider (Ollama or OpenAI-compatible; `POST /admin/agents/ai`) |
+| `admin:agents.ai-image` | `agents.ftl` | `AgentsPages.kt` | AI Image Generation provider |
+| `admin:agents.lessons` | `agents.ftl` | `AgentsPages.kt` | AI lessons (T-080, server-wide): Approve/Delete for editors of any app and admins |
 
 ## Navigation (`/admin/apps/{slug}/navigation`, everyone reads; T-086)
 

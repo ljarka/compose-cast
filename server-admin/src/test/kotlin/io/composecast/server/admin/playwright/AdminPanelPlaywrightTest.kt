@@ -298,17 +298,17 @@ class AdminPanelPlaywrightTest {
                 val page = context.newPage()
                 env.loginAsAdmin(page)
 
-                page.navigate("/admin/server")
+                page.navigate("/admin/agents")
                 val row = page.locator("#lessons tr[data-lesson='gauge.value']")
                 assertTrue(row.textContent()!!.contains("pending"))
                 assertTrue(row.textContent()!!.contains("Accept JSON numbers in gauge.value"))
                 row.locator("form[action$='/approve'] button").click()
-                page.waitForURL("**/admin/server#lessons")
+                page.waitForURL("**/admin/agents#lessons")
 
                 assertTrue(env.host.lessons.get(lesson.id)!!.approved)
                 assertTrue(page.locator("#lessons tr[data-lesson='gauge.value']").textContent()!!.contains("0× used"))
                 page.locator("#lessons tr[data-lesson='gauge.value'] form[action$='/delete'] button").click()
-                page.waitForURL("**/admin/server#lessons")
+                page.waitForURL("**/admin/agents#lessons")
                 assertEquals(null, env.host.lessons.get(lesson.id))
                 assertTrue(page.locator("#lessons").textContent()!!.contains("No lessons yet"))
             }
