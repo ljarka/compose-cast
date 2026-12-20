@@ -42,6 +42,9 @@
       <p class="muted" style="margin: 0">No apps yet.<#if isAdmin!false> Create one above to get started.</#if></p>
     </div>
   <#else>
+    <#if isAdmin!false && apps?size gt 1>
+      <p class="muted" id="default-app-note" style="margin: 0 0 12px">The default app is also served at the server root (without <code>/slug</code>): apps installed with the root URL switch to whichever app you make default.</p>
+    </#if>
     <div class="screen-grid">
       <#list apps as a>
         <article class="screen-card<#if !a.hasThumb> no-thumb</#if>" style="cursor: default">
@@ -83,7 +86,7 @@
               <div style="position:relative;z-index:2;display:flex;gap:8px;flex-wrap:wrap;margin-top:auto;padding-top:8px">
                 <#if !a.isDefault>
                   <form method="post" action="/admin/apps/${a.slug}/default" style="margin:0">
-                    <button type="submit" class="chip" style="margin:0">Make default</button>
+                    <button type="submit" class="chip" style="margin:0" title="Apps installed with the server root URL will show ${a.name} instead">Make default</button>
                   </form>
                 </#if>
                 <#if a.canDelete>

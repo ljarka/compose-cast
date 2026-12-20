@@ -4,6 +4,7 @@ import org.jetbrains.exposed.v1.core.ResultRow
 import org.jetbrains.exposed.v1.core.SortOrder
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
+import org.jetbrains.exposed.v1.jdbc.JdbcTransaction
 import org.jetbrains.exposed.v1.jdbc.deleteWhere
 import org.jetbrains.exposed.v1.jdbc.insert
 import org.jetbrains.exposed.v1.jdbc.selectAll
@@ -65,20 +66,30 @@ class AppStore(private val database: StoreDatabase, private val clock: Clock = C
 
     data class Member(val appId: String, val userId: Int, val role: String)
 
-    /** All apps, default first, then by slug. */
-    fun list(): List<App> = database.tx {
-        Apps.selectAll()
-            .orderBy(Apps.isDefault to SortOrder.DESC, Apps.id to SortOrder.ASC)
-            .map(::app)
+    /** All apps, default first, then by slug (cached until the next change through an [AppStore]). */
+    fun list(): List<App> {
+        val version = database.appsVersion.get()
+        database.appsCache.get()?.takeIf { it.first == version }?.let { return it.second }
+        val apps = database.tx {
+            Apps.selectAll()
+                .orderBy(Apps.isDefault to SortOrder.DESC, Apps.id to SortOrder.ASC)
+                .map(::app)
+        }
+        // A change committed meanwhile bumped the version: this (maybe stale) list is not kept.
+        if (database.appsVersion.get() == version) database.appsCache.set(version to apps)
+        return apps
     }
 
-    fun get(slug: String): App? = database.tx {
-        Apps.selectAll().where { Apps.id eq slug }.singleOrNull()?.let(::app)
-    }
+    fun get(slug: String): App? = list().firstOrNull { it.slug == slug }
 
     /** The default app, or `null` when the server has 0 apps. */
-    fun default(): App? = database.tx {
-        Apps.selectAll().where { Apps.isDefault eq true }.singleOrNull()?.let(::app)
+    fun default(): App? = list().firstOrNull { it.isDefault }
+
+    /** Runs a change of the apps table and invalidates the [list] cache once it is committed. */
+    private fun <T> change(block: JdbcTransaction.() -> T): T = try {
+        database.tx(block)
+    } finally {
+        database.appsVersion.incrementAndGet()
     }
 
     /**
@@ -90,7 +101,7 @@ class AppStore(private val database: StoreDatabase, private val clock: Clock = C
         val trimmedName = name.trim()
         require(trimmedName.isNotEmpty()) { "App name must not be blank" }
         val now = Instant.now(clock)
-        return database.tx {
+        return change {
             require(Apps.selectAll().where { Apps.id eq slug }.empty()) {
                 "App '$slug' already exists"
             }
@@ -110,14 +121,14 @@ class AppStore(private val database: StoreDatabase, private val clock: Clock = C
     fun rename(slug: String, name: String): Boolean {
         val trimmedName = name.trim()
         require(trimmedName.isNotEmpty()) { "App name must not be blank" }
-        return database.tx {
+        return change {
             Apps.update({ Apps.id eq slug }) { it[Apps.name] = trimmedName } > 0
         }
     }
 
     /** Makes [slug] the default app; returns false if [slug] does not exist. */
-    fun setDefault(slug: String): Boolean = database.tx {
-        if (Apps.selectAll().where { Apps.id eq slug }.empty()) return@tx false
+    fun setDefault(slug: String): Boolean = change {
+        if (Apps.selectAll().where { Apps.id eq slug }.empty()) return@change false
         Apps.update({ Apps.isDefault eq true }) { it[isDefault] = false }
         Apps.update({ Apps.id eq slug }) { it[isDefault] = true } > 0
     }
@@ -127,8 +138,8 @@ class AppStore(private val database: StoreDatabase, private val clock: Clock = C
      * Refuses to delete the default app while other apps exist (make another default first),
      * but allows deleting the last remaining app on the server (leaving 0 apps).
      */
-    fun delete(slug: String): Boolean = database.tx {
-        val target = Apps.selectAll().where { Apps.id eq slug }.singleOrNull() ?: return@tx false
+    fun delete(slug: String): Boolean = change {
+        val target = Apps.selectAll().where { Apps.id eq slug }.singleOrNull() ?: return@change false
         check(!(target[Apps.isDefault] && Apps.selectAll().count() > 1)) {
             "Cannot delete the default app '$slug' while other apps exist; make another app default first."
         }

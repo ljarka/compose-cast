@@ -1234,3 +1234,16 @@ README roadmap's "Etap" numbers.
      `PreviewSettingsScreen` lists the server's apps and switches cleanly (`key(clientUrl)`) while
      passing `serverRootUrl` + `appSlug` to `ShellExtension` so the authoring chat stays signed in;
      branded apps (`app.preview=false`) stay pinned to one fixed URL and never probe `/apps`.
+216. **Multi-app review fixes** (2026-12-20; after T-089…T-093,
+     [ADR 0062](decisions/0062-several-apps-per-server.md)): the phone chat now builds an
+     `AppContext` per app (`appContextFor`), so the screen AI no longer read the default app's custom
+     components and wrote generated images into the default app's media; `server-app` seeds files
+     only into a database it just created (`StoreDatabase.createdFresh`), which fixes a startup
+     crash with 0 apps (apps foreign key) and stops the demo from being re-imported into an emptied
+     default app; the Preview app stores a resolved `/{slug}` link as its server root (the app
+     chosen in Settings wins on restart, Maestro `switch-app-link.yaml`), keeps the remembered app
+     when `/apps` is unreachable and retries in the background; server roles are `viewer`/`admin`
+     only (a global `editor` edits nothing, per §8); agent tokens lost their unused `app_id`
+     scoping; `MigrationV9` checks foreign keys before its commit and reads the brand name as JSON;
+     `AppStore` caches the apps list; `/admin/apps` warns that the default app is also served at
+     the server root.

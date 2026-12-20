@@ -56,6 +56,9 @@ class AppsPagesTest {
             assertEquals("/admin/apps/allegro/screens", created.headers[HttpHeaders.Location])
             assertEquals("Allegro", host.apps.get("allegro")?.name)
             assertTrue(host.screens.forApp("allegro").list().isNotEmpty(), "template screens added as drafts")
+            // With several apps, the list warns that the default app is also served at the root URL.
+            val twoApps = client.get("/admin/apps") { header(HttpHeaders.Cookie, admin) }.bodyAsText()
+            assertContains(twoApps, "id=\"default-app-note\"")
 
             // Delete requires matching slug confirmation and refuses default while other apps exist.
             assertEquals(
@@ -89,6 +92,18 @@ class AppsPagesTest {
                 "legacy redirect falls back to /admin/apps when 0 apps exist",
             )
         }
+
+    @Test
+    fun `a legacy global editor without app memberships edits nothing, server lessons included`() = host.run { client ->
+        host.auth.createUser("legacy@example.com", host.password, Role.EDITOR)
+        val cookie = client.login("legacy@example.com", host.password).sessionCookie()
+
+        val lesson = client.form(cookie, "/admin/server/lessons/1/approve")
+        val screen = client.form(cookie, "/admin/apps/default/screens", "id" to "x")
+
+        assertEquals(HttpStatusCode.Forbidden, lesson.status)
+        assertEquals(HttpStatusCode.Forbidden, screen.status)
+    }
 
     @Test
     fun `editor of app A views app B read-only, gets 403 on edits to B, and edits app A`() = host.run { client ->

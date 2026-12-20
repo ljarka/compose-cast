@@ -1,5 +1,8 @@
 package io.composecast.server.store
 
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonObject
 import java.nio.file.Path
 import java.sql.Connection
 import java.sql.DriverManager
@@ -11,12 +14,10 @@ import java.time.Instant
  *
  * SQLite cannot `ALTER TABLE` to change a primary key, so tables whose PK changes are rebuilt
  * (`CREATE new → INSERT SELECT → DROP → RENAME`) with `PRAGMA foreign_keys = OFF` set *outside*
- * the transaction (SQLite ignores the pragma inside a transaction), followed by
- * `PRAGMA foreign_key_check` after re-enabling foreign keys.
+ * the transaction (SQLite ignores the pragma inside a transaction); `PRAGMA foreign_key_check` runs
+ * inside it, before the commit, so a violation rolls the whole migration back.
  */
 internal object MigrationV9 {
-    private val BRAND_NAME_REGEX = Regex(""""name"\s*:\s*"((?:[^"\\]|\\.)*)"""")
-
     fun run(file: Path) {
         DriverManager.getConnection("jdbc:sqlite:${file.toAbsolutePath()}").use { conn ->
             conn.exec("PRAGMA busy_timeout = 5000")
@@ -24,6 +25,9 @@ internal object MigrationV9 {
             conn.autoCommit = false
             try {
                 migrateInTransaction(conn)
+                // Before the commit: a violation rolls everything back (user_version stays 8), so
+                // the next start retries instead of running on a half-checked database.
+                verifyForeignKeys(conn)
                 conn.commit()
             } catch (e: Exception) {
                 runCatching { conn.rollback() }
@@ -32,7 +36,6 @@ internal object MigrationV9 {
                 conn.autoCommit = true
                 conn.exec("PRAGMA foreign_keys = ON")
             }
-            verifyForeignKeys(conn)
         }
     }
 
@@ -52,7 +55,6 @@ internal object MigrationV9 {
         if (!conn.hasColumn("components", "app_id")) rebuildDocuments(conn, "components")
         if (!conn.hasColumn("component_history", "app_id")) rebuildHistory(conn, "component_history", "component_id")
         if (!conn.hasColumn("app_settings", "app_id")) rebuildAppSettings(conn)
-        if (!conn.hasColumn("agent_tokens", "app_id")) rebuildAgentTokens(conn)
         if (!conn.hasColumn("media_assets", "app_id")) rebuildMediaAssets(conn)
         if (!conn.hasColumn("screen_chat_turns", "app_id")) rebuildScreenChatTurns(conn)
 
@@ -200,35 +202,6 @@ internal object MigrationV9 {
         conn.exec("ALTER TABLE app_settings_v9 RENAME TO app_settings")
     }
 
-    private fun rebuildAgentTokens(conn: Connection) {
-        conn.exec(
-            """
-            CREATE TABLE agent_tokens_v9 (
-                id VARCHAR(64) PRIMARY KEY,
-                app_id VARCHAR(32) NOT NULL DEFAULT '${AppSlug.DEFAULT}',
-                user_id INTEGER NOT NULL REFERENCES users(id),
-                name VARCHAR(64) NOT NULL,
-                role VARCHAR(16) NOT NULL,
-                prefix VARCHAR(16) NOT NULL,
-                created_at VARCHAR(40) NOT NULL,
-                expires_at VARCHAR(40),
-                last_used_at VARCHAR(40)
-            )
-            """.trimIndent(),
-        )
-        conn.exec(
-            """
-            INSERT INTO agent_tokens_v9 (id, app_id, user_id, name, role, prefix, created_at, expires_at, last_used_at)
-            SELECT id, '${AppSlug.DEFAULT}', user_id, name, role, prefix, created_at, expires_at, last_used_at
-            FROM agent_tokens
-            """.trimIndent(),
-        )
-        conn.exec("DROP TABLE agent_tokens")
-        conn.exec("ALTER TABLE agent_tokens_v9 RENAME TO agent_tokens")
-        conn.exec("CREATE INDEX IF NOT EXISTS agent_tokens_app_id ON agent_tokens (app_id)")
-        conn.exec("CREATE INDEX IF NOT EXISTS agent_tokens_user_id ON agent_tokens (user_id)")
-    }
-
     private fun rebuildMediaAssets(conn: Connection) {
         conn.exec(
             """
@@ -309,27 +282,11 @@ internal object MigrationV9 {
             ps.executeQuery().use { rs -> if (rs.next()) rs.getString(1) else null }
         }
 
-    internal fun extractBrandName(brandJson: String): String? {
-        val raw = BRAND_NAME_REGEX.find(brandJson)?.groupValues?.get(1) ?: return null
-        return buildString(raw.length) {
-            var i = 0
-            while (i < raw.length) {
-                if (raw[i] == '\\' && i + 1 < raw.length) {
-                    when (val next = raw[i + 1]) {
-                        '"', '\\', '/' -> append(next)
-                        'n' -> append('\n')
-                        't' -> append('\t')
-                        'r' -> append('\r')
-                        else -> append(next)
-                    }
-                    i += 2
-                } else {
-                    append(raw[i])
-                    i++
-                }
-            }
-        }.trim()
-    }
+    /** The brand's top-level `name` (never a nested one), or null when absent or not valid JSON. */
+    internal fun extractBrandName(brandJson: String): String? = runCatching {
+        val name = Json.parseToJsonElement(brandJson).jsonObject["name"] as? JsonPrimitive
+        name?.takeIf { it.isString }?.content?.trim()
+    }.getOrNull()
 
     private fun verifyForeignKeys(conn: Connection) {
         conn.createStatement().use { st ->

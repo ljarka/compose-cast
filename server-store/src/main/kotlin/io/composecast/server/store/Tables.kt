@@ -114,7 +114,6 @@ internal object Sessions : Table("sessions") {
  */
 internal object AgentTokens : Table("agent_tokens") {
     val id = varchar("id", 64)
-    val appId = varchar("app_id", 32).default(AppSlug.DEFAULT).index()
     val userId = integer("user_id").references(Users.id).index()
     val name = varchar("name", 64)
     val role = varchar("role", 16)

@@ -153,9 +153,12 @@ private suspend fun ApplicationCall.withMobileApp(
             if (slug != null) "No app '$slug'." else "No apps on this server.",
         )
     }
-    if (requireEdit && !effectiveAppRole(adminUser, deps.stores.apps, app.slug).canEdit) {
+    val role = effectiveAppRole(adminUser, deps.stores.apps, app.slug)
+    if (requireEdit && !role.canEdit) {
         return error(HttpStatusCode.Forbidden, "read_only", "Read-only access to ${app.name}.")
     }
+    // The screen AI and its helpers read this app's components and media from the context.
+    attributes.put(AppContextKey, appContextFor(app, role, deps.stores, deps.publishing))
     block(deps.forApp(app))
 }
 

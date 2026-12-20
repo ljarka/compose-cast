@@ -10,6 +10,8 @@ import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import java.nio.file.Path
 import java.time.Instant
+import java.util.concurrent.atomic.AtomicLong
+import java.util.concurrent.atomic.AtomicReference
 import kotlin.io.path.createDirectories
 
 /**
@@ -23,6 +25,22 @@ class StoreDatabase private constructor(private val database: Database, private 
 
     /** Creates missing [tables] (`CREATE TABLE IF NOT EXISTS`); existing data is never touched. */
     fun createTables(vararg tables: Table) = tx { SchemaUtils.create(*tables) }
+
+    /**
+     * True when [open] created this database (no `screens` table before): the only time seeding the
+     * first app from files (`importIfEmpty`) is right. An existing database is never re-seeded, even
+     * with 0 apps or an empty default app (review fix after T-093).
+     */
+    var createdFresh: Boolean = false
+        private set
+
+    /**
+     * [AppStore]'s cache of the apps table, shared by every [AppStore] of this database (public
+     * routes and live feeds look an app up on every request and tick). [appsVersion] grows on each
+     * change; a list is only served while it was read at the current version.
+     */
+    internal val appsVersion = AtomicLong()
+    internal val appsCache = AtomicReference<Pair<Long, List<AppStore.App>>?>(null)
 
     /** Lightweight readiness probe for `/health` (T-054). */
     fun ping(): Boolean = tx {
@@ -49,7 +67,7 @@ class StoreDatabase private constructor(private val database: Database, private 
             val hasScreens = hasTable("screens")
             if (!hasScreens) {
                 createFreshV9()
-                return@tx MigrationState.UP_TO_DATE
+                return@tx MigrationState.CREATED
             }
             val alreadyV9 = hasColumn("screens", "app_id") && hasColumn("screen_chat_turns", "app_id")
             if (alreadyV9) {
@@ -61,6 +79,7 @@ class StoreDatabase private constructor(private val database: Database, private 
             migratePreV9(current)
             MigrationState.NEEDS_V9_REBUILD
         }
+        createdFresh = state == MigrationState.CREATED
         if (state == MigrationState.NEEDS_V9_REBUILD) {
             MigrationV9.run(file)
         }
@@ -190,7 +209,7 @@ class StoreDatabase private constructor(private val database: Database, private 
             found
         } ?: false
 
-    private enum class MigrationState { UP_TO_DATE, NEEDS_V9_REBUILD }
+    private enum class MigrationState { UP_TO_DATE, CREATED, NEEDS_V9_REBUILD }
 
     companion object {
         const val SCHEMA_VERSION: Int = 9

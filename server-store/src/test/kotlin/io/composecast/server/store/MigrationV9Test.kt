@@ -168,9 +168,7 @@ class MigrationV9Test {
         assertEquals("""{"id":"main","v":2}""", turns[0].screenJson)
         assertContentEquals(byteArrayOf(4, 5, 6), chat.image("main", 2, turns[0].id)!!.bytes)
 
-        val tokens = AgentTokenStore(db).forApp(AppSlug.DEFAULT)
-        val token = assertNotNull(tokens.use("hash-1"))
-        assertEquals(AppSlug.DEFAULT, token.appId)
+        val token = assertNotNull(AgentTokenStore(db).use("hash-1"))
         assertEquals("Claude", token.name)
 
         // AI lessons stay server-wide.
@@ -185,6 +183,19 @@ class MigrationV9Test {
         val reopened = StoreDatabase.open(file)
         assertEquals(9, reopened.schemaVersion())
         assertEquals("""Acme "Shop"""", AppStore(reopened).default()?.name)
+    }
+
+    @Test
+    fun `the default app name is the brand's top-level name with JSON escapes decoded`() {
+        assertEquals(
+            "Café \"Ł\"",
+            MigrationV9.extractBrandName(
+                """{"logo":{"name":"logo.png"},"name":"Caf\u00e9 \"\u0141\"","primaryColor":"#000"}""",
+            ),
+        )
+        assertNull(MigrationV9.extractBrandName("""{"fonts":[{"name":"Inter"}]}"""))
+        assertNull(MigrationV9.extractBrandName("""{"name":7}"""))
+        assertNull(MigrationV9.extractBrandName("not json"))
     }
 
     @Test

@@ -83,7 +83,6 @@ fun Application.adminPanel(
                 chatHistory = authoring.chat,
                 lessons = authoring.lessons,
                 agentTokens = authoring.agentTokens?.let { AgentTokens(it, auth) },
-                rawAgentTokens = authoring.agentTokens,
             ),
         )
     }
@@ -138,8 +137,6 @@ internal data class AdminAiSupport(
     val lessons: AiLessonStore? = null,
     /** T-084: agent tokens for MCP clients; null = no agent tokens section and no `/admin/api/mcp`. */
     val agentTokens: AgentTokens? = null,
-    /** T-091: unscoped token store so `/admin/apps/{slug}/agents` creates/lists tokens per app. */
-    val rawAgentTokens: AgentTokenStore? = null,
 )
 
 /** [extra] adds routes behind the login (tests use it to check the role policy on mutating routes). */
@@ -154,7 +151,6 @@ internal fun Route.adminRoutes(
     ai: AdminAiSupport = AdminAiSupport(),
     extra: Route.() -> Unit = {},
 ) {
-    val settings = stores.settings
     val serverSettings = stores.serverSettings
     val apps = stores.apps
     val components = stores.components
@@ -163,7 +159,6 @@ internal fun Route.adminRoutes(
     ai.media?.let { application.attributes.put(MediaStoreKey, it) }
     ai.lessons?.let { application.attributes.put(AiLessonStoreKey, it) }
     application.attributes.put(ImageAiClientKey, ai.image)
-    application.attributes.put(SettingsStoreKey, settings)
     application.attributes.put(ServerSettingsStoreKey, serverSettings)
     application.attributes.put(AppStoreKey, apps)
     application.attributes.put(DraftUndoHistoryKey, DraftUndoHistory())
@@ -340,7 +335,6 @@ internal val ApplicationCall.hasImageAi: Boolean
     get() = application.attributes.contains(MediaStoreKey) &&
         application.attributes.getOrNull(ServerSettingsStoreKey)?.let { ImageAiConfig.from(it) != null } == true
 
-internal val SettingsStoreKey = AttributeKey<SettingsStore>("composecast.settingsStore")
 internal val ServerSettingsStoreKey = AttributeKey<ServerSettingsStore>("composecast.serverSettingsStore")
 internal val AppStoreKey = AttributeKey<AppStore>("composecast.appStore")
 
@@ -379,7 +373,7 @@ internal val SAFE_METHODS = setOf(HttpMethod.Get, HttpMethod.Head, HttpMethod.Op
 /**
  * Routes that need a session: without one GET redirects to the login page and anything else is 401.
  * Per-app routes (`/admin/apps/{slug}/…`) defer mutating role checks to [RequireApp]; server-level
- * routes require server-level edit/admin rights (or [canEditAnyApp] for AI lessons).
+ * routes require the server `admin` role (or [canEditAnyApp] for AI lessons and agent tokens).
  */
 private fun Route.loggedIn(auth: AdminAuth, apps: AppStore, build: Route.() -> Unit) {
     val child = createChild(LoggedInSelector)
@@ -419,7 +413,7 @@ private val RequireUser = createRouteScopedPlugin("AdminRequireUser", ::RequireU
                     (path.startsWith("/admin/server/lessons/") || path.startsWith("/admin/agents/tokens")) &&
                         canEditAnyApp(user, apps)
                     ) &&
-                !user.role.canEdit -> call.respond(HttpStatusCode.Forbidden)
+                user.role != Role.ADMIN -> call.respond(HttpStatusCode.Forbidden)
             else -> call.attributes.put(AdminUserKey, user)
         }
     }

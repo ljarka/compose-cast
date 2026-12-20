@@ -173,7 +173,8 @@ class MobileApiTest {
 
     @Test
     fun `plain http from another host needs COMPOSECAST_ADMIN_ALLOW_HTTP`() {
-        host.auth.createUser("editor@example.com", host.password, Role.EDITOR)
+        val editor = host.auth.createUser("editor@example.com", host.password, Role.EDITOR)
+        host.apps.setMember(io.composecast.server.store.AppSlug.DEFAULT, editor.id, Role.EDITOR.id)
         val token = host.auth.login("editor@example.com", host.password)!!.token
         host.run { client ->
             val login = client.post("$api/login") {

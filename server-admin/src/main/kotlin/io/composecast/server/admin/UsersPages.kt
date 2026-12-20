@@ -34,9 +34,9 @@ internal fun Route.usersPages(auth: AdminAuth, apps: AppStore) {
             val email = form["email"].orEmpty().trim()
             val roleId = form["role"].orEmpty().trim()
             val password = form["password"].orEmpty()
-            val role = Role.of(roleId)
+            val role = Role.of(roleId)?.takeIf { it in SERVER_ROLES }
             val error = when {
-                role == null -> "Choose a valid role (viewer, editor, or admin)."
+                role == null -> ROLE_HINT
                 auth.findByEmail(email) != null -> "An account for '$email' already exists."
                 else -> try {
                     withContext(Dispatchers.Default) { auth.createUser(email, password, role) }
@@ -70,10 +70,10 @@ private fun Route.userMemberRoutes(auth: AdminAuth, apps: AppStore) {
         if (call.adminUser.role != Role.ADMIN) return@post call.respond(HttpStatusCode.Forbidden)
         val id = call.parameters["id"]?.toIntOrNull()
             ?: return@post call.respond(HttpStatusCode.NotFound)
-        val role = Role.of(call.receiveParameters()["role"].orEmpty().trim())
+        val role = Role.of(call.receiveParameters()["role"].orEmpty().trim())?.takeIf { it in SERVER_ROLES }
         if (role == null) {
             call.response.status(HttpStatusCode.UnprocessableEntity)
-            return@post call.usersPage(auth, apps, error = "Choose a valid role (viewer, editor, or admin).")
+            return@post call.usersPage(auth, apps, error = ROLE_HINT)
         }
         val updated = try {
             auth.updateRole(id, role)
@@ -176,7 +176,7 @@ private suspend fun ApplicationCall.usersPage(
                 )
             },
             "apps" to allApps.map { mapOf("slug" to it.slug, "name" to it.name) },
-            "roles" to Role.entries.map { it.id },
+            "roles" to SERVER_ROLES.map { it.id },
             "appRoles" to listOf(Role.VIEWER.id, Role.EDITOR.id, Role.ADMIN.id),
             "minPasswordLength" to AdminAuth.MIN_PASSWORD_LENGTH,
             "notice" to notice,
@@ -186,3 +186,12 @@ private suspend fun ApplicationCall.usersPage(
         ),
     )
 }
+
+/**
+ * Server roles (ADR 0062 §8): `admin` (every app and the server) or `viewer`; editing is granted per
+ * app. A global `editor` (pre-v9 accounts) edits nothing by itself, so it can no longer be chosen.
+ */
+private val SERVER_ROLES = listOf(Role.VIEWER, Role.ADMIN)
+
+private const val ROLE_HINT =
+    "Choose a server role: viewer or admin. Give edit rights per app in the App access column."

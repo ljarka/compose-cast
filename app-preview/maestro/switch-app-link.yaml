@@ -1,0 +1,27 @@
+# compose-cast Preview (T-093 review fix): a connect link to `/{slug}` (the admin's QR code) opens
+# that app; switching to another app in Settings must survive a restart (the link's slug must not
+# win over the choice remembered for the server). Needs an admin-mode server with two apps:
+#   maestro test -e SERVER=http://10.0.2.2:8080 -e APP2=allegro -e APP2_TEXT="Deals" \
+#     -e APP1_NAME="Default App" -e APP1_TEXT="Welcome" app-preview/maestro/switch-app-link.yaml
+appId: io.composecast.preview
+---
+- launchApp:
+    clearState: true
+- openLink:
+    link: composecast://connect?url=${SERVER}/${APP2}
+- extendedWaitUntil:
+    visible: ${APP2_TEXT}
+    timeout: 20000
+- tapOn: "Settings"
+- assertVisible: "App"
+- tapOn: ${APP1_NAME}
+- extendedWaitUntil:
+    visible: ${APP1_TEXT}
+    timeout: 20000
+# Restart: the app chosen in Settings wins over the slug of the link the server was added with.
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible: ${APP1_TEXT}
+    timeout: 20000
+- assertNotVisible: ${APP2_TEXT}

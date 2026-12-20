@@ -39,6 +39,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import io.composecast.android.ComposeCastClient
 import io.composecast.android.ComposeCastConfig
+import kotlinx.coroutines.delay
 
 /**
  * The whole app of a compose-cast Android app: fetches the server's screens and plays them, with a
@@ -110,6 +111,7 @@ class ComposeCastActivity : ComponentActivity() {
                         extension = extension,
                         openRequest = openRequest,
                         onChangeServer = { connect(null) },
+                        onServerRoot = ::rememberServerRoot,
                         onOpenUrl = openExternal,
                     )
                     else -> ActiveAppHost(
@@ -142,12 +144,24 @@ class ComposeCastActivity : ComponentActivity() {
         serverUrl = url
     }
 
+    /**
+     * Preview app (T-093 review fix): a `/{slug}/connect` link resolved to its server root. Only the
+     * stored address changes (the running client stays): the next start resolves the root, so the
+     * app chosen later in Settings, remembered per server, wins over the slug of the old link.
+     */
+    private fun rememberServerRoot(root: String) {
+        if (previewStore.serverUrl == serverUrl) previewStore.serverUrl = root
+        lastServerUrl = root
+    }
+
     private fun Intent?.viewData(): String? = this?.takeIf { it.action == Intent.ACTION_VIEW }?.dataString
 }
 
 /**
  * Preview app host (T-093): resolves [url] into `(serverRootUrl, appSlug)` via `GET /apps`,
  * remembers the chosen app per server, and switches apps without signing out of `app-authoring`.
+ * A linked `https://host/{slug}` is stored as its root ([onServerRoot]); an unverified result (no
+ * `/apps` answer yet) is resolved again in the background until the server answers.
  */
 @Composable
 private fun PreviewServerHost(
@@ -157,16 +171,31 @@ private fun PreviewServerHost(
     extension: ShellExtension?,
     openRequest: OpenRequest?,
     onChangeServer: () -> Unit,
+    onServerRoot: (String) -> Unit,
     onOpenUrl: (String) -> Boolean,
 ) {
     var resolved by remember(url) { mutableStateOf<ResolvedConnection?>(null) }
     var retrySeq by remember { mutableIntStateOf(0) }
-    LaunchedEffect(url, retrySeq) {
-        val next = PreviewAppResolver.resolve(url, store::appSlug)
-        if (next.appSlug != null) store.setAppSlug(next.serverRootUrl, next.appSlug)
+    fun accept(next: ResolvedConnection) {
+        if (next.verified && next.appSlug != null) store.setAppSlug(next.serverRootUrl, next.appSlug)
+        if (next.verified && next.serverRootUrl != url.trimEnd('/')) onServerRoot(next.serverRootUrl)
         resolved = next
     }
+    LaunchedEffect(url, retrySeq) {
+        accept(PreviewAppResolver.resolve(url, store::appSlug))
+    }
     val current = resolved
+    // Not verified (offline, or an older server): try again with backoff, keeping what is shown.
+    LaunchedEffect(current) {
+        if (current == null || current.verified) return@LaunchedEffect
+        var wait = RESOLVE_RETRY_START_MS
+        repeat(RESOLVE_RETRIES) {
+            delay(wait)
+            val next = PreviewAppResolver.resolve(url, store::appSlug)
+            if (next.verified) return@LaunchedEffect accept(next)
+            wait = (wait * 2).coerceAtMost(RESOLVE_RETRY_MAX_MS)
+        }
+    }
     when {
         current == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             CircularProgressIndicator()
@@ -199,6 +228,10 @@ private fun PreviewServerHost(
         )
     }
 }
+
+private const val RESOLVE_RETRIES = 8
+private const val RESOLVE_RETRY_START_MS = 2_000L
+private const val RESOLVE_RETRY_MAX_MS = 60_000L
 
 @Composable
 private fun ActiveAppHost(

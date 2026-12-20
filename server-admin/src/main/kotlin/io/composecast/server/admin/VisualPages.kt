@@ -317,7 +317,7 @@ private suspend fun ApplicationCall.visualPage(
         "canUndo" to draftUndoHistory.canUndo(editing.stored.id, screens.appId),
         "canRedo" to draftUndoHistory.canRedo(editing.stored.id, screens.appId),
         "brandJson" to brandColors(
-            (appContextOrNull?.settings ?: application.attributes.getOrNull(SettingsStoreKey))
+            appContextOrNull?.settings
                 ?.get(SettingsStore.BRAND)
                 ?.let { Json.decodeFromString(BrandConfig.serializer(), it) },
         ).replace("</", "<\\/"),

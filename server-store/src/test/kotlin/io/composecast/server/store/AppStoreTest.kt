@@ -36,6 +36,37 @@ class AppStoreTest {
     }
 
     @Test
+    fun `only a newly created database is flagged for seeding, never one reopened with 0 apps`() {
+        val file = Files.createTempDirectory("composecast-apps").resolve("compose-cast.db")
+        val first = StoreDatabase.open(file)
+        assertTrue(first.createdFresh)
+        assertTrue(AppStore(first, clock).delete(AppSlug.DEFAULT))
+
+        val reopened = StoreDatabase.open(file)
+
+        assertFalse(reopened.createdFresh, "a restart must not seed files into a server without apps")
+        // Why it matters: with 0 apps, per-app rows of `default` violate the apps foreign key.
+        assertFailsWith<Exception> { SettingsStore(reopened)[SettingsStore.BRAND] = "{}" }
+    }
+
+    @Test
+    fun `the cached app list follows changes made through any AppStore of the database`() {
+        val db = openDb()
+        val reader = AppStore(db, clock)
+        val writer = AppStore(db, clock)
+        assertEquals(listOf(AppSlug.DEFAULT), reader.list().map { it.slug }) // now cached
+
+        writer.create("allegro", "Allegro")
+        writer.rename("allegro", "Allegro PL")
+        writer.setDefault("allegro")
+
+        assertEquals("Allegro PL", reader.get("allegro")?.name)
+        assertEquals("allegro", reader.default()?.slug)
+        assertTrue(writer.delete(AppSlug.DEFAULT))
+        assertEquals(listOf("allegro"), reader.list().map { it.slug })
+    }
+
+    @Test
     fun `apps can be created, renamed, made default, and deleted including the last app`() {
         val db = openDb()
         val apps = AppStore(db, clock)
@@ -112,10 +143,8 @@ class AppStoreTest {
         allegroMedia.save("hero.png", "image/png", byteArrayOf(1, 2), "a")
         inpostMedia.save("hero.png", "image/png", byteArrayOf(3, 4), "b")
 
-        val allegroTokens = AgentTokenStore(db, clock).forApp("allegro")
-        val inpostTokens = AgentTokenStore(db, clock).forApp("inpost")
-        allegroTokens.create("tok-a", user.id, "A", "editor", "cca_a", null)
-        inpostTokens.create("tok-b", user.id, "B", "editor", "cca_b", null)
+        val tokens = AgentTokenStore(db, clock)
+        tokens.create("tok-a", user.id, "A", "editor", "cca_a", null)
 
         val lessons = AiLessonStore(db, clock)
         lessons.add("spacer.padding", "no padding on spacer", null, "err", "main", null, user.id, maxPending = 10)
@@ -124,10 +153,6 @@ class AppStoreTest {
 
         assertEquals("""{"id":"main","title":"Allegro"}""", allegroScreens.get("main")?.liveJson)
         assertEquals("""{"id":"main","title":"InPost"}""", inpostScreens.get("main")?.liveJson)
-        assertEquals("allegro", allegroTokens.use("tok-a")?.appId)
-        assertEquals("inpost", allegroTokens.use("tok-b")?.appId)
-        assertEquals(listOf("tok-a"), allegroTokens.list(user.id).map { it.id })
-        assertEquals(listOf("tok-b"), inpostTokens.list(user.id).map { it.id })
 
         // Deleting allegro cascades its per-app data, leaving inpost and server-wide data (incl. MCP tokens) untouched.
         assertTrue(apps.delete("allegro"))
@@ -137,14 +162,13 @@ class AppStoreTest {
         assertNull(allegroSettings[SettingsStore.HOME_SCREEN])
         assertTrue(allegroChat.turns("main", user.id).isEmpty())
         assertNull(allegroMedia.get("hero.png"))
-        assertNotNull(allegroTokens.use("tok-a"))
+        assertNotNull(tokens.use("tok-a"))
 
         assertEquals("""{"id":"main","title":"InPost"}""", inpostScreens.get("main")?.liveJson)
         assertEquals("""{"id":"badge","app":"b"}""", inpostComponents.get("badge")?.liveJson)
         assertEquals("home-b", inpostSettings[SettingsStore.HOME_SCREEN])
         assertEquals(listOf("hello inpost"), inpostChat.turns("main", user.id).map { it.content })
         assertContentEquals(byteArrayOf(3, 4), inpostMedia.get("hero.png")!!.bytes)
-        assertEquals("inpost", inpostTokens.use("tok-b")?.appId)
         assertEquals(1, lessons.list().size)
         assertEquals("true", serverSettings[ServerSettingsStore.DEBUG_MODE])
     }

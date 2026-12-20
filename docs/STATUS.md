@@ -132,9 +132,9 @@ history — do not edit by hand (`check-docs.sh` fails when it is stale). Detail
 
 ## Recent work (docs/history.md)
 
+- Multi-app review fixes
 - Choose the app in the Preview app
 - Multi-app MCP and phone authoring chat
 - Apps in the admin panel and roles per app
 - Serve every app under `/{slug}` and `GET /apps`
 - Apps in the admin database
-- Several apps per server, designed

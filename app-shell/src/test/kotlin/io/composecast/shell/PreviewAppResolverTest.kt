@@ -74,6 +74,30 @@ class PreviewAppResolverTest {
         assertEquals("https://legacy.example.com", resolved.clientUrl)
         assertTrue(resolved.apps.isEmpty())
         assertFalse(resolved.emptyServer)
+        assertFalse(resolved.verified, "no /apps answer: the host keeps trying in the background")
+    }
+
+    @Test
+    fun `an unreachable server keeps the app last chosen there instead of the root's default`() = runBlocking {
+        val resolved = PreviewAppResolver.resolve(
+            url = "https://cast.example.com",
+            rememberedSlug = { if (it == "https://cast.example.com") "allegro" else null },
+            probe = { null },
+        )
+        assertEquals("https://cast.example.com/allegro", resolved.clientUrl)
+        assertFalse(resolved.verified)
+    }
+
+    @Test
+    fun `a link to a deleted app opens the server's remembered app at its root`() = runBlocking {
+        val resolved = PreviewAppResolver.resolve(
+            url = "https://cast.example.com/gone",
+            rememberedSlug = { if (it == "https://cast.example.com") "allegro" else null },
+            probe = { if (it == "https://cast.example.com") twoApps else null },
+        )
+        assertEquals("https://cast.example.com", resolved.serverRootUrl)
+        assertEquals("allegro", resolved.appSlug)
+        assertTrue(resolved.verified)
     }
 
     @Test

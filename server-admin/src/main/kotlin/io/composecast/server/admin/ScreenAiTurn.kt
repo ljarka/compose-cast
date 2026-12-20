@@ -113,8 +113,8 @@ internal suspend fun ApplicationCall.screenAiTurn(
 
     val root = Json.parseToJsonElement(canonicalInitial) as JsonObject
     val brand = settings[SettingsStore.BRAND]?.let { Json.decodeFromString(BrandConfig.serializer(), it) }
-    val componentStore = appContextOrNull?.components ?: application.attributes.getOrNull(ComponentStoreKey)
-    val mediaStore = appContextOrNull?.media ?: application.attributes.getOrNull(MediaStoreKey)
+    val componentStore = appContextOrNull?.components
+    val mediaStore = appContextOrNull?.media
     val imageConfig = if (mediaStore != null) ImageAiConfig.from(server) else null
     val existingComponents = customComponents()
     val allScreens = screens.list().associate { it.id to screenTitle(it) }
@@ -285,7 +285,7 @@ internal fun ApplicationCall.undoScreenAiChange(
             }
         }
     }
-    val mediaStore = appContextOrNull?.media ?: application.attributes.getOrNull(MediaStoreKey)
+    val mediaStore = appContextOrNull?.media
     if (req.createdImages.isNotEmpty() && mediaStore != null) {
         val allScreenJson = screens.list().flatMap { listOfNotNull(it.liveJson, it.draftJson) }
         req.createdImages.distinct().forEach { mediaId ->

@@ -1,5 +1,13 @@
 package io.composecast.server.admin
 
+import io.composecast.protocol.ComponentDefinition
+import io.composecast.protocol.ComponentDesign
+import io.composecast.protocol.ComponentJson
+import io.composecast.protocol.DesignElement
+import io.composecast.protocol.DesignElementType
+import io.composecast.protocol.ScreenDefinition
+import io.composecast.protocol.ScreenJson
+import io.composecast.server.sdk.CustomComponents
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.bodyAsText
@@ -13,6 +21,7 @@ import kotlinx.serialization.json.jsonPrimitive
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /** T-092: multi-app mobile API — server-root auth, per-app screen isolation, and read-only enforcement. */
@@ -77,4 +86,56 @@ internal class MobileMultiAppTest : MobileChatTestBase() {
             assertEquals(HttpStatusCode.NotFound, missing.status)
             assertEquals("unknown_app", json(missing.bodyAsText())["code"]!!.jsonPrimitive.content)
         }
+
+    /**
+     * Review fix: the phone chat of app B must see B's custom components only, never the default
+     * app's (it used to fall back to the default app's component and media stores).
+     */
+    @Test
+    fun `the phone chat of an app prompts with that app's custom components only`() =
+        host.run(aiClient = ai, withComponents = true) { client ->
+            configureAi()
+            host.apps.create("allegro", "Allegro")
+            host.components.publish("homepromo", component("homepromo"), by = "a@x")
+            host.components.forApp("allegro").publish("dealcard", component("dealcard"), by = "a@x")
+            host.screens.forApp("allegro")
+                .saveDraft("deals", ScreenJson.encode(ScreenDefinition(id = "deals", title = "Deals")))
+            val user = host.auth.createUser("bob@example.com", host.password, Role.VIEWER)
+            host.apps.setMember("allegro", user.id, Role.EDITOR.id)
+            val token = json(
+                client.post("$api/login") {
+                    contentType(ContentType.Application.Json)
+                    setBody("""{"email":"bob@example.com","password":"${host.password}"}""")
+                }.bodyAsText(),
+            )["token"]!!.jsonPrimitive.content
+            replies +=
+                "Here you go.\n```json\n{\"title\":\"Deals\",\"components\":[{\"type\":\"text\",\"text\":\"Hi\"}]}\n```"
+
+            val response = client.call(
+                HttpMethod.Post,
+                "/apps/allegro/screens/deals/chat",
+                token,
+                """{"message":"Add a greeting"}""",
+            )
+
+            assertEquals(HttpStatusCode.OK, response.status, response.bodyAsText())
+            val prompt = sentToModel.single()
+            assertContains(prompt, "dealcard")
+            assertFalse("homepromo" in prompt, "the default app's component leaked into another app's prompt")
+        }
+
+    private fun component(id: String) = ComponentJson.encode(
+        ComponentDefinition(
+            id = id,
+            title = id,
+            rcVersion = CustomComponents.RC_VERSION,
+            design = ComponentDesign(
+                height = 120f,
+                cornerRadius = 16f,
+                elements = listOf(
+                    DesignElement(id = "bg", type = DesignElementType.Rect, w = 360f, h = 120f, fill = "#3B5BDB"),
+                ),
+            ),
+        ),
+    )
 }

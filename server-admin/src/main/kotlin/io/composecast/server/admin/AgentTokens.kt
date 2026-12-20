@@ -38,7 +38,7 @@ class AgentTokens(private val store: AgentTokenStore, private val auth: AdminAut
         val trimmed = name.trim()
         require(NAME.matches(trimmed)) { "Name: 1–64 letters, digits, spaces, dots, dashes or underscores." }
         require(role <= user.role) { "A token cannot have a higher role than your own (${user.role.id})." }
-        require(store.listAll(user.id).none { it.name == trimmed }) { "You already have a token named '$trimmed'." }
+        require(store.list(user.id).none { it.name == trimmed }) { "You already have a token named '$trimmed'." }
         val token =
             PREFIX + ByteArray(32).also(random::nextBytes).let(Base64.getUrlEncoder().withoutPadding()::encodeToString)
         val info = store.create(
@@ -52,9 +52,9 @@ class AgentTokens(private val store: AgentTokenStore, private val auth: AdminAut
         return Created(token, info)
     }
 
-    fun list(user: AdminUser): List<AgentTokenStore.Token> = store.listAll(user.id)
+    fun list(user: AdminUser): List<AgentTokenStore.Token> = store.list(user.id)
 
-    fun revoke(user: AdminUser, id: String): Boolean = store.revokeAny(user.id, id)
+    fun revoke(user: AdminUser, id: String): Boolean = store.revoke(user.id, id)
 
     /**
      * The identity of a valid [token], or null (unknown, expired, revoked, account gone).

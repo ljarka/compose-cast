@@ -70,12 +70,24 @@ class UsersPagesTest {
     fun `admin creates a user, changes role, resets password and deletes account`() = host.run { client ->
         val adminCookie = with(host) { client.loginAs(Role.ADMIN) }
 
-        // Create a new editor account
+        // A global `editor` edits nothing by itself (ADR 0062 §8): only viewer or admin can be chosen.
+        val legacy = client.postForm(
+            adminCookie,
+            "/admin/users",
+            "email" to "carol@example.com",
+            "role" to "editor",
+            "password" to "temp-password-123",
+        )
+        assertEquals(HttpStatusCode.UnprocessableEntity, legacy.status)
+        assertContains(legacy.bodyAsText(), "viewer or admin")
+        assertNull(auth.findByEmail("carol@example.com"))
+
+        // Create a new admin account
         val created = client.postForm(
             adminCookie,
             "/admin/users",
             "email" to " Alice@Example.com ",
-            "role" to "editor",
+            "role" to "admin",
             "password" to "temp-password-123",
         )
         assertEquals(HttpStatusCode.SeeOther, created.status)
@@ -83,7 +95,7 @@ class UsersPagesTest {
 
         val alice = auth.findByEmail("alice@example.com")
         assertNotNull(alice)
-        assertEquals(Role.EDITOR, alice.role)
+        assertEquals(Role.ADMIN, alice.role)
         assertNull(alice.lastLoginAt)
 
         // Duplicate email and short password are rejected with 422

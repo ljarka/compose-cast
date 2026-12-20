@@ -13,18 +13,12 @@ import java.time.Instant
 import java.time.temporal.ChronoUnit
 
 /**
- * Personal agent tokens (T-084, per app since T-089): what an account's AI agents (MCP clients)
- * sign in with. Stores what it is given: the token's hash as id (made by `server-admin`), a
- * display prefix, the role as text, and the app it is bound to.
+ * Personal agent tokens (T-084; server-wide since T-092, ADR 0062 §9): what an account's AI agents
+ * (MCP clients) sign in with, for every app on the server. Stores what it is given: the token's
+ * hash as id (made by `server-admin`), a display prefix and the role as text. A token is bound to
+ * no app: its role on an app is bounded by the account's role there (`server-admin`).
  */
-class AgentTokenStore(
-    private val database: StoreDatabase,
-    private val clock: Clock = Clock.systemUTC(),
-    val appId: String = AppSlug.DEFAULT,
-) {
-    /** Returns a view of this store scoped to [slug]. */
-    fun forApp(slug: String): AgentTokenStore = AgentTokenStore(database, clock, slug)
-
+class AgentTokenStore(private val database: StoreDatabase, private val clock: Clock = Clock.systemUTC()) {
     data class Token(
         /** SHA-256 of the token (hex); never the token itself. */
         val id: String,
@@ -35,7 +29,6 @@ class AgentTokenStore(
         val createdAt: Instant,
         val expiresAt: Instant?,
         val lastUsedAt: Instant?,
-        val appId: String = AppSlug.DEFAULT,
     )
 
     fun create(id: String, userId: Int, name: String, role: String, prefix: String, expiresAt: Instant?): Token {
@@ -44,7 +37,6 @@ class AgentTokenStore(
         database.tx {
             AgentTokens.insert {
                 it[AgentTokens.id] = id
-                it[AgentTokens.appId] = this@AgentTokenStore.appId
                 it[AgentTokens.userId] = userId
                 it[AgentTokens.name] = name
                 it[AgentTokens.role] = role
@@ -53,19 +45,11 @@ class AgentTokenStore(
                 it[AgentTokens.expiresAt] = exp?.toString()
             }
         }
-        return Token(id, userId, name, role, prefix, now, exp, null, appId)
+        return Token(id, userId, name, role, prefix, now, exp, null)
     }
 
-    /** The tokens of [userId] for [appId], newest first. */
+    /** The tokens of [userId], newest first. */
     fun list(userId: Int): List<Token> = database.tx {
-        AgentTokens.selectAll()
-            .where { (AgentTokens.appId eq appId) and (AgentTokens.userId eq userId) }
-            .orderBy(AgentTokens.createdAt to SortOrder.DESC)
-            .map(::token)
-    }
-
-    /** All tokens of [userId] across the server (T-092: shared server-wide MCP tokens), newest first. */
-    fun listAll(userId: Int): List<Token> = database.tx {
         AgentTokens.selectAll()
             .where { AgentTokens.userId eq userId }
             .orderBy(AgentTokens.createdAt to SortOrder.DESC)
@@ -90,15 +74,8 @@ class AgentTokenStore(
         token
     }
 
-    /** Revokes token [id] of [userId] in [appId]; false when no such token exists. */
+    /** Revokes token [id] of [userId]; false when no such token exists. */
     fun revoke(userId: Int, id: String): Boolean = database.tx {
-        AgentTokens.deleteWhere {
-            (AgentTokens.appId eq appId) and (AgentTokens.id eq id) and (AgentTokens.userId eq userId)
-        } > 0
-    }
-
-    /** Revokes token [id] of [userId] regardless of app (T-092: server-wide MCP tokens). */
-    fun revokeAny(userId: Int, id: String): Boolean = database.tx {
         AgentTokens.deleteWhere { (AgentTokens.id eq id) and (AgentTokens.userId eq userId) } > 0
     }
 
@@ -113,6 +90,5 @@ class AgentTokenStore(
         createdAt = Instant.parse(row[AgentTokens.createdAt]),
         expiresAt = row[AgentTokens.expiresAt]?.let(Instant::parse),
         lastUsedAt = row[AgentTokens.lastUsedAt]?.let(Instant::parse),
-        appId = row[AgentTokens.appId],
     )
 }

@@ -89,7 +89,7 @@ internal suspend fun ApplicationCall.respondPhoneChrome(screens: ScreenStore, pu
     val saved = stored.draftJson ?: stored.liveJson ?: return respondText("No screen", status = HttpStatusCode.NotFound)
     val screen = ScreenJson.check(saved).screen
         ?: return respondText("Invalid screen", status = HttpStatusCode.UnprocessableEntity)
-    val home = (appContextOrNull?.settings ?: application.attributes.getOrNull(SettingsStoreKey))
+    val home = appContextOrNull?.settings
         ?.get(SettingsStore.HOME_SCREEN)
         ?.takeIf { it.isNotBlank() } ?: "main"
     val model = phoneChrome(screen, publishing.navigation(), home)

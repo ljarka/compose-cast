@@ -271,7 +271,7 @@ internal val ComponentStoreKey = AttributeKey<ComponentStore>("composecast.compo
 
 /** Live custom component definitions by id (empty when components are off). */
 internal fun ApplicationCall.customComponents(): Map<String, ComponentDefinition> =
-    (appContextOrNull?.components ?: application.attributes.getOrNull(ComponentStoreKey))?.live().orEmpty()
+    appContextOrNull?.components?.live().orEmpty()
         .mapNotNull { (id, json) -> ComponentJson.check(json).definition?.let { id to it } }.toMap()
 
 private suspend fun ApplicationCall.list(

@@ -15,6 +15,7 @@ runtime. Built exactly like an app repository: the plugin plus `compose-cast.pro
 | `maestro/authoring.yaml` | T-079: the authoring chat end to end — sign in, new screen, an AI turn (its RC preview in the history), a suggestion, Publish; server in admin mode with an AI provider (a fake is fine), see [app-authoring](../app-authoring/AGENTS.md#tests) |
 | `maestro/connect.yaml` | Change server → connect screen → server's `/connect` in Chrome → "Open in compose-cast Preview" → `main` (`-e SERVER=…` required) |
 | `maestro/switch-app.yaml` | T-093: connect to a multi-app server → Settings → switch app → verify second app loads and survives restart (`-e SERVER=… -e APP2_NAME=… -e APP2_TEXT=…`) |
+| `maestro/switch-app-link.yaml` | T-093 review fix: a `/{slug}` connect link → Settings → another app → restart keeps the app chosen in Settings, not the link's (`-e SERVER=… -e APP2=… -e APP2_TEXT=… -e APP1_NAME=… -e APP1_TEXT=…`) |
 
 ## Decisions
 

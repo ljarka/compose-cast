@@ -27,12 +27,15 @@ internal fun interface AppsProbe {
  * [serverRootUrl] is the server root (shared auth/session for `app-authoring` and `/apps`),
  * [appSlug] is the active app (null on an older single-app server without `/apps`), and
  * [clientUrl] is what `ComposeCastClient` connects to (`$serverRootUrl/$appSlug` or `$serverRootUrl`).
+ * [verified] = `GET /apps` answered; false = an older server or one not reachable right now, so
+ * the host retries in the background (an unreachable server can still answer later).
  */
 internal data class ResolvedConnection(
     val serverRootUrl: String,
     val appSlug: String?,
     val apps: List<PublicApp>,
     val emptyServer: Boolean = false,
+    val verified: Boolean = true,
 ) {
     val clientUrl: String
         get() = if (appSlug != null) "${serverRootUrl.trimEnd('/')}/$appSlug" else serverRootUrl.trimEnd('/')
@@ -60,13 +63,16 @@ internal object PreviewAppResolver {
         // 2. If the URL has a path segment (e.g. https://host/allegro), try its parent as server root.
         splitLastSegment(clean)?.let { (parent, slug) ->
             probe.fetch(parent)?.let { apps ->
-                if (apps.any { it.slug == slug }) {
-                    return ResolvedConnection(parent, appSlug = slug, apps = apps)
+                when {
+                    apps.any { it.slug == slug } -> return ResolvedConnection(parent, appSlug = slug, apps = apps)
+                    // The linked app is gone (deleted): the server's remembered or default app instead.
+                    apps.isNotEmpty() -> return ResolvedConnection(parent, pickApp(apps, rememberedSlug(parent)), apps)
                 }
             }
         }
-        // 3. Older server without /apps (or temporarily unreachable): use the URL as-is.
-        return ResolvedConnection(clean, appSlug = null, apps = emptyList())
+        // 3. Older server without /apps, or not reachable right now: the URL as-is, or the app last
+        // chosen on this server (only remembered for servers with /apps), never silently the default.
+        return ResolvedConnection(clean, appSlug = rememberedSlug(clean), apps = emptyList(), verified = false)
     }
 
     internal fun pickApp(apps: List<PublicApp>, remembered: String?): String = when {

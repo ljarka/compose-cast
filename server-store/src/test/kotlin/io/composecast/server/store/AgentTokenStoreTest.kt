@@ -55,4 +55,20 @@ class AgentTokenStoreTest {
         assertTrue(users.delete(owner.id))
         assertNull(tokens.use("h2"))
     }
+
+    @Test
+    fun `a database migrated with the old app_id column still stores server-wide tokens`() {
+        // The first v9 migration (T-089) rebuilt agent_tokens with `app_id NOT NULL DEFAULT 'default'`.
+        java.sql.DriverManager.getConnection("jdbc:sqlite:$file").use { conn ->
+            conn.createStatement().use {
+                it.execute("ALTER TABLE agent_tokens ADD COLUMN app_id VARCHAR(32) NOT NULL DEFAULT 'default'")
+            }
+        }
+        val user = users.create("dev@example.com", "hash", "editor")
+
+        tokens.create("h1", user.id, "claude", "editor", "cca_abcd", null)
+
+        assertEquals(listOf("h1"), tokens.list(user.id).map { it.id })
+        assertTrue(tokens.revoke(user.id, "h1"))
+    }
 }

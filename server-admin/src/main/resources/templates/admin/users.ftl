@@ -20,6 +20,7 @@
           <td>
             <form method="post" action="/admin/users/${u.id?c}/role" class="toolbar" style="margin: 0">
               <select name="role" aria-label="Role for ${u.email}"<#if u.isLastAdmin> disabled title="Cannot change the role of the last admin"</#if>>
+                <#if !roles?seq_contains(u.role)><option value="${u.role}" selected disabled>${u.role} (legacy: read-only, see App access)</option></#if>
                 <#list roles as r><option value="${r}"<#if r == u.role> selected</#if>>${r}</option></#list>
               </select>
               <#if !u.isLastAdmin><button type="submit">Save</button></#if>

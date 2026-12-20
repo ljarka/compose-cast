@@ -125,7 +125,9 @@ fun main() {
                 media = mediaStore,
                 apps = appStore,
             )
-            adminScreens.importIfEmpty(dataDir)
+            // Seed only a brand-new database (its app `default` exists): with 0 apps the import
+            // would violate the apps foreign key, and an emptied app must not get the demo back.
+            if (database.createdFresh) adminScreens.importIfEmpty(dataDir)
             val userStore = UserStore(database)
             userStore.deleteExpiredSessions()
             val auth = AdminAuth(userStore)
@@ -163,7 +165,7 @@ fun main() {
                     authoring = AuthoringStores(
                         ScreenChatStore(database).forApp(defaultApp),
                         AiLessonStore(database),
-                        AgentTokenStore(database).forApp(defaultApp),
+                        AgentTokenStore(database),
                     ),
                 )
             }

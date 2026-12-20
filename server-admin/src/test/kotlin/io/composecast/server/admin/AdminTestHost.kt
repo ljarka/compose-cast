@@ -260,7 +260,6 @@ internal class AdminTestHost {
                         chatHistory = chat,
                         lessons = lessons,
                         agentTokens = agentTokens,
-                        rawAgentTokens = rawAgentTokens,
                     ),
                     rateLimiter = LoginRateLimiter(trustedProxyCidrs = trustedProxyCidrs),
                     extra = extra,

@@ -50,9 +50,12 @@ internal fun effectiveAppRole(user: AdminUser, apps: AppStore, slug: String): Ro
     return apps.roleFor(user.id, slug)?.let(Role::of) ?: Role.VIEWER
 }
 
-/** True when [user] is a server admin, a legacy global editor, or has edit/admin rights on at least one app. */
-internal fun canEditAnyApp(user: AdminUser, apps: AppStore): Boolean =
-    user.role.canEdit || apps.membershipsFor(user.id).any { it.role == Role.EDITOR.id || it.role == Role.ADMIN.id }
+/**
+ * True when [user] is a server admin or has edit/admin rights on at least one app. A global
+ * `editor` (pre-v9) counts only through its memberships, like everywhere else ([effectiveAppRole]).
+ */
+internal fun canEditAnyApp(user: AdminUser, apps: AppStore): Boolean = user.role == Role.ADMIN ||
+    apps.membershipsFor(user.id).any { it.role == Role.EDITOR.id || it.role == Role.ADMIN.id }
 
 /**
  * Mounts app-scoped routes under `/apps/{slug}` with [RequireApp]: unknown slugs return 404,
@@ -92,18 +95,27 @@ private val RequireApp = createRouteScopedPlugin("AdminRequireApp", ::RequireApp
         if (call.request.httpMethod !in SAFE_METHODS && !effectiveRole.canEdit) {
             return@onCall call.respond(HttpStatusCode.Forbidden)
         }
-        call.attributes.put(
-            AppContextKey,
-            AppContext(
-                slug = slug,
-                app = app,
-                effectiveRole = effectiveRole,
-                screens = stores.screens.forApp(slug),
-                settings = stores.settings.forApp(slug),
-                components = stores.components?.forApp(slug),
-                media = stores.media?.forApp(slug),
-                publishing = publishing.forApp(slug),
-            ),
-        )
+        call.attributes.put(AppContextKey, appContextFor(app, effectiveRole, stores, publishing))
     }
 }
+
+/**
+ * Every store of [app] (and nothing of another app): the one way an [AppContext] is built, by
+ * [RequireApp] for panel pages and by the mobile API, so shared helpers (`customComponents()`,
+ * the screen AI's components and media) never fall back to another app's stores.
+ */
+internal fun appContextFor(
+    app: AppStore.App,
+    effectiveRole: Role,
+    stores: AdminStores,
+    publishing: AppPublishing,
+): AppContext = AppContext(
+    slug = app.slug,
+    app = app,
+    effectiveRole = effectiveRole,
+    screens = stores.screens.forApp(app.slug),
+    settings = stores.settings.forApp(app.slug),
+    components = stores.components?.forApp(app.slug),
+    media = stores.media?.forApp(app.slug),
+    publishing = publishing.forApp(app.slug),
+)

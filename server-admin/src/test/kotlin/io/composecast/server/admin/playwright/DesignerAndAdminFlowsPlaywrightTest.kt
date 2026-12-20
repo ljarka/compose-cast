@@ -476,7 +476,7 @@ class DesignerAndAdminFlowsPlaywrightTest {
     }
 
     @Test
-    fun `admin creates editor user via users page who can log in`() {
+    fun `admin creates a user, grants editor on an app via users page, and the user can log in`() {
         AdminPlaywrightHarness().use { env ->
             env.newContext().use { context ->
                 val page = context.newPage()
@@ -484,7 +484,9 @@ class DesignerAndAdminFlowsPlaywrightTest {
 
                 page.navigate("/admin/users")
                 page.fill("#new-email", "editor@example.com")
-                page.selectOption("#new-role", "editor")
+                // Server roles are viewer or admin (ADR 0062 §8): editing is granted per app.
+                assertEquals(0, page.locator("#new-role option[value='editor']").count())
+                page.selectOption("#new-role", "viewer")
                 // Exercise the client-side password generator button too.
                 page.click("button[data-gen-pw='new-password']")
                 val generatedPassword = page.locator("#new-password").inputValue()
@@ -493,6 +495,14 @@ class DesignerAndAdminFlowsPlaywrightTest {
                 page.click("form[action='/admin/users'] button[type=submit]")
                 page.waitForLoadState()
                 assertTrue(page.content().contains("editor@example.com"))
+                val appAccess = page.locator("select[aria-label='Role on default for editor@example.com']")
+                appAccess.selectOption("editor")
+                appAccess.locator("xpath=ancestor::form").locator("button[type=submit]").click()
+                page.waitForLoadState()
+                assertEquals(
+                    "editor",
+                    page.locator("select[aria-label='Role on default for editor@example.com']").inputValue(),
+                )
 
                 // Log in as the new editor in a separate browser context.
                 env.newContext().use { editorContext ->

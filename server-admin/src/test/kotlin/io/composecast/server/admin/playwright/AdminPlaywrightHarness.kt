@@ -64,7 +64,6 @@ internal class AdminPlaywrightHarness(
                         media = host.media,
                         lessons = host.lessons,
                         agentTokens = host.agentTokens,
-                        rawAgentTokens = host.rawAgentTokens,
                     ),
                     phoneRenderer = phoneRenderer,
                 )
