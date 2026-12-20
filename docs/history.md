@@ -1337,3 +1337,8 @@ README roadmap's "Etap" numbers.
      first live screen of an app without a configured `home_screen` now sets `HOME_SCREEN` to that
      screen in `AdminScreens.publish` (and `AdminPublishing` updates `LiveScreens`), so new apps
      whose first screen is not named `main` serve `/brand` and open without 404s.
+230. **Preview controls notification sorts to the top of the shade** (2026-12-20; owner): the
+     sticky foreground notification was buried among low-priority notifications (`IMPORTANCE_LOW`
+     channel). Its channel is now `IMPORTANCE_HIGH` but silent (no vibration, no badge); a channel
+     created before the change is deleted and replaced (`ensureChannel`), since importance is fixed
+     at creation, and `show()` re-posts right after.

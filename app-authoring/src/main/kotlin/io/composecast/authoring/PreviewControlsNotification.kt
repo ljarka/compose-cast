@@ -16,8 +16,10 @@ import io.composecast.shell.PreviewControls
 /**
  * Sticky (ongoing, silent) notification carrying the Preview app's own controls (`Refresh`,
  * `Create with AI`, `Settings`) while `compose-cast Preview` is in the foreground (ADR 0064).
- * Lives in `app-authoring` (only included when `app.preview=true`, alongside `POST_NOTIFICATIONS`),
- * so branded apps never include notification posting code or permissions.
+ * Its channel is `IMPORTANCE_HIGH` so the shade sorts it to the top instead of burying it among
+ * low-priority notifications (owner, 2026-12-20). Lives in `app-authoring` (only included when
+ * `app.preview=true`, alongside `POST_NOTIFICATIONS`), so branded apps never include notification
+ * posting code or permissions.
  */
 internal object PreviewControlsNotification {
     private const val CHANNEL_ID = "composecast_preview_controls"
@@ -95,14 +97,21 @@ internal object PreviewControlsNotification {
     }
 
     private fun ensureChannel(manager: NotificationManager) {
-        if (manager.getNotificationChannel(CHANNEL_ID) != null) return
+        val existing = manager.getNotificationChannel(CHANNEL_ID)
+        // The importance is fixed at creation, so a channel made before the notification moved to
+        // the top of the shade (IMPORTANCE_LOW) is replaced; deleting it also drops its
+        // notifications, which show() re-posts right after.
+        if (existing != null && existing.importance >= NotificationManager.IMPORTANCE_HIGH) return
+        if (existing != null) manager.deleteNotificationChannel(CHANNEL_ID)
         val channel = NotificationChannel(
             CHANNEL_ID,
             "Preview controls",
-            NotificationManager.IMPORTANCE_LOW,
+            NotificationManager.IMPORTANCE_HIGH,
         ).apply {
             description = "Refresh, AI screen editor and Settings for compose-cast Preview"
             setShowBadge(false)
+            // High importance sorts the notification to the top of the shade; keep it silent.
+            enableVibration(false)
         }
         manager.createNotificationChannel(channel)
     }
