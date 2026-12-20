@@ -1333,3 +1333,7 @@ README roadmap's "Etap" numbers.
      content with an explicit dp height in a box-filling `Row(vertical = Center)`; the hint, the
      entered text and the editor overlay center together. Wrap/multi-line fields are untouched, so
      the demo goldens are unchanged ([remote-compose.md](remote-compose.md) #38).
+229. **First published screen becomes home automatically** (2026-12-20; owner): publishing the
+     first live screen of an app without a configured `home_screen` now sets `HOME_SCREEN` to that
+     screen in `AdminScreens.publish` (and `AdminPublishing` updates `LiveScreens`), so new apps
+     whose first screen is not named `main` serve `/brand` and open without 404s.

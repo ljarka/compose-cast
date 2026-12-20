@@ -60,7 +60,11 @@ internal class AdminTestHost {
     val publishing = object : ScreenPublishing {
         override fun publish(id: String, json: String, by: String) {
             failWith?.let { throw PublishException(it) }
+            val first = screens.live().isEmpty()
             screens.publish(id, json, by)
+            if (first && settings[SettingsStore.HOME_SCREEN].isNullOrBlank()) {
+                settings[SettingsStore.HOME_SCREEN] = id
+            }
         }
 
         override fun rollback(id: String, revisionId: Int, by: String) {
@@ -177,7 +181,11 @@ internal class AdminTestHost {
     ): ScreenPublishing = object : ScreenPublishing {
         override fun publish(id: String, json: String, by: String) {
             failWith?.let { throw PublishException(it) }
+            val first = appScreens.live().isEmpty()
             appScreens.publish(id, json, by)
+            if (first && appSettings[SettingsStore.HOME_SCREEN].isNullOrBlank()) {
+                appSettings[SettingsStore.HOME_SCREEN] = id
+            }
         }
 
         override fun rollback(id: String, revisionId: Int, by: String) {

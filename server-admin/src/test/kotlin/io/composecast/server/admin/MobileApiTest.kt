@@ -680,6 +680,26 @@ class MobileApiTest {
         }
 
     @Test
+    fun `publishing the first screen of an empty app marks it as home`() = host.run { client ->
+        val token = client.signIn(Role.ADMIN)
+        host.apps.create("xtb", "XTB")
+        val created = client.call(
+            HttpMethod.Post,
+            "/apps/xtb/screens",
+            token,
+            """{"id":"home","title":"Markets"}""",
+        )
+        assertEquals(HttpStatusCode.Created, created.status, created.bodyAsText())
+        val published = client.call(HttpMethod.Post, "/apps/xtb/screens/home/publish", token)
+        assertEquals(HttpStatusCode.OK, published.status, published.bodyAsText())
+        assertEquals("home", host.settings.forApp("xtb")[io.composecast.server.store.SettingsStore.HOME_SCREEN])
+
+        val listed = client.call(HttpMethod.Get, "/apps/xtb/screens", token)
+        val screens = json(listed.bodyAsText())["screens"]!!.jsonArray.map { it.jsonObject }
+        assertEquals(true, screens.single()["home"]!!.jsonPrimitive.content.toBoolean())
+    }
+
+    @Test
     fun `delete removes a non-home screen and refuses to remove the home screen`() = host.run { client ->
         host.screens.publish("main", ScreenJson.encode(ScreenDefinition(id = "main", title = "Main")), "admin")
         seedScreen("temp")

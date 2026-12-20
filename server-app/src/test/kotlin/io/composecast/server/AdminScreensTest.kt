@@ -433,4 +433,40 @@ class AdminScreensTest {
         // The editor's phone image: the component alone with its sample arguments.
         assertTrue(admin.componentDocument(io.composecast.protocol.ComponentJson.encode(darker)).isNotEmpty())
     }
+
+    @Test
+    fun `publishing the first screen of an empty app sets it as the home screen and serves brand`() = testApplication {
+        val db = AdminScreens.openDatabase(Files.createTempDirectory("composecast-first-home"))
+        val apps = AppStore(db)
+        apps.create("xtb", "XTB")
+        val live = LiveScreens.fromStore(apps) { slug ->
+            val appAdmin = AdminScreens(
+                ScreenStore(db).forApp(slug),
+                SettingsStore(db).forApp(slug),
+                fakeImages,
+                fixtureData,
+                apps = apps,
+            )
+            LiveScreens.AppSlot(slug, appAdmin.load(), appAdmin.homeScreen())
+        }
+        val publishing = MultiAppPublishing(db, apps, live, fakeImages, fixtureData)
+        application { module(live) }
+
+        // Before publishing, the empty app has no home screen and /brand returns 404.
+        assertEquals(HttpStatusCode.NotFound, client.get("/xtb/brand").status)
+
+        // Publishing the first screen makes it the home screen; /brand now returns 200 with it.
+        publishing.forApp("xtb").publish("home", """{"id": "home", "title": "Markets"}""", "owner@example.com")
+        val brandResponse = client.get("/xtb/brand")
+        assertEquals(HttpStatusCode.OK, brandResponse.status)
+        val brand = Json.decodeFromString(BrandConfig.serializer(), brandResponse.bodyAsText())
+        assertEquals("XTB", brand.name)
+        assertEquals("home", brand.homeScreen)
+        assertEquals(HttpStatusCode.OK, client.get("/xtb/screens/home").status)
+
+        // Publishing a second screen keeps the first one as home.
+        publishing.forApp("xtb").publish("details", """{"id": "details", "title": "Details"}""", "owner@example.com")
+        val afterSecond = Json.decodeFromString(BrandConfig.serializer(), client.get("/xtb/brand").bodyAsText())
+        assertEquals("home", afterSecond.homeScreen)
+    }
 }

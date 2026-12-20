@@ -115,10 +115,15 @@ class AdminScreens(
     /**
      * T-007 A4: makes [json] the live version of [id] **only if** all live screens still build with
      * it (e.g. a `{{secret.X}}` must be set); then [serve]s the new registry. On failure nothing changed.
+     * Publishing the first live screen of an app without a configured home screen makes it the home screen.
      */
     fun publish(id: String, json: String, by: String, serve: (ScreenRegistry) -> Unit) = synchronized(publishLock) {
-        val registry = build(screens.live() + (id to json))
+        val liveBefore = screens.live()
+        val registry = build(liveBefore + (id to json))
         screens.publish(id, json, by)
+        if (liveBefore.isEmpty() && homeScreen() == null) {
+            settings[SettingsStore.HOME_SCREEN] = id
+        }
         serve(registry)
     }
 
