@@ -133,9 +133,9 @@ history — do not edit by hand (`check-docs.sh` fails when it is stale). Detail
 
 ## Recent work (docs/history.md)
 
+- MCP `delete_screen`
 - Deleting in one app deleted in every app
 - MCP builds whole apps
 - AI settings on Agents
 - Admin header and menu by context
 - Apps list 500 fix
-- Multi-app review fixes

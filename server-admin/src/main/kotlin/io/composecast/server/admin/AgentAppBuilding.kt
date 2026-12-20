@@ -76,6 +76,14 @@ internal class AgentAppBuilding(
         return CheckResult(emptyList())
     }
 
+    override fun deleteScreen(id: String): CheckResult {
+        screens.get(id) ?: return CheckResult(listOf("No screen '$id'."))
+        publishOrProblem { publishing.delete(id) }
+            ?.let { return CheckResult(listOf(it.replace("Not published", "Not deleted"))) }
+        call.draftUndoHistory.clear(id, resolvedSlug)
+        return CheckResult(emptyList())
+    }
+
     override fun component(id: String): ComponentSource? = stores.components?.forApp(resolvedSlug)?.get(id)?.let {
         ComponentSource(it.id, screenStatus(it), it.draftJson, it.liveJson)
     }

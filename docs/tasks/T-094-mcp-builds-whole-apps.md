@@ -22,6 +22,8 @@ its brand, components and images.
 4. Tests: `McpEndpointTest` (tool lists by role), `AgentTokensTest` (the whole flow, editor limits).
 5. Docs: [guide](../guides/mcp-agents.md), module `AGENTS.md`, feature checklist, history.
 
+6. Follow-up (owner 2026-12-20): `delete_screen` (editor), the panel's delete scoped to one app.
+
 ## Not done (on purpose)
 
 - `delete_app`: stays in the panel (ADR 0063 §2).

@@ -128,7 +128,8 @@ class McpEndpointTest {
         assertEquals(
             viewer + setOf(
                 "save_draft", "phone_preview_link", "publish", "set_navigation",
-                "set_brand", "set_home_screen", "save_component", "publish_component", "add_media", "copy_media",
+                "set_brand", "set_home_screen", "delete_screen",
+                "save_component", "publish_component", "add_media", "copy_media",
             ),
             editor,
         )

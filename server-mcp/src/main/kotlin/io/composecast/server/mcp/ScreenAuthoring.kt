@@ -81,6 +81,12 @@ interface AppBuilding {
     /** Makes the published screen [id] the app's home screen (served for `main`). */
     fun setHome(id: String): CheckResult = unsupported()
 
+    /**
+     * Removes screen [id] of this app with its history, like the panel (not the home screen, not one
+     * a navigation item opens); the same id in other apps stays.
+     */
+    fun deleteScreen(id: String): CheckResult = unsupported()
+
     /** Draft and live JSON of custom component [id]; null = no such component. */
     fun component(id: String): ComponentSource? = null
 

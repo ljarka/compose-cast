@@ -27,7 +27,9 @@ or 0062 excluded these tools; they had simply not been planned when MCP was scre
    - `create_app` (empty or from a bundled template) is offered only to an **admin token of a server
      admin** (`AgentCaller.isServerAdmin`), like the panel's Create app.
 2. **Deleting an app stays in the panel** (trash icon + typing the slug): a destructive, rare action
-   is not worth an agent tool.
+   is not worth an agent tool. **Deleting a screen is a tool** (`delete_screen`, editor; owner
+   2026-12-20, after moving screens out of the default app): exactly the panel's delete
+   (`publishing.delete`: not the home screen, not a navigation target), scoped to one app.
 3. **Data sources stay out** (ADR 0060 §6 unchanged): agents still see names only and never create
    or change them.
 

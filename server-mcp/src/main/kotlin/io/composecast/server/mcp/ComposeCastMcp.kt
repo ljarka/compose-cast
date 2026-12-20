@@ -343,6 +343,16 @@ object ComposeCastMcp {
             live,
         ) { args -> checkResult(authoring.writable(args).building().setHome(args.string("id")), "Home screen set.") }
         tool(
+            "delete_screen",
+            "Deletes a screen of the app with its draft and history; apps stop getting it at once. Not the " +
+                "home screen nor one a navigation item opens. Only when the user asks.",
+            schema(required = listOf("id")) {
+                id()
+                app()
+            },
+            ToolAnnotations(readOnlyHint = false, destructiveHint = true, idempotentHint = true),
+        ) { args -> checkResult(authoring.writable(args).building().deleteScreen(args.string("id")), "Deleted.") }
+        tool(
             "save_component",
             "Validates and saves a custom component definition as a draft (a new id creates it). Screens " +
                 "use the published version: publish_component when it is right.",

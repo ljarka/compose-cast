@@ -204,6 +204,10 @@ internal class AdminTestHost {
         }
 
         override fun delete(id: String) {
+            failWith?.let { throw PublishException(it) }
+            if (id == (appSettings[SettingsStore.HOME_SCREEN]?.takeIf { it.isNotBlank() } ?: "main")) {
+                throw PublishException("Cannot remove the home screen '$id'; set another screen as home first")
+            }
             appScreens.delete(id)
         }
 

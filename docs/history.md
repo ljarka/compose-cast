@@ -1278,3 +1278,7 @@ README roadmap's "Etap" numbers.
      history, chat turns) with that id from **all** apps. Found when deleting the InPost screen from
      the default app also removed it from the `inpost` app (restored from a backup). They now
      compare with a local `app`; `ScreenStoreTest` / `MediaStoreTest` cover two apps sharing an id.
+222. **MCP `delete_screen`** (2026-12-20; T-094 follow-up, owner): agents delete a screen of one
+     app exactly like the panel (not the home screen or a navigation target; draft, history and chat
+     turns go too, the same id in other apps stays). Same day the moved screens were removed from the
+     default app (Allegro), which keeps `allegro2` and its tab screens.

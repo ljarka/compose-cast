@@ -369,6 +369,18 @@ class AgentTokensTest {
             val home = client.tool(token, "set_home_screen", """{"app":"inpost","id":"home"}""")
             assertFalse(home.isError(), home.text())
             assertEquals("home", host.settings.forApp("inpost")[io.composecast.server.store.SettingsStore.HOME_SCREEN])
+
+            // delete_screen: not the home screen; another app's screen with the same id stays.
+            val refused = client.tool(token, "delete_screen", """{"app":"inpost","id":"home"}""")
+            assertTrue(refused.isError(), refused.text())
+            client.tool(token, "save_draft", """{"app":"inpost","id":"promo","json":{"id":"promo","title":"Promo"}}""")
+            client.tool(token, "publish", """{"app":"inpost","id":"promo"}""")
+            host.screens.publish("promo", ScreenJson.encode(ScreenDefinition("promo", "Default promo")), "admin")
+            val deleted = client.tool(token, "delete_screen", """{"app":"inpost","id":"promo"}""")
+            assertFalse(deleted.isError(), deleted.text())
+            assertNull(host.screens.forApp("inpost").get("promo"))
+            assertNotNull(host.screens.get("promo"), "the default app's screen with the same id stays")
+            assertTrue(client.tool(token, "delete_screen", """{"app":"inpost","id":"promo"}""").isError())
         }
 
     @Test
