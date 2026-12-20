@@ -133,9 +133,9 @@ history — do not edit by hand (`check-docs.sh` fails when it is stale). Detail
 
 ## Recent work (docs/history.md)
 
+- Authoring chat history trim & provider PII redaction warning
 - Demo app chrome + README
 - ios-preview draws the native chrome
 - MCP `delete_screen`
 - Deleting in one app deleted in every app
 - MCP builds whole apps
-- AI settings on Agents

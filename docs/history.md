@@ -1302,3 +1302,13 @@ README roadmap's "Etap" numbers.
      player, let that exception cross into Swift, where Kotlin/Native aborts. Fixed on the fork
      (`agent/fix-ios-search-crash`, not yet upstream): the font scan no longer throws; opcode 60 is
      decoded and played as a box (strict hosts refuse inputs with a hint, lenient ones play them).
+225. **Authoring chat history trim & provider PII redaction warning** (2026-12-20; owner):
+     investigated why an OpenRouter (`anthropic/claude-sonnet-5.5`) phone chat replied as if a
+     short Polish message had been `[PERSON_NAME]` after a prior image turn. Confirmed dynamically
+     against a local OpenAI stub that `compose-cast` sends the user's text verbatim; the literal
+     `[PERSON_NAME]` token comes from OpenRouter's Sensitive Info / Presidio PII guardrail
+     false-positiving on short non-English prompts at the gateway. Hardened the chat:
+     `ComponentAiClient.chat` now drops leading non-user turns after `takeLast(MAX_HISTORY_MESSAGES)`
+     so trimmed histories always start with a user turn, and `MobileChat` appends a diagnostic
+     `event` note when a refusal/question reply cites a gateway redaction token the user never
+     sent (`providerRedactionWarning`, documented in `docs/mobile-api.md`).

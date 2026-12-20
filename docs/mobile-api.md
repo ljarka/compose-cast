@@ -101,8 +101,16 @@ The card is the confirmation: the user's tap on Publish is the explicit act (ADR
   editors and admins only (owner, 2026-12-12), including if a role is lowered while a token is valid.
 - **History on the server** (owner, 2026-12-12): one conversation per screen and user, so it survives
   a reinstall and another phone; the app sends only the new message. The model gets the stored turns
-  without events and without undone exchanges, the newest 20 (`MAX_CHAT_HISTORY`). Deleting a screen
+  without events and without undone exchanges, the newest 20 (`MAX_CHAT_HISTORY`), trimmed to
+  `MAX_HISTORY_MESSAGES` (16) while always starting with a user message. Deleting a screen
   or a user deletes its turns.
+- **Provider-side PII redaction warning:** some OpenAI-compatible gateways (such as OpenRouter's
+  Sensitive Info / Presidio PII guardrail) scan incoming message text before forwarding and can
+  false-positive on short non-English messages, replacing them with placeholders like
+  `[PERSON_NAME]` before the model ever sees them. When the model replies with a question or
+  invalid screen citing such a placeholder that did not appear in the user's message, the server
+  appends a diagnostic `event` turn pointing to the provider's PII guardrail settings (excluded from
+  `modelHistory`).
 - **Invalid answers stay, failures don't:** an answer with `problems` is stored (the model can fix it
   next turn, like the editor chat: while it is the newest turn, `modelHistory` sends it with the
   problems appended; older or undone failures are left out so broken JSON does not spread. Before

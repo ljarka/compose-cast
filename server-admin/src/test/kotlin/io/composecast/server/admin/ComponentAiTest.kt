@@ -182,4 +182,26 @@ class ComponentAiTest {
         }
         assertEquals(HttpStatusCode.Forbidden, forbidden.status)
     }
+
+    @Test
+    fun `trimming long history never leaves a leading assistant message`() {
+        var capturedBody = ""
+        val client = ComponentAiClient { _, _, body ->
+            capturedBody = body
+            200 to """{"choices":[{"message":{"content":"ok"}}]}"""
+        }
+        val config = AiConfig("openai", "https://api.example.com/v1", "test-model")
+        // 8 prior exchanges (16 messages) + 1 new user turn = 17 messages (> MAX_HISTORY_MESSAGES).
+        val messages = (1..8).flatMap { i ->
+            listOf(AiChatMessage("user", "u$i"), AiChatMessage("assistant", "a$i"))
+        } + AiChatMessage("user", "newest")
+
+        client.chat(config, "system", messages)
+
+        val sent = Json.parseToJsonElement(capturedBody).jsonObject["messages"]!!.jsonArray
+        assertEquals("system", sent[0].jsonObject["role"]!!.jsonPrimitive.content)
+        assertEquals("user", sent[1].jsonObject["role"]!!.jsonPrimitive.content)
+        assertEquals("u2", sent[1].jsonObject["content"]!!.jsonPrimitive.content)
+        assertEquals("newest", sent.last().jsonObject["content"]!!.jsonPrimitive.content)
+    }
 }
