@@ -5,6 +5,7 @@ import io.composecast.protocol.ChromeJson
 import io.composecast.protocol.ComponentDefinition
 import io.composecast.protocol.ComponentJson
 import io.composecast.protocol.ScreenJson
+import io.composecast.server.mcp.AppBuilding
 import io.composecast.server.mcp.AppSummary
 import io.composecast.server.mcp.CheckResult
 import io.composecast.server.mcp.ComponentSummary
@@ -180,6 +181,8 @@ internal class AgentAuthoring(
         return CheckResult(emptyList())
     }
 
+    override fun building(): AppBuilding = AgentAppBuilding(call, identity, stores, allPublishing, resolvedSlug)
+
     private fun appCustomComponents(): Map<String, ComponentDefinition> =
         stores.components?.forApp(resolvedSlug)?.live().orEmpty().mapNotNull { (id, json) ->
             ComponentJson.check(json).definition?.let { id to it }
@@ -218,11 +221,11 @@ internal class AgentAuthoring(
         val canonical = screen?.takeIf { problems.isEmpty() }?.let(ScreenJson::encode)
         return Checked(CheckResult(problems, screen?.warnings().orEmpty(), notes), canonical)
     }
-
-    private fun storedData(stored: ScreenStore.StoredScreen): JsonObject? = (stored.draftJson ?: stored.liveJson)?.let {
-        (Json.parseToJsonElement(it) as? JsonObject)?.get("data") as? JsonObject
-    }
-
-    private fun withoutData(json: String): String =
-        (Json.parseToJsonElement(json) as? JsonObject)?.let { JsonObject(it - "data").toString() } ?: json
 }
+
+private fun storedData(stored: ScreenStore.StoredScreen): JsonObject? = (stored.draftJson ?: stored.liveJson)?.let {
+    (Json.parseToJsonElement(it) as? JsonObject)?.get("data") as? JsonObject
+}
+
+private fun withoutData(json: String): String =
+    (Json.parseToJsonElement(json) as? JsonObject)?.let { JsonObject(it - "data").toString() } ?: json

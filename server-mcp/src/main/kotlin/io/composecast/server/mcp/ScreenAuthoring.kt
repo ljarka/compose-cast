@@ -53,7 +53,72 @@ interface ScreenAuthoring {
 
     /** Validates [json] (`NavigationConfig`) and makes it the live bottom navigation bar at once (T-086). */
     fun setNavigation(json: String): CheckResult
+
+    /** T-094: the rest of the app (brand, home, components, media) and creating apps; see [AppBuilding]. */
+    fun building(): AppBuilding = AppBuilding.Unsupported
 }
+
+/**
+ * T-094 (ADR 0063): everything of an app besides screens and navigation, plus creating apps, for the
+ * same app as the [ScreenAuthoring] that returned it. Same checks and publishing as the panel.
+ */
+interface AppBuilding {
+    /** Whether the caller administers this app (brand); server admins administer every app. */
+    fun canAdmin(): Boolean = false
+
+    /** The bundled app templates `createApp` accepts (ids). */
+    fun templates(): List<String> = emptyList()
+
+    /** Creates app [slug] named [name] (optionally from a bundled template); server admins only. */
+    fun createApp(slug: String, name: String, template: String?): CheckResult = unsupported()
+
+    /** The whole brand (`BrandConfig` JSON: name and colors) as stored. */
+    fun brandConfig(): String
+
+    /** Validates [json] (`BrandConfig`) and makes it the app's live brand; its `name` renames the app. */
+    fun setBrand(json: String): CheckResult = unsupported()
+
+    /** Makes the published screen [id] the app's home screen (served for `main`). */
+    fun setHome(id: String): CheckResult = unsupported()
+
+    /** Draft and live JSON of custom component [id]; null = no such component. */
+    fun component(id: String): ComponentSource? = null
+
+    /** Validates and saves [json] as the draft of custom component [id] (a new id creates it). */
+    fun saveComponent(id: String, json: String): CheckResult = unsupported()
+
+    /** Publishes the draft of custom component [id]: screens can use it at once. */
+    fun publishComponent(id: String): CheckResult = unsupported()
+
+    /** The app's media (images served at `/media/<id>`, relative to the app). */
+    fun media(): List<MediaSummary> = emptyList()
+
+    /** Stores an image (PNG, JPEG or WebP bytes) in the app's media. */
+    fun addMedia(bytes: ByteArray, description: String): MediaResult = MediaResult(null, listOf("No media here."))
+
+    /** Copies image [id] from app [fromApp] into this app's media under the same id. */
+    fun copyMedia(fromApp: String, id: String): MediaResult = MediaResult(null, listOf("No media here."))
+
+    /** A server without these features: every write is refused. */
+    object Unsupported : AppBuilding {
+        override fun brandConfig(): String = "{}"
+    }
+}
+
+private fun unsupported() = CheckResult(listOf("This server does not support this tool."))
+
+data class ComponentSource(val id: String, val status: String, val draftJson: String?, val liveJson: String?)
+
+data class MediaSummary(
+    val id: String,
+    val url: String,
+    val contentType: String,
+    val bytes: Int,
+    val description: String,
+)
+
+/** A stored image: [url] to use in screens (`/media/<id>`), or [problems]. */
+data class MediaResult(val url: String?, val problems: List<String> = emptyList())
 
 data class AppSummary(val slug: String, val name: String, val isDefault: Boolean, val role: String)
 
@@ -96,6 +161,8 @@ data class AgentCaller(
     val label: String,
     /** May save drafts and publish (an `editor` or `admin` token). */
     val canEdit: Boolean,
+    /** May create apps (an `admin` token of a server admin, T-094). */
+    val isServerAdmin: Boolean = false,
 )
 
 /** One authenticated MCP request: the tools' backend and who calls. */

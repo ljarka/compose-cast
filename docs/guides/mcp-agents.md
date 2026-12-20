@@ -45,6 +45,12 @@ Every app-scoped tool accepts an optional `app` slug (default = the server's def
 | `phone_preview_link(id, app?)` | editor | A `/{slug}/connect` link for the Preview app; the phone follows every later `save_draft` |
 | `publish(id, app?)` | editor | Publishes the draft, like the panel's Publish |
 | `set_navigation(json, app?)` | editor | Replaces the bottom navigation bar and makes it live at once (items must open published screens) |
+| `get_component(id, app?)`, `list_media(app?)`, `get_brand(app?, full=true)` | viewer | A custom component's draft/live definition; the app's images (`/media/<id>`); the stored `BrandConfig` (T-094) |
+| `save_component(id, json, app?)`, `publish_component(id, app?)` | editor | Custom components: checked draft, then live for the app's screens |
+| `add_media(base64, description?, app?)`, `copy_media(from_app, id, app?)` | editor | Store a PNG/JPEG/WebP (≤ 5 MB) or copy one from another app; use the returned `/media/<id>` |
+| `set_home_screen(id, app?)` | editor | Makes a published screen the app's home |
+| `set_brand(json, app?)` | app admin | Replaces the brand (`BrandConfig`: name + colors), live at once; the name renames the app |
+| `create_app(slug, name, template?)` | server admin token | A new app, empty or from a bundled template ([ADR 0063](../decisions/0063-mcp-builds-whole-apps.md)); deleting apps stays in the panel |
 
 `json` may be the screen object itself or that object as a string.
 

@@ -45,6 +45,9 @@ object ComposeCastMcp {
         in the app yet; phone_preview_link shows the draft on a phone), then publish when the user
         asks. Data sources (`data`) are configured in the admin panel: you see their names only, and
         the server keeps them unchanged on save.
+        A whole app: create_app (server admin tokens), set_brand, save_component + publish_component
+        for custom components, add_media / copy_media for images (use the returned `/media/<id>`),
+        screens as above, set_home_screen and set_navigation once the screens are published.
     """.trimIndent()
 
     fun server(authoring: ScreenAuthoring, caller: AgentCaller, version: String = "dev"): Server = Server(
@@ -53,8 +56,11 @@ object ComposeCastMcp {
         INSTRUCTIONS,
     ) {
         readTools(authoring)
+        appReadTools(authoring)
         inspectTools(authoring)
         if (caller.canEdit) writeTools(authoring)
+        if (caller.canEdit) appWriteTools(authoring)
+        if (caller.isServerAdmin) serverAdminTools(authoring)
     }
 
     private fun Server.readTools(authoring: ScreenAuthoring) {
@@ -137,13 +143,6 @@ object ComposeCastMcp {
                     }
                 },
             )
-        }
-        tool(
-            "get_brand",
-            "The app's brand colors, light and dark; use {{brand.<field>}} in screens.",
-            schema(required = emptyList()) { app() },
-        ) { args ->
-            text(authoring.forApp(args.stringOrNull("app")).brand())
         }
         tool(
             "get_navigation",
@@ -252,6 +251,179 @@ object ComposeCastMcp {
             ToolAnnotations(readOnlyHint = false, destructiveHint = true, idempotentHint = true),
         ) { args -> checkResult(authoring.writable(args).publish(args.string("id")), "Published.") }
     }
+
+    /** T-094: read custom component definitions and the app's media. */
+    private fun Server.appReadTools(authoring: ScreenAuthoring) {
+        tool(
+            "get_brand",
+            "The app's brand colors, light and dark; use {{brand.<field>}} in screens. `full`: the stored " +
+                "BrandConfig instead (name + colors as set_brand takes them).",
+            schema(required = emptyList()) {
+                app()
+                put("full", prop("boolean", "Return the stored BrandConfig (default false)"))
+            },
+        ) { args ->
+            val target = authoring.forApp(args.stringOrNull("app"))
+            text(if (args.bool("full")) target.building().brandConfig() else target.brand())
+        }
+        tool(
+            "get_component",
+            "Draft and live JSON of one custom component (the definition save_component takes).",
+            schema(required = listOf("id")) {
+                put("id", prop("string", "Component id, e.g. `status-tag`"))
+                app()
+            },
+        ) { args ->
+            val id = args.string("id")
+            val c = authoring.forApp(args.stringOrNull("app")).building().component(id)
+                ?: return@tool error("No component '$id'. list_components shows the ids.")
+            json(
+                buildJsonObject {
+                    put("id", c.id)
+                    put("status", c.status)
+                    put("draft", c.draftJson?.let(Json::parseToJsonElement) ?: JsonPrimitive(null as String?))
+                    put("live", c.liveJson?.let(Json::parseToJsonElement) ?: JsonPrimitive(null as String?))
+                },
+            )
+        }
+        tool(
+            "list_media",
+            "The app's images: id, url to use in screens (`/media/<id>`), type, size, description.",
+            schema(required = emptyList()) { app() },
+        ) { args ->
+            json(
+                buildJsonArray {
+                    authoring.forApp(args.stringOrNull("app")).building().media().forEach { m ->
+                        add(
+                            buildJsonObject {
+                                put("id", m.id)
+                                put("url", m.url)
+                                put("contentType", m.contentType)
+                                put("bytes", m.bytes)
+                                put("description", m.description)
+                            },
+                        )
+                    }
+                },
+            )
+        }
+    }
+
+    /** T-094: the rest of an app besides screens: brand, home screen, custom components, media. */
+    private fun Server.appWriteTools(authoring: ScreenAuthoring) {
+        fun ScreenAuthoring.writable(args: JsonObject): ScreenAuthoring {
+            val target = forApp(args.stringOrNull("app"))
+            require(target.canEdit()) { "Read-only access to this app." }
+            return target
+        }
+        val changes = ToolAnnotations(readOnlyHint = false, destructiveHint = false, idempotentHint = true)
+        val live = ToolAnnotations(readOnlyHint = false, destructiveHint = true, idempotentHint = true)
+        tool(
+            "set_brand",
+            "Replaces the app's brand and makes it live at once: a BrandConfig JSON (get_brand with full=true " +
+                "shows the current one) with name, primaryColor, secondaryColor, backgroundColor and optional " +
+                "surface/text/outline and dark* colors (#RRGGBB). The name renames the app. App admins only.",
+            schema(required = listOf("json")) {
+                put("json", prop("string", "BrandConfig JSON (an object, or that object as a string)"))
+                app()
+            },
+            live,
+        ) { args ->
+            val target = authoring.forApp(args.stringOrNull("app")).building()
+            require(target.canAdmin()) { "Only admins of this app can change its brand." }
+            checkResult(target.setBrand(args.screenJson()), "Brand published.")
+        }
+        tool(
+            "set_home_screen",
+            "Makes a published screen the app's home screen (what the app opens first).",
+            schema(required = listOf("id")) {
+                id()
+                app()
+            },
+            live,
+        ) { args -> checkResult(authoring.writable(args).building().setHome(args.string("id")), "Home screen set.") }
+        tool(
+            "save_component",
+            "Validates and saves a custom component definition as a draft (a new id creates it). Screens " +
+                "use the published version: publish_component when it is right.",
+            schema(required = listOf("id", "json")) {
+                put("id", prop("string", "Component id: a–z, 0–9, '-', '_'"))
+                put("json", prop("string", "The component definition (get_component shows the format)"))
+                app()
+            },
+            changes,
+        ) { args ->
+            checkResult(
+                authoring.writable(args).building().saveComponent(args.string("id"), args.screenJson()),
+                "Draft saved.",
+            )
+        }
+        tool(
+            "publish_component",
+            "Publishes a custom component's draft; screens of the app can use it at once.",
+            schema(required = listOf("id")) {
+                put("id", prop("string", "Component id"))
+                app()
+            },
+            live,
+        ) { args -> checkResult(authoring.writable(args).building().publishComponent(args.string("id")), "Published.") }
+        tool(
+            "add_media",
+            "Stores an image (PNG, JPEG or WebP, at most 5 MB) in the app's media; returns the url to use " +
+                "in screens (`/media/<id>`).",
+            schema(required = listOf("base64")) {
+                put("base64", prop("string", "The image file, base64-encoded"))
+                put("description", prop("string", "What the image shows (optional)"))
+                app()
+            },
+            changes,
+        ) { args ->
+            val bytes = try {
+                Base64.getMimeDecoder().decode(args.string("base64"))
+            } catch (e: IllegalArgumentException) {
+                return@tool error("Not base64: ${e.message}")
+            }
+            mediaResult(authoring.writable(args).building().addMedia(bytes, args.stringOrNull("description").orEmpty()))
+        }
+        tool(
+            "copy_media",
+            "Copies an image from another app on this server into this app's media (same id and url).",
+            schema(required = listOf("from_app", "id")) {
+                put("from_app", prop("string", "Slug of the app that has the image"))
+                put("id", prop("string", "Media id, e.g. `img-1a2b3c.jpg` (list_media)"))
+                app()
+            },
+            changes,
+        ) { args ->
+            mediaResult(authoring.writable(args).building().copyMedia(args.string("from_app"), args.string("id")))
+        }
+    }
+
+    /** T-094: server-wide changes, offered only to an admin token of a server admin. */
+    private fun Server.serverAdminTools(authoring: ScreenAuthoring) {
+        val templates = authoring.building().templates()
+        tool(
+            "create_app",
+            "Creates a new app on this server (its own screens, brand, components, media; served at " +
+                "/<slug>). Empty, or from a bundled template" +
+                (if (templates.isEmpty()) "" else " (${templates.joinToString()})") + ". The slug cannot change later.",
+            schema(required = listOf("slug", "name")) {
+                put("slug", prop("string", "URL path: 2–32 chars, a–z, 0–9, '-', starting with a letter"))
+                put("name", prop("string", "Display name"))
+                put("template", prop("string", "Bundled template id (optional)"))
+            },
+            ToolAnnotations(readOnlyHint = false, destructiveHint = false, idempotentHint = false),
+        ) { args ->
+            checkResult(
+                authoring.building().createApp(args.string("slug"), args.string("name"), args.stringOrNull("template")),
+                "App created: pass app=\"${args.string("slug")}\" to the other tools.",
+            )
+        }
+    }
+
+    private fun mediaResult(result: MediaResult): CallToolResult =
+        result.url?.let { text("Stored. Use \"$it\" as the image url in screens.") }
+            ?: error(result.problems.joinToString("\n").ifBlank { "Not stored." })
 
     private fun Server.tool(
         name: String,

@@ -68,6 +68,7 @@ one (never silently contradict an accepted ADR).
 | [0060](0060-mcp-tools-for-agents.md) | MCP tools for agents: `server-mcp`, personal agent tokens, stateless HTTP | Accepted |
 | [0061](0061-native-app-chrome-toolbar-and-bottom-navigation.md) | Native app chrome from the server: toolbar per screen, one bottom navigation (refines 0035 R13) | Accepted |
 | [0062](0062-several-apps-per-server.md) | Several apps on one server under `/{slug}`, roles per app (supersedes mission principle 4) | Accepted |
+| [0063](0063-mcp-builds-whole-apps.md) | MCP agents build whole apps: create_app (server admin), brand, home screen, components, media | Accepted |
 
 ## Template
 

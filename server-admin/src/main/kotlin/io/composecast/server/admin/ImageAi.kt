@@ -277,13 +277,13 @@ internal class ImageAiClient(
             return GeneratedImage(out.toByteArray(), mime)
         }
 
-        private fun randomHex(bytes: Int): String {
+        internal fun randomHex(bytes: Int): String {
             val buf = ByteArray(bytes)
             RNG.nextBytes(buf)
             return buf.joinToString("") { "%02x".format(it) }
         }
 
-        private fun detectMime(bytes: ByteArray): String? = when {
+        internal fun detectMime(bytes: ByteArray): String? = when {
             bytes.size >= 4 &&
                 bytes[0] == 0x89.toByte() &&
                 bytes[1] == 0x50.toByte() &&

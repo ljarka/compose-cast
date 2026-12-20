@@ -1265,3 +1265,10 @@ README roadmap's "Etap" numbers.
      Server keeps debug mode only. Deleting an app is a trash icon with a confirmation dialog and
      the app card's QR fits its box. Inside an app the header shows just its name (no switcher)
      and the side menu drops Apps too: the back arrow or the logo lead to the apps list.
+220. **MCP builds whole apps** (2026-12-20; T-094, [ADR 0063](decisions/0063-mcp-builds-whole-apps.md)):
+     new tools `create_app` (admin token of a server admin, empty or from a template), `set_brand`
+     (app admin; the name renames the app), `set_home_screen`, `get_component` / `save_component` /
+     `publish_component`, `list_media` / `add_media` / `copy_media`, and `get_brand(full)`, all
+     through the panel's own checks and publishing; `MediaStore.list()`. Deleting apps and data
+     sources stay panel-only. Prompted by moving InPost and the Address book into their own apps,
+     which earlier had to go straight into the database.

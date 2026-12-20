@@ -155,7 +155,9 @@ internal class AdminTestHost {
         override fun forApp(slug: String): ScreenPublishing = if (slug == io.composecast.server.store.AppSlug.DEFAULT) {
             publishing
         } else {
-            others.getOrPut(slug) { fakePublishing(screens.forApp(slug), settings.forApp(slug)) }
+            others.getOrPut(slug) {
+                fakePublishing(screens.forApp(slug), settings.forApp(slug), components.forApp(slug))
+            }
         }
 
         override fun onAppDeleted(slug: String) {
@@ -166,45 +168,52 @@ internal class AdminTestHost {
         override fun stopAllPreviews(owner: String) = publishing.stopPreviews(owner)
     }
 
-    private fun fakePublishing(appScreens: ScreenStore, appSettings: SettingsStore): ScreenPublishing =
-        object : ScreenPublishing {
-            override fun publish(id: String, json: String, by: String) {
-                failWith?.let { throw PublishException(it) }
-                appScreens.publish(id, json, by)
-            }
-
-            override fun rollback(id: String, revisionId: Int, by: String) {
-                failWith?.let { throw PublishException(it) }
-                appScreens.rollback(id, revisionId, by)
-            }
-
-            override fun publishBrand(brandJson: String) {
-                failWith?.let { throw PublishException(it) }
-                appSettings[SettingsStore.BRAND] = brandJson
-            }
-
-            override fun publishNavigation(navigationJson: String) {
-                failWith?.let { throw PublishException(it) }
-                appSettings[SettingsStore.NAVIGATION] = navigationJson
-            }
-
-            override fun navigation(): NavigationConfig = appSettings[SettingsStore.NAVIGATION]
-                ?.let { ChromeJson.decodeNavigation(it, "navigation") } ?: NavigationConfig.EMPTY
-
-            override fun preview(json: String, owner: String): String = "__preview-test"
-            override fun updatePreview(json: String, owner: String) = Unit
-            override fun stopPreviews(owner: String) = Unit
-            override fun setHome(id: String) {
-                appSettings[SettingsStore.HOME_SCREEN] = id
-            }
-
-            override fun delete(id: String) {
-                appScreens.delete(id)
-            }
-
-            override fun describe(json: String): String = "describe:$json"
-            override fun document(json: String, clientImages: Boolean): ByteArray = "rc:$json".toByteArray()
+    private fun fakePublishing(
+        appScreens: ScreenStore,
+        appSettings: SettingsStore,
+        appComponents: ComponentStore,
+    ): ScreenPublishing = object : ScreenPublishing {
+        override fun publish(id: String, json: String, by: String) {
+            failWith?.let { throw PublishException(it) }
+            appScreens.publish(id, json, by)
         }
+
+        override fun rollback(id: String, revisionId: Int, by: String) {
+            failWith?.let { throw PublishException(it) }
+            appScreens.rollback(id, revisionId, by)
+        }
+
+        override fun publishBrand(brandJson: String) {
+            failWith?.let { throw PublishException(it) }
+            appSettings[SettingsStore.BRAND] = brandJson
+        }
+
+        override fun publishNavigation(navigationJson: String) {
+            failWith?.let { throw PublishException(it) }
+            appSettings[SettingsStore.NAVIGATION] = navigationJson
+        }
+
+        override fun navigation(): NavigationConfig = appSettings[SettingsStore.NAVIGATION]
+            ?.let { ChromeJson.decodeNavigation(it, "navigation") } ?: NavigationConfig.EMPTY
+
+        override fun preview(json: String, owner: String): String = "__preview-test"
+        override fun updatePreview(json: String, owner: String) = Unit
+        override fun stopPreviews(owner: String) = Unit
+        override fun setHome(id: String) {
+            appSettings[SettingsStore.HOME_SCREEN] = id
+        }
+
+        override fun delete(id: String) {
+            appScreens.delete(id)
+        }
+
+        override fun describe(json: String): String = "describe:$json"
+        override fun document(json: String, clientImages: Boolean): ByteArray = "rc:$json".toByteArray()
+        override fun publishComponent(id: String, json: String, by: String) {
+            failWith?.let { throw PublishException(it) }
+            appComponents.publish(id, json, by)
+        }
+    }
 
     /** API answers for the wizard's probe by URL (no network); every host resolves to a public address. */
     val apiResponses = mutableMapOf<String, String>()

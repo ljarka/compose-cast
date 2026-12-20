@@ -89,7 +89,7 @@ internal fun Route.appsPages(stores: AdminStores, publishing: AppPublishing) {
     }
 }
 
-private fun validateNewApp(slug: String, name: String, templateId: String, apps: AppStore): String? = when {
+internal fun validateNewApp(slug: String, name: String, templateId: String, apps: AppStore): String? = when {
     AppSlug.validate(slug) != null -> "Slug ${AppSlug.validate(slug)}."
     name.isEmpty() -> "App name is required."
     apps.get(slug) != null -> "An app with slug '$slug' already exists."
@@ -97,7 +97,7 @@ private fun validateNewApp(slug: String, name: String, templateId: String, apps:
     else -> null
 }
 
-private fun applyTemplateToNewApp(
+internal fun applyTemplateToNewApp(
     templateId: String,
     slug: String,
     name: String,

@@ -55,6 +55,22 @@ class MediaStore(
             }
     }
 
+    /** Every asset of this app, oldest first (T-094: the MCP `list_media` tool). */
+    fun list(): List<StoredMedia> = db.tx {
+        MediaAssets.selectAll()
+            .where { MediaAssets.appId eq appId }
+            .orderBy(MediaAssets.createdAt)
+            .map { row ->
+                StoredMedia(
+                    id = row[MediaAssets.id],
+                    contentType = row[MediaAssets.contentType],
+                    bytes = row[MediaAssets.bytes],
+                    prompt = row[MediaAssets.prompt],
+                    createdAt = Instant.parse(row[MediaAssets.createdAt]),
+                )
+            }
+    }
+
     fun delete(id: String): Boolean = db.tx {
         MediaAssets.deleteWhere { (MediaAssets.appId eq appId) and (MediaAssets.id eq id) } > 0
     }

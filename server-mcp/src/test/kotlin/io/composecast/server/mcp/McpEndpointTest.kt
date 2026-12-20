@@ -70,6 +70,10 @@ class McpEndpointTest {
                     when (call.request.headers[HttpHeaders.Authorization]) {
                         "Bearer editor" -> McpSession(authoring, AgentCaller("agent:test", canEdit = true))
                         "Bearer viewer" -> McpSession(authoring, AgentCaller("agent:view", canEdit = false))
+                        "Bearer admin" -> McpSession(
+                            authoring,
+                            AgentCaller("agent:admin", canEdit = true, isServerAdmin = true),
+                        )
                         else -> null.also { call.respond(HttpStatusCode.Unauthorized) }
                     }
                 }
@@ -121,7 +125,17 @@ class McpEndpointTest {
         val viewer = names(rpc("viewer", "tools/list").result())
         val editor = names(rpc("editor", "tools/list").result())
         assertFalse("save_draft" in viewer || "publish" in viewer)
-        assertEquals(viewer + setOf("save_draft", "phone_preview_link", "publish", "set_navigation"), editor)
+        assertEquals(
+            viewer + setOf(
+                "save_draft", "phone_preview_link", "publish", "set_navigation",
+                "set_brand", "set_home_screen", "save_component", "publish_component", "add_media", "copy_media",
+            ),
+            editor,
+        )
+        assertTrue("get_component" in viewer && "list_media" in viewer)
+        assertFalse("create_app" in editor, "create_app is for server admins only")
+        val admin = names(rpc("admin", "tools/list").result())
+        assertEquals(editor + "create_app", admin)
         assertTrue("get_navigation" in viewer)
     }
 

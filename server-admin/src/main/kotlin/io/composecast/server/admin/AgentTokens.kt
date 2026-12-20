@@ -125,6 +125,10 @@ internal suspend fun ApplicationCall.agentSession(
     }
     return McpSession(
         authoring(identity),
-        AgentCaller(identity.label, canEdit = identity.role.canEdit && canEditAnyApp(identity.user, apps)),
+        AgentCaller(
+            identity.label,
+            canEdit = identity.role.canEdit && canEditAnyApp(identity.user, apps),
+            isServerAdmin = identity.role == Role.ADMIN && identity.user.role == Role.ADMIN,
+        ),
     )
 }

@@ -290,4 +290,106 @@ class AgentTokensTest {
             assertTrue(unknown.isError())
             assertContains(unknown.text(), "Unknown app 'nope'")
         }
+
+    @Test
+    fun `an admin token builds a whole app - create, brand, component, media and home screen`() =
+        host.run(withComponents = true, withMedia = true) { client ->
+            val admin = host.auth.findByEmail("admin@example.com") ?: host.auth.createUser(
+                "admin@example.com",
+                host.password,
+                Role.ADMIN,
+            )
+            val token = host.agentTokens.create(admin, "builder", Role.ADMIN, null).token
+            val names = client.toolNames(token)
+            assertTrue(
+                names.containsAll(
+                    listOf(
+                        "create_app", "set_brand", "set_home_screen", "get_component", "save_component",
+                        "publish_component", "list_media", "add_media", "copy_media",
+                    ),
+                ),
+                names.toString(),
+            )
+
+            // create_app: a new app; a taken or reserved slug is refused.
+            val created = client.tool(token, "create_app", """{"slug":"inpost","name":"InPost"}""")
+            assertFalse(created.isError(), created.text())
+            assertEquals("InPost", host.apps.get("inpost")?.name)
+            assertTrue(client.tool(token, "create_app", """{"slug":"inpost","name":"Again"}""").isError())
+            assertTrue(client.tool(token, "create_app", """{"slug":"admin","name":"Admin"}""").isError())
+
+            // set_brand: checked, live, renames the app; get_brand full shows it back.
+            val badBrand = client.tool(
+                token,
+                "set_brand",
+                """{"app":"inpost","json":{"name":"InPost","primaryColor":"yellow","secondaryColor":"#404041"}}""",
+            )
+            assertTrue(badBrand.isError())
+            assertContains(badBrand.text(), "primaryColor")
+            val brand = client.tool(
+                token,
+                "set_brand",
+                """{"app":"inpost","json":{"name":"InPost Paczkomaty","primaryColor":"#FFCD00","secondaryColor":"#404041"}}""",
+            )
+            assertFalse(brand.isError(), brand.text())
+            assertEquals("InPost Paczkomaty", host.apps.get("inpost")?.name)
+            assertContains(client.tool(token, "get_brand", """{"app":"inpost","full":true}""").text(), "#FFCD00")
+
+            // Custom component: draft, then live; screens of that app can use it.
+            val component = """{"id":"tag","description":"A tag","rcVersion":"1.0.0-alpha26",
+                "params":{"label":{"description":"text"}},"body":{"type":"text","text":"{{params.label}}"}}"""
+            val saved = client.tool(token, "save_component", """{"app":"inpost","id":"tag","json":$component}""")
+            assertFalse(saved.isError(), saved.text())
+            assertNull(host.components.forApp("inpost").get("tag")?.liveJson)
+            val published = client.tool(token, "publish_component", """{"app":"inpost","id":"tag"}""")
+            assertFalse(published.isError(), published.text())
+            assertNotNull(host.components.forApp("inpost").get("tag")?.liveJson)
+            assertNull(host.components.get("tag"), "the default app does not get it")
+            assertContains(client.tool(token, "get_component", """{"app":"inpost","id":"tag"}""").text(), "A tag")
+
+            // Media: an upload is sniffed and stored per app; copy_media brings it to another app.
+            val png = byteArrayOf(0x89.toByte(), 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 1, 2, 3)
+            val b64 = java.util.Base64.getEncoder().encodeToString(png)
+            assertTrue(client.tool(token, "add_media", """{"app":"inpost","base64":"bm90IGFuIGltYWdl"}""").isError())
+            val added = client.tool(token, "add_media", """{"app":"inpost","base64":"$b64","description":"logo"}""")
+            assertFalse(added.isError(), added.text())
+            val mediaId = Regex("/media/(img-[0-9a-f]+\\.png)").find(added.text())!!.groupValues[1]
+            assertEquals("image/png", host.media.forApp("inpost").get(mediaId)?.contentType)
+            assertContains(client.tool(token, "list_media", """{"app":"inpost"}""").text(), mediaId)
+            val copied = client.tool(token, "copy_media", """{"app":"default","from_app":"inpost","id":"$mediaId"}""")
+            assertFalse(copied.isError(), copied.text())
+            assertEquals("logo", host.media.forApp("default").get(mediaId)?.prompt)
+
+            // Home screen: only a published one.
+            client.tool(token, "save_draft", """{"app":"inpost","id":"home","json":{"id":"home","title":"Home"}}""")
+            val early = client.tool(token, "set_home_screen", """{"app":"inpost","id":"home"}""")
+            assertTrue(early.isError())
+            assertContains(early.text(), "Publish 'home' first")
+            client.tool(token, "publish", """{"app":"inpost","id":"home"}""")
+            val home = client.tool(token, "set_home_screen", """{"app":"inpost","id":"home"}""")
+            assertFalse(home.isError(), home.text())
+            assertEquals("home", host.settings.forApp("inpost")[io.composecast.server.store.SettingsStore.HOME_SCREEN])
+        }
+
+    @Test
+    fun `an editor token cannot create apps or change the brand`() = host.run(withComponents = true) { client ->
+        host.apps.create("shop", "Shop")
+        val user = host.auth.createUser("ed@example.com", host.password, Role.VIEWER)
+        host.apps.setMember("shop", user.id, Role.EDITOR.id)
+        val token = host.agentTokens.create(user.copy(role = Role.EDITOR), "claude", Role.EDITOR, null).token
+        val names = client.toolNames(token)
+        assertFalse("create_app" in names)
+        assertTrue("save_component" in names && "set_brand" in names)
+        val brand = client.tool(
+            token,
+            "set_brand",
+            """{"app":"shop","json":{"name":"X","primaryColor":"#000000","secondaryColor":"#000000"}}""",
+        )
+        assertTrue(brand.isError())
+        assertContains(brand.text(), "Only admins")
+        assertEquals("Shop", host.apps.get("shop")?.name)
+        // An admin-role token stays no server admin while the account itself is not one.
+        val capped = host.agentTokens.create(user.copy(role = Role.ADMIN), "cap", Role.ADMIN, null).token
+        assertFalse("create_app" in client.toolNames(capped))
+    }
 }

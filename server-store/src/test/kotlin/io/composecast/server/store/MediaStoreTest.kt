@@ -35,4 +35,18 @@ class MediaStoreTest {
         assertFalse(store2.delete("img-abc.png"))
         assertNull(store2.get("img-abc.png"))
     }
+
+    @Test
+    fun `lists one app's media, oldest first`() {
+        val db = StoreDatabase.open(Files.createTempDirectory("composecast-media").resolve("compose-cast.db"))
+        AppStore(db).create("shop", "Shop")
+        fun at(time: String) = MediaStore(db, Clock.fixed(Instant.parse(time), ZoneOffset.UTC))
+        at("2026-12-20T10:00:00Z").save("img-b.png", "image/png", byteArrayOf(1))
+        at("2026-12-20T11:00:00Z").save("img-a.jpg", "image/jpeg", byteArrayOf(2), "logo")
+        at("2026-12-20T09:00:00Z").forApp("shop").save("img-c.png", "image/png", byteArrayOf(3))
+        val store = MediaStore(db)
+
+        assertEquals(listOf("img-b.png", "img-a.jpg"), store.list().map { it.id })
+        assertEquals(listOf("img-c.png"), store.forApp("shop").list().map { it.id })
+    }
 }

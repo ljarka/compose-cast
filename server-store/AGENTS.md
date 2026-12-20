@@ -19,7 +19,7 @@ mode** (`COMPOSECAST_MODE=admin`, wired in `server-app`); files mode never opens
 | `ScreenChatStore.kt` | T-079/T-089: `screen_chat_turns` scoped per app (`forApp(slug)`): `append`, `turns`, `image`, `turn`, `markUndone` |
 | `AiLessonStore.kt` | T-080 (ADR 0050): `ai_lessons` (server-wide, ADR 0062 §3): `add`, `list`, `approved`, `get`, `find`, `approve`, `recordUse`, `countOccurrence`, `delete` |
 | `AgentTokenStore.kt` | T-084, server-wide since T-092: `create`, `list(user)`, `use(id)`, `revoke(user, id)`; a token belongs to no app (its role per app is bounded in `server-admin`) |
-| `MediaStore.kt` | Per-app `media_assets` (`forApp(slug)`): `save`, `get`, `delete` for AI-generated images served at `/{slug}/media/{id}` |
+| `MediaStore.kt` | Per-app `media_assets` (`forApp(slug)`): `save`, `get`, `list` (T-094, MCP `list_media`), `delete` for AI-generated and agent-uploaded images served at `/{slug}/media/{id}` |
 
 ## Decisions
 
