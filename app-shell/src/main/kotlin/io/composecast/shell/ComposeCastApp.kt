@@ -2,19 +2,25 @@ package io.composecast.shell
 
 import android.util.Log
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -116,7 +122,7 @@ internal fun ComposeCastApp(
     client: ComposeCastClient,
     serverUrl: String,
     unreachableHint: String,
-    onChangeServer: (() -> Unit)?,
+    previewControls: PreviewAppControls?,
     openRequest: OpenRequest?,
     onOpenUrl: (String) -> Boolean,
     extension: ShellExtension? = null,
@@ -147,17 +153,14 @@ internal fun ComposeCastApp(
 
     var showExtension by rememberSaveable { mutableStateOf(false) }
     if (showExtension && extension != null) {
-        extension.Content(serverUrl, null, client) { showExtension = false.also { syncHome(false) } }
+        val root = previewControls?.serverRootUrl ?: serverUrl
+        extension.Content(root, previewControls?.appSlug, client) { showExtension = false.also { syncHome(false) } }
         return
     }
 
     var showSettings by rememberSaveable { mutableStateOf(false) }
-    if (showSettings && onChangeServer != null) {
-        PreviewSettingsScreen(
-            serverUrl = serverUrl,
-            onBack = { showSettings = false },
-            onChangeServer = onChangeServer,
-        )
+    if (showSettings && previewControls != null) {
+        PreviewSettingsScreen(preview = previewControls, onBack = { showSettings = false })
         return
     }
     var state by remember { mutableStateOf<ComposeCastUiState>(ComposeCastUiState.Loading) }
@@ -180,7 +183,7 @@ internal fun ComposeCastApp(
         onRefresh = if (ready?.liveEveryMs == null) ({ syncHome(true) }) else null,
         extension = extension,
         onOpenExtension = { showExtension = true },
-        onOpenSettings = if (onChangeServer != null) ({ showSettings = true }) else null,
+        onOpenSettings = if (previewControls != null) ({ showSettings = true }) else null,
     )
 
     Scaffold(
@@ -203,7 +206,7 @@ internal fun ComposeCastApp(
         },
         bottomBar = { if (tabbed && chrome.bottomBar) FrameNavigationBar(tabs) },
         floatingActionButton = {
-            if (showsFloatingControls(chrome.toolbar.hidden, preview = onChangeServer != null)) {
+            if (showsFloatingControls(chrome.toolbar.hidden, preview = previewControls != null)) {
                 FrameMenu(frame, floating = true) { ChromeIcon("more_vert", "Preview controls") }
             }
         },
@@ -341,7 +344,7 @@ private fun ErrorState(text: String, onRetry: () -> Unit) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun PreviewSettingsScreen(serverUrl: String, onBack: () -> Unit, onChangeServer: () -> Unit) {
+private fun PreviewSettingsScreen(preview: PreviewAppControls, onBack: () -> Unit) {
     BackHandler(onBack = onBack)
     Scaffold(
         topBar = {
@@ -361,12 +364,44 @@ private fun PreviewSettingsScreen(serverUrl: String, onBack: () -> Unit, onChang
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
-                .padding(24.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+                .verticalScroll(rememberScrollState()),
         ) {
-            Text("Connected server", style = MaterialTheme.typography.labelLarge)
-            Text(serverUrl, style = MaterialTheme.typography.bodyLarge)
-            Button(onClick = onChangeServer) { Text("Change server") }
+            Column(
+                modifier = Modifier.padding(24.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Text("Connected server", style = MaterialTheme.typography.labelLarge)
+                Text(preview.serverRootUrl, style = MaterialTheme.typography.bodyLarge)
+                Button(onClick = preview.onChangeServer) { Text("Change server") }
+            }
+            if (preview.apps.isNotEmpty()) {
+                HorizontalDivider()
+                Text(
+                    "App",
+                    style = MaterialTheme.typography.labelLarge,
+                    modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 20.dp, bottom = 8.dp),
+                )
+                preview.apps.forEach { app ->
+                    val selected = app.slug == preview.appSlug
+                    ListItem(
+                        headlineContent = { Text(app.name) },
+                        supportingContent = { Text(if (app.default) "${app.slug} · default" else app.slug) },
+                        trailingContent = {
+                            RadioButton(
+                                selected = selected,
+                                onClick = {
+                                    if (!selected) preview.onSelectApp(app.slug)
+                                    onBack()
+                                },
+                            )
+                        },
+                        modifier = Modifier.clickable {
+                            if (!selected) preview.onSelectApp(app.slug)
+                            onBack()
+                        },
+                    )
+                }
+            }
         }
     }
 }

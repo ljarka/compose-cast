@@ -13,24 +13,15 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ColorScheme
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -39,26 +30,15 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import io.composecast.android.ComposeCastClient
 import io.composecast.android.ComposeCastConfig
-import io.composecast.android.ComposeCastError
-import io.composecast.android.ComposeCastFlow
-import io.composecast.android.ComposeCastUiState
-import io.composecast.android.rememberComposeCastNavigator
-import io.composecast.protocol.Action
-import io.composecast.protocol.PreviewIds
-import kotlinx.coroutines.launch
 
 /**
  * The whole app of a compose-cast Android app: fetches the server's screens and plays them, with a
@@ -111,34 +91,36 @@ class ComposeCastActivity : ComponentActivity() {
             val darkTheme = isSystemInDarkTheme()
             MaterialTheme(colorScheme = frameColorScheme(framePrimary, frameBackground, darkTheme)) {
                 val url = serverUrl
-                if (url == null) {
-                    ConnectScreen(initialAddress = lastServerUrl.orEmpty(), onConnect = ::connect)
-                } else {
-                    // A new server starts over: new client, empty back stack.
-                    key(url) {
-                        val isDebuggable = (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
-                        val client = remember {
-                            ComposeCastClient(ComposeCastConfig(serverUrl = url, logEnabled = isDebuggable))
-                        }
-                        DisposableEffect(client) { onDispose { client.close() } }
-                        ComposeCastApp(
-                            client = client,
-                            serverUrl = url,
-                            unreachableHint = unreachableHint(preview),
-                            onChangeServer = if (preview) ({ connect(null) }) else null,
-                            extension = extension,
-                            openRequest = openRequest,
-                            onOpenUrl = { link ->
-                                // false = no app can open it (would otherwise crash with ActivityNotFoundException).
-                                try {
-                                    startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(link)))
-                                    true
-                                } catch (_: ActivityNotFoundException) {
-                                    false
-                                }
-                            },
-                        )
+                val isDebuggable = (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
+                val openExternal: (String) -> Boolean = { link ->
+                    // false = no app can open it (would otherwise crash with ActivityNotFoundException).
+                    try {
+                        startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(link)))
+                        true
+                    } catch (_: ActivityNotFoundException) {
+                        false
                     }
+                }
+                when {
+                    url == null -> ConnectScreen(initialAddress = lastServerUrl.orEmpty(), onConnect = ::connect)
+                    preview -> PreviewServerHost(
+                        url = url,
+                        store = previewStore,
+                        isDebuggable = isDebuggable,
+                        extension = extension,
+                        openRequest = openRequest,
+                        onChangeServer = { connect(null) },
+                        onOpenUrl = openExternal,
+                    )
+                    else -> ActiveAppHost(
+                        clientUrl = url,
+                        isDebuggable = isDebuggable,
+                        unreachableHint = unreachableHint(preview = false),
+                        previewControls = null,
+                        extension = null,
+                        openRequest = null,
+                        onOpenUrl = openExternal,
+                    )
                 }
             }
         }
@@ -161,4 +143,105 @@ class ComposeCastActivity : ComponentActivity() {
     }
 
     private fun Intent?.viewData(): String? = this?.takeIf { it.action == Intent.ACTION_VIEW }?.dataString
+}
+
+/**
+ * Preview app host (T-093): resolves [url] into `(serverRootUrl, appSlug)` via `GET /apps`,
+ * remembers the chosen app per server, and switches apps without signing out of `app-authoring`.
+ */
+@Composable
+private fun PreviewServerHost(
+    url: String,
+    store: PreviewServerStore,
+    isDebuggable: Boolean,
+    extension: ShellExtension?,
+    openRequest: OpenRequest?,
+    onChangeServer: () -> Unit,
+    onOpenUrl: (String) -> Boolean,
+) {
+    var resolved by remember(url) { mutableStateOf<ResolvedConnection?>(null) }
+    var retrySeq by remember { mutableIntStateOf(0) }
+    LaunchedEffect(url, retrySeq) {
+        val next = PreviewAppResolver.resolve(url, store::appSlug)
+        if (next.appSlug != null) store.setAppSlug(next.serverRootUrl, next.appSlug)
+        resolved = next
+    }
+    val current = resolved
+    when {
+        current == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            CircularProgressIndicator()
+        }
+        current.emptyServer -> EmptyAppsScreen(
+            serverUrl = current.serverRootUrl,
+            onRetry = {
+                resolved = null
+                retrySeq++
+            },
+            onChangeServer = onChangeServer,
+        )
+        else -> ActiveAppHost(
+            clientUrl = current.clientUrl,
+            isDebuggable = isDebuggable,
+            unreachableHint = unreachableHint(preview = true),
+            previewControls = PreviewAppControls(
+                serverRootUrl = current.serverRootUrl,
+                appSlug = current.appSlug,
+                apps = current.apps,
+                onSelectApp = { slug ->
+                    store.setAppSlug(current.serverRootUrl, slug)
+                    resolved = current.copy(appSlug = slug)
+                },
+                onChangeServer = onChangeServer,
+            ),
+            extension = extension,
+            openRequest = openRequest,
+            onOpenUrl = onOpenUrl,
+        )
+    }
+}
+
+@Composable
+private fun ActiveAppHost(
+    clientUrl: String,
+    isDebuggable: Boolean,
+    unreachableHint: String,
+    previewControls: PreviewAppControls?,
+    extension: ShellExtension?,
+    openRequest: OpenRequest?,
+    onOpenUrl: (String) -> Boolean,
+) {
+    // A new server or chosen app starts over: new client, fresh brand/navigation, empty back stack.
+    key(clientUrl) {
+        val client = remember {
+            ComposeCastClient(ComposeCastConfig(serverUrl = clientUrl, logEnabled = isDebuggable))
+        }
+        DisposableEffect(client) { onDispose { client.close() } }
+        ComposeCastApp(
+            client = client,
+            serverUrl = clientUrl,
+            unreachableHint = unreachableHint,
+            previewControls = previewControls,
+            extension = extension,
+            openRequest = openRequest,
+            onOpenUrl = onOpenUrl,
+        )
+    }
+}
+
+@Composable
+private fun EmptyAppsScreen(serverUrl: String, onRetry: () -> Unit, onChangeServer: () -> Unit) {
+    Column(
+        modifier = Modifier.fillMaxSize().padding(24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
+    ) {
+        Text("No apps on this server", style = MaterialTheme.typography.titleLarge)
+        Text(
+            "$serverUrl has no apps yet. Create one in the admin panel, then tap Retry.",
+            textAlign = TextAlign.Center,
+            style = MaterialTheme.typography.bodyMedium,
+        )
+        Button(onClick = onRetry) { Text("Retry") }
+        OutlinedButton(onClick = onChangeServer) { Text("Change server") }
+    }
 }

@@ -1,0 +1,34 @@
+# compose-cast Preview (T-093): connect to a server with two apps, switch app in Settings,
+# confirm the other app's main screen loads, restart and confirm the choice is remembered.
+# Run with an admin-mode server hosting two apps (e.g. default + APP2_NAME / APP2_TEXT):
+#   maestro test -e SERVER=http://10.0.2.2:8080 -e APP2_NAME="Allegro" -e APP2_TEXT="Deals" \
+#     app-preview/maestro/switch-app.yaml
+appId: io.composecast.preview
+---
+- launchApp
+- runFlow:
+    when:
+      visible: "Settings"
+    commands:
+      - tapOn: "Settings"
+      - tapOn: "Change server"
+- assertVisible: "Connect to your server"
+- tapOn: "Server address"
+- inputText: ${SERVER}
+- tapOn: "Connect"
+- extendedWaitUntil:
+    visible: "Settings"
+    timeout: 20000
+- tapOn: "Settings"
+- assertVisible: "App"
+- assertVisible: ${APP2_NAME}
+- tapOn: ${APP2_NAME}
+- extendedWaitUntil:
+    visible: ${APP2_TEXT}
+    timeout: 20000
+# Restart keeps the remembered app for this server.
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible: ${APP2_TEXT}
+    timeout: 20000

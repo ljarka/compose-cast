@@ -1,0 +1,90 @@
+package io.composecast.shell
+
+import io.composecast.protocol.PublicApp
+import kotlinx.coroutines.runBlocking
+import org.junit.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+/** T-093: Preview app URL resolution (`GET /apps`), per-server memory, older servers, and 0 apps. */
+class PreviewAppResolverTest {
+    private val twoApps = listOf(
+        PublicApp(slug = "default", name = "Default App", default = true, url = "/default"),
+        PublicApp(slug = "allegro", name = "Allegro", default = false, url = "/allegro"),
+    )
+
+    @Test
+    fun `root URL with one app selects it`() = runBlocking {
+        val only = listOf(PublicApp(slug = "shop", name = "Shop", default = true, url = "/shop"))
+        val resolved = PreviewAppResolver.resolve(
+            url = "https://cast.example.com",
+            rememberedSlug = { null },
+            probe = { if (it == "https://cast.example.com") only else null },
+        )
+        assertEquals("https://cast.example.com", resolved.serverRootUrl)
+        assertEquals("shop", resolved.appSlug)
+        assertEquals("https://cast.example.com/shop", resolved.clientUrl)
+        assertFalse(resolved.emptyServer)
+    }
+
+    @Test
+    fun `root URL with several apps uses remembered slug, else default`() = runBlocking {
+        val memory = mutableMapOf<String, String>()
+        val probe = AppsProbe { if (it == "https://cast.example.com") twoApps else null }
+
+        val initial = PreviewAppResolver.resolve("https://cast.example.com", memory::get, probe)
+        assertEquals("default", initial.appSlug)
+        assertEquals("https://cast.example.com/default", initial.clientUrl)
+
+        memory["https://cast.example.com"] = "allegro"
+        val remembered = PreviewAppResolver.resolve("https://cast.example.com", memory::get, probe)
+        assertEquals("allegro", remembered.appSlug)
+        assertEquals("https://cast.example.com/allegro", remembered.clientUrl)
+
+        // Deleted remembered slug falls back to default.
+        memory["https://cast.example.com"] = "gone"
+        val fallback = PreviewAppResolver.resolve("https://cast.example.com", memory::get, probe)
+        assertEquals("default", fallback.appSlug)
+    }
+
+    @Test
+    fun `URL with app slug splits into serverRootUrl and appSlug`() = runBlocking {
+        val resolved = PreviewAppResolver.resolve(
+            url = "https://cast.example.com/allegro/",
+            rememberedSlug = { "default" },
+            probe = { if (it == "https://cast.example.com") twoApps else null },
+        )
+        assertEquals("https://cast.example.com", resolved.serverRootUrl)
+        assertEquals("allegro", resolved.appSlug)
+        assertEquals("https://cast.example.com/allegro", resolved.clientUrl)
+        assertEquals(twoApps, resolved.apps)
+    }
+
+    @Test
+    fun `older server without apps endpoint falls back to URL as-is`() = runBlocking {
+        val resolved = PreviewAppResolver.resolve(
+            url = "https://legacy.example.com",
+            rememberedSlug = { null },
+            probe = { null },
+        )
+        assertEquals("https://legacy.example.com", resolved.serverRootUrl)
+        assertNull(resolved.appSlug)
+        assertEquals("https://legacy.example.com", resolved.clientUrl)
+        assertTrue(resolved.apps.isEmpty())
+        assertFalse(resolved.emptyServer)
+    }
+
+    @Test
+    fun `server with zero apps marks emptyServer`() = runBlocking {
+        val resolved = PreviewAppResolver.resolve(
+            url = "https://empty.example.com",
+            rememberedSlug = { null },
+            probe = { emptyList() },
+        )
+        assertEquals("https://empty.example.com", resolved.serverRootUrl)
+        assertNull(resolved.appSlug)
+        assertTrue(resolved.emptyServer)
+    }
+}

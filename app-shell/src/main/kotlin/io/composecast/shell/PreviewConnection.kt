@@ -49,7 +49,7 @@ internal object PreviewLink {
     }
 }
 
-/** The Preview app's chosen server, kept across restarts. */
+/** The Preview app's chosen server and per-server chosen app, kept across restarts (T-045, T-093). */
 internal class PreviewServerStore(context: Context) {
     private val prefs = context.getSharedPreferences("composecast_preview", Context.MODE_PRIVATE)
 
@@ -59,7 +59,25 @@ internal class PreviewServerStore(context: Context) {
             prefs.edit { if (value == null) remove(KEY) else putString(KEY, value) }
         }
 
+    /** Last chosen app slug for [serverRootUrl], or null when none remembered yet. */
+    fun appSlug(serverRootUrl: String): String? = prefs.getString(appKey(serverRootUrl), null)
+
+    /** Remembers [slug] as the active app for [serverRootUrl]. */
+    fun setAppSlug(serverRootUrl: String, slug: String?) {
+        prefs.edit {
+            val key = appKey(serverRootUrl)
+            if (slug == null) remove(key) else putString(key, slug)
+        }
+    }
+
+    private fun appKey(serverRootUrl: String): String {
+        val digest = java.security.MessageDigest.getInstance("SHA-256")
+            .digest(serverRootUrl.trimEnd('/').toByteArray(Charsets.UTF_8))
+        return APP_KEY_PREFIX + digest.joinToString("") { "%02x".format(it) }
+    }
+
     private companion object {
         const val KEY = "server_url"
+        const val APP_KEY_PREFIX = "app_"
     }
 }

@@ -1226,3 +1226,11 @@ README roadmap's "Etap" numbers.
      `403 read_only` for viewer-only apps), and keeps AI lessons server-wide; `ShellExtension` and
      `app-authoring` split `serverRootUrl` and `appSlug` so switching apps keeps the session and
      shows a read-only banner on viewer-only apps.
+215. **Choose the app in the Preview app** (2026-12-20; T-093,
+     [ADR 0062](decisions/0062-several-apps-per-server.md)): `PreviewAppResolver` (`app-shell`)
+     probes `GET /apps` to split linked (`/{slug}/connect`) or typed URLs into
+     `(serverRootUrl, appSlug)` with fallback for older single-app servers and an empty state when a
+     server has 0 apps; `PreviewServerStore` remembers the chosen app per server root;
+     `PreviewSettingsScreen` lists the server's apps and switches cleanly (`key(clientUrl)`) while
+     passing `serverRootUrl` + `appSlug` to `ShellExtension` so the authoring chat stays signed in;
+     branded apps (`app.preview=false`) stay pinned to one fixed URL and never probe `/apps`.
