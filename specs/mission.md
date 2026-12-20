@@ -53,8 +53,9 @@ server, screen model, data binding or editor around it.
    reports; an invalid edit is rejected or keeps the previous version live.
 3. **Configuration, not code, per screen.** Screens, data sources and brand are configuration on
    the server, editable in the admin panel; apps live in their own repositories (ADR 0017).
-4. **One server = one product.** Everyone runs their own server; the install is as simple as
-   Immich's (ADR 0018).
+4. **One server = one team.** Everyone runs their own server; the install is as simple as
+   Immich's (ADR 0018). One server holds one or more apps of that team under `/{slug}`, like apps on
+   one Google Play developer account; a single-app server works as before (ADR 0062).
 5. **Interaction on the device where possible** (RC variables, expressions, states), so the app
    stays fast without a round trip.
 6. **Verified, written down.** Every visual change is screenshot-tested and checked on a device;
@@ -65,7 +66,8 @@ server, screen model, data binding or editor around it.
 - **No-code app builder for non-developers.** Exporting and publishing a whole app with no developer
   (store accounts, signing, release pipeline) is not a goal (ADR 0040).
 - **Multi-tenant SaaS.** We do not run a shared hosted service; there is no account on "our"
-  server. One server serves one product.
+  server, no sign-up and no isolation between strangers. Several apps on one server belong to one
+  team (ADR 0062).
 - **Supported iOS and web clients.** Android is the only supported target (ADR 0022). Community
   players for other platforms may be tested as showcase work (T-067), not shipped.
 - **Platform features unrelated to UI** (accounts, push, analytics, A/B tests): use your own backend.

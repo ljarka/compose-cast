@@ -1190,3 +1190,8 @@ README roadmap's "Etap" numbers.
 209. **Toolbar and tabs on the screens list's thumbnails** (2026-12-20, owner; T-088): every screen
      card's thumbnail is a small phone with the screen's toolbar (navigation icon, actions, a line for
      the title) and the app's tabs, computed with the list (`thumbChrome`).
+210. **Several apps per server, designed** (2026-12-20, owner): one server holds several apps of one
+     team, like apps on a Google Play developer account; each app under `/{slug}`, the default app also
+     at the root, public `GET /apps`, roles per app, agent tokens per app, app picker in the Preview
+     app's Settings ([ADR 0062](decisions/0062-several-apps-per-server.md), supersedes mission
+     principle 4). Tasks T-089 → T-093 queued before T-022.

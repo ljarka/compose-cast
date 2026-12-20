@@ -30,7 +30,12 @@ is exactly `ready` (there is at most one), read its file and do exactly that.** 
 | [T-086 Native toolbar and bottom navigation driven by the server](T-086-native-toolbar-and-bottom-navigation.md) | I2 follow-up (owner 2026-12-19) | done (`c0d7cb1`) |
 | [T-087 The Preview app and no-code apps draw the toolbar and bottom navigation](T-087-shell-draws-app-chrome.md) | I2 follow-up (owner 2026-12-20) | done (`1d20434`) |
 | [T-088 The admin phone preview draws the toolbar and bottom navigation](T-088-admin-phone-preview-chrome.md) | I2 follow-up (owner 2026-12-20) | done (`55daf99`, `b7c7b24`, `ebd9127`) |
-| [T-022 Advanced RC features (templates/nested docs, drag, sensors, 3D)](T-022-advanced-rc-features.md) | Roadmap S8 | ready |
+| [T-089 Several apps per server: apps in the admin database](T-089-apps-in-the-store.md) | Roadmap M1 (owner 2026-12-20, ADR 0062) | ready |
+| [T-090 Several apps per server: serve every app under `/{slug}`, `GET /apps`](T-090-serve-apps-under-a-path.md) | Roadmap M2 | queued (after T-089) |
+| [T-091 Several apps per server: apps in the admin panel, roles per app](T-091-admin-apps.md) | Roadmap M3 | queued (after T-090) |
+| [T-092 Several apps per server: agent tokens and the phone authoring chat per app](T-092-agents-per-app.md) | Roadmap M4 | queued (after T-091) |
+| [T-093 Several apps per server: choose the app in the Preview app](T-093-preview-app-picker.md) | Roadmap M5 | queued (after T-092) |
+| [T-022 Advanced RC features (templates/nested docs, drag, sensors, 3D)](T-022-advanced-rc-features.md) | Roadmap S8 | queued (after T-093) |
 | [T-045 Generic Preview app + draft preview](T-045-preview-app.md) | Roadmap B | waiting for the owner — B1 Preview app + `/connect`, B2 draft preview done; B3 needs a fresh VPS + signing secrets (T-029 goes on meanwhile) |
 | [T-075 Admin screenshots with the renderer on the host](T-075-admin-screenshots-host-renderer.md) | quality (split from T-074) | later (re-records `data-binding.png`; no arm64 image upstream) |
 | [T-078 Admin: inline JS/CSS into files, CSP without `unsafe-inline` for scripts](T-078-admin-inline-js-strict-csp.md) | quality (split from T-063) | later (when outside teams use the panel or a security review asks) |
@@ -45,7 +50,8 @@ is exactly `ready` (there is at most one), read its file and do exactly that.** 
 Rows are in priority order, mirroring [specs/roadmap.md](../../specs/roadmap.md) (owner 2026-12-06,
 [ADR 0040](../decisions/0040-developers-first-and-remote-compose-showcase.md): developers first + Remote
 Compose showcase): SDK guide (T-061) → mixed apps, native ↔ screen bridge (T-068) → showcase gallery (T-066) → community players spike (T-067) →
-quality (T-056, T-064 blocked, T-063 done) → T-079 phone authoring chat (owner 2026-12-12) → RC catalog track (T-018 → T-017 → T-020 → T-019 → T-021 → T-022).
+quality (T-056, T-064 blocked, T-063 done) → T-079 phone authoring chat (owner 2026-12-12) → RC catalog track (T-018 → T-017 → T-020 → T-019 → T-021) →
+several apps per server (T-089 → T-093, owner 2026-12-20, ADR 0062) → T-022.
 T-065 (first real integration) starts as soon as the owner picks the app; it then goes first.
 `later` rows come back only when a real integration needs them.
 Reorder the roadmap first, then this table. Statuses `later` and `dropped` are never picked

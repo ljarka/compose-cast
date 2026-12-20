@@ -111,6 +111,19 @@ step adds demo screens + goldens + verified notes.
 | S7 | RC text input (`TextInputLayout`, alpha25) + native views via `CustomComponent` (T-021) | A search field drives a data-source parameter |
 | S8 | Advanced RC: macros/nested docs, compress, drag, sensors, particles, sound, 3D (T-022) | Each feature demonstrated or marked not applicable with the reason |
 
+### M. Several apps per server (owner, 2026-12-20; [ADR 0062](../docs/decisions/0062-several-apps-per-server.md); before S8)
+
+Like apps on one Google Play developer account: create an app first, then its screens, components,
+navigation and settings. App URLs are `https://host/{slug}`; the default app stays at the root.
+
+| # | Step | Done when… |
+|---|---|---|
+| M1 | Apps in the admin database: `apps`, `app_members`, `app_id` everywhere, migration into `default` (T-089) | A v8 database migrates into `default` with every row kept; two apps may share screen ids |
+| M2 | Serve every app under `/{slug}`, the default also at `/`, public `GET /apps` (T-090) | Two apps serve different `main` screens; installed apps on the root URL unchanged |
+| M3 | Admin: apps list, create (empty/template), rename, delete, app context, roles per app (T-091) | An editor of one app cannot see another; a single-app server looks as today |
+| M4 | Agent tokens and the phone authoring chat per app (T-092) | A token of app A cannot touch app B |
+| M5 | Preview app: choose the app in Settings, link selects it, remembered per server (T-093) | Switching the app in Settings shows the other app's `main` on the emulator |
+
 ### Quality (between steps)
 
 ~~T-056 (live fan-out, split largest files)~~ done, T-064 (Gradle 10 readiness; blocked on a stable detekt 2.x), ~~T-063 (admin

@@ -5,7 +5,7 @@ history — do not edit by hand (`check-docs.sh` fails when it is stale). Detail
 
 ## Next
 
-- **[T-022 Advanced RC features (templates/nested docs, drag, sensors, 3D)](tasks/T-022-advanced-rc-features.md)** (Roadmap S8) — the `ready` task.
+- **[T-089 Several apps per server: apps in the admin database](tasks/T-089-apps-in-the-store.md)** (Roadmap M1 (owner 2026-12-20, ADR 0062)) — the `ready` task.
 
 ## Task queue (priority order)
 
@@ -35,7 +35,12 @@ history — do not edit by hand (`check-docs.sh` fails when it is stale). Detail
 | [T-086 Native toolbar and bottom navigation driven by the server](tasks/T-086-native-toolbar-and-bottom-navigation.md) | I2 follow-up (owner 2026-12-19) | done (`c0d7cb1`) |
 | [T-087 The Preview app and no-code apps draw the toolbar and bottom navigation](tasks/T-087-shell-draws-app-chrome.md) | I2 follow-up (owner 2026-12-20) | done (`1d20434`) |
 | [T-088 The admin phone preview draws the toolbar and bottom navigation](tasks/T-088-admin-phone-preview-chrome.md) | I2 follow-up (owner 2026-12-20) | done (`55daf99`, `b7c7b24`, `ebd9127`) |
-| [T-022 Advanced RC features (templates/nested docs, drag, sensors, 3D)](tasks/T-022-advanced-rc-features.md) | Roadmap S8 | ready |
+| [T-089 Several apps per server: apps in the admin database](tasks/T-089-apps-in-the-store.md) | Roadmap M1 (owner 2026-12-20, ADR 0062) | ready |
+| [T-090 Several apps per server: serve every app under `/{slug}`, `GET /apps`](tasks/T-090-serve-apps-under-a-path.md) | Roadmap M2 | queued (after T-089) |
+| [T-091 Several apps per server: apps in the admin panel, roles per app](tasks/T-091-admin-apps.md) | Roadmap M3 | queued (after T-090) |
+| [T-092 Several apps per server: agent tokens and the phone authoring chat per app](tasks/T-092-agents-per-app.md) | Roadmap M4 | queued (after T-091) |
+| [T-093 Several apps per server: choose the app in the Preview app](tasks/T-093-preview-app-picker.md) | Roadmap M5 | queued (after T-092) |
+| [T-022 Advanced RC features (templates/nested docs, drag, sensors, 3D)](tasks/T-022-advanced-rc-features.md) | Roadmap S8 | queued (after T-093) |
 | [T-045 Generic Preview app + draft preview](tasks/T-045-preview-app.md) | Roadmap B | waiting for the owner — B1 Preview app + `/connect`, B2 draft preview done; B3 needs a fresh VPS + signing secrets (T-029 goes on meanwhile) |
 | [T-075 Admin screenshots with the renderer on the host](tasks/T-075-admin-screenshots-host-renderer.md) | quality (split from T-074) | later (re-records `data-binding.png`; no arm64 image upstream) |
 | [T-078 Admin: inline JS/CSS into files, CSP without `unsafe-inline` for scripts](tasks/T-078-admin-inline-js-strict-csp.md) | quality (split from T-063) | later (when outside teams use the panel or a security review asks) |
@@ -127,9 +132,9 @@ history — do not edit by hand (`check-docs.sh` fails when it is stale). Detail
 
 ## Recent work (docs/history.md)
 
+- Several apps per server, designed
 - Toolbar and tabs on the screens list's thumbnails
 - Toolbar and bottom navigation in the interactive preview
 - The admin phone preview draws the toolbar and bottom navigation
 - The Preview app and no-code apps draw the server's chrome
 - Native toolbar and bottom navigation from the server
-- Agents page
