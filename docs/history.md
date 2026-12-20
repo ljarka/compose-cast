@@ -1312,3 +1312,8 @@ README roadmap's "Etap" numbers.
      so trimmed histories always start with a user turn, and `MobileChat` appends a diagnostic
      `event` note when a refusal/question reply cites a gateway redaction token the user never
      sent (`providerRedactionWarning`, documented in `docs/mobile-api.md`).
+226. **Copyable chat messages in `app-authoring`** (2026-12-20; owner): every readable message in
+     the Preview authoring chat (`ChatTranscript.kt`) can now be copied to the clipboard via
+     `LocalClipboardManager`: a quiet copy icon button next to each user bubble and a small "Copy"
+     text button under each agent turn that copies the turn's prose, with brief "Copied" feedback
+     (`ic_copy.xml`).

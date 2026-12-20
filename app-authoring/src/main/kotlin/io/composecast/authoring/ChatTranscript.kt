@@ -9,17 +9,22 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -29,6 +34,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -38,7 +44,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import io.composecast.android.ComposeCastClient
@@ -46,7 +55,11 @@ import io.composecast.android.ComposeCastScreen
 import io.composecast.android.ComposeCastView
 import io.composecast.android.ScreenDocument
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
+
+/** How long a copy button shows its "Copied" feedback before resetting. */
+private const val COPIED_FEEDBACK_MS = 1_500L
 
 /** Height of a screen preview in the conversation; "Open" shows it on the whole screen. */
 private val PREVIEW_HEIGHT = 360.dp
@@ -100,8 +113,7 @@ internal fun ChatTranscript(
             when (turn.role) {
                 "user" -> UserMessage(turn, chat.screenId, controller)
                 "event" -> EventNote(turn.text)
-                else -> surfaces["turn-${turn.id}"]?.let { A2uiSurface(it, Modifier.fillMaxWidth()) }
-                    ?: Text(turn.text, style = MaterialTheme.typography.bodyLarge) // until the surface is ready
+                else -> AgentTurnMessage(turn, surfaces["turn-${turn.id}"])
             }
         }
         if (pending != null) item(key = "pending") { PendingUserMessage(pending) }
@@ -235,10 +247,51 @@ internal fun PreviewFrame(
 }
 
 @Composable
+private fun AgentTurnMessage(turn: Turn, surface: A2uiSurfaceModel?) {
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        surface?.let { A2uiSurface(it, Modifier.fillMaxWidth()) }
+            ?: Text(turn.text, style = MaterialTheme.typography.bodyLarge) // until the surface is ready
+        if (turn.text.isNotBlank()) {
+            CopyProseButton(turn.text)
+        }
+    }
+}
+
+@Suppress("DEPRECATION")
+@Composable
+private fun CopyProseButton(text: String) {
+    val clipboard = LocalClipboardManager.current
+    var copied by remember(text) { mutableStateOf(false) }
+    LaunchedEffect(copied) {
+        if (copied) {
+            delay(COPIED_FEEDBACK_MS)
+            copied = false
+        }
+    }
+    TextButton(
+        onClick = {
+            clipboard.setText(AnnotatedString(text))
+            copied = true
+        },
+        colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurfaceVariant),
+        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
+        modifier = Modifier.testTag("authoring:copy-agent"),
+    ) {
+        Icon(
+            painterResource(R.drawable.ic_copy),
+            contentDescription = null,
+            modifier = Modifier.size(16.dp),
+        )
+        Spacer(Modifier.width(6.dp))
+        Text(if (copied) "Copied" else "Copy", style = MaterialTheme.typography.labelMedium)
+    }
+}
+
+@Composable
 private fun UserMessage(turn: Turn, screenId: String, controller: AuthoringController) {
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.End) {
         if (turn.hasImage) SentImage(screenId, turn.id, controller)
-        UserBubble(turn.text)
+        if (turn.text.isNotBlank()) UserBubble(turn.text, copyable = true)
     }
 }
 
@@ -252,22 +305,53 @@ private fun PendingUserMessage(message: PendingMessage) {
             }
             SentImageFrame(bitmap)
         }
-        if (message.text.isNotEmpty()) UserBubble(message.text)
+        if (message.text.isNotEmpty()) UserBubble(message.text, copyable = true)
     }
 }
 
+@Suppress("DEPRECATION")
 @Composable
-private fun UserBubble(text: String) {
-    Surface(
-        color = MaterialTheme.colorScheme.surfaceVariant,
-        shape = RoundedCornerShape(20.dp),
-        modifier = Modifier.widthIn(max = 300.dp),
-    ) {
-        Text(
-            text,
-            style = MaterialTheme.typography.bodyLarge,
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
-        )
+private fun UserBubble(text: String, copyable: Boolean = false) {
+    val clipboard = LocalClipboardManager.current
+    var copied by remember(text) { mutableStateOf(false) }
+    LaunchedEffect(copied) {
+        if (copied) {
+            delay(COPIED_FEEDBACK_MS)
+            copied = false
+        }
+    }
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+        if (copyable) {
+            IconButton(
+                onClick = {
+                    clipboard.setText(AnnotatedString(text))
+                    copied = true
+                },
+                modifier = Modifier.size(36.dp).testTag("authoring:copy-user"),
+            ) {
+                Icon(
+                    painterResource(R.drawable.ic_copy),
+                    contentDescription = if (copied) "Copied" else "Copy message",
+                    tint = if (copied) {
+                        MaterialTheme.colorScheme.primary
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    },
+                    modifier = Modifier.size(16.dp),
+                )
+            }
+        }
+        Surface(
+            color = MaterialTheme.colorScheme.surfaceVariant,
+            shape = RoundedCornerShape(20.dp),
+            modifier = Modifier.weight(1f, fill = false).widthIn(max = 280.dp),
+        ) {
+            Text(
+                text,
+                style = MaterialTheme.typography.bodyLarge,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+            )
+        }
     }
 }
 
