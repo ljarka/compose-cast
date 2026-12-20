@@ -59,7 +59,10 @@ What already existed:
 - A newer server's chrome fields or icons degrade gracefully on older apps; an older server simply
   has no `/navigation` and no chrome header.
 - Navigation changes reach apps when they load `/navigation` again (next start); there is no push.
-- Not yet: the admin phone preview and the Preview app (`app-shell`) do not draw the chrome;
+- `app-shell` (no-code apps and the Preview app, T-087) draws the chrome too: the screen's actions,
+  then the shell's icons (a ⋮ menu when the screen has actions); a hidden toolbar keeps the Preview
+  app's controls behind a floating ⋮ button and turns the status bar icons dark on light screens.
+- Not yet: the admin phone preview does not draw the chrome;
   per-screen overflow menus; badges on tabs; a navigation rail for tablets.
 
 ## How to verify it still holds

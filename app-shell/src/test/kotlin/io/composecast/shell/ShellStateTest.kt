@@ -2,6 +2,7 @@ package io.composecast.shell
 
 import io.composecast.android.ComposeCastError
 import io.composecast.protocol.PreviewIds
+import io.composecast.protocol.ToolbarNavigation
 import org.junit.Test
 import java.io.IOException
 import kotlin.test.assertEquals
@@ -96,5 +97,27 @@ class ShellStateTest {
             "Cannot reach https://s.\n${unreachableHint(false)}\n\ntimeout",
             errorText(ComposeCastError.Network(IOException("timeout")), "main", "https://s", unreachableHint(false)),
         )
+    }
+
+    @Test
+    fun `the toolbar's navigation icon follows the screen and the back stack (T-086)`() {
+        assertNull(navigationIconName(canGoBack = false, ToolbarNavigation.Auto))
+        assertNull(navigationIconName(canGoBack = false, ToolbarNavigation.Close))
+        assertEquals("arrow_back", navigationIconName(canGoBack = true, ToolbarNavigation.Auto))
+        assertEquals("close", navigationIconName(canGoBack = true, ToolbarNavigation.Close))
+        assertNull(navigationIconName(canGoBack = true, ToolbarNavigation.None))
+    }
+
+    @Test
+    fun `the shell's icons move to an overflow menu next to the screen's actions`() {
+        assertFalse(frameActionsInOverflow(screenActions = 0))
+        assertTrue(frameActionsInOverflow(screenActions = 1))
+    }
+
+    @Test
+    fun `without a toolbar only the Preview app keeps a floating button for its controls`() {
+        assertTrue(showsFloatingControls(toolbarHidden = true, preview = true))
+        assertFalse(showsFloatingControls(toolbarHidden = true, preview = false))
+        assertFalse(showsFloatingControls(toolbarHidden = false, preview = true))
     }
 }

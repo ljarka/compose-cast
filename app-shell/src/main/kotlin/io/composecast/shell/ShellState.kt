@@ -2,6 +2,7 @@ package io.composecast.shell
 
 import io.composecast.android.ComposeCastError
 import io.composecast.protocol.PreviewIds
+import io.composecast.protocol.ToolbarNavigation
 
 /**
  * The shell's decisions without Android or Compose (T-056): which server and screen a launch or a
@@ -84,3 +85,25 @@ internal fun errorText(error: ComposeCastError, screen: String?, serverUrl: Stri
         is ComposeCastError.Http -> "Server error ${error.statusCode} for screen '$screen'."
         is ComposeCastError.Network -> "Cannot reach $serverUrl.\n$unreachableHint\n\n${error.message}"
     }
+
+/**
+ * The top app bar's navigation icon (T-086, ADR 0061): a catalog icon name, or null when there is
+ * nothing to go back to or the screen asks for none (system Back still works).
+ */
+internal fun navigationIconName(canGoBack: Boolean, navigation: ToolbarNavigation): String? = when {
+    !canGoBack || navigation == ToolbarNavigation.None -> null
+    navigation == ToolbarNavigation.Close -> "close"
+    else -> "arrow_back"
+}
+
+/**
+ * The shell's own icons (Refresh, the Preview extension, Settings) go into an overflow menu when the
+ * screen brings toolbar actions of its own, so the bar never holds more than four icons.
+ */
+internal fun frameActionsInOverflow(screenActions: Int): Boolean = screenActions > 0
+
+/**
+ * A screen without a toolbar hides the shell's icons too; the Preview app then keeps them reachable
+ * through a small floating button (Change server, the authoring chat). Plain apps show nothing.
+ */
+internal fun showsFloatingControls(toolbarHidden: Boolean, preview: Boolean): Boolean = toolbarHidden && preview

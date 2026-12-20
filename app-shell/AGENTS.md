@@ -12,7 +12,8 @@ contain no Kotlin. For SDK details read `sdk-android/AGENTS.md`.
 |---|---|
 | `ComposeCastActivity.kt` | Launcher activity: reads config from resources, `ShellLaunch` → server + linked screen, `onNewIntent` (connect links, `OpenRequest.next`), status bar style, client per server (`key(url)`) |
 | `ComposeCastApp.kt` | `ComposeCastApp` composable: Material 3 frame around the SDK's `ComposeCastFlow` + `rememberComposeCastNavigator` (T-060) — home screen from `/brand`, draft preview links, title, no refresh button on live screens, Material loading/`ErrorState` slots, snackbars, Preview settings; `frameColorScheme` |
-| `ShellState.kt` | T-056: the shell's decisions without Android/Compose — `ShellLaunch.of` (configured server, or Preview link / stored server; a link's screen not reopened after rotation), `OpenRequest` (+ `next`, `shouldOpen`), `reloadChecksHome`, `frameTitle` (T-043 + "Preview · …" for `PreviewIds`), `errorText`, `unreachableHint`; tested by `ShellStateTest` (JVM) |
+| `ShellChrome.kt` | T-087 (ADR 0061): the native chrome from the server — `FrameTopBar` (the screen's navigation icon, title and actions, then the shell's icons or a ⋮ `FrameMenu` next to the screen's actions), `FrameNavigationBar` (`ComposeCastTabs`), the Preview app's floating ⋮ when a screen hides its toolbar, `ChromeStatusBar` (status bar icons by what is under them), `refreshNavigation`, `rememberShownChrome` |
+| `ShellState.kt` | T-056: the shell's decisions without Android/Compose — `ShellLaunch.of` (configured server, or Preview link / stored server; a link's screen not reopened after rotation), `OpenRequest` (+ `next`, `shouldOpen`), `reloadChecksHome`, `frameTitle` (T-043 + "Preview · …" for `PreviewIds`), `errorText`, `unreachableHint`, T-087: `navigationIconName`, `frameActionsInOverflow`, `showsFloatingControls`; tested by `ShellStateTest` (JVM) |
 | `ShellExtension.kt` | T-079: `ShellExtension` (icon, label, full-screen `Content(serverUrl, client, onClose)`) — an optional feature a library adds to the top app bar; `ShellExtensions.load` finds the class named by the manifest meta-data `io.composecast.shell.EXTENSION` (reflection, no-arg constructor). Loaded only in the Preview app (`composecast_preview`); the shell knows no extension by name. The one extension: `app-authoring` |
 | `PreviewConnection.kt` | Preview app (T-045): `PreviewLink.parse` (`composecast://connect?url=…[&screen=…]`), `PreviewLink.normalize` (typed address; no scheme = https), `PreviewServerStore` (SharedPreferences) |
 | `ConnectScreen.kt` | Preview app without a server: how to connect + address field |
@@ -34,9 +35,10 @@ version).
 
 ```
 ComposeCastActivity (config: getString/getColor of the resources above)
- └── ComposeCastApp (Composable): Scaffold + TopAppBar + SnackbarHost (Material 3)
+ └── ComposeCastApp (Composable): Scaffold + screen's TopAppBar + NavigationBar + SnackbarHost (Material 3)
       └── ComposeCastFlow(client, navigator)            ← sdk-android public API (T-060, ADR 0035)
-           ├── navigator = rememberComposeCastNavigator(startScreen = null); replaceRoot(brand home)
+           ├── navigator = one back stack (no /navigation items): rememberComposeCastNavigator(startScreen = null);
+           │              replaceRoot(brand home) — or the selected tab's: rememberComposeCastTabs (T-087)
            ├── loading  → CircularProgressIndicator
            ├── error    → Http: "Server error <status> for screen '<id>'"; UpgradeRequired; Network:
            │              "Cannot reach <url>"; Retry = reload()
@@ -54,6 +56,10 @@ ComposeCastActivity (config: getString/getColor of the resources above)
   snackbar). Unknown actions never arrive (`sdk-android` drops them).
 - Refresh and Retry call the same `reload()`.
 - Top app bar title: the screen's `title` from the document, or `app_name` while loading/on error (never the raw screen id). T-043.
+- Chrome (T-087, ADR 0061): each screen's `toolbar` (hidden = no top app bar; `navigation` auto/close/none;
+  actions go through the shell's `onAction` handling, then `ComposeCastNavigator.perform`) and `bottomBar`;
+  the last shown chrome stays while the next screen loads. With `/navigation` items: one flow per tab
+  (`key(selectedId)`), Back at a tab root → first tab; `/navigation` reloads on Refresh and resume.
 - Frame colors: top app bar = primary (title black/white by luminance), loading/error background =
   background; status bar icons light/dark by the primary's luminance (`enableEdgeToEdge`). Content
   colors are the server's brand, painted by the RC document.

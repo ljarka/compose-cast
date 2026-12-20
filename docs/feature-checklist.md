@@ -67,7 +67,7 @@ Android only ([ADR 0022](decisions/0022-android-only.md), owner 2026-11-16).
 - [x] Ripple on touch down for every action (`ripple()`; still misplaced on alpha26, the fix needs the opt-in compositional measure — remote-compose.md behavior 27)
 - [x] Long-press, double-tap, haptics; alpha/scale/rotation/offset/z-order — T-019 ([ADR 0055](decisions/0055-gestures-haptics-and-effects.md))
 - [x] Ripple opt-out per component (`modifier.ripple: false`) — T-019
-- [ ] Tabs / bottom navigation defined by the server (app structure, not only screens)
+- [x] Tabs / bottom navigation defined by the server (app structure, not only screens) — T-086, in the no-code apps and the Preview app T-087
 - [x] Brand surface/text/outline colors for component defaults (`brand.json`) — T-040
 
 ### Etap 6 — Distribution: server on a VPS, apps in their own repositories
@@ -166,7 +166,7 @@ Android only ([ADR 0022](decisions/0022-android-only.md), owner 2026-11-16).
 - [ ] Host → document variables (RC named variables); general local state (`StateLayout`): toggles, tabs — T-017
 - [x] Device-side values: live clock, countdown, formatted numbers, light/dark colors, conditions — T-020 (ADR 0054)
 - [ ] Forms: fields, validation, submit to API/webhook/database — T-034
-- [x] Native toolbar per screen and one bottom navigation bar per app, driven by the server and drawn by the app (not in the RC document): `toolbar`, `bottomBar`, `GET /navigation`, admin **Navigation**, icon catalog, `ComposeCastTabs` — T-086 (ADR 0061)
+- [x] Native toolbar per screen and one bottom navigation bar per app, driven by the server and drawn by the app (not in the RC document): `toolbar`, `bottomBar`, `GET /navigation`, admin **Navigation**, icon catalog, `ComposeCastTabs` — T-086 (ADR 0061); drawn by `app-shell` (no-code apps, Preview app), toolbar optional per screen (`hidden`) — T-087
 - [x] Lists of on-device data (host lists + `repeat`, `showIf.host`, `setList`; nothing sent to the server; address book demo with PL/FR/NL shipping-address forms) — T-085 (ADR 0057; ≤ 200 rows per document)
 - [ ] App user accounts via Supabase (login, per-user data with RLS) — T-035
 - [x] Text input / search (RC `TextInputLayout` since alpha25, `textField` + `{{inputs.<name>}}` + player-version gate; native views via `CustomComponent` deferred per ADR 0040/0056) — T-021; expressions (conditional visibility, computed text) — T-017, T-020

@@ -1173,3 +1173,8 @@ README roadmap's "Etap" numbers.
      `material-icons-core`) and adds `getNavigation()`, `ScreenDocument.chrome`, `ComposeCastTabs`
      and `ComposeCastNavigator.perform`. The address book draws a Material 3 `TopAppBar` and
      `NavigationBar` from them.
+206. **The Preview app and no-code apps draw the server's chrome** (2026-12-20, owner; T-087,
+     [ADR 0061](decisions/0061-native-app-chrome-toolbar-and-bottom-navigation.md)): `app-shell` shows
+     each screen's toolbar (navigation icon, actions; the shell's icons in a ⋮ menu next to them) and
+     the bottom navigation with one back stack per tab; a screen may hide its toolbar
+     (`"toolbar": {"hidden": true}`), the Preview app then keeps its controls behind a floating ⋮.

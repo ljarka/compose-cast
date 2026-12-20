@@ -262,7 +262,13 @@ them with its own toolkit (`sdk-android`: `ScreenDocument.chrome`).
   "components": [] }
 ```
 - The toolbar's title is the screen's `title`. `navigation`: `auto` (default: an arrow back when there
-  is a screen to go back to), `close` (an X, same behavior), `none`. `hidden: true` = no toolbar.
+  is a screen to go back to), `close` (an X, same behavior), `none`.
+- **The toolbar is optional per screen:** `"toolbar": {"hidden": true}` = this screen has no top app
+  bar (a home screen with its own header, a full-screen page); the screen then starts under the
+  status bar. Without `toolbar` the screen gets the default bar: its title and the back arrow.
+- The generic apps (`app-shell`: no-code apps and the Preview app) draw it all: the screen's actions
+  come first and the app's own icons (Refresh, the AI chat, Settings) move to a ⋮ menu next to them;
+  on a screen with a hidden toolbar the Preview app keeps them behind a small floating ⋮ button.
 - `actions`: at most 3 icon buttons. `icon` is a name from the catalog below, `label` its
   accessibility text (≤ 40 characters), `action` any action that works outside the document:
   `navigate`, `open_url`, `reload`, `track`, `custom`, `event` (without `value`). `toggle`/`show`/`hide`

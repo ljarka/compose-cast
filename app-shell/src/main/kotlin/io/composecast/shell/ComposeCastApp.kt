@@ -1,18 +1,10 @@
 package io.composecast.shell
 
-import android.content.ActivityNotFoundException
-import android.content.Intent
-import android.content.pm.ApplicationInfo
-import android.net.Uri
-import android.os.Bundle
 import android.util.Log
-import androidx.activity.ComponentActivity
-import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
-import androidx.activity.compose.setContent
-import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -55,13 +47,14 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import io.composecast.android.ComposeCastClient
-import io.composecast.android.ComposeCastConfig
-import io.composecast.android.ComposeCastError
 import io.composecast.android.ComposeCastFlow
+import io.composecast.android.ComposeCastNavigator
+import io.composecast.android.ComposeCastTabs
 import io.composecast.android.ComposeCastUiState
+import io.composecast.android.perform
 import io.composecast.android.rememberComposeCastNavigator
+import io.composecast.android.rememberComposeCastTabs
 import io.composecast.protocol.Action
-import io.composecast.protocol.PreviewIds
 import kotlinx.coroutines.launch
 
 /**
@@ -130,23 +123,26 @@ internal fun ComposeCastApp(
 ) {
     // The back stack, its saving, system Back, fetching, live screens and action defaults live in
     // sdk-android's public API (T-060, ADR 0035); the shell adds the frame around it.
-    val navigator = rememberComposeCastNavigator(startScreen = null)
+    // Without a bottom navigation the app is one back stack starting at the home screen (/brand);
+    // with one (T-086, ADR 0061) every tab has its own back stack, from the SDK's tabs.
+    val single = rememberComposeCastNavigator(startScreen = null)
+    val tabs = rememberComposeCastTabs(client)
+    val tabbed = tabs.items.isNotEmpty()
+    val navigator = if (tabbed) tabs.navigator else single
     var homeScreen by rememberSaveable { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
     val syncHome: (Boolean) -> Unit = { reloadIfSame ->
-        scope.launch { homeScreen = syncHomeScreen(client, navigator, homeScreen, reloadIfSame) }
+        scope.launch {
+            if (tabs.loaded) refreshNavigation(client, tabs)
+            val withTabs = tabs.items.isNotEmpty()
+            homeScreen = syncHomeScreen(client, single, homeScreen, reloadIfSame && !withTabs)
+            if (reloadIfSame && withTabs) tabs.navigator.reload()
+        }
     }
     LaunchedEffect(Unit) { syncHome(false) }
-    OnResumeEffect { if (navigator.current != null) syncHome(false) }
+    OnResumeEffect { if (single.current != null) syncHome(false) }
 
-    // A linked screen (draft preview) opens on top; rememberSaveable: not again after a rotation.
-    var handledRequest by rememberSaveable { mutableIntStateOf(-1) }
-    LaunchedEffect(openRequest, homeScreen) {
-        val request = openRequest
-        if (request == null || !shouldOpen(request, handledRequest, homeScreen)) return@LaunchedEffect
-        handledRequest = request.seq
-        navigator.navigate(request.screen)
-    }
+    OpenRequestEffect(openRequest, homeScreen, tabs, single)
     val snackbar = remember { SnackbarHostState() }
 
     var showExtension by rememberSaveable { mutableStateOf(false) }
@@ -168,61 +164,119 @@ internal fun ComposeCastApp(
     val ready = (state as? ComposeCastUiState.Ready)?.screen
     var lastTitle by rememberSaveable { mutableStateOf("") }
     LaunchedEffect(ready) { ready?.title?.let { lastTitle = it } }
+    val chrome = rememberShownChrome(ready)
+    ChromeStatusBar(chrome)
+
+    // Back at a tab's first screen goes to the first tab before leaving the app.
+    BackHandler(enabled = tabbed && !navigator.canGoBack && tabs.selectedId != tabs.items.first().id) {
+        tabs.backToFirstTab()
+    }
+
+    val message: (String) -> Unit = { text -> scope.launch { snackbar.showSnackbar(text) } }
+    val handleAction: (Action) -> Boolean = { action -> shellAction(action, onReload = { syncHome(true) }, message) }
+    val openUrl: (String) -> Unit = { url -> if (!onOpenUrl(url)) message("No app can open $url") }
+    val frame = FrameControls(
+        // Live screens update themselves (T-047): no refresh button.
+        onRefresh = if (ready?.liveEveryMs == null) ({ syncHome(true) }) else null,
+        extension = extension,
+        onOpenExtension = { showExtension = true },
+        onOpenSettings = if (onChangeServer != null) ({ showSettings = true }) else null,
+    )
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                colors = frameTopAppBarColors(),
-                title = {
-                    Text(
-                        frameTitle(
-                            readyTitle = ready?.title,
-                            isError = state is ComposeCastUiState.Error,
-                            lastTitle = lastTitle,
-                            appName = stringResource(R.string.app_name),
-                            currentScreen = navigator.current?.screen,
-                        ),
-                    )
-                },
-                actions = {
-                    FrameActions(
-                        // Live screens update themselves (T-047): no refresh button.
-                        onRefresh = if (ready?.liveEveryMs == null) ({ syncHome(true) }) else null,
-                        extension = extension,
-                        onOpenExtension = { showExtension = true },
-                        onOpenSettings = if (onChangeServer != null) ({ showSettings = true }) else null,
-                    )
-                },
-            )
+            if (!chrome.toolbar.hidden) {
+                FrameTopBar(
+                    title = frameTitle(
+                        readyTitle = ready?.title,
+                        isError = state is ComposeCastUiState.Error,
+                        lastTitle = lastTitle,
+                        appName = stringResource(R.string.app_name),
+                        currentScreen = navigator.current?.screen,
+                    ),
+                    chrome = chrome,
+                    navigator = navigator,
+                    frame = frame,
+                    onToolbarAction = { action -> if (!handleAction(action)) navigator.perform(action, openUrl) },
+                )
+            }
+        },
+        bottomBar = { if (tabbed && chrome.bottomBar) FrameNavigationBar(tabs) },
+        floatingActionButton = {
+            if (showsFloatingControls(chrome.toolbar.hidden, preview = onChangeServer != null)) {
+                FrameMenu(frame, floating = true) { ChromeIcon("more_vert", "Preview controls") }
+            }
         },
         snackbarHost = { SnackbarHost(snackbar) },
         containerColor = MaterialTheme.colorScheme.background,
     ) { padding ->
-        ComposeCastFlow(
-            client = client,
-            navigator = navigator,
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding),
-            onAction = { action ->
-                when (action) {
-                    Action.Reload -> syncHome(true).let { true }
-                    is Action.Track -> true // analytics hook
-                    is Action.Custom -> true.also {
-                        scope.launch { snackbar.showSnackbar("Custom: ${action.payload}") }
-                    }
-                    else -> false // Navigate, OpenUrl: the flow's defaults; Toggle/Show/Hide run on the device
-                }
-            },
-            onOpenUrl = { url ->
-                if (!onOpenUrl(url)) scope.launch { snackbar.showSnackbar("No app can open $url") }
-            },
-            onStateChanged = { state = it },
-            loading = { CircularProgressIndicator() },
-            error = { error, _ ->
-                ErrorState(errorText(error, navigator.current?.screen, serverUrl, unreachableHint)) { syncHome(true) }
-            },
-        )
+        FrameBody(
+            loaded = tabs.loaded,
+            flowKey = if (tabbed) tabs.selectedId else null,
+            modifier = Modifier.fillMaxSize().padding(padding),
+        ) {
+            ComposeCastFlow(
+                client = client,
+                navigator = navigator,
+                modifier = Modifier.fillMaxSize(),
+                onAction = handleAction,
+                onOpenUrl = openUrl,
+                onStateChanged = { state = it },
+                loading = { CircularProgressIndicator() },
+                error = { error, _ ->
+                    val text = errorText(error, navigator.current?.screen, serverUrl, unreachableHint)
+                    ErrorState(text) { syncHome(true) }
+                },
+            )
+        }
+    }
+}
+
+/**
+ * The screen area: a spinner until `GET /navigation` decided between one back stack and tabs (quick;
+ * an error = no bar), so the first screen does not flash before the tabs; then [flow], one per
+ * [flowKey] (each tab its own flow and back stack).
+ */
+@Composable
+private fun FrameBody(loaded: Boolean, flowKey: String?, modifier: Modifier, flow: @Composable () -> Unit) {
+    Box(modifier, contentAlignment = Alignment.Center) {
+        if (!loaded) {
+            CircularProgressIndicator()
+        } else {
+            key(flowKey) { flow() }
+        }
+    }
+}
+
+/**
+ * The shell's handling of a screen's or a toolbar's action: Reload re-reads the home screen, Custom
+ * shows a snackbar, Track is the analytics hook. False = the flow's defaults (Navigate, OpenUrl);
+ * Toggle/Show/Hide run on the device and never get here.
+ */
+private fun shellAction(action: Action, onReload: () -> Unit, message: (String) -> Unit): Boolean = when (action) {
+    Action.Reload -> true.also { onReload() }
+    is Action.Track -> true
+    is Action.Custom -> true.also { message("Custom: ${action.payload}") }
+    else -> false
+}
+
+/**
+ * Opens a linked screen (draft preview) on top, once the home screen and the tabs are known, in the
+ * selected tab; rememberSaveable: not again after a rotation.
+ */
+@Composable
+private fun OpenRequestEffect(
+    openRequest: OpenRequest?,
+    homeScreen: String?,
+    tabs: ComposeCastTabs,
+    single: ComposeCastNavigator,
+) {
+    var handledRequest by rememberSaveable { mutableIntStateOf(-1) }
+    LaunchedEffect(openRequest, homeScreen, tabs.loaded) {
+        val request = openRequest
+        if (!tabs.loaded || request == null || !shouldOpen(request, handledRequest, homeScreen)) return@LaunchedEffect
+        handledRequest = request.seq
+        (if (tabs.items.isNotEmpty()) tabs.navigator else single).navigate(request.screen)
     }
 }
 
@@ -245,7 +299,7 @@ private fun OnResumeEffect(onResume: () -> Unit) {
  */
 private suspend fun syncHomeScreen(
     client: ComposeCastClient,
-    navigator: io.composecast.android.ComposeCastNavigator,
+    navigator: ComposeCastNavigator,
     homeScreen: String?,
     reloadIfSame: Boolean,
 ): String? {
@@ -271,31 +325,6 @@ private suspend fun fetchHome(client: ComposeCastClient): String? = runCatching 
 }.onFailure { e ->
     Log.w("ComposeCast", "Failed to fetch /brand for home screen", e)
 }.getOrNull()
-
-/** The top app bar's icons: Refresh, the Preview app's extension (T-079), Settings; null = not shown. */
-@Composable
-private fun FrameActions(
-    onRefresh: (() -> Unit)?,
-    extension: ShellExtension?,
-    onOpenExtension: () -> Unit,
-    onOpenSettings: (() -> Unit)?,
-) {
-    if (onRefresh != null) {
-        IconButton(onClick = onRefresh) {
-            Icon(painterResource(R.drawable.ic_refresh), contentDescription = "Refresh")
-        }
-    }
-    if (extension != null) {
-        IconButton(onClick = onOpenExtension) {
-            Icon(painterResource(extension.icon), contentDescription = extension.label)
-        }
-    }
-    if (onOpenSettings != null) {
-        IconButton(onClick = onOpenSettings) {
-            Icon(painterResource(R.drawable.ic_settings), contentDescription = "Settings")
-        }
-    }
-}
 
 /** The error state: what went wrong and Retry (the same reload as Refresh). */
 @Composable
