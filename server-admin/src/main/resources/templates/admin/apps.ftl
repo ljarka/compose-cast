@@ -51,18 +51,18 @@
           <#if a.hasThumb>
             <a class="screen-thumb" href="/admin/apps/${a.slug}/screens" tabindex="-1" aria-hidden="true">
               <div class="thumb-phone">
-                <#if a.thumbChrome?is_hash && a.thumbChrome.toolbarShown>
+                <#if a.thumbChrome?is_hash && a.thumbChrome.toolbar>
                   <div class="thumb-bar">
-                    <#if a.thumbChrome.navPath?has_content><svg viewBox="0 0 24 24"><path d="${a.thumbChrome.navPath}"/></svg></#if>
+                    <#if a.thumbChrome.navigation?has_content><svg viewBox="0 0 24 24"><path d="${a.thumbChrome.navigation}"/></svg></#if>
                     <span class="thumb-bar-title"></span>
-                    <#list a.thumbChrome.actionPaths as p><svg viewBox="0 0 24 24"><path d="${p}"/></svg></#list>
+                    <#list a.thumbChrome.actions as p><#if p?has_content><svg viewBox="0 0 24 24"><path d="${p}"/></svg></#if></#list>
                   </div>
                 </#if>
                 <img data-theme-thumb="true" data-base-src="${a.thumbUrl}" width="90" height="200" loading="lazy" alt="">
                 <#if a.thumbChrome?is_hash && (a.thumbChrome.tabs?size > 0)>
                   <div class="thumb-tabs">
                     <#list a.thumbChrome.tabs as tab>
-                      <span class="thumb-tab<#if tab.selected> selected</#if>"><#if tab.iconPath?has_content><svg viewBox="0 0 24 24"><path d="${tab.iconPath}"/></svg></#if></span>
+                      <span class="thumb-tab<#if tab.selected> selected</#if>"><#if tab.icon?has_content><svg viewBox="0 0 24 24"><path d="${tab.icon}"/></svg></#if></span>
                     </#list>
                   </div>
                 </#if>

@@ -1247,3 +1247,8 @@ README roadmap's "Etap" numbers.
      scoping; `MigrationV9` checks foreign keys before its commit and reads the brand name as JSON;
      `AppStore` caches the apps list; `/admin/apps` warns that the default app is also served at
      the server root.
+217. **Apps list 500 fix** (2026-12-20; after T-091, v0.24.1): `admin/apps.ftl` read
+     `toolbarShown`/`navPath`/`actionPaths`/`iconPath`, keys `thumbChrome()` never had, so
+     `/admin/apps` answered `internal error` whenever an app's home screen had a toolbar and the
+     phone preview was on; it now uses `toolbar`/`navigation`/`actions`/`icon` like `screens.ftl`,
+     covered by `PhoneChromePlaywrightTest`.

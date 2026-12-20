@@ -45,6 +45,13 @@ class PhoneChromePlaywrightTest {
                 assertThat(detailThumb.locator(".thumb-bar svg")).hasCount(1) // the back arrow
                 assertThat(detailThumb.locator(".thumb-tabs")).hasCount(0)
 
+                // The apps list draws the home screen's bars on the app card too (was a 500: the
+                // template read keys `thumbChrome()` does not have).
+                page.navigate("/admin/apps")
+                val appThumb = page.locator(".screen-card .thumb-phone").first()
+                assertThat(appThumb.locator(".thumb-tab")).hasCount(2)
+                assertThat(appThumb.locator(".thumb-tab.selected")).hasCount(1)
+
                 // A tab's first screen: no back arrow, its action, both tabs, its tab selected.
                 page.navigate("/admin/apps/default/screens/contacts/visual?node=")
                 val topbar = page.locator("#phone-topbar")
