@@ -3,6 +3,7 @@ package io.composecast.shell
 import io.composecast.android.ComposeCastError
 import io.composecast.protocol.PreviewIds
 import io.composecast.protocol.PublicApp
+import io.composecast.protocol.ScreenChrome
 import io.composecast.protocol.ToolbarNavigation
 
 /**
@@ -96,6 +97,18 @@ internal fun navigationIconName(canGoBack: Boolean, navigation: ToolbarNavigatio
     navigation == ToolbarNavigation.Close -> "close"
     else -> "arrow_back"
 }
+
+/**
+ * Resolves the chrome to draw right now: the ready document's chrome, else the chrome previously
+ * seen for [screenId] (so switching tabs between a toolbar screen and a hidden-toolbar screen
+ * updates on the tap frame instead of flashing/resizing the previous tab's bar), else [last].
+ */
+internal fun shownChrome(
+    screenId: String?,
+    ready: ScreenChrome?,
+    knownByScreen: Map<String, ScreenChrome>,
+    last: ScreenChrome,
+): ScreenChrome = ready ?: screenId?.let(knownByScreen::get) ?: last
 
 /** A Preview control triggered from the sticky notification (ADR 0064), never drawn in the toolbar. */
 internal enum class PreviewControlAction(val wire: String) {

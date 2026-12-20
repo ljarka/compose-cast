@@ -4,7 +4,6 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.produceState
@@ -56,6 +55,7 @@ public fun ComposeCastView(
     },
 ) {
     var retries by remember { mutableIntStateOf(0) }
+    val currentOnStateChanged by rememberUpdatedState(onStateChanged)
     val state by produceState<ComposeCastUiState>(
         ComposeCastUiState.Loading,
         client,
@@ -64,17 +64,23 @@ public fun ComposeCastView(
         reloadKey,
         retries,
     ) {
-        value = ComposeCastUiState.Loading
-        value = try {
-            ComposeCastUiState.Ready(client.getScreen(screenId, params))
-        } catch (e: CancellationException) {
-            throw e // another screen was requested: not an error
-        } catch (e: Exception) {
-            ComposeCastUiState.Error(e.toComposeCastError())
+        fun emit(next: ComposeCastUiState) {
+            value = next
+            // Notify the host in the same Compose snapshot so chrome (e.g. a hidden toolbar)
+            // updates on the exact frame ComposeCastScreen mounts instead of resizing it a frame later.
+            currentOnStateChanged?.invoke(next)
         }
+        emit(ComposeCastUiState.Loading)
+        emit(
+            try {
+                ComposeCastUiState.Ready(client.getScreen(screenId, params))
+            } catch (e: CancellationException) {
+                throw e // another screen was requested: not an error
+            } catch (e: Exception) {
+                ComposeCastUiState.Error(e.toComposeCastError())
+            },
+        )
     }
-    val currentOnStateChanged by rememberUpdatedState(onStateChanged)
-    LaunchedEffect(state) { currentOnStateChanged?.invoke(state) }
 
     Box(modifier, contentAlignment = Alignment.Center) {
         when (val shown = state) {

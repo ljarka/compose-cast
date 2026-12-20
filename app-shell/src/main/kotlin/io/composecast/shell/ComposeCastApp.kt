@@ -174,10 +174,15 @@ internal fun ComposeCastApp(
         return
     }
     var state by remember { mutableStateOf<ComposeCastUiState>(ComposeCastUiState.Loading) }
-    val ready = (state as? ComposeCastUiState.Ready)?.screen
-    var lastTitle by rememberSaveable { mutableStateOf("") }
-    LaunchedEffect(ready) { ready?.title?.let { lastTitle = it } }
-    val chrome = rememberShownChrome(ready)
+    val currentScreen = navigator.current?.screen
+    val ready = (state as? ComposeCastUiState.Ready)?.screen?.takeIf { it.id == currentScreen }
+    val chrome = rememberShownChrome(currentScreen, ready)
+    val title = rememberShownTitle(
+        screenId = currentScreen,
+        ready = ready,
+        isError = state is ComposeCastUiState.Error,
+        appName = stringResource(R.string.app_name),
+    )
     ChromeStatusBar(chrome)
 
     // Back at a tab's first screen goes to the first tab before leaving the app.
@@ -188,13 +193,6 @@ internal fun ComposeCastApp(
     val message: (String) -> Unit = { text -> scope.launch { snackbar.showSnackbar(text) } }
     val handleAction: (Action) -> Boolean = { action -> shellAction(action, onReload = { syncHome(true) }, message) }
     val openUrl: (String) -> Unit = { url -> if (!onOpenUrl(url)) message("No app can open $url") }
-    val title = frameTitle(
-        readyTitle = ready?.title,
-        isError = state is ComposeCastUiState.Error,
-        lastTitle = lastTitle,
-        appName = stringResource(R.string.app_name),
-        currentScreen = navigator.current?.screen,
-    )
     Scaffold(
         topBar = {
             if (!chrome.toolbar.hidden) {

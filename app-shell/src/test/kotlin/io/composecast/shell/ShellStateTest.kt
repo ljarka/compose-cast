@@ -3,6 +3,8 @@ package io.composecast.shell
 import io.composecast.android.ComposeCastError
 import io.composecast.protocol.PreviewIds
 import io.composecast.protocol.PublicApp
+import io.composecast.protocol.ScreenChrome
+import io.composecast.protocol.Toolbar
 import io.composecast.protocol.ToolbarNavigation
 import org.junit.Test
 import java.io.IOException
@@ -107,6 +109,18 @@ class ShellStateTest {
         assertEquals("arrow_back", navigationIconName(canGoBack = true, ToolbarNavigation.Auto))
         assertEquals("close", navigationIconName(canGoBack = true, ToolbarNavigation.Close))
         assertNull(navigationIconName(canGoBack = true, ToolbarNavigation.None))
+    }
+
+    @Test
+    fun `shownChrome uses the screen's remembered chrome while switching tabs`() {
+        val visible = ScreenChrome.DEFAULT
+        val hidden = ScreenChrome(toolbar = Toolbar(hidden = true))
+        val known = mapOf("home" to visible, "dash" to hidden)
+
+        assertEquals(hidden, shownChrome("dash", ready = null, knownByScreen = known, last = visible))
+        assertEquals(visible, shownChrome("home", ready = null, knownByScreen = known, last = hidden))
+        assertEquals(visible, shownChrome("unseen", ready = null, knownByScreen = known, last = visible))
+        assertEquals(visible, shownChrome("dash", ready = visible, knownByScreen = known, last = hidden))
     }
 
     @Test

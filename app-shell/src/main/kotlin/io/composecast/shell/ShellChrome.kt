@@ -28,10 +28,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -114,12 +114,38 @@ internal fun ChromeIcon(name: String, label: String) {
     if (vector != null) Icon(vector, contentDescription = label) else Text(label)
 }
 
-/** The shown screen's chrome; while the next one loads (or fails) the bars stay as the last screen had them. */
+/**
+ * The shown screen's chrome: remembered per screen id so switching tabs between toolbar and
+ * hidden-toolbar screens updates on the tap frame instead of keeping the previous tab's toolbar
+ * while loading (and snapping/resizing after the screen arrives).
+ */
 @Composable
-internal fun rememberShownChrome(ready: ScreenDocument?): ScreenChrome {
+internal fun rememberShownChrome(screenId: String?, ready: ScreenDocument?): ScreenChrome {
+    val byScreen = remember { mutableMapOf<String, ScreenChrome>() }
     var last by remember { mutableStateOf(ScreenChrome.DEFAULT) }
-    LaunchedEffect(ready) { ready?.let { last = it.chrome } }
-    return ready?.chrome ?: last
+    if (ready != null) {
+        byScreen[ready.id] = ready.chrome
+        last = ready.chrome
+    }
+    return shownChrome(screenId, ready?.chrome, byScreen, last)
+}
+
+/** The shown screen's title, remembered per screen id alongside [rememberShownChrome]. */
+@Composable
+internal fun rememberShownTitle(screenId: String?, ready: ScreenDocument?, isError: Boolean, appName: String): String {
+    val byScreen = remember { mutableMapOf<String, String>() }
+    var last by rememberSaveable { mutableStateOf("") }
+    if (ready != null) {
+        byScreen[ready.id] = ready.title
+        last = ready.title
+    }
+    return frameTitle(
+        readyTitle = ready?.title ?: screenId?.let(byScreen::get),
+        isError = isError,
+        lastTitle = last,
+        appName = appName,
+        currentScreen = screenId,
+    )
 }
 
 /**
