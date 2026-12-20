@@ -1202,3 +1202,9 @@ README roadmap's "Etap" numbers.
      per-app table (`ai_lessons` stays server-wide); `AppStore`, `AppSlug`, `ServerSettingsStore`, and
      `forApp(slug)` views on every per-app store; callers wired to the default app with no visible
      change yet.
+212. **Serve every app under `/{slug}` and `GET /apps`** (2026-12-20; T-090,
+     [ADR 0062](decisions/0062-several-apps-per-server.md)): `LiveScreens` holds a lazy `AppSlot` per
+     slug (`LiveScreens.fromStore`), `LiveScreenHub` keys feeds by `(appSlug, id, context)`,
+     `PreviewScreens` isolates draft previews per `(owner, appId, screenId)`, `Routing.kt` mounts
+     `appRoutes` at both `/` (default app) and `/{slug}` (screens, live WS, debug, brand, navigation,
+     connect, media), and `GET /apps` returns `List<PublicApp>` (`protocol`).

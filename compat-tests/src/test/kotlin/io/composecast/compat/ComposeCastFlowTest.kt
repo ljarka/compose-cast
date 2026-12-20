@@ -221,4 +221,25 @@ class ComposeCastFlowTest {
         waitFor { state.readyId() == "dash" && liveSockets.size == 2 }
         assertEquals(listOf("/screens/dash/live", "/screens/dash/live"), liveSockets.toList())
     }
+
+    @Test
+    fun `a client pointing at a server app slug URL fetches screens and opens live sockets under that slug`() {
+        val port = runBlocking { server.engine.resolvedConnectors().first().port }
+        val slugClient = ComposeCastClient(ComposeCastConfig(serverUrl = "http://127.0.0.1:$port/default"))
+        try {
+            val navigator = ComposeCastNavigator(listOf(Action.Navigate("dash")))
+            var state: ComposeCastUiState? = null
+            compose.setContent {
+                ComposeCastFlow(slugClient, navigator, Modifier.fillMaxSize(), darkTheme = false, onStateChanged = {
+                    state = it
+                })
+            }
+            waitFor { state.readyId() == "dash" && liveSockets.size == 1 }
+            assertEquals(listOf("/default/screens/dash/live"), liveSockets.toList())
+            tapScreen()
+            waitFor { state.readyId() == "main" }
+        } finally {
+            slugClient.close()
+        }
+    }
 }

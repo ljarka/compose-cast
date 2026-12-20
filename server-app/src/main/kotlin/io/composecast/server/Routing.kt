@@ -4,11 +4,14 @@ import io.composecast.protocol.BrandConfig
 import io.composecast.protocol.ChromeJson
 import io.composecast.protocol.ErrorResponse
 import io.composecast.protocol.Headers
+import io.composecast.protocol.PublicApp
 import io.composecast.protocol.ScreenChrome
 import io.composecast.protocol.VersionInfo
 import io.composecast.server.sdk.ImageMode
 import io.composecast.server.sdk.RemoteScreen
 import io.composecast.server.sdk.RenderContext
+import io.composecast.server.store.AppSlug
+import io.ktor.http.CacheControl
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
@@ -19,14 +22,17 @@ import io.ktor.server.response.header
 import io.ktor.server.response.respond
 import io.ktor.server.response.respondBytes
 import io.ktor.server.response.respondText
+import io.ktor.server.routing.Route
 import io.ktor.server.routing.RoutingCall
 import io.ktor.server.routing.get
+import io.ktor.server.routing.route
 import io.ktor.server.routing.routing
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.net.URLEncoder
 
 fun Application.configureRouting(screens: LiveScreens, healthCheck: () -> Boolean = { true }) {
+    val hub = LiveScreenHub.of(this, screens)
     routing {
         get("/health") {
             val healthy = runCatching { withContext(Dispatchers.IO) { healthCheck() } }.getOrDefault(false)
@@ -36,105 +42,155 @@ fun Application.configureRouting(screens: LiveScreens, healthCheck: () -> Boolea
                 call.respond(HttpStatusCode.ServiceUnavailable, ErrorResponse("unhealthy", "Service is not ready"))
             }
         }
-        // Where the admin's QR code points: hands this server to the compose-cast Preview app (T-045).
-        get("/connect") {
-            val serverUrl = ConnectPage.serverUrl(call) ?: return@get call.respond(HttpStatusCode.BadRequest)
-            val screen = call.request.queryParameters["screen"]
-            if (screen != null &&
-                !ConnectPage.SCREEN.matches(screen)
-            ) {
-                return@get call.respond(HttpStatusCode.BadRequest)
-            }
-            call.response.header(HttpHeaders.CacheControl, "no-store")
-            call.respondText(ConnectPage.html(serverUrl, screen), ContentType.Text.Html)
-        }
         get("/version") {
             call.respond(VersionInfo(serverVersion = "1.0.0", protocolVersion = "1.0"))
         }
-        // Remote Compose binary document, rendered by the RC player in sdk-android.
-        // Query parameters are the screen's RenderContext.params (dynamic screens use them).
-        get("/screens/{id}") {
-            val screen = call.renderScreen(screens) ?: return@get
-            val etag = "\"${screen.etag}\""
-            call.response.header(HttpHeaders.ETag, etag)
-            // Clients may keep the document but must revalidate (cheap 304) before using it.
+        // Public list of apps hosted by this server (ADR 0062 §6, T-090).
+        get("/apps") {
+            val base = ConnectPage.serverUrl(call) ?: return@get call.respond(HttpStatusCode.BadRequest)
             call.response.header(HttpHeaders.CacheControl, "no-cache")
-            // Live screens (T-047): the app opens /screens/{id}/live for updates (also on a 304).
-            screen.definition.live?.let { call.response.header(Headers.LIVE, it.everyMs.toString()) }
-            if (etagMatches(call.request.headers[HttpHeaders.IfNoneMatch], etag)) {
-                return@get call.respond(HttpStatusCode.NotModified)
-            }
-            call.response.header(Headers.SCREEN_TITLE, URLEncoder.encode(screen.title, Charsets.UTF_8))
-            if (screen.chrome != ScreenChrome.DEFAULT) {
-                call.response.header(
-                    Headers.SCREEN_CHROME,
-                    URLEncoder.encode(ChromeJson.encode(screen.chrome), Charsets.UTF_8),
-                )
-            }
-            call.respondBytes(screen.document, ContentType.Application.OctetStream)
-        }
-        liveScreens(screens)
-        // Human-readable dump of the decoded document, for debugging in a browser or curl.
-        get("/screens/{id}/debug") {
-            val screen = call.renderScreen(screens) ?: return@get
-            val warnings = screen.definition.warnings()
-            val warningBlock = if (warnings.isEmpty()) {
-                ""
-            } else {
-                "warnings:\n${warnings.joinToString("\n") {
-                    "  - $it"
-                }}\n"
-            }
-            call.respondText(
-                "screen: ${screen.id}\ntitle: ${screen.title}\nsize: ${screen.size} bytes\n" +
-                    "etag: ${screen.etag}\n$warningBlock\n${screen.describe()}",
+            call.respond(
+                screens.apps().map { app ->
+                    PublicApp(app.slug, app.name, app.isDefault, "$base/${app.slug}")
+                },
             )
         }
-        get("/brand") {
-            val brand = screens.current.brand
-            val home = screens.homeScreen
-            val response = when {
-                brand != null && home != null -> brand.copy(homeScreen = home)
-                brand != null -> brand
-                home != null -> BrandConfig(
-                    name = "compose-cast",
-                    primaryColor = "#3B5BDB",
-                    secondaryColor = "#3B5BDB",
-                    homeScreen = home,
-                )
-                else -> return@get call.respond(
-                    HttpStatusCode.NotFound,
-                    ErrorResponse("brand_not_configured", "No brand configured"),
-                )
+        // Root serves the default app (backwards compatibility for installed apps on root URLs).
+        appRoutes(screens, hub) { screens.defaultSlug() }
+        // Every app is served under /{slug} (static routes above always take precedence in Ktor).
+        route("/{slug}") {
+            appRoutes(screens, hub) { call ->
+                (call as? RoutingCall)?.pathParameters?.get("slug")?.takeIf(AppSlug::isValid)
             }
-            call.respond(response)
-        }
-        // The app's bottom navigation bar (T-086, ADR 0061); no items = no bar.
-        get("/navigation") {
-            call.response.header(HttpHeaders.CacheControl, "no-cache")
-            call.respond(screens.current.navigation)
-        }
-        get("/screens") {
-            call.respond(screens.current.ids())
         }
     }
 }
 
-/** Renders `{id}` with the query parameters; responds 404 itself and returns null when unknown. */
-private suspend fun ApplicationCall.renderScreen(screens: LiveScreens): RemoteScreen? {
+/** Public routes of a single app, mounted at both `/` (default app) and `/{slug}` so they cannot drift. */
+private fun Route.appRoutes(screens: LiveScreens, hub: LiveScreenHub, resolveSlug: (ApplicationCall) -> String?) {
+    // Where the admin's QR code points: hands this app's /{slug} URL to the Preview app (T-045, ADR 0062 §4).
+    get("/connect") {
+        val serverUrl = ConnectPage.serverUrl(call) ?: return@get call.respond(HttpStatusCode.BadRequest)
+        val screen = call.request.queryParameters["screen"]
+        if (screen != null && !ConnectPage.SCREEN.matches(screen)) {
+            return@get call.respond(HttpStatusCode.BadRequest)
+        }
+        val (slug, _) = call.resolveApp(screens, resolveSlug) ?: return@get
+        call.response.header(HttpHeaders.CacheControl, "no-store")
+        call.respondText(ConnectPage.html("$serverUrl/$slug", screen), ContentType.Text.Html)
+    }
+    // Remote Compose binary document, rendered by the RC player in sdk-android.
+    // Query parameters are the screen's RenderContext.params (dynamic screens use them).
+    get("/screens/{id}") {
+        val (slug, _) = call.resolveApp(screens, resolveSlug) ?: return@get
+        val screen = call.renderScreen(screens, slug) ?: return@get
+        val etag = "\"${screen.etag}\""
+        call.response.header(HttpHeaders.ETag, etag)
+        // Clients may keep the document but must revalidate (cheap 304) before using it.
+        call.response.header(HttpHeaders.CacheControl, "no-cache")
+        // Live screens (T-047): the app opens /screens/{id}/live for updates (also on a 304).
+        screen.definition.live?.let { call.response.header(Headers.LIVE, it.everyMs.toString()) }
+        if (etagMatches(call.request.headers[HttpHeaders.IfNoneMatch], etag)) {
+            return@get call.respond(HttpStatusCode.NotModified)
+        }
+        call.response.header(Headers.SCREEN_TITLE, URLEncoder.encode(screen.title, Charsets.UTF_8))
+        if (screen.chrome != ScreenChrome.DEFAULT) {
+            call.response.header(
+                Headers.SCREEN_CHROME,
+                URLEncoder.encode(ChromeJson.encode(screen.chrome), Charsets.UTF_8),
+            )
+        }
+        call.respondBytes(screen.document, ContentType.Application.OctetStream)
+    }
+    liveScreens(screens, hub, resolveSlug)
+    // Human-readable dump of the decoded document, for debugging in a browser or curl.
+    get("/screens/{id}/debug") {
+        val (slug, _) = call.resolveApp(screens, resolveSlug) ?: return@get
+        val screen = call.renderScreen(screens, slug) ?: return@get
+        val warnings = screen.definition.warnings()
+        val warningBlock = if (warnings.isEmpty()) {
+            ""
+        } else {
+            "warnings:\n${warnings.joinToString("\n") { "  - $it" }}\n"
+        }
+        call.respondText(
+            "screen: ${screen.id}\ntitle: ${screen.title}\nsize: ${screen.size} bytes\n" +
+                "etag: ${screen.etag}\n$warningBlock\n${screen.describe()}",
+        )
+    }
+    get("/brand") {
+        val (slug, slot) = call.resolveApp(screens, resolveSlug) ?: return@get
+        val brand = slot.current.brand
+        val home = slot.homeScreen
+        val appName = screens.appInfo(slug)?.name?.takeIf { it.isNotBlank() }
+        val response = when {
+            brand != null -> brand.copy(
+                name = appName ?: brand.name,
+                homeScreen = home ?: brand.homeScreen,
+            )
+            home != null -> BrandConfig(
+                name = appName ?: "compose-cast",
+                primaryColor = "#3B5BDB",
+                secondaryColor = "#3B5BDB",
+                homeScreen = home,
+            )
+            else -> return@get call.respond(
+                HttpStatusCode.NotFound,
+                ErrorResponse("brand_not_configured", "No brand configured"),
+            )
+        }
+        call.respond(response)
+    }
+    // The app's bottom navigation bar (T-086, ADR 0061); no items = no bar.
+    get("/navigation") {
+        val (_, slot) = call.resolveApp(screens, resolveSlug) ?: return@get
+        call.response.header(HttpHeaders.CacheControl, "no-cache")
+        call.respond(slot.current.navigation)
+    }
+    get("/screens") {
+        val (_, slot) = call.resolveApp(screens, resolveSlug) ?: return@get
+        call.respond(slot.current.ids())
+    }
+    get("/media/{id}") {
+        val (_, slot) = call.resolveApp(screens, resolveSlug) ?: return@get
+        val id = call.pathParameters["id"].orEmpty()
+        val stored = slot.media?.get(id) ?: return@get call.respond(HttpStatusCode.NotFound)
+        call.response.header(
+            HttpHeaders.CacheControl,
+            CacheControl.MaxAge(maxAgeSeconds = 31_536_000).toString(),
+        )
+        call.respondBytes(stored.bytes, ContentType.parse(stored.contentType))
+    }
+}
+
+private suspend fun ApplicationCall.resolveApp(
+    screens: LiveScreens,
+    resolveSlug: (ApplicationCall) -> String?,
+): Pair<String, LiveScreens.AppSlot>? {
+    val slug = resolveSlug(this)
+    val slot = slug?.let(screens::app)
+    if (slug == null || slot == null) {
+        respond(HttpStatusCode.NotFound, ErrorResponse("unknown_app", "Unknown app"))
+        return null
+    }
+    return slug to slot
+}
+
+/** Renders `{id}` of [slug] with the query parameters; responds 404 itself and returns null when unknown. */
+private suspend fun ApplicationCall.renderScreen(screens: LiveScreens, slug: String): RemoteScreen? {
     // Path only: `parameters` also holds the query, where a screen param named `id` (a detail
     // screen's `?id=82`) would win over the screen id (T-031).
     val id = (this as RoutingCall).pathParameters["id"]!!
-    val context = renderContext(id)
+    val context = renderContext(id, slug)
     // Bound screens block on data sources (T-006): keep them off the request threads.
-    val registry = screens.registryFor(id)
+    val registry = screens.registryFor(slug, id)
     val screen = registry?.let { withContext(Dispatchers.IO) { it.render(id, context) } }
     if (screen == null) respond(HttpStatusCode.NotFound, ErrorResponse("screen_not_found", "Screen '$id' not found"))
     return screen
 }
 
 /** Query parameters and the client's RC version headers (T-004) of a request for screen [id]. */
-internal fun ApplicationCall.renderContext(id: String): RenderContext {
+internal fun ApplicationCall.renderContext(id: String, slug: String = AppSlug.DEFAULT): RenderContext {
     val params = request.queryParameters.entries().associate { (name, values) -> name to values.first() }
     val rawApiLevel = request.headers[Headers.RC_API_LEVEL]
     val rcApiLevel = rawApiLevel?.toIntOrNull()
@@ -157,7 +213,7 @@ internal fun ApplicationCall.renderContext(id: String): RenderContext {
         "url" -> ImageMode.ClientUrl
         else -> ImageMode.Embedded
     }
-    val imageBaseUrl = if (imageMode == ImageMode.ClientUrl) requestOrigin() else null
+    val imageBaseUrl = if (imageMode == ImageMode.ClientUrl) "${requestOrigin()}/$slug" else null
     val playerVersion = request.headers[Headers.PLAYER_VERSION]
     return RenderContext(
         params = params,

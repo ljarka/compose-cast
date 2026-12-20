@@ -30,6 +30,7 @@ This module only. **Do not** import `sdk-server`, `server-app`, or `sdk-android`
 | `Actions.kt` | `Actions` (wire type names, used only by the codec), `Headers` (HTTP headers, incl. `LIVE` = `X-Composecast-Live`), `PreviewIds` (`__preview-` prefix shared by server and app, ADR 0027/0030) |
 | `Chrome.kt` | Native app chrome (T-086, [ADR 0061](../docs/decisions/0061-native-app-chrome-toolbar-and-bottom-navigation.md)): `Toolbar`/`ToolbarAction`/`ToolbarNavigation` (`ScreenDefinition.toolbar`, `bottomBar`, `chrome`), `ScreenChrome` (header `Headers.SCREEN_CHROME`), `NavigationConfig`/`NavigationItem` (`GET /navigation`, `problems()`), `ChromeIcons` catalog, `ChromeJson` (strict authoring, lenient wire) |
 | `BrandConfig.kt` | Brand colors + font, served as JSON by `GET /brand`; `problems()` (field-named, same color rule as screens; admin settings) |
+| `PublicApp.kt` | Public app summary (`slug`, `name`, `default`, `url`) returned by `GET /apps` (T-090, ADR 0062) |
 
 ## Actions wire format
 

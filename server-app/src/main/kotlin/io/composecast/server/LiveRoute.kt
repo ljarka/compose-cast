@@ -3,10 +3,10 @@ package io.composecast.server
 import io.composecast.server.sdk.RenderContext
 import io.ktor.http.decodeURLPart
 import io.ktor.server.application.Application
+import io.ktor.server.application.ApplicationCall
 import io.ktor.server.application.install
 import io.ktor.server.request.path
 import io.ktor.server.routing.Route
-import io.ktor.server.routing.application
 import io.ktor.server.websocket.WebSocketServerSession
 import io.ktor.server.websocket.WebSockets
 import io.ktor.server.websocket.pingPeriod
@@ -26,36 +26,44 @@ internal fun Application.installLiveScreens() {
 }
 
 /**
- * `ws(s)://…/screens/{id}/live?params` — live screens (T-047, [ADR 0029]): binary frames, each a
- * Remote Compose document. The first one is full; afterwards a frame is sent only when something
- * changed — a data-update document (`DOC_DATA_UPDATE`) when only data changed, the full document
- * when the structure changed. Same query and version headers as `GET /screens/{id}`. A screen
- * that is not live, unknown, missing a parameter or too new for the client closes the socket
- * with `CANNOT_ACCEPT` and the reason; the app keeps what `GET` gave it.
+ * `ws(s)://…[/{slug}]/screens/{id}/live?params` — live screens (T-047, [ADR 0029], per app since
+ * T-090): binary frames, each a Remote Compose document. The first one is full; afterwards a frame
+ * is sent only when something changed — a data-update document (`DOC_DATA_UPDATE`) when only data
+ * changed, the full document when the structure changed. Same query and version headers as
+ * `GET [/{slug}]/screens/{id}`. Unknown app / screen / not live / missing param / too old closes
+ * the socket with `CANNOT_ACCEPT` and the reason; the app keeps what `GET` gave it.
  */
-internal fun Route.liveScreens(screens: LiveScreens) {
-    // T-056: one render loop per (screen, params, client RC version), shared by its viewers.
-    val hub = LiveScreenHub.of(application, screens)
+internal fun Route.liveScreens(screens: LiveScreens, hub: LiveScreenHub, resolveSlug: (ApplicationCall) -> String?) {
     webSocket("/screens/{id}/live") {
+        val slug = resolveSlug(call)
+        if (slug == null || screens.app(slug) == null) {
+            return@webSocket refuse("unknown app")
+        }
         // From the path: a screen param named `id` in the query must not win (as in GET, T-031).
-        val id = call.request.path().removePrefix("/screens/").removeSuffix("/live").decodeURLPart()
-        stream(id, call.renderContext(id), hub)
+        val path = call.request.path()
+        val id = path.substringAfter("/screens/").removeSuffix("/live").decodeURLPart()
+        stream(slug, id, call.renderContext(id, slug), hub)
     }
 }
 
 /** Sends the shared feed's frames until the client leaves or the screen is refused; logs open/close (one line each). */
-private suspend fun WebSocketServerSession.stream(id: String, context: RenderContext, hub: LiveScreenHub) {
+private suspend fun WebSocketServerSession.stream(
+    slug: String,
+    id: String,
+    context: RenderContext,
+    hub: LiveScreenHub,
+) {
     val log = call.application.environment.log
     var sent = 0
-    log.info("Live '{}' opened", id)
+    log.info("Live '{}/{}' opened", slug, id)
     try {
-        val refusal = hub.watch(id, context) { document ->
+        val refusal = hub.watch(id, context, appSlug = slug) { document ->
             send(Frame.Binary(true, document))
             sent++
         }
         if (refusal != null) refuse(refusal)
     } finally {
-        log.info("Live '{}' closed after {} frames", id, sent)
+        log.info("Live '{}/{}' closed after {} frames", slug, id, sent)
     }
 }
 

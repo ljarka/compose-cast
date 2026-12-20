@@ -5,6 +5,7 @@ import io.composecast.server.sdk.LiveFrames
 import io.composecast.server.sdk.RenderContext
 import io.composecast.server.sdk.ScreenParameterException
 import io.composecast.server.sdk.UnsupportedClientVersionException
+import io.composecast.server.store.AppSlug
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -37,19 +38,25 @@ internal class LiveFramesSource(private val frames: LiveFrames) : LiveSource {
 }
 
 /**
- * Live screen fan-out (T-056): one render loop per `(screen, RenderContext)` — params and client RC
- * version included, so every viewer of a feed gets documents built for its own capabilities —
- * shared by every viewer of it. The loop starts with the first viewer and stops when the last one
- * leaves. A viewer joining a running feed first gets the latest full document, then the same data
- * updates as everybody else (a data update carries values, not a diff to a viewer's own state:
- * ADR 0029). N viewers of a dashboard = one upstream fetch and one render per tick, not N.
+ * Live screen fan-out (T-056, keyed per app since T-090): one render loop per
+ * `(appSlug, screen, RenderContext)` — params and client RC version included — shared by every
+ * viewer of it. The loop starts with the first viewer and stops when the last one leaves. A viewer
+ * joining a running feed first gets the latest full document, then the same data updates as
+ * everybody else (ADR 0029). N viewers of a dashboard = one upstream fetch and one render per tick.
  */
 internal class LiveScreenHub(
     private val scope: CoroutineScope,
     private val renderDispatcher: CoroutineDispatcher = Dispatchers.IO,
-    private val source: (id: String, context: RenderContext) -> LiveSource,
+    private val source: (appSlug: String, id: String, context: RenderContext) -> LiveSource,
 ) {
-    private data class Key(val id: String, val context: RenderContext)
+    /** Single-app convenience constructor for tests. */
+    constructor(
+        scope: CoroutineScope,
+        renderDispatcher: CoroutineDispatcher = Dispatchers.IO,
+        singleSource: (id: String, context: RenderContext) -> LiveSource,
+    ) : this(scope, renderDispatcher, { _, id, context -> singleSource(id, context) })
+
+    private data class Key(val appSlug: String, val id: String, val context: RenderContext)
 
     private sealed interface Event {
         class Send(val document: ByteArray) : Event
@@ -73,8 +80,13 @@ internal class LiveScreenHub(
      * null) or the screen is refused (returns the close reason: not found, missing parameter, app
      * too old, not live, first data fetch failed, or the viewer fell [BACKLOG] frames behind).
      */
-    suspend fun watch(id: String, context: RenderContext, send: suspend (ByteArray) -> Unit): String? {
-        val key = Key(id, context)
+    suspend fun watch(
+        id: String,
+        context: RenderContext,
+        appSlug: String = AppSlug.DEFAULT,
+        send: suspend (ByteArray) -> Unit,
+    ): String? {
+        val key = Key(appSlug, id, context)
         val inbox = Channel<Event>(BACKLOG)
         val feed = synchronized(lock) {
             val feed = feeds.getOrPut(key) { Feed() }
@@ -103,7 +115,7 @@ internal class LiveScreenHub(
     }
 
     private suspend fun produce(key: Key, feed: Feed) {
-        val frames = source(key.id, key.context)
+        val frames = source(key.appSlug, key.id, key.context)
         while (currentCoroutineContext().isActive) {
             var document: ByteArray? = null
             val refusal = try {
@@ -121,7 +133,7 @@ internal class LiveScreenHub(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                log.error("Live '{}' failed", key.id, e)
+                log.error("Live '{}/{}' failed", key.appSlug, key.id, e)
                 "server error"
             }
             synchronized(lock) {
@@ -148,8 +160,8 @@ internal class LiveScreenHub(
         const val BACKLOG = 50
 
         /** The hub of [LiveFrames] for [screens]: the registry is looked up every tick (publish/reload reach feeds). */
-        fun of(scope: CoroutineScope, screens: LiveScreens) = LiveScreenHub(scope) { id, context ->
-            LiveFramesSource(LiveFrames(id, context) { screens.registryFor(id) })
+        fun of(scope: CoroutineScope, screens: LiveScreens) = LiveScreenHub(scope) { appSlug, id, context ->
+            LiveFramesSource(LiveFrames(id, context) { screens.registryFor(appSlug, id) })
         }
     }
 }

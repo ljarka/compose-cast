@@ -52,6 +52,9 @@ class AdminScreens(
     /** Apps table (T-089); when set, `apps.name` is kept in sync with the published brand's name. */
     private val apps: AppStore? = null,
 ) {
+    /** Slug of the app this [AdminScreens] manages. */
+    val appId: String get() = screens.appId
+
     private val effectiveImageLoader: ImageLoader = if (media == null) {
         imageLoader
     } else {
@@ -206,7 +209,11 @@ class AdminScreens(
         liveComponents: Map<String, String> = components?.live().orEmpty(),
         navigationJson: String? = settings[SettingsStore.NAVIGATION],
     ): ScreenRegistry = composeCast(effectiveImageLoader, dataLoader, env) {
-        brandJson?.let { brand(Json.decodeFromString(BrandConfig.serializer(), it)) }
+        brandJson?.let {
+            val stored = Json.decodeFromString(BrandConfig.serializer(), it)
+            val appName = apps?.get(screens.appId)?.name?.takeIf { n -> n.isNotBlank() }
+            brand(if (appName != null) stored.copy(name = appName) else stored)
+        }
         liveComponents.toSortedMap().forEach { (id, json) -> component(ComponentJson.decode(json, "component '$id'")) }
         live.toSortedMap().forEach { (id, json) -> screen(ScreenJson.decode(json, source = "screen '$id'")) }
         navigationJson?.let { navigation(ChromeJson.decodeNavigation(it, "navigation")) }
@@ -319,40 +326,41 @@ internal fun AdminAuth.bootstrapFromEnv(email: String?, password: String?) {
 /** [ScreenPublishing] for `server-admin`: publishes through [AdminScreens] and swaps [live]. */
 class AdminPublishing(private val admin: AdminScreens, private val live: LiveScreens) : ScreenPublishing {
     private val log = LoggerFactory.getLogger(AdminPublishing::class.java)
+    private val appId: String get() = admin.appId
 
     override fun publish(id: String, json: String, by: String) = failsAsPublishException {
         admin.publish(id, json, by) { registry ->
-            live.replace(registry)
-            live.replaceHome(admin.homeScreen())
+            live.replace(appId, registry)
+            live.replaceHome(appId, admin.homeScreen())
         }
     }
 
     override fun rollback(id: String, revisionId: Int, by: String) = failsAsPublishException {
         admin.rollback(id, revisionId, by) { registry ->
-            live.replace(registry)
-            live.replaceHome(admin.homeScreen())
+            live.replace(appId, registry)
+            live.replaceHome(appId, admin.homeScreen())
         }
     }
 
     override fun publishBrand(brandJson: String) = failsAsPublishException {
-        admin.publishBrand(brandJson, live::replace)
+        admin.publishBrand(brandJson) { live.replace(appId, it) }
     }
 
     override fun publishNavigation(navigationJson: String) = failsAsPublishException {
-        admin.publishNavigation(navigationJson, live::replace)
+        admin.publishNavigation(navigationJson) { live.replace(appId, it) }
     }
 
-    override fun navigation(): NavigationConfig = live.current.navigation
+    override fun navigation(): NavigationConfig = live.app(appId)?.current?.navigation ?: NavigationConfig.EMPTY
 
     override fun preview(json: String, owner: String): String {
         var id = ""
-        failsAsPublishException { id = live.previews.open(owner, screenId(json)) { admin.preview(json, it) } }
+        failsAsPublishException { id = live.previews.open(owner, screenId(json), appId) { admin.preview(json, it) } }
         return id
     }
 
     override fun updatePreview(json: String, owner: String) {
         try {
-            live.previews.update(owner, screenId(json)) { admin.preview(json, it) }
+            live.previews.update(owner, screenId(json), appId) { admin.preview(json, it) }
         } catch (e: Exception) {
             // The draft is saved; the phone keeps the last preview that built (e.g. a missing secret).
             log.warn("Preview not updated: {}", e.message)
@@ -364,15 +372,15 @@ class AdminPublishing(private val admin: AdminScreens, private val live: LiveScr
     private fun screenId(json: String) = ScreenJson.decode(json, source = "preview").id
 
     override fun publishComponent(id: String, json: String, by: String) = failsAsPublishException {
-        admin.publishComponent(id, json, by, live::replace)
+        admin.publishComponent(id, json, by) { live.replace(appId, it) }
     }
 
     override fun rollbackComponent(id: String, revisionId: Int, by: String) = failsAsPublishException {
-        admin.rollbackComponent(id, revisionId, by, live::replace)
+        admin.rollbackComponent(id, revisionId, by) { live.replace(appId, it) }
     }
 
     override fun deleteComponent(id: String) = failsAsPublishException {
-        admin.deleteComponent(id, live::replace)
+        admin.deleteComponent(id) { live.replace(appId, it) }
     }
 
     override fun componentDocument(json: String): ByteArray {
@@ -382,11 +390,11 @@ class AdminPublishing(private val admin: AdminScreens, private val live: LiveScr
     }
 
     override fun setHome(id: String) = failsAsPublishException {
-        admin.setHome(id, live::replaceHome)
+        admin.setHome(id) { live.replaceHome(appId, it) }
     }
 
     override fun delete(id: String) = failsAsPublishException {
-        admin.delete(id, live::replace)
+        admin.delete(id) { live.replace(appId, it) }
     }
 
     override fun describe(json: String): String {

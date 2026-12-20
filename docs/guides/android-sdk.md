@@ -27,7 +27,9 @@ slots with minimal defaults.
 - Android `minSdk 26` (the Remote Compose player), a Jetpack Compose app.
 - A compose-cast server to talk to: [install one](../playbooks/install-server.md) or run the demo
   locally (`./gradlew :server-app:run` → `http://localhost:8080`; from the emulator use
-  `http://10.0.2.2:8080`).
+  `http://10.0.2.2:8080`). When one server hosts several apps ([ADR 0062](../decisions/0062-several-apps-per-server.md)),
+  include the app's slug in `serverUrl` (e.g. `https://cast.example.com/allegro`); no other SDK
+  change is needed.
 - Toolchain the sample uses: AGP 9.5.1 (built-in Kotlin — do **not** apply
   `org.jetbrains.kotlin.android`), Kotlin Compose plugin 2.4.21, `compileSdk 37`.
 

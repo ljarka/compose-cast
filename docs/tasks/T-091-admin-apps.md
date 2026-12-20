@@ -1,6 +1,6 @@
 # T-091 — Several apps per server: apps in the admin panel, roles per app
 
-Status: queued (after T-090) · ADR [0062](../decisions/0062-several-apps-per-server.md) · Roadmap: M3 ·
+Status: ready · ADR [0062](../decisions/0062-several-apps-per-server.md) · Roadmap: M3 ·
 Depends on: T-089, T-090 · Module: server-admin, server-store, docs
 
 ## Goal (owner)

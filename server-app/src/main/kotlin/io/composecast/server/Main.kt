@@ -130,7 +130,19 @@ fun main() {
             userStore.deleteExpiredSessions()
             val auth = AdminAuth(userStore)
             auth.bootstrapFromEnv(System.getenv("COMPOSECAST_ADMIN_EMAIL"), System.getenv("COMPOSECAST_ADMIN_PASSWORD"))
-            LiveScreens(adminScreens.load(), initialHome = adminScreens.homeScreen()).also { live ->
+            LiveScreens.fromStore(appStore) { slug ->
+                loadAppSlot(
+                    database,
+                    appStore,
+                    slug,
+                    defaultApp,
+                    adminScreens,
+                    imageLoader,
+                    dataLoader,
+                )
+            }.also { live ->
+                // Fail fast on startup for the default app if one exists.
+                live.defaultApp()
                 admin = AdminPanelConfig(
                     auth,
                     AdminStores(appStore, serverSettings, screenStore, settingsStore, componentStore, mediaStore),
@@ -224,19 +236,6 @@ fun Application.module(
             it.trustedProxyCidrs,
             it.authoring,
         )
-        it.stores.media?.let { mediaStore ->
-            routing {
-                get("/media/{id}") {
-                    val id = call.parameters["id"].orEmpty()
-                    val stored = mediaStore.get(id) ?: return@get call.respond(HttpStatusCode.NotFound)
-                    call.response.header(
-                        HttpHeaders.CacheControl,
-                        CacheControl.MaxAge(maxAgeSeconds = 31_536_000).toString(),
-                    )
-                    call.respondBytes(stored.bytes, ContentType.parse(stored.contentType))
-                }
-            }
-        }
         it.pruneExpiredSessions?.let { prune ->
             launch {
                 while (isActive) {
@@ -256,4 +255,30 @@ fun Application.module(
 internal fun previewRendererUrl(env: (String) -> String?): String? = env("COMPOSECAST_PREVIEW_RENDERER_URL")?.takeIf {
     it.isNotBlank() &&
         env("COMPOSECAST_PREVIEW_RENDERER")?.trim() != "0"
+}
+
+private fun loadAppSlot(
+    database: io.composecast.server.store.StoreDatabase,
+    appStore: AppStore,
+    slug: String,
+    defaultApp: String,
+    defaultAdmin: AdminScreens,
+    imageLoader: HttpImageLoader,
+    dataLoader: HttpDataLoader,
+): LiveScreens.AppSlot {
+    val appMedia = MediaStore(database).forApp(slug)
+    val appAdmin = if (slug == defaultApp) {
+        defaultAdmin
+    } else {
+        AdminScreens(
+            ScreenStore(database).forApp(slug),
+            SettingsStore(database).forApp(slug),
+            imageLoader,
+            dataLoader = dataLoader,
+            components = ComponentStore(database).forApp(slug),
+            media = appMedia,
+            apps = appStore,
+        )
+    }
+    return LiveScreens.AppSlot(slug, appAdmin.load(), appAdmin.homeScreen(), appMedia)
 }
