@@ -1,5 +1,6 @@
 package io.composecast.server.admin
 
+import io.composecast.server.store.AgentTokenStore
 import io.composecast.server.store.AiLessonStore
 import io.composecast.server.store.ServerSettingsStore
 import io.ktor.http.HttpStatusCode
@@ -13,121 +14,78 @@ import io.ktor.server.routing.post
 import io.ktor.server.routing.route
 
 /**
- * `/admin/agents`: everything about AI in one place (owner 2026-12-19). The server's own AI — the
- * assistant's and the image model's provider (admins change them), the lessons the screen AI learnt
- * (editors approve them, T-080) — and the tokens of people's own agents for MCP (editors create
- * their own, T-084). Everyone logged in can read the page.
+ * `/admin/apps/{slug}/agents` (T-084, T-091): personal agent tokens scoped to this app.
+ * Server-wide AI providers and AI lessons live on `/admin/server`.
  */
-internal fun Route.agentsPages(settings: ServerSettingsStore, lessons: AiLessonStore?, tokens: AgentTokens?) {
-    // The address the v0.18.0 panel and its release notes used for agent tokens.
-    get("/tokens") { call.seeOther("/admin/agents#tokens") }
+internal fun Route.agentsPages(tokenStore: AgentTokenStore?, auth: AdminAuth) {
+    get("/tokens") { call.seeOther("${call.appBase}/agents#tokens") }
     route("/agents") {
         get {
+            val ctx = call.appContext
+            val tokens = tokenStore?.let { AgentTokens(it.forApp(ctx.slug), auth) }
             val notice = NOTICES.entries.firstOrNull { it.key in call.request.queryParameters }?.value.orEmpty()
-            call.agentsPage(settings, tokens, AiForm.current(settings), notice = notice)
+            call.agentsPage(tokens, notice = notice)
         }
-        post("/ai") {
-            if (call.adminUser.role != Role.ADMIN) return@post call.respond(HttpStatusCode.Forbidden)
-            val (form, problems) = AiForm.receive(
-                call.receiveParameters().entries().associate { (k, v) ->
-                    k to v.firstOrNull().orEmpty().trim()
-                },
-            )
-            if (problems.isNotEmpty()) {
-                call.response.status(HttpStatusCode.UnprocessableEntity)
-                return@post call.agentsPage(settings, tokens, form, aiProblems = problems)
-            }
-            form.save(settings)
-            call.seeOther("/admin/agents?saved#ai")
-        }
-        lessons?.let { store ->
-            post("/lessons/{lesson}/{decision}") {
-                if (!call.adminUser.role.canEdit) return@post call.respond(HttpStatusCode.Forbidden)
-                val id = call.parameters["lesson"]?.toIntOrNull()
-                    ?: return@post call.respond(HttpStatusCode.NotFound)
-                when (call.parameters["decision"]) {
-                    "approve" -> store.approve(id, MAX_AI_LESSONS).first
-                        ?: return@post call.respond(HttpStatusCode.NotFound)
-                    "delete" -> if (!store.delete(id)) return@post call.respond(HttpStatusCode.NotFound)
-                    else -> return@post call.respond(HttpStatusCode.NotFound)
-                }
-                call.seeOther("/admin/agents#lessons")
-            }
-        }
-        tokens?.let { agentTokens ->
+        tokenStore?.let { rawStore ->
             post("/tokens") {
+                val ctx = call.appContext
+                val agentTokens = AgentTokens(rawStore.forApp(ctx.slug), auth)
                 val form = call.receiveParameters()
                 val name = form["name"].orEmpty()
                 val role = Role.of(form["role"].orEmpty())
                 val validity = form["validity"].orEmpty()
+                val effectiveUser = call.adminUser.copy(role = ctx.effectiveRole)
                 val created = try {
                     requireNotNull(role) { "Choose a role." }
                     require(validity in AgentTokens.VALIDITY) { "Choose how long the token is valid." }
-                    agentTokens.create(call.adminUser, name, role, AgentTokens.VALIDITY.getValue(validity))
+                    agentTokens.create(effectiveUser, name, role, AgentTokens.VALIDITY.getValue(validity))
                 } catch (e: IllegalArgumentException) {
                     call.response.status(HttpStatusCode.UnprocessableEntity)
                     return@post call.agentsPage(
-                        settings,
-                        tokens,
-                        AiForm.current(settings),
+                        agentTokens,
                         tokenError = e.message.orEmpty(),
                         newTokenName = name,
                     )
                 }
                 // Shown on this response only: the token is not stored and cannot be shown again.
-                call.agentsPage(settings, tokens, AiForm.current(settings), created = created)
+                call.agentsPage(agentTokens, created = created)
             }
             post("/tokens/{id}/revoke") {
+                val ctx = call.appContext
+                val agentTokens = AgentTokens(rawStore.forApp(ctx.slug), auth)
                 if (!agentTokens.revoke(call.adminUser, call.parameters["id"].orEmpty())) {
                     return@post call.respond(HttpStatusCode.NotFound)
                 }
-                call.seeOther("/admin/agents?revoked#tokens")
+                call.seeOther("${ctx.basePath}/agents?revoked#tokens")
             }
         }
     }
 }
 
 private val NOTICES = mapOf(
-    "saved" to "AI settings saved.",
     "revoked" to "Token revoked.",
 )
 
 /** Where the MCP endpoint is mounted (inside `/admin`). */
 internal const val MCP_PATH = "/admin/api/mcp"
 
-@Suppress("LongParameterList")
 private suspend fun ApplicationCall.agentsPage(
-    settings: ServerSettingsStore,
     tokens: AgentTokens?,
-    ai: AiForm,
     notice: String = "",
-    aiProblems: List<String> = emptyList(),
     tokenError: String = "",
     newTokenName: String = "",
     created: AgentTokens.Created? = null,
 ) {
+    val ctx = appContext
     val user = adminUser
+    val role = ctx.effectiveRole
     val endpoint = (publicServerUrl() ?: "https://<your server>") + MCP_PATH
-    val lessons = application.attributes.getOrNull(AiLessonStoreKey)
     respondTemplate(
         "admin/agents.ftl",
         page("Agents") + mapOf(
-            "isAdmin" to (user.role == Role.ADMIN),
             "notice" to notice,
-            "aiProblems" to aiProblems,
-            "aiProvider" to ai.provider,
-            "aiBaseUrl" to ai.baseUrl,
-            "aiModel" to ai.model,
-            "hasAiApiKey" to !settings[AppKeys.AI_API_KEY].isNullOrEmpty(),
-            "aiImageProvider" to ai.imageProvider,
-            "aiImageBaseUrl" to ai.imageBaseUrl,
-            "aiImageModel" to ai.imageModel,
-            "hasAiImageApiKey" to !settings[AppKeys.AI_IMAGE_API_KEY].isNullOrEmpty(),
-            "hasLessons" to (lessons != null),
-            "lessons" to lessons?.list().orEmpty().map(::lessonRow),
-            "maxLessons" to MAX_AI_LESSONS,
             "hasTokens" to (tokens != null),
-            "tokens" to tokens?.takeIf { user.role.canEdit }?.list(user).orEmpty().map { t ->
+            "tokens" to tokens?.takeIf { role.canEdit }?.list(user).orEmpty().map { t ->
                 mapOf(
                     "id" to t.id,
                     "name" to t.name,
@@ -138,8 +96,8 @@ private suspend fun ApplicationCall.agentsPage(
                     *timeFields("lastUsedAt", t.lastUsedAt).toTypedArray(),
                 )
             },
-            "roles" to Role.entries.filter { it <= user.role }.map { it.id },
-            "defaultRole" to Role.EDITOR.coerceAtMost(user.role).id,
+            "roles" to Role.entries.filter { it <= role }.map { it.id },
+            "defaultRole" to Role.EDITOR.coerceAtMost(role).id,
             "validities" to AgentTokens.VALIDITY.keys.toList(),
             "endpoint" to endpoint,
             "tokenError" to tokenError,
@@ -148,7 +106,7 @@ private suspend fun ApplicationCall.agentsPage(
             "createdName" to (created?.info?.name ?: ""),
             "command" to (
                 created?.let {
-                    "claude mcp add --transport http composecast $endpoint " +
+                    "claude mcp add --transport http compose-cast-${ctx.slug} $endpoint " +
                         "--header \"Authorization: Bearer ${it.token}\""
                 } ?: ""
                 ),
@@ -156,8 +114,8 @@ private suspend fun ApplicationCall.agentsPage(
     )
 }
 
-/** One row of the lessons table (T-080). */
-private fun lessonRow(lesson: AiLessonStore.Lesson) = mapOf(
+/** One row of the lessons table (T-080, shown on `/admin/server`). */
+internal fun lessonRow(lesson: AiLessonStore.Lesson) = mapOf(
     "id" to lesson.id,
     "approved" to lesson.approved,
     "text" to lesson.text,
@@ -173,7 +131,7 @@ private fun lessonRow(lesson: AiLessonStore.Lesson) = mapOf(
 )
 
 /** The AI providers form: the assistant (chat) and image generation, kept in `server_settings`. */
-private data class AiForm(
+internal data class AiForm(
     val provider: String = "",
     val baseUrl: String = "",
     val model: String = "",

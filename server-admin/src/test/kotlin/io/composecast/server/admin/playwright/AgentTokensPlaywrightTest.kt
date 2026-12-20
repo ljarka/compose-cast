@@ -27,34 +27,32 @@ class AgentTokensPlaywrightTest {
             env.newContext().use { context ->
                 val page = context.newPage()
                 env.loginAsAdmin(page)
-                page.navigate("/admin/screens")
-                page.click("nav.rail a[href='/admin/agents']")
-                page.waitForURL("**/admin/agents")
+                page.navigate("/admin/apps/default/screens")
+                page.click("nav.rail a[href='/admin/apps/default/agents']")
+                page.waitForURL("**/admin/apps/default/agents")
                 assertThat(page.locator("h1")).containsText("Agents")
-                assertThat(page.locator("#ai")).containsText("AI Assistant")
                 assertThat(page.locator("#tokens")).containsText("No tokens yet.")
 
                 page.fill("#token-name", "claude-code")
                 page.selectOption("#token-role", "editor")
-                page.click("form[action='/admin/agents/tokens'] button[type=submit]")
+                page.click("form[action='/admin/apps/default/agents/tokens'] button[type=submit]")
                 assertThat(page.locator("#created-token")).isVisible()
-                val token = page.inputValue("#token-value")
+                val token = page.locator("#created-token").textContent()!!.trim()
                 assertTrue(token.startsWith("cca_"), token)
                 assertTrue(
-                    page.inputValue(
-                        "#token-command",
-                    ).contains("claude mcp add --transport http composecast ${env.baseUrl}/admin/api/mcp"),
+                    page.locator("#tokens pre").textContent()!!
+                        .contains("claude mcp add --transport http compose-cast-default ${env.baseUrl}/admin/api/mcp"),
                 )
 
                 val listed = toolsList(env.baseUrl, token)
                 assertEquals(200, listed.statusCode(), listed.body())
                 assertTrue("\"save_draft\"" in listed.body(), listed.body())
 
-                page.navigate("/admin/agents")
+                page.navigate("/admin/apps/default/agents")
                 assertThat(page.locator("#tokens table")).containsText("claude-code")
                 assertThat(page.locator("body")).not().containsText(token)
                 page.click("button[aria-label='Revoke claude-code']")
-                page.waitForURL("**/admin/agents?revoked#tokens")
+                page.waitForURL("**/admin/apps/default/agents?revoked#tokens")
                 assertThat(page.locator("#tokens")).containsText("No tokens yet.")
                 assertEquals(401, toolsList(env.baseUrl, token).statusCode())
             }
@@ -67,12 +65,12 @@ class AgentTokensPlaywrightTest {
             env.newContext().use { context ->
                 val page = context.newPage()
                 env.loginAsAdmin(page)
-                page.navigate("/admin/agents")
+                page.navigate("/admin/server")
                 page.selectOption("#aiProvider", "ollama")
                 page.fill("#aiBaseUrl", "http://host.docker.internal:11434")
                 page.fill("#aiModel", "gemma3")
-                page.click("form[action='/admin/agents/ai'] button[type=submit]")
-                page.waitForURL("**/admin/agents?saved#ai")
+                page.click("form[action='/admin/server/ai'] button[type=submit]")
+                page.waitForURL("**/admin/server?saved#ai")
                 assertThat(page.getByText("AI settings saved.")).isVisible()
                 assertEquals("gemma3", page.inputValue("#aiModel"))
                 assertEquals("ollama", env.host.serverSettings[io.composecast.server.admin.AppKeys.AI_PROVIDER])

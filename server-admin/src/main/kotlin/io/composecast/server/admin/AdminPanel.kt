@@ -61,7 +61,7 @@ import kotlinx.serialization.Serializable
 fun Application.adminPanel(
     auth: AdminAuth,
     stores: AdminStores,
-    publishing: ScreenPublishing,
+    publishing: AppPublishing,
     allowHttp: Boolean = false,
     allowPrivateApiHosts: Boolean = false,
     phoneRenderer: PhoneRenderer? = null,
@@ -83,6 +83,7 @@ fun Application.adminPanel(
                 chatHistory = authoring.chat,
                 lessons = authoring.lessons,
                 agentTokens = authoring.agentTokens?.let { AgentTokens(it, auth) },
+                rawAgentTokens = authoring.agentTokens,
             ),
         )
     }
@@ -137,13 +138,15 @@ internal data class AdminAiSupport(
     val lessons: AiLessonStore? = null,
     /** T-084: agent tokens for MCP clients; null = no agent tokens section and no `/admin/api/mcp`. */
     val agentTokens: AgentTokens? = null,
+    /** T-091: unscoped token store so `/admin/apps/{slug}/agents` creates/lists tokens per app. */
+    val rawAgentTokens: AgentTokenStore? = null,
 )
 
 /** [extra] adds routes behind the login (tests use it to check the role policy on mutating routes). */
 internal fun Route.adminRoutes(
     auth: AdminAuth,
     stores: AdminStores,
-    publishing: ScreenPublishing,
+    publishing: AppPublishing,
     allowHttp: Boolean,
     probe: ApiProbe = ApiProbe(),
     phoneRenderer: PhoneRenderer? = null,
@@ -156,6 +159,7 @@ internal fun Route.adminRoutes(
     val serverSettings = stores.serverSettings
     val apps = stores.apps
     val components = stores.components
+    val defaultPublishing = publishing.forApp(apps.default()?.slug ?: io.composecast.server.store.AppSlug.DEFAULT)
     phoneRenderer?.let { application.attributes.put(PhoneRendererKey, it) } // T-048: editors show the phone frame
     components?.let { application.attributes.put(ComponentStoreKey, it) } // T-049: palette "My components"
     ai.media?.let { application.attributes.put(MediaStoreKey, it) }
@@ -181,94 +185,151 @@ internal fun Route.adminRoutes(
         // Vendored third-party scripts and styles (HTMX, CodeMirror), served by the panel itself so
         // it works without internet access (ADR 0046). Public: open-source files, no user data.
         staticResources("/assets/vendor", "admin-assets/vendor")
-
-        get("/login") {
-            if (call.currentUser(auth) != null) return@get call.seeOther("/admin")
-            call.loginPage(error = call.insecureTransportError(allowHttp))
-        }
-        post("/login") {
-            val form = call.receiveParameters()
-            val email = form["email"].orEmpty()
-            call.insecureTransportError(allowHttp)?.let {
-                return@post call.loginPage(it, email, HttpStatusCode.BadRequest)
-            }
-            val clientIp = rateLimiter.clientKey(
-                call.request.origin.remoteAddress,
-                call.request.headers["X-Forwarded-For"],
-            )
-            if (rateLimiter.isLimited(clientIp)) {
-                return@post call.loginPage(
-                    "Too many failed login attempts. Try again later.",
-                    email,
-                    HttpStatusCode.TooManyRequests,
-                )
-            }
-            val password = form["password"].orEmpty()
-            val login = withContext(Dispatchers.Default) { auth.login(email, password) }
-            if (login == null) {
-                rateLimiter.recordFailure(clientIp)
-                return@post call.loginPage("Wrong email or password.", email, HttpStatusCode.Unauthorized)
-            }
-            rateLimiter.recordSuccess(clientIp)
-            call.sessions.set(AdminSession(login.token))
-            call.seeOther("/admin")
-        }
+        loginRoutes(auth, publishing, rateLimiter, allowHttp)
         // T-079: the phone authoring chat (JSON + bearer token), only with a chat store.
         ai.chatHistory?.let {
             mobileApi(
-                MobileApi(auth, screens, settings, serverSettings, publishing, it, ai.chat, rateLimiter, allowHttp),
+                MobileApi(
+                    auth,
+                    screens,
+                    settings,
+                    serverSettings,
+                    defaultPublishing,
+                    it,
+                    ai.chat,
+                    rateLimiter,
+                    allowHttp,
+                ),
             )
         }
-
         // T-084: MCP tools for agents (bearer agent token, no cookie).
         ai.agentTokens?.let { tokens ->
             mcpEndpoint("/api/mcp") { call ->
                 call.agentSession(tokens, rateLimiter, allowHttp) { identity ->
-                    AgentAuthoring(call, identity, screens, settings, publishing)
+                    AgentAuthoring(call, identity, screens, settings, defaultPublishing)
                 }
             }
         }
-
-        post("/logout") {
-            call.sessions.get<AdminSession>()?.let { session ->
-                auth.user(session.token)?.let { publishing.stopPreviews(it.previewOwner) } // T-032
-                auth.logout(session.token)
+        loggedIn(auth, apps) {
+            // T-091 (owner 2026-12-20): /admin always opens the apps list, even with 1 or 0 apps.
+            get { call.seeOther("/admin/apps") }
+            appsPages(stores, publishing)
+            serverPages(serverSettings, apps, ai.lessons)
+            usersPages(auth, apps)
+            phoneRenderer?.let {
+                get("/rc-player/{path...}") { call.respondRcPlayerAsset() }
             }
-            call.sessions.clear<AdminSession>()
-            call.seeOther("/admin/login")
+            legacyRedirects(apps)
+            inApp(stores, publishing) {
+                get { call.seeOther("${call.appBase}/screens") }
+                screenPages()
+                visualPages(probe, ai.chat)
+                settingsPages(auth, apps)
+                navigationPages()
+                agentsPages(ai.rawAgentTokens, auth)
+                templatesPages()
+                phoneRenderer?.let { phonePreview(it) }
+                components?.let { componentPages(phoneRenderer, ai.chat) }
+                ai.media?.let { mediaRoutes(serverSettings, ai.image) }
+                extra()
+            }
         }
+    }
+}
 
-        loggedIn(auth) {
-            // An app without screens starts at the templates (T-030): a working app in one click.
-            get { call.seeOther(if (screens.isEmpty()) "/admin/templates" else "/admin/screens") }
-            screenPages(screens, settings, publishing)
-            visualPages(screens, probe, publishing, settings, ai.chat)
-            settingsPages(settings, serverSettings, apps, publishing)
-            navigationPages(screens, publishing)
-            usersPages(auth)
-            agentsPages(serverSettings, ai.lessons, ai.agentTokens)
-            templatesPages(screens, settings, publishing)
-            phoneRenderer?.let { phonePreview(screens, publishing, it) }
-            components?.let { componentPages(it, screens, settings, publishing, phoneRenderer, ai.chat) }
-            ai.media?.let { mediaRoutes(it, serverSettings, ai.image) }
-            extra()
+private fun Route.loginRoutes(
+    auth: AdminAuth,
+    publishing: AppPublishing,
+    rateLimiter: LoginRateLimiter,
+    allowHttp: Boolean,
+) {
+    get("/login") {
+        if (call.currentUser(auth) != null) return@get call.seeOther("/admin")
+        call.loginPage(error = call.insecureTransportError(allowHttp))
+    }
+    post("/login") {
+        val form = call.receiveParameters()
+        val email = form["email"].orEmpty()
+        call.insecureTransportError(allowHttp)?.let {
+            return@post call.loginPage(it, email, HttpStatusCode.BadRequest)
+        }
+        val clientIp = rateLimiter.clientKey(
+            call.request.origin.remoteAddress,
+            call.request.headers["X-Forwarded-For"],
+        )
+        if (rateLimiter.isLimited(clientIp)) {
+            return@post call.loginPage(
+                "Too many failed login attempts. Try again later.",
+                email,
+                HttpStatusCode.TooManyRequests,
+            )
+        }
+        val password = form["password"].orEmpty()
+        val login = withContext(Dispatchers.Default) { auth.login(email, password) }
+        if (login == null) {
+            rateLimiter.recordFailure(clientIp)
+            return@post call.loginPage("Wrong email or password.", email, HttpStatusCode.Unauthorized)
+        }
+        rateLimiter.recordSuccess(clientIp)
+        call.sessions.set(AdminSession(login.token))
+        call.seeOther("/admin")
+    }
+    post("/logout") {
+        call.sessions.get<AdminSession>()?.let { session ->
+            auth.user(session.token)?.let { publishing.stopAllPreviews(it.previewOwner) } // T-032
+            auth.logout(session.token)
+        }
+        call.sessions.clear<AdminSession>()
+        call.seeOther("/admin/login")
+    }
+}
+
+/**
+ * Legacy pre-T-091 URLs (`/admin/screens…`, `/admin/components…`, `/admin/navigation`,
+ * `/admin/templates`, `/admin/settings`, `/admin/agents`, `/admin/tokens`) redirect to the default
+ * app (or `/admin/apps` when 0 apps exist), so bookmarks and README links keep working.
+ */
+private fun Route.legacyRedirects(apps: AppStore) {
+    suspend fun ApplicationCall.redirectToDefault(subpath: String) {
+        val defaultSlug = apps.default()?.slug ?: return seeOther("/admin/apps")
+        val query = request.queryParameters.entries()
+            .flatMap { (k, vs) -> vs.map { "${k.urlEncoded()}=${it.urlEncoded()}" } }
+            .joinToString("&")
+        val suffix = if (query.isEmpty()) "" else "?$query"
+        seeOther("/admin/apps/$defaultSlug/$subpath$suffix")
+    }
+    listOf("screens", "components", "navigation", "templates", "settings", "agents", "tokens").forEach { root ->
+        get("/$root") { call.redirectToDefault(root) }
+        get("/$root/{tail...}") {
+            val tail = call.parameters.getAll("tail").orEmpty().joinToString("/")
+            call.redirectToDefault(if (tail.isEmpty()) root else "$root/$tail")
         }
     }
 }
 
 /** The template model every logged-in page starts from (`_layout.ftl`: title, user, role, canEdit). */
-internal fun ApplicationCall.page(title: String): Map<String, Any> = adminUser.let {
-    mapOf(
-        "title" to title,
-        "user" to it,
-        "role" to it.role.id,
-        "canEdit" to it.role.canEdit,
-        "isAdmin" to (it.role == Role.ADMIN),
-        "phone" to hasPhonePreview,
-        "hasComponents" to application.attributes.contains(ComponentStoreKey),
-        "debugMode" to isDebugMode,
-        "section" to section(request.path()),
-    )
+internal fun ApplicationCall.page(title: String): Map<String, Any> {
+    val user = adminUser
+    val ctx = appContextOrNull
+    val effectiveRole = ctx?.effectiveRole ?: user.role
+    val allApps = application.attributes.getOrNull(AppStoreKey)?.list().orEmpty()
+    return buildMap {
+        put("title", title)
+        put("user", user)
+        put("role", effectiveRole.id)
+        put("canEdit", effectiveRole.canEdit)
+        put("isAdmin", user.role == Role.ADMIN)
+        put("isAppAdmin", effectiveRole == Role.ADMIN)
+        put("phone", hasPhonePreview)
+        put("hasComponents", application.attributes.contains(ComponentStoreKey))
+        put("debugMode", isDebugMode)
+        put("section", section(request.path()))
+        put("appBase", ctx?.basePath ?: "")
+        put("allApps", allApps.map { mapOf("slug" to it.slug, "name" to it.name, "isDefault" to it.isDefault) })
+        if (ctx != null) {
+            put("app", mapOf("slug" to ctx.slug, "name" to ctx.app.name, "isDefault" to ctx.app.isDefault))
+        }
+    }
 }
 
 /** Whether admin debug mode (AI section reference IDs on headings) is enabled in server settings. */
@@ -290,14 +351,23 @@ internal val ApplicationCall.serverSettings: ServerSettingsStore?
     get() = application.attributes.getOrNull(ServerSettingsStoreKey)
 
 /** The side menu item a page belongs to (`_layout.ftl` marks it as the current page). */
-internal fun section(path: String): String = when {
-    path.startsWith("/admin/components") -> "components"
-    path.startsWith("/admin/templates") -> "templates"
-    path.startsWith("/admin/navigation") -> "navigation"
-    path.startsWith("/admin/users") -> "users"
-    path.startsWith("/admin/agents") || path.startsWith("/admin/tokens") -> "agents"
-    path.startsWith("/admin/settings") -> "settings"
-    else -> "screens" // screens, the visual editor, revisions
+internal fun section(path: String): String {
+    if (path == "/admin/apps" || path.startsWith("/admin/apps?") ||
+        path.matches(Regex("/admin/apps/[^/]+/(default|delete)"))
+    ) {
+        return "apps"
+    }
+    val sub = path.replaceFirst(Regex("^/admin/apps/[^/]+"), "/admin")
+    return when {
+        sub.startsWith("/admin/server") -> "server"
+        sub.startsWith("/admin/users") -> "users"
+        sub.startsWith("/admin/components") -> "components"
+        sub.startsWith("/admin/templates") -> "templates"
+        sub.startsWith("/admin/navigation") -> "navigation"
+        sub.startsWith("/admin/agents") || sub.startsWith("/admin/tokens") -> "agents"
+        sub.startsWith("/admin/settings") || sub.startsWith("/admin/members") -> "settings"
+        else -> "screens" // screens, the visual editor, revisions
+    }
 }
 
 /** Whose draft previews these are (T-032, ADR 0030): one preview per user and screen. */
@@ -310,12 +380,16 @@ internal val AdminUserKey = AttributeKey<AdminUser>("composecast.adminUser")
 internal val SAFE_METHODS = setOf(HttpMethod.Get, HttpMethod.Head, HttpMethod.Options)
 
 /**
- * Routes that need a session: without one GET redirects to the login page and anything else is 401;
- * a role that cannot edit gets 403 on every mutating method, whatever route is added here later.
+ * Routes that need a session: without one GET redirects to the login page and anything else is 401.
+ * Per-app routes (`/admin/apps/{slug}/…`) defer mutating role checks to [RequireApp]; server-level
+ * routes require server-level edit/admin rights (or [canEditAnyApp] for AI lessons).
  */
-private fun Route.loggedIn(auth: AdminAuth, build: Route.() -> Unit) {
+private fun Route.loggedIn(auth: AdminAuth, apps: AppStore, build: Route.() -> Unit) {
     val child = createChild(LoggedInSelector)
-    child.install(RequireUser) { this.auth = auth }
+    child.install(RequireUser) {
+        this.auth = auth
+        this.apps = apps
+    }
     child.build()
 }
 
@@ -328,16 +402,24 @@ private object LoggedInSelector : RouteSelector() {
 
 private class RequireUserConfig {
     lateinit var auth: AdminAuth
+    lateinit var apps: AppStore
 }
+
+private val APP_SCOPED_PATH = Regex("^/admin/apps/[^/]+/(?!default$|delete$).+")
 
 private val RequireUser = createRouteScopedPlugin("AdminRequireUser", ::RequireUserConfig) {
     val auth = pluginConfig.auth
+    val apps = pluginConfig.apps
     onCall { call ->
         val user = call.currentUser(auth)
+        val path = call.request.path()
         when {
             user == null && call.request.httpMethod == HttpMethod.Get -> call.seeOther("/admin/login")
             user == null -> call.respond(HttpStatusCode.Unauthorized)
-            call.request.httpMethod !in SAFE_METHODS && !user.role.canEdit -> call.respond(HttpStatusCode.Forbidden)
+            call.request.httpMethod !in SAFE_METHODS &&
+                !APP_SCOPED_PATH.matches(path) &&
+                !(path.startsWith("/admin/server/lessons/") && canEditAnyApp(user, apps)) &&
+                !user.role.canEdit -> call.respond(HttpStatusCode.Forbidden)
             else -> call.attributes.put(AdminUserKey, user)
         }
     }

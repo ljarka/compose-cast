@@ -23,10 +23,10 @@ class DesignerAndAdminFlowsPlaywrightTest {
                 val page = context.newPage()
                 env.loginAsAdmin(page)
 
-                page.navigate("/admin/components")
+                page.navigate("/admin/apps/default/components")
                 page.fill("#id", "status-card")
-                page.click("form[action='/admin/components'] button[type=submit]")
-                page.waitForURL("**/admin/components/status-card/design")
+                page.click("form[action='/admin/apps/default/components'] button[type=submit]")
+                page.waitForURL("**/admin/apps/default/components/status-card/design")
 
                 val svg = page.locator("#stage svg")
                 assertThat(svg).isVisible()
@@ -105,7 +105,7 @@ class DesignerAndAdminFlowsPlaywrightTest {
             env.newContext().use { context ->
                 val page = context.newPage()
                 env.loginAsAdmin(page)
-                page.navigate("/admin/components/badge/design")
+                page.navigate("/admin/apps/default/components/badge/design")
                 val text = page.locator("#stage foreignObject div").first()
                 val tags = page.locator("#layers .layer-params code")
                 val frames = page.locator("#stage [data-param-frame]")
@@ -143,7 +143,7 @@ class DesignerAndAdminFlowsPlaywrightTest {
             env.newContext().use { context ->
                 val page = context.newPage()
                 env.loginAsAdmin(page)
-                page.navigate("/admin/components/tag/design")
+                page.navigate("/admin/apps/default/components/tag/design")
                 page.click("#tab-params")
                 val used = page.locator("#pane-params .param.used")
                 assertThat(used).hasCount(0)
@@ -174,7 +174,7 @@ class DesignerAndAdminFlowsPlaywrightTest {
             env.newContext().use { context ->
                 val page = context.newPage()
                 env.loginAsAdmin(page)
-                page.navigate("/admin/components/pill/design")
+                page.navigate("/admin/apps/default/components/pill/design")
                 page.locator("#layers li", Page.LocatorOptions().setHasText("Background")).click()
                 val picker = page.locator("#props details.cc-picker").first()
                 picker.locator("summary").click()
@@ -246,7 +246,7 @@ class DesignerAndAdminFlowsPlaywrightTest {
             env.newContext().use { context ->
                 val page = context.newPage()
                 env.loginAsAdmin(page)
-                page.navigate("/admin/components/counter/design")
+                page.navigate("/admin/apps/default/components/counter/design")
                 page.locator("#layers li", Page.LocatorOptions().setHasText("Label")).click()
                 val pickers = page.locator("#props details.param-picker")
                 assertThat(pickers).hasCount(2) // Text and On tap
@@ -284,10 +284,10 @@ class DesignerAndAdminFlowsPlaywrightTest {
                 val page = context.newPage()
                 env.loginAsAdmin(page)
 
-                page.navigate("/admin/components")
+                page.navigate("/admin/apps/default/components")
                 page.fill("#id", "story-bubble")
-                page.click("form[action='/admin/components'] button[type=submit]")
-                page.waitForURL("**/admin/components/story-bubble/design")
+                page.click("form[action='/admin/apps/default/components'] button[type=submit]")
+                page.waitForURL("**/admin/apps/default/components/story-bubble/design")
 
                 // Design (default): size presets + exact size, tools, canvas, AI; no Component panel.
                 assertThat(page.locator("#size-presets")).isVisible()
@@ -379,10 +379,10 @@ class DesignerAndAdminFlowsPlaywrightTest {
             env.newContext().use { context ->
                 val page = context.newPage()
                 env.loginAsAdmin(page)
-                page.navigate("/admin/components")
+                page.navigate("/admin/apps/default/components")
                 page.fill("#id", "status-card")
-                page.click("form[action='/admin/components'] button[type=submit]")
-                page.waitForURL("**/admin/components/status-card/design")
+                page.click("form[action='/admin/apps/default/components'] button[type=submit]")
+                page.waitForURL("**/admin/apps/default/components/status-card/design")
 
                 val messages = page.locator("#ai-messages")
                 assertThat(messages).isVisible()
@@ -458,9 +458,9 @@ class DesignerAndAdminFlowsPlaywrightTest {
                 val page = context.newPage()
                 env.loginAsAdmin(page)
 
-                page.navigate("/admin/templates")
+                page.navigate("/admin/apps/default/templates")
                 // Apply the first bundled template card.
-                val firstForm = page.locator("form[action^='/admin/templates/']").first()
+                val firstForm = page.locator("form[action^='/admin/apps/default/templates/']").first()
                 assertThat(firstForm).isVisible()
                 firstForm.locator("button[type=submit]").click()
                 page.waitForLoadState()
@@ -511,11 +511,11 @@ class DesignerAndAdminFlowsPlaywrightTest {
                 val page = context.newPage()
                 env.loginAsAdmin(page)
 
-                page.navigate("/admin/settings")
+                page.navigate("/admin/server")
                 assertEquals(0, page.locator("button.ui-id-btn[data-ui-id]").count())
 
-                page.check("input[name='debugMode']")
-                page.click("form[action='/admin/settings'] button[type=submit]")
+                page.check("#developer input[name='debugMode']")
+                page.click("#developer button[type=submit]")
                 page.waitForLoadState()
 
                 assertTrue(
@@ -525,10 +525,10 @@ class DesignerAndAdminFlowsPlaywrightTest {
 
                 // Page styles must not squash them: each one keeps its 22px box and a visible icon,
                 // e.g. the designer's Size ID inside the `.tools` row (owner 2026-12-05: an empty square).
-                page.navigate("/admin/components")
+                page.navigate("/admin/apps/default/components")
                 page.fill("#id", "debug-card")
-                page.click("form[action='/admin/components'] button[type=submit]")
-                page.waitForURL("**/admin/components/debug-card/design")
+                page.click("form[action='/admin/apps/default/components'] button[type=submit]")
+                page.waitForURL("**/admin/apps/default/components/debug-card/design")
                 val sizeId = page.locator("button.ui-id-btn[data-ui-id='admin:designer.size']")
                 assertThat(sizeId).isVisible()
                 val button = assertNotNull(sizeId.boundingBox())

@@ -100,21 +100,35 @@ headings in `server-admin`.
 | `admin:users.new` | `users.ftl` | `UsersPages.kt` | "Add user" form (email, role, temporary password with generator) |
 
 
-## Agents (`/admin/agents`, everyone reads; owner 2026-12-19)
-
-AI on the server in one place (moved from Settings) and agent tokens (T-084). `/admin/tokens` redirects here.
+## Apps (`/admin/apps`, landing page of `/admin`; T-091)
 
 | ID | Template | Handler | Description |
 |---|---|---|---|
-| `admin:agents.header` | `agents.ftl` | `AgentsPages.kt` | Agents page title and what it holds |
-| `admin:agents.ai` | `agents.ftl` | `AgentsPages.kt` | AI Assistant provider (Ollama or OpenAI-compatible URL, model, optional API key); admins save it with the image provider (`POST /admin/agents/ai`) |
-| `admin:agents.ai-image` | `agents.ftl` | `AgentsPages.kt` | AI Image Generation provider (OpenAI-compatible URL, image model, API key) |
-| `admin:agents.lessons` | `agents.ftl` | `AgentsPages.kt` | AI lessons (T-080): rule, signature, protocol suggestion, status, used/helped/repeated, Approve/Delete for editors |
-| `admin:agents.tokens` | `agents.ftl` | `AgentsPages.kt` | Agent tokens (MCP, T-084): the endpoint and roles; editors and admins only |
-| `admin:agents.tokens.created` | `agents.ftl` | `AgentsPages.kt` | A new token, shown once, with the `claude mcp add` command |
-| `admin:agents.tokens.list` | `agents.ftl` | `AgentsPages.kt` | Your tokens: name, role, prefix, created, expires, last used, Revoke |
-| `admin:agents.tokens.new` | `agents.ftl` | `AgentsPages.kt` | "New token" form (name, role up to your own, validity) |
-## Navigation (`/admin/navigation`, everyone reads; T-086)
+| `admin:apps.header` | `apps.ftl` | `AppsPages.kt` | Apps list header |
+| `admin:apps.new` | `apps.ftl` | `AppsPages.kt` | Create app form (slug with live validation, name, optional bundled template) |
+
+## Server settings (`/admin/server`; T-091)
+
+Server-wide AI providers, AI lessons and Developer debug mode (shared across every app).
+
+| ID | Template | Handler | Description |
+|---|---|---|---|
+| `admin:server.header` | `server.ftl` | `ServerPages.kt` | Server settings header |
+| `admin:server.ai` | `server.ftl` | `ServerPages.kt` | AI Assistant provider (Ollama or OpenAI-compatible; `POST /admin/server/ai`) |
+| `admin:server.ai-image` | `server.ftl` | `ServerPages.kt` | AI Image Generation provider |
+| `admin:server.lessons` | `server.ftl` | `ServerPages.kt` | AI lessons (T-080, server-wide): Approve/Delete for editors of any app and admins |
+| `admin:server.developer` | `server.ftl` | `ServerPages.kt` | Debug mode toggle (`admin.debugMode`, `POST /admin/server/debug`) |
+
+## Agents (`/admin/apps/{slug}/agents`, everyone reads; T-084, T-091)
+
+Per-app agent tokens (MCP). `/admin/agents` and `/admin/tokens` redirect to the default app.
+
+| ID | Template | Handler | Description |
+|---|---|---|---|
+| `admin:agents.header` | `agents.ftl` | `AgentsPages.kt` | Per-app Agents page title |
+| `admin:agents.tokens` | `agents.ftl` | `AgentsPages.kt` | Agent tokens (MCP, T-084) bound to this app; editors and admins only |
+
+## Navigation (`/admin/apps/{slug}/navigation`, everyone reads; T-086)
 
 | ID | Template | Handler | Description |
 |---|---|---|---|

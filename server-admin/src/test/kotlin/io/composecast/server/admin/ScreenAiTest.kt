@@ -107,15 +107,19 @@ class ScreenAiTest {
 
         host.run(aiClient = ai) { client ->
             val cookie = with(host) { client.loginAs(Role.EDITOR) }
-            val page = client.get("/admin/screens/main/visual") { header(HttpHeaders.Cookie, cookie) }.bodyAsText()
+            val page = client.get("/admin/apps/default/screens/main/visual") {
+                header(HttpHeaders.Cookie, cookie)
+            }.bodyAsText()
             assertContains(page, "AI screen assistant")
-            assertContains(page, "/admin/screens/main/visual/ai.js")
-            // The screen's default page (/admin/screens/{id}) renders the same editor: AI must show there too.
-            val entry = client.get("/admin/screens/main") { header(HttpHeaders.Cookie, cookie) }.bodyAsText()
-            assertContains(entry, "/admin/screens/main/visual/ai.js")
+            assertContains(page, "/admin/apps/default/screens/main/visual/ai.js")
+            // The screen's default page (/admin/apps/default/screens/{id}) renders the same editor: AI must show there too.
+            val entry = client.get("/admin/apps/default/screens/main") {
+                header(HttpHeaders.Cookie, cookie)
+            }.bodyAsText()
+            assertContains(entry, "/admin/apps/default/screens/main/visual/ai.js")
             assertFalse("AI is not configured" in entry)
 
-            val response = client.post("/admin/screens/main/visual/ai/chat") {
+            val response = client.post("/admin/apps/default/screens/main/visual/ai/chat") {
                 header(HttpHeaders.Cookie, cookie)
                 contentType(ContentType.Application.Json)
                 setBody(
@@ -152,7 +156,7 @@ class ScreenAiTest {
         host.screens.publish("main", initialJson, by = "import")
         host.run(aiClient = fakeAi("```json\n$generated\n```")) { client ->
             val cookie = with(host) { client.loginAs(Role.EDITOR) }
-            val response = client.post("/admin/screens/main/visual/ai/chat") {
+            val response = client.post("/admin/apps/default/screens/main/visual/ai/chat") {
                 header(HttpHeaders.Cookie, cookie)
                 contentType(ContentType.Application.Json)
                 setBody(
@@ -167,7 +171,7 @@ class ScreenAiTest {
 
             val changedSinceAi = ScreenJson.encode(initial.copy(title = "Edited after AI"))
             host.screens.saveDraft("main", changedSinceAi)
-            val staleUndo = client.post("/admin/screens/main/visual/ai/undo") {
+            val staleUndo = client.post("/admin/apps/default/screens/main/visual/ai/undo") {
                 header(HttpHeaders.Cookie, cookie)
                 contentType(ContentType.Application.Json)
                 setBody(
@@ -185,7 +189,7 @@ class ScreenAiTest {
             assertEquals(changedSinceAi, host.screens.get("main")!!.draftJson)
             host.screens.saveDraft("main", answer["json"]!!.jsonPrimitive.content)
 
-            val undo = client.post("/admin/screens/main/visual/ai/undo") {
+            val undo = client.post("/admin/apps/default/screens/main/visual/ai/undo") {
                 header(HttpHeaders.Cookie, cookie)
                 contentType(ContentType.Application.Json)
                 setBody(
@@ -217,7 +221,7 @@ class ScreenAiTest {
             val editor = with(host) { client.loginAs(Role.EDITOR) }
             val viewer = with(host) { client.loginAs(Role.VIEWER) }
 
-            val stale = client.post("/admin/screens/main/visual/ai/chat") {
+            val stale = client.post("/admin/apps/default/screens/main/visual/ai/chat") {
                 header(HttpHeaders.Cookie, editor)
                 contentType(ContentType.Application.Json)
                 setBody(
@@ -233,7 +237,7 @@ class ScreenAiTest {
             assertEquals(HttpStatusCode.Conflict, stale.status)
             assertFalse(aiCalled)
 
-            val forbidden = client.post("/admin/screens/main/visual/ai/chat") {
+            val forbidden = client.post("/admin/apps/default/screens/main/visual/ai/chat") {
                 header(HttpHeaders.Cookie, viewer)
                 contentType(ContentType.Application.Json)
                 setBody(
@@ -245,7 +249,7 @@ class ScreenAiTest {
             }
             assertEquals(HttpStatusCode.Forbidden, forbidden.status)
 
-            val invalid = client.post("/admin/screens/main/visual/ai/chat") {
+            val invalid = client.post("/admin/apps/default/screens/main/visual/ai/chat") {
                 header(HttpHeaders.Cookie, editor)
                 contentType(ContentType.Application.Json)
                 setBody(
@@ -287,7 +291,7 @@ class ScreenAiTest {
 
         host.run(aiClient = ai) { client ->
             val cookie = with(host) { client.loginAs(Role.EDITOR) }
-            val rejected = client.post("/admin/screens/main/visual/ai/chat") {
+            val rejected = client.post("/admin/apps/default/screens/main/visual/ai/chat") {
                 header(HttpHeaders.Cookie, cookie)
                 contentType(ContentType.Application.Json)
                 setBody(
@@ -310,7 +314,7 @@ class ScreenAiTest {
             assertEquals(HttpStatusCode.BadRequest, rejected.status)
             assertTrue(sentBody.isEmpty())
 
-            val ok = client.post("/admin/screens/main/visual/ai/chat") {
+            val ok = client.post("/admin/apps/default/screens/main/visual/ai/chat") {
                 header(HttpHeaders.Cookie, cookie)
                 contentType(ContentType.Application.Json)
                 setBody(
@@ -394,7 +398,7 @@ class ScreenAiTest {
         val ai = fakeAi("```json\n$withNewComponent\n```") { sentPrompt = it }
         host.run(withComponents = true, aiClient = ai) { client ->
             val cookie = with(host) { client.loginAs(Role.EDITOR) }
-            val response = client.post("/admin/screens/main/visual/ai/chat") {
+            val response = client.post("/admin/apps/default/screens/main/visual/ai/chat") {
                 header(HttpHeaders.Cookie, cookie)
                 contentType(ContentType.Application.Json)
                 setBody(
@@ -419,7 +423,7 @@ class ScreenAiTest {
             assertTrue(host.components.live().containsKey("weather-hero"))
             assertTrue(host.screens.get("main")!!.draftJson!!.contains("weather-hero"))
 
-            val undo = client.post("/admin/screens/main/visual/ai/undo") {
+            val undo = client.post("/admin/apps/default/screens/main/visual/ai/undo") {
                 header(HttpHeaders.Cookie, cookie)
                 contentType(ContentType.Application.Json)
                 setBody(
@@ -449,7 +453,7 @@ class ScreenAiTest {
         """.trimIndent()
         host.run(withComponents = true, aiClient = fakeAi("```json\n$broken\n```")) { client ->
             val cookie = with(host) { client.loginAs(Role.EDITOR) }
-            val response = client.post("/admin/screens/main/visual/ai/chat") {
+            val response = client.post("/admin/apps/default/screens/main/visual/ai/chat") {
                 header(HttpHeaders.Cookie, cookie)
                 contentType(ContentType.Application.Json)
                 setBody(
@@ -506,7 +510,7 @@ class ScreenAiTest {
         val ai = fakeAi("```json\n$withNewImage\n```") { sentPrompt = it }
         host.run(withMedia = true, aiClient = ai, imageAiClient = imageAi) { client ->
             val cookie = with(host) { client.loginAs(Role.EDITOR) }
-            val response = client.post("/admin/screens/main/visual/ai/chat") {
+            val response = client.post("/admin/apps/default/screens/main/visual/ai/chat") {
                 header(HttpHeaders.Cookie, cookie)
                 contentType(ContentType.Application.Json)
                 setBody(
@@ -528,7 +532,7 @@ class ScreenAiTest {
             assertFalse(draft.contains("{{newImage.hero}}"))
             assertTrue(host.media.get(mediaId) != null)
 
-            val undo = client.post("/admin/screens/main/visual/ai/undo") {
+            val undo = client.post("/admin/apps/default/screens/main/visual/ai/undo") {
                 header(HttpHeaders.Cookie, cookie)
                 contentType(ContentType.Application.Json)
                 setBody(

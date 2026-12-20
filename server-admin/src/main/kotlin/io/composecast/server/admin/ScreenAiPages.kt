@@ -19,12 +19,7 @@ import kotlinx.serialization.json.putJsonArray
 private val LenientJson = Json { ignoreUnknownKeys = true }
 
 /** Screen-level AI routes mounted below `/admin/screens/{id}/visual` (T-062, ADR 0036). */
-internal fun Route.screenAiPages(
-    screens: ScreenStore,
-    settings: SettingsStore,
-    publishing: ScreenPublishing,
-    aiClient: ComponentAiClient,
-) {
+internal fun Route.screenAiPages(aiClient: ComponentAiClient) {
     get("/ai.js") {
         val js = checkNotNull(ScreenAi::class.java.getResource("/admin-assets/screen-ai.js")) {
             "missing resource admin-assets/screen-ai.js"
@@ -32,10 +27,12 @@ internal fun Route.screenAiPages(
         call.respondText(js.decodeToString(), ContentType.Application.JavaScript)
     }
     post("/ai/chat") {
-        call.screenAiChat(screens, settings, publishing, aiClient)
+        val ctx = call.appContext
+        call.screenAiChat(ctx.screens, ctx.settings, ctx.publishing, aiClient)
     }
     post("/ai/undo") {
-        call.undoScreenAi(screens, publishing)
+        val ctx = call.appContext
+        call.undoScreenAi(ctx.screens, ctx.publishing)
     }
 }
 

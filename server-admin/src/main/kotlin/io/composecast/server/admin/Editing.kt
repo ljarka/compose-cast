@@ -226,10 +226,10 @@ internal class Editing(
      * Where a `custom` node's component is edited: its designer when it was drawn there, else its
      * JSON editor; null for other nodes and for components that are not live.
      */
-    fun componentLink(path: String): String? {
+    fun componentLink(path: String, appBase: String = "/admin"): String? {
         if (mode(path) != "component" || type(path) != "custom") return null
         val definition = customDefinition(path) ?: return null
-        val base = "/admin/components/${definition.id.urlEncoded()}"
+        val base = "$appBase/components/${definition.id.urlEncoded()}"
         return if (definition.design != null) "$base/design" else base
     }
 

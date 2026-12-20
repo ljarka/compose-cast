@@ -22,7 +22,7 @@ class AgentsPagesTest {
     private val settings = host.serverSettings
 
     private suspend fun HttpClient.saveAi(cookie: String, vararg fields: Pair<String, String>) =
-        submitForm("/admin/agents/ai", parameters { fields.forEach { (k, v) -> append(k, v) } }) {
+        submitForm("/admin/server/ai", parameters { fields.forEach { (k, v) -> append(k, v) } }) {
             header(HttpHeaders.Cookie, cookie)
         }
 
@@ -30,21 +30,23 @@ class AgentsPagesTest {
     fun `everyone sees Agents in the menu, only admins change the AI providers`() = host.run { client ->
         val viewer = with(host) { client.loginAs(Role.VIEWER) }
         val editor = with(host) { client.loginAs(Role.EDITOR) }
-        val screens = client.get("/admin/screens") { header(HttpHeaders.Cookie, viewer) }.bodyAsText()
-        assertContains(screens, """href="/admin/agents"""")
-        val page = client.get("/admin/agents") { header(HttpHeaders.Cookie, viewer) }.bodyAsText()
-        assertContains(page, "Only admins can change the AI providers.")
-        assertFalse("Save AI settings" in page)
-        assertContains(page, "Editors and admins can create agent tokens.")
+        val screens = client.get("/admin/apps/default/screens") { header(HttpHeaders.Cookie, viewer) }.bodyAsText()
+        assertContains(screens, """href="/admin/apps/default/agents"""")
+        assertContains(screens, """href="/admin/server"""")
+        val serverPage = client.get("/admin/server") { header(HttpHeaders.Cookie, viewer) }.bodyAsText()
+        assertContains(serverPage, "Only server admins can change the AI providers.")
+        assertFalse("Save AI settings" in serverPage)
+        val agentsPage = client.get("/admin/apps/default/agents") { header(HttpHeaders.Cookie, viewer) }.bodyAsText()
+        assertContains(agentsPage, "Editors and admins can create agent tokens.")
         assertEquals(
             HttpStatusCode.Forbidden,
             client.saveAi(editor, "aiProvider" to "ollama", "aiBaseUrl" to "http://x:11434", "aiModel" to "m").status,
         )
         assertNull(settings[AppKeys.AI_PROVIDER])
 
-        val old = client.get("/admin/tokens") { header(HttpHeaders.Cookie, editor) }
+        val old = client.get("/admin/apps/default/tokens") { header(HttpHeaders.Cookie, editor) }
         assertEquals(HttpStatusCode.SeeOther, old.status, "the v0.18.0 address still leads there")
-        assertEquals("/admin/agents#tokens", old.headers[HttpHeaders.Location])
+        assertEquals("/admin/apps/default/agents#tokens", old.headers[HttpHeaders.Location])
     }
 
     @Test
@@ -62,13 +64,13 @@ class AgentsPagesTest {
             "aiImageApiKey" to "sk-image",
         )
         assertEquals(HttpStatusCode.SeeOther, saved.status)
-        assertEquals("/admin/agents?saved#ai", saved.headers[HttpHeaders.Location])
+        assertEquals("/admin/server?saved#ai", saved.headers[HttpHeaders.Location])
         assertEquals("openai", settings[AppKeys.AI_PROVIDER])
         assertEquals("https://api.openai.com/v1", settings[AppKeys.AI_BASE_URL], "trailing slash dropped")
         assertEquals("sk-chat", settings[AppKeys.AI_API_KEY])
         assertEquals("gpt-image-1", settings[AppKeys.AI_IMAGE_MODEL])
         assertEquals("sk-image", settings[AppKeys.AI_IMAGE_API_KEY])
-        val page = client.get("/admin/agents?saved") { header(HttpHeaders.Cookie, admin) }.bodyAsText()
+        val page = client.get("/admin/server?saved") { header(HttpHeaders.Cookie, admin) }.bodyAsText()
         assertContains(page, "AI settings saved.")
         assertFalse("sk-chat" in page || "sk-image" in page, "keys are never shown")
 
@@ -121,30 +123,30 @@ class AgentsPagesTest {
             host.lessons.recordUse(used.id, repeated = true)
 
             val viewer = with(host) { client.loginAs(Role.VIEWER) }
-            val viewed = client.get("/admin/agents") { header(HttpHeaders.Cookie, viewer) }.bodyAsText()
+            val viewed = client.get("/admin/server") { header(HttpHeaders.Cookie, viewer) }.bodyAsText()
             assertContains(viewed, "gauge: quote the value")
-            assertContains(viewed, "Suggested protocol change: Accept numbers")
-            assertContains(viewed, "used 2× · helped 1 · repeated 1")
+            assertContains(viewed, "Protocol idea: Accept numbers")
+            assertContains(viewed, "2× used · 1× repeated")
             assertFalse("/lessons/${pending.id}/approve" in viewed, "viewers get no buttons")
             assertEquals(
                 HttpStatusCode.Forbidden,
-                client.post("/admin/agents/lessons/${pending.id}/approve") {
+                client.post("/admin/server/lessons/${pending.id}/approve") {
                     header(HttpHeaders.Cookie, viewer)
                 }.status,
             )
 
             val editor = with(host) { client.loginAs(Role.EDITOR) }
-            val approve = client.post("/admin/agents/lessons/${pending.id}/approve") {
+            val approve = client.post("/admin/server/lessons/${pending.id}/approve") {
                 header(HttpHeaders.Cookie, editor)
             }
             assertEquals(HttpStatusCode.SeeOther, approve.status)
-            assertEquals("/admin/agents#lessons", approve.headers[HttpHeaders.Location])
+            assertEquals("/admin/server#lessons", approve.headers[HttpHeaders.Location])
             assertTrue(host.lessons.get(pending.id)!!.approved)
-            client.post("/admin/agents/lessons/${used.id}/delete") { header(HttpHeaders.Cookie, editor) }
+            client.post("/admin/server/lessons/${used.id}/delete") { header(HttpHeaders.Cookie, editor) }
             assertNull(host.lessons.get(used.id))
             assertEquals(
                 HttpStatusCode.NotFound,
-                client.post("/admin/agents/lessons/999/delete") { header(HttpHeaders.Cookie, editor) }.status,
+                client.post("/admin/server/lessons/999/delete") { header(HttpHeaders.Cookie, editor) }.status,
             )
         }
 }

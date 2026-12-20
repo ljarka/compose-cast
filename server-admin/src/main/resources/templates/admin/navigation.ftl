@@ -9,7 +9,7 @@
       <ul class="problems"><#list problems as p><li><code>${p}</code></li></#list></ul></div>
   </#if>
   <#if !canEdit><p class="muted">Editors and admins can change the navigation.</p></#if>
-  <form class="card" method="post" action="/admin/navigation">
+  <form class="card" method="post" action="${appBase}/navigation">
     <h2 style="margin-top: 0">Tabs<@layout.uid "admin:navigation.tabs"/></h2>
     <table>
       <thead><tr><th>#</th><th>Label</th><th>Icon</th><th>Screen</th></tr></thead>

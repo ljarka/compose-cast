@@ -33,7 +33,7 @@ class PhoneChromePlaywrightTest {
                 env.loginAsAdmin(page)
 
                 // The screens list: every thumbnail is a small phone with the screen's bars.
-                page.navigate("/admin/screens")
+                page.navigate("/admin/apps/default/screens")
                 val contactsThumb = page.locator(".screen-card[data-screen-id='contacts'] .thumb-phone")
                 assertThat(contactsThumb.locator(".thumb-bar svg")).hasCount(1) // + only, no back arrow
                 assertThat(contactsThumb.locator(".thumb-tab")).hasCount(2)
@@ -46,7 +46,7 @@ class PhoneChromePlaywrightTest {
                 assertThat(detailThumb.locator(".thumb-tabs")).hasCount(0)
 
                 // A tab's first screen: no back arrow, its action, both tabs, its tab selected.
-                page.navigate("/admin/screens/contacts/visual?node=")
+                page.navigate("/admin/apps/default/screens/contacts/visual?node=")
                 val topbar = page.locator("#phone-topbar")
                 assertThat(topbar).isVisible()
                 assertThat(topbar.locator(".phone-topbar-title")).hasText("Contacts")
@@ -60,12 +60,12 @@ class PhoneChromePlaywrightTest {
                 assertThat(topbar.locator(".phone-topbar-title")).hasText("People")
 
                 // A hidden toolbar is not drawn; the tabs stay.
-                page.navigate("/admin/screens/about/visual?node=")
+                page.navigate("/admin/apps/default/screens/about/visual?node=")
                 assertThat(page.locator("#phone-tabs .phone-tab.selected")).hasText("About")
                 assertThat(page.locator("#phone-topbar")).isHidden()
 
                 // An opened screen: back arrow, no bottom bar (bottomBar: false).
-                page.navigate("/admin/screens/detail/visual?node=")
+                page.navigate("/admin/apps/default/screens/detail/visual?node=")
                 assertThat(page.locator("#phone-topbar [title='Back'] svg")).hasCount(1)
                 assertThat(page.locator("#phone-tabs")).isHidden()
             }
@@ -107,7 +107,7 @@ class PhoneChromePlaywrightTest {
                     )
                 }
                 env.loginAsAdmin(page)
-                page.navigate("/admin/screens/contacts/visual?node=")
+                page.navigate("/admin/apps/default/screens/contacts/visual?node=")
                 assertThat(page.locator("#phone-topbar .phone-topbar-title")).hasText("Contacts")
 
                 page.click("#preview-interactive-btn")

@@ -38,13 +38,13 @@ class TemplatesPagesTest {
     @Test
     fun `the page lists every template and an empty app is told to pick one`() = host.run { client ->
         val cookie = with(host) { client.loginAs(Role.EDITOR) }
-        val page = client.get("/admin/templates") { header(HttpHeaders.Cookie, cookie) }.bodyAsText()
+        val page = client.get("/admin/apps/default/templates") { header(HttpHeaders.Cookie, cookie) }.bodyAsText()
         listOf("News", "Shop", "Events", "Weather", "Blank").forEach { assertContains(page, "Use $it") }
         val start = client.get("/admin") { header(HttpHeaders.Cookie, cookie) }
-        assertEquals("/admin/templates", start.headers[HttpHeaders.Location], "an empty app starts at the templates")
+        assertEquals("/admin/apps", start.headers[HttpHeaders.Location], "/admin always opens the apps list (T-091)")
         assertContains(page, "no screens yet")
-        val screensPage = client.get("/admin/screens") { header(HttpHeaders.Cookie, cookie) }.bodyAsText()
-        assertContains(screensPage, "/admin/templates")
+        val screensPage = client.get("/admin/apps/default/screens") { header(HttpHeaders.Cookie, cookie) }.bodyAsText()
+        assertContains(screensPage, "/admin/apps/default/templates")
     }
 
     @Test
@@ -53,7 +53,7 @@ class TemplatesPagesTest {
             val cookie = with(host) { client.loginAs(Role.EDITOR) }
             settings(BrandConfig("My app", primaryColor = "#000000", secondaryColor = "#111111", fontFamily = "serif"))
 
-            val applied = client.form(cookie, "/admin/templates/news", "brand" to "on")
+            val applied = client.form(cookie, "/admin/apps/default/templates/news", "brand" to "on")
             assertEquals(HttpStatusCode.OK, applied.status)
             val page = applied.bodyAsText()
             assertContains(page, "2 drafts added")
@@ -78,7 +78,7 @@ class TemplatesPagesTest {
             )
             assertEquals(expected, brand, "colors only; name and font stay")
 
-            val published = client.form(cookie, "/admin/templates/news/publish", "prefix" to "")
+            val published = client.form(cookie, "/admin/apps/default/templates/news/publish", "prefix" to "")
             assertEquals(HttpStatusCode.SeeOther, published.status)
             assertEquals(setOf("news", "story"), screens.live().keys)
             assertEquals("news", host.settings[SettingsStore.HOME_SCREEN])
@@ -88,14 +88,14 @@ class TemplatesPagesTest {
     fun `clashing ids are refused until a prefix renames the screens and the navigation between them`() =
         host.run { client ->
             val cookie = with(host) { client.loginAs(Role.EDITOR) }
-            client.form(cookie, "/admin/templates/news")
-            val again = client.form(cookie, "/admin/templates/news")
+            client.form(cookie, "/admin/apps/default/templates/news")
+            val again = client.form(cookie, "/admin/apps/default/templates/news")
             assertEquals(HttpStatusCode.UnprocessableEntity, again.status)
             assertContains(again.bodyAsText(), "Screens news, story already exist")
 
-            val bad = client.form(cookie, "/admin/templates/news", "prefix" to "Bad Prefix")
+            val bad = client.form(cookie, "/admin/apps/default/templates/news", "prefix" to "Bad Prefix")
             assertEquals(HttpStatusCode.UnprocessableEntity, bad.status)
-            val prefixed = client.form(cookie, "/admin/templates/news", "prefix" to "blog-")
+            val prefixed = client.form(cookie, "/admin/apps/default/templates/news", "prefix" to "blog-")
             assertEquals(HttpStatusCode.OK, prefixed.status)
             val list = ScreenJson.decode(screens.get("blog-news")!!.draftJson!!, "draft")
             assertContains(ScreenJson.encode(list), "\"screen\": \"blog-story\"")
@@ -105,9 +105,9 @@ class TemplatesPagesTest {
     @Test
     fun `viewers cannot apply templates and unknown templates are 404`() = host.run { client ->
         val viewer = with(host) { client.loginAs(Role.VIEWER) }
-        assertEquals(HttpStatusCode.Forbidden, client.form(viewer, "/admin/templates/news").status)
+        assertEquals(HttpStatusCode.Forbidden, client.form(viewer, "/admin/apps/default/templates/news").status)
         val editor = with(host) { client.loginAs(Role.EDITOR) }
-        assertEquals(HttpStatusCode.NotFound, client.form(editor, "/admin/templates/nope").status)
+        assertEquals(HttpStatusCode.NotFound, client.form(editor, "/admin/apps/default/templates/nope").status)
         assertTrue(screens.list().isEmpty())
     }
 
@@ -122,14 +122,16 @@ class TemplatesPagesTest {
         }
         host.run(phoneRenderer = renderer) { client ->
             val cookie = with(host) { client.loginAs(Role.VIEWER) }
-            val page = client.get("/admin/templates") { header(HttpHeaders.Cookie, cookie) }.bodyAsText()
-            assertContains(page, "/admin/templates/news/screens/news/thumb.png")
-            assertContains(page, "/admin/templates/shop/screens/product/thumb.png")
+            val page = client.get("/admin/apps/default/templates") { header(HttpHeaders.Cookie, cookie) }.bodyAsText()
+            assertContains(page, "/admin/apps/default/templates/news/screens/news/thumb.png")
+            assertContains(page, "/admin/apps/default/templates/shop/screens/product/thumb.png")
             assertContains(page, "#E8590C", message = "brand palette swatch is shown on the template card")
 
             for (template in AppTemplates.all) {
                 for (screen in template.screens) {
-                    val thumb = client.get("/admin/templates/${template.id}/screens/${screen.id}/thumb.png") {
+                    val thumb = client.get(
+                        "/admin/apps/default/templates/${template.id}/screens/${screen.id}/thumb.png",
+                    ) {
                         header(HttpHeaders.Cookie, cookie)
                     }
                     assertEquals(HttpStatusCode.OK, thumb.status, "${template.id}/${screen.id} thumb")
@@ -138,7 +140,7 @@ class TemplatesPagesTest {
                 }
             }
 
-            val full = client.get("/admin/templates/news/screens/news/phone.png?theme=dark") {
+            val full = client.get("/admin/apps/default/templates/news/screens/news/phone.png?theme=dark") {
                 header(HttpHeaders.Cookie, cookie)
             }
             assertEquals(HttpStatusCode.OK, full.status)
@@ -146,13 +148,13 @@ class TemplatesPagesTest {
 
             assertEquals(
                 HttpStatusCode.NotFound,
-                client.get("/admin/templates/nope/screens/news/thumb.png") {
+                client.get("/admin/apps/default/templates/nope/screens/news/thumb.png") {
                     header(HttpHeaders.Cookie, cookie)
                 }.status,
             )
             assertEquals(
                 HttpStatusCode.NotFound,
-                client.get("/admin/templates/news/screens/nope/thumb.png") {
+                client.get("/admin/apps/default/templates/news/screens/nope/thumb.png") {
                     header(HttpHeaders.Cookie, cookie)
                 }.status,
             )

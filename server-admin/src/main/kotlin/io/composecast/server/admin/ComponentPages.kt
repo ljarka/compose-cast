@@ -40,17 +40,16 @@ import java.net.URLEncoder
  * (definition, whitelist, trial parse with the live brand) while typing, drafts, publish, history,
  * rollback, remove, and a phone image of the component alone with its sample arguments.
  */
-internal fun Route.componentPages(
-    components: ComponentStore,
-    screens: ScreenStore,
-    settings: SettingsStore,
-    publishing: ScreenPublishing,
-    phoneRenderer: PhoneRenderer?,
-    aiClient: ComponentAiClient = ComponentAiClient(),
-) {
+internal fun Route.componentPages(phoneRenderer: PhoneRenderer?, aiClient: ComponentAiClient = ComponentAiClient()) {
     route("/components") {
-        get { call.list(components, screens) }
+        get {
+            val ctx = call.appContext
+            val components = ctx.components ?: return@get call.componentNotFound()
+            call.list(components, ctx.screens)
+        }
         post {
+            val ctx = call.appContext
+            val components = ctx.components ?: return@post call.componentNotFound()
             val form = call.receiveParameters()
             val id = form["id"].orEmpty().trim()
             val error = when {
@@ -62,17 +61,14 @@ internal fun Route.componentPages(
             }
             if (error != null) {
                 call.response.status(HttpStatusCode.UnprocessableEntity)
-                return@post call.list(components, screens, error, id)
+                return@post call.list(components, ctx.screens, error, id)
             }
-            // New components start as a drawing (T-057; the designer shows the JSON too) on the
-            // first size preset; the designer's Size row changes it (owner 2026-12-05: not in this
-            // form). Only `start=json` (API, tests) creates a hand-written RC JSON starter.
             if (form["start"] != "json") {
                 components.saveDraft(id, ComponentJson.encode(starterDesign(id)))
-                return@post call.seeOther("/admin/components/${id.urlEncoded()}/design")
+                return@post call.seeOther("${ctx.basePath}/components/${id.urlEncoded()}/design")
             }
             components.saveDraft(id, ComponentJson.encode(starter(id)))
-            call.seeOther("/admin/components/${id.urlEncoded()}")
+            call.seeOther("${ctx.basePath}/components/${id.urlEncoded()}")
         }
         // T-057: the designer's script (a vanilla JS island, ADR 0034); ids cannot contain '.'.
         get("/designer.js") {
@@ -89,6 +85,8 @@ internal fun Route.componentPages(
         }
         route("/{id}") {
             get {
+                val ctx = call.appContext
+                val components = ctx.components ?: return@get call.componentNotFound()
                 val stored = components.get(call.screenId) ?: return@get call.componentNotFound()
                 val notice = COMPONENT_NOTICES.entries.firstOrNull { it.key in call.request.queryParameters }?.value
                 val json = stored.draftJson ?: stored.liveJson.orEmpty()
@@ -96,27 +94,30 @@ internal fun Route.componentPages(
                     components,
                     stored,
                     json,
-                    checkComponent(stored.id, json, settings),
+                    checkComponent(stored.id, json, ctx.settings),
                     notice,
                     phoneRenderer != null,
                     hasAi = call.hasAi,
                 )
             }
             post {
+                val ctx = call.appContext
+                val components = ctx.components ?: return@post call.componentNotFound()
                 val stored = components.get(call.screenId) ?: return@post call.componentNotFound()
                 val json = call.receiveParameters()["json"].orEmpty()
-                val checked = checkComponent(stored.id, json, settings)
+                val checked = checkComponent(stored.id, json, ctx.settings)
                 if (checked.problems.isNotEmpty()) {
                     call.response.status(HttpStatusCode.UnprocessableEntity)
                     return@post call.editor(components, stored, json, checked, null, phoneRenderer != null)
                 }
                 components.saveDraft(stored.id, ComponentJson.encode(checked.definition!!))
-                call.seeOther("/admin/components/${stored.id.urlEncoded()}?saved")
+                call.seeOther("${ctx.basePath}/components/${stored.id.urlEncoded()}?saved")
             }
-            componentDesignRoutes(components, settings, phoneRenderer, aiClient)
+            componentDesignRoutes(phoneRenderer, aiClient)
             post("/validate") {
+                val ctx = call.appContext
                 val json = call.receiveParameters()["json"].orEmpty()
-                val checked = checkComponent(call.screenId, json, settings)
+                val checked = checkComponent(call.screenId, json, ctx.settings)
                 call.respondTemplate(
                     "admin/_problems.ftl",
                     mapOf(
@@ -126,13 +127,19 @@ internal fun Route.componentPages(
                 )
             }
             post("/publish") {
+                val ctx = call.appContext
+                val components = ctx.components ?: return@post call.componentNotFound()
                 val stored = components.get(call.screenId) ?: return@post call.componentNotFound()
                 val params = call.receiveParameters()
                 val json = params["json"] ?: stored.draftJson ?: stored.liveJson.orEmpty()
-                val checked = checkComponent(stored.id, json, settings)
+                val checked = checkComponent(stored.id, json, ctx.settings)
                 val failure = checked.definition?.let { definition ->
                     publishOrProblem {
-                        publishing.publishComponent(stored.id, ComponentJson.encode(definition), call.adminUser.email)
+                        ctx.publishing.publishComponent(
+                            stored.id,
+                            ComponentJson.encode(definition),
+                            call.adminUser.email,
+                        )
                     }
                 }
                 val problems = failure?.let { listOf(it) } ?: checked.problems
@@ -148,15 +155,17 @@ internal fun Route.componentPages(
                     )
                 }
                 val target = if (params["from"] == "design") "/design" else ""
-                call.seeOther("/admin/components/${stored.id.urlEncoded()}$target?published")
+                call.seeOther("${ctx.basePath}/components/${stored.id.urlEncoded()}$target?published")
             }
             post("/rollback") {
+                val ctx = call.appContext
+                val components = ctx.components ?: return@post call.componentNotFound()
                 val stored = components.get(call.screenId) ?: return@post call.componentNotFound()
                 val params = call.receiveParameters()
                 val revision = params["revision"]?.toIntOrNull()
                     ?.let { components.revision(stored.id, it) } ?: return@post call.componentNotFound()
                 val failure = publishOrProblem {
-                    publishing.rollbackComponent(stored.id, revision.id, call.adminUser.email)
+                    ctx.publishing.rollbackComponent(stored.id, revision.id, call.adminUser.email)
                 }
                 if (failure != null) {
                     call.response.status(HttpStatusCode.UnprocessableEntity)
@@ -171,9 +180,11 @@ internal fun Route.componentPages(
                     )
                 }
                 val target = if (params["from"] == "design") "/design" else ""
-                call.seeOther("/admin/components/${stored.id.urlEncoded()}$target?rolledback")
+                call.seeOther("${ctx.basePath}/components/${stored.id.urlEncoded()}$target?rolledback")
             }
             post("/draft/revert") {
+                val ctx = call.appContext
+                val components = ctx.components ?: return@post call.componentNotFound()
                 val stored = components.get(call.screenId) ?: return@post call.componentNotFound()
                 val params = call.receiveParameters()
                 if (stored.liveJson == null || stored.draftJson == null) {
@@ -190,9 +201,11 @@ internal fun Route.componentPages(
                 }
                 components.discardDraft(stored.id)
                 val target = if (params["from"] == "design") "/design" else ""
-                call.seeOther("/admin/components/${stored.id.urlEncoded()}$target?draftReverted")
+                call.seeOther("${ctx.basePath}/components/${stored.id.urlEncoded()}$target?draftReverted")
             }
             get("/revisions/{revision}") {
+                val ctx = call.appContext
+                val components = ctx.components ?: return@get call.componentNotFound()
                 val revision =
                     call.parameters["revision"]?.toIntOrNull()?.let { components.revision(call.screenId, it) }
                         ?: return@get call.componentNotFound()
@@ -202,13 +215,15 @@ internal fun Route.componentPages(
                         "id" to revision.screenId,
                         "revision" to revision.id,
                         "json" to revision.json,
-                        "backUrl" to "/admin/components/${revision.screenId.urlEncoded()}",
+                        "backUrl" to "${ctx.basePath}/components/${revision.screenId.urlEncoded()}",
                         *timeFields("publishedAt", revision.publishedAt).toTypedArray(),
                         "publishedBy" to revision.publishedBy,
                     ),
                 )
             }
             post("/revisions/{revision}/delete") {
+                val ctx = call.appContext
+                val components = ctx.components ?: return@post call.componentNotFound()
                 val stored = components.get(call.screenId) ?: return@post call.componentNotFound()
                 val params = call.receiveParameters()
                 val revId = call.parameters["revision"]?.toIntOrNull()
@@ -227,24 +242,26 @@ internal fun Route.componentPages(
                 }
                 components.deleteRevision(stored.id, revId)
                 val target = if (params["from"] == "design") "/design" else ""
-                call.seeOther("/admin/components/${stored.id.urlEncoded()}$target?revisionRemoved")
+                call.seeOther("${ctx.basePath}/components/${stored.id.urlEncoded()}$target?revisionRemoved")
             }
             post("/delete") {
+                val ctx = call.appContext
+                val components = ctx.components ?: return@post call.componentNotFound()
                 val stored = components.get(call.screenId) ?: return@post call.componentNotFound()
                 val failure = if (stored.liveJson == null) {
                     components.delete(stored.id)
                     null
                 } else {
-                    publishOrProblem { publishing.deleteComponent(stored.id) }
+                    publishOrProblem { ctx.publishing.deleteComponent(stored.id) }
                         ?.replace("Not published", "Not removed")
                 }
                 if (failure != null) {
                     call.response.status(HttpStatusCode.UnprocessableEntity)
-                    return@post call.list(components, screens, error = failure)
+                    return@post call.list(components, ctx.screens, error = failure)
                 }
-                call.seeOther("/admin/components")
+                call.seeOther("${ctx.basePath}/components")
             }
-            if (phoneRenderer != null) componentPreviewRoutes(components, publishing, phoneRenderer)
+            if (phoneRenderer != null) componentPreviewRoutes(phoneRenderer)
         }
     }
 }
@@ -254,7 +271,7 @@ internal val ComponentStoreKey = AttributeKey<ComponentStore>("composecast.compo
 
 /** Live custom component definitions by id (empty when components are off). */
 internal fun ApplicationCall.customComponents(): Map<String, ComponentDefinition> =
-    application.attributes.getOrNull(ComponentStoreKey)?.live().orEmpty()
+    (appContextOrNull?.components ?: application.attributes.getOrNull(ComponentStoreKey))?.live().orEmpty()
         .mapNotNull { (id, json) -> ComponentJson.check(json).definition?.let { id to it } }.toMap()
 
 private suspend fun ApplicationCall.list(

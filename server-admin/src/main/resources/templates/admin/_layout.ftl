@@ -403,7 +403,23 @@
 <body>
 <#if user?has_content>
 <header>
-  <strong class="brand"><@logo/>compose-cast admin<#if debugMode!false><span class="debug-badge">debug</span></#if></strong>
+  <div style="display:flex;align-items:center;gap:12px">
+    <a href="/admin/apps" style="text-decoration:none;color:inherit"><strong class="brand"><@logo/>compose-cast admin<#if debugMode!false><span class="debug-badge">debug</span></#if></strong></a>
+    <#if app??>
+      <details class="app-switcher" style="position:relative">
+        <summary style="cursor:pointer;list-style:none;padding:4px 10px;border:1px solid var(--line-strong);border-radius:4px;font:600 13px var(--mono);background:var(--bg)">${app.name} <span class="muted">(${app.slug})</span> ▾</summary>
+        <div style="position:absolute;top:calc(100% + 4px);left:0;min-width:220px;z-index:50;background:var(--card);border:1px solid var(--line-strong);border-radius:6px;padding:6px;box-shadow:0 6px 20px rgba(0,0,0,.18)">
+          <#list allApps![] as a>
+            <a href="/admin/apps/${a.slug}/screens" style="display:flex;justify-content:space-between;align-items:center;padding:6px 8px;border-radius:4px;text-decoration:none;color:var(--fg);font:13px var(--mono)<#if a.slug == app.slug>;background:var(--accent-bg);font-weight:700</#if>">
+              <span>${a.name}</span><span class="muted">${a.slug}</span>
+            </a>
+          </#list>
+          <div style="border-top:1px solid var(--line);margin:6px 0"></div>
+          <a href="/admin/apps" style="display:block;padding:6px 8px;border-radius:4px;text-decoration:none;font:600 12px var(--mono)">All apps →</a>
+        </div>
+      </details>
+    </#if>
+  </div>
   <div class="header-actions">
     <button type="button" id="theme-toggle" class="theme-toggle" aria-label="Toggle dark/light mode" title="Switch admin theme"></button>
     <form method="post" action="/admin/logout" style="margin: 0">
@@ -415,23 +431,41 @@
 <div class="shell">
   <#assign current = section!"">
   <nav class="rail" aria-label="Main">
-    <a href="/admin/screens"<#if current == "screens"> aria-current="page"</#if>>
+    <a href="/admin/apps"<#if current == "apps"> aria-current="page"</#if>>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.5"/></svg>
+      <span>Apps</span>
+    </a>
+    <#if app??>
+    <a href="${appBase}/screens"<#if current == "screens"> aria-current="page"</#if>>
       <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M10.5 18.5h3"/></svg>
       <span>Screens</span>
     </a>
     <#if hasComponents!false>
-    <a href="/admin/components"<#if current == "components"> aria-current="page"</#if>>
+    <a href="${appBase}/components"<#if current == "components"> aria-current="page"</#if>>
       <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="1.5"/><circle cx="17" cy="7" r="4"/><path d="M7 13.5 L11 20.5 H3 Z"/><rect x="13" y="13" width="8" height="8" rx="4" ry="1.5"/></svg>
       <span>Components</span>
     </a>
     </#if>
-    <a href="/admin/navigation"<#if current == "navigation"> aria-current="page"</#if>>
+    <a href="${appBase}/navigation"<#if current == "navigation"> aria-current="page"</#if>>
       <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2.5"/><path d="M3 15.5h18"/><circle cx="8" cy="18.5" r="1"/><circle cx="12" cy="18.5" r="1"/><circle cx="16" cy="18.5" r="1"/></svg>
       <span>Navigation</span>
     </a>
-    <a href="/admin/templates"<#if current == "templates"> aria-current="page"</#if>>
+    <a href="${appBase}/templates"<#if current == "templates"> aria-current="page"</#if>>
       <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2.5"/><path d="M3 9h18M9 9v12"/></svg>
       <span>Templates</span>
+    </a>
+    <a href="${appBase}/agents"<#if current == "agents"> aria-current="page"</#if>>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="12" r="4"/><path d="M12 12h9.5M18 12v3.5M21 12v2.5"/></svg>
+      <span>Agents</span>
+    </a>
+    <a href="${appBase}/settings"<#if current == "settings"> aria-current="page"</#if>>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg>
+      <span>Settings</span>
+    </a>
+    </#if>
+    <a href="/admin/server"<#if current == "server"> aria-current="page"</#if>>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="6" rx="1.5"/><rect x="3" y="14" width="18" height="6" rx="1.5"/><circle cx="7" cy="7" r=".8"/><circle cx="7" cy="17" r=".8"/></svg>
+      <span>Server</span>
     </a>
     <#if isAdmin!false>
     <a href="/admin/users"<#if current == "users"> aria-current="page"</#if>>
@@ -439,14 +473,6 @@
       <span>Users</span>
     </a>
     </#if>
-    <a href="/admin/agents"<#if current == "agents"> aria-current="page"</#if>>
-      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="12" r="4"/><path d="M12 12h9.5M18 12v3.5M21 12v2.5"/></svg>
-      <span>Agents</span>
-    </a>
-    <a href="/admin/settings"<#if current == "settings"> aria-current="page"</#if>>
-      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg>
-      <span>Settings</span>
-    </a>
   </nav>
   <div class="shell-main">
 <#nested>

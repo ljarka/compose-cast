@@ -4,12 +4,14 @@ import io.composecast.protocol.BrandConfig
 import io.composecast.server.store.SettingsStore
 import io.ktor.client.HttpClient
 import io.ktor.client.request.forms.formData
+import io.ktor.client.request.forms.submitForm
 import io.ktor.client.request.forms.submitFormWithBinaryData
 import io.ktor.client.request.get
 import io.ktor.client.request.header
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
+import io.ktor.http.parameters
 import kotlinx.serialization.json.Json
 import kotlin.test.Test
 import kotlin.test.assertContains
@@ -36,7 +38,7 @@ class SettingsPagesTest {
     )
 
     private suspend fun HttpClient.save(cookie: String, fields: Map<String, String>) = submitFormWithBinaryData(
-        "/admin/settings",
+        "/admin/apps/default/settings",
         formData { fields.forEach { (k, v) -> append(k, v) } },
     ) { header(HttpHeaders.Cookie, cookie) }
 
@@ -47,20 +49,20 @@ class SettingsPagesTest {
         val cookie = with(host) { client.loginAs(Role.ADMIN) }
         val saved = client.save(cookie, valid)
         assertEquals(HttpStatusCode.SeeOther, saved.status)
-        assertEquals("/admin/settings?saved", saved.headers[HttpHeaders.Location])
+        assertEquals("/admin/apps/default/settings?saved", saved.headers[HttpHeaders.Location])
 
         assertEquals(BrandConfig("Acme", "#112233", "#445566", "#FFFFFF", textColor = "#FF101010"), brand())
         assertEquals("Acme", host.apps.default()?.name)
         assertEquals("com.acme.app", settings[AppKeys.APPLICATION_ID])
         assertEquals("https://app.acme.com", settings[AppKeys.SERVER_URL], "trailing slash dropped")
 
-        val page = client.get("/admin/settings?saved") { header(HttpHeaders.Cookie, cookie) }.bodyAsText()
+        val page = client.get("/admin/apps/default/settings?saved") { header(HttpHeaders.Cookie, cookie) }.bodyAsText()
         assertContains(page, "Saved.")
         assertContains(page, "value=\"#FF101010\"")
         assertFalse("name=\"logo\"" in page, "no logo upload: developers set the icon in their app")
         assertEquals(
             HttpStatusCode.NotFound,
-            client.get("/admin/settings/logo") { header(HttpHeaders.Cookie, cookie) }.status,
+            client.get("/admin/apps/default/settings/logo") { header(HttpHeaders.Cookie, cookie) }.status,
         )
     }
 
@@ -106,7 +108,7 @@ class SettingsPagesTest {
     fun `only admins change settings, everyone logged in can read them`() = host.run { client ->
         val editor = with(host) { client.loginAs(Role.EDITOR) }
         assertEquals(HttpStatusCode.Forbidden, client.save(editor, valid).status)
-        val page = client.get("/admin/settings") { header(HttpHeaders.Cookie, editor) }.bodyAsText()
+        val page = client.get("/admin/apps/default/settings") { header(HttpHeaders.Cookie, editor) }.bodyAsText()
         assertContains(page, "Only admins can change settings.")
         assertContains(page, "#6200EE", message = "defaults without an imported brand")
         assertFalse("Save settings" in page)
@@ -117,26 +119,32 @@ class SettingsPagesTest {
     fun `debug mode toggle shows and hides AI reference ID buttons across admin pages`() = host.run { client ->
         val cookie = with(host) { client.loginAs(Role.ADMIN) }
 
-        val offSettings = client.get("/admin/settings") { header(HttpHeaders.Cookie, cookie) }.bodyAsText()
+        val offSettings = client.get("/admin/apps/default/settings") { header(HttpHeaders.Cookie, cookie) }.bodyAsText()
         assertFalse("data-ui-id=" in offSettings, "debug buttons hidden by default")
-        val offScreens = client.get("/admin/screens") { header(HttpHeaders.Cookie, cookie) }.bodyAsText()
+        val offScreens = client.get("/admin/apps/default/screens") { header(HttpHeaders.Cookie, cookie) }.bodyAsText()
         assertFalse("data-ui-id=" in offScreens)
 
-        val enabled = client.save(cookie, valid + ("debugMode" to "on"))
+        val enabled = client.submitForm(
+            "/admin/server/debug",
+            parameters { append("debugMode", "on") },
+        ) { header(HttpHeaders.Cookie, cookie) }
         assertEquals(HttpStatusCode.SeeOther, enabled.status)
         assertEquals("true", host.serverSettings[AppKeys.DEBUG_MODE])
 
-        val onSettings = client.get("/admin/settings") { header(HttpHeaders.Cookie, cookie) }.bodyAsText()
+        val onSettings = client.get("/admin/apps/default/settings") { header(HttpHeaders.Cookie, cookie) }.bodyAsText()
         assertContains(onSettings, """data-ui-id="admin:settings.header"""")
-        assertContains(onSettings, """data-ui-id="admin:settings.developer"""")
-        val onScreens = client.get("/admin/screens") { header(HttpHeaders.Cookie, cookie) }.bodyAsText()
+        val onServer = client.get("/admin/server") { header(HttpHeaders.Cookie, cookie) }.bodyAsText()
+        assertContains(onServer, """data-ui-id="admin:server.developer"""")
+        val onScreens = client.get("/admin/apps/default/screens") { header(HttpHeaders.Cookie, cookie) }.bodyAsText()
         assertContains(onScreens, """data-ui-id="admin:screens.header"""")
         assertContains(onScreens, """data-ui-id="admin:screens.new"""")
 
-        val disabled = client.save(cookie, valid)
+        val disabled = client.submitForm("/admin/server/debug", parameters {}) {
+            header(HttpHeaders.Cookie, cookie)
+        }
         assertEquals(HttpStatusCode.SeeOther, disabled.status)
         assertEquals("", host.serverSettings[AppKeys.DEBUG_MODE])
-        val offAgain = client.get("/admin/screens") { header(HttpHeaders.Cookie, cookie) }.bodyAsText()
+        val offAgain = client.get("/admin/apps/default/screens") { header(HttpHeaders.Cookie, cookie) }.bodyAsText()
         assertFalse("data-ui-id=" in offAgain)
     }
 
@@ -150,8 +158,8 @@ class SettingsPagesTest {
         assertEquals("ollama", host.serverSettings[AppKeys.AI_PROVIDER])
         assertEquals("gemma3", host.serverSettings[AppKeys.AI_MODEL])
         assertEquals("sk-keep", host.serverSettings[AppKeys.AI_API_KEY])
-        val page = client.get("/admin/settings") { header(HttpHeaders.Cookie, cookie) }.bodyAsText()
+        val page = client.get("/admin/apps/default/settings") { header(HttpHeaders.Cookie, cookie) }.bodyAsText()
         assertFalse("aiProvider" in page, "no AI fields in Settings")
-        assertContains(page, """href="/admin/agents"""")
+        assertContains(page, """href="/admin/server"""")
     }
 }

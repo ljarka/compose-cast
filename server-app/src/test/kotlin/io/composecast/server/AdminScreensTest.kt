@@ -7,6 +7,7 @@ import io.composecast.protocol.NavigationConfig
 import io.composecast.protocol.ScreenJson
 import io.composecast.server.admin.AdminAuth
 import io.composecast.server.admin.AdminStores
+import io.composecast.server.admin.AppPublishing
 import io.composecast.server.sdk.DataLoader
 import io.composecast.server.sdk.Documents
 import io.composecast.server.sdk.ImageLoader
@@ -150,7 +151,8 @@ class AdminScreensTest {
             SettingsStore(database),
         )
         for ((admin, expected) in listOf(
-            AdminPanelConfig(auth, stores, AdminPublishing(admin(), screens)) to HttpStatusCode.SeeOther,
+            AdminPanelConfig(auth, stores, AppPublishing.single(AdminPublishing(admin(), screens))) to
+                HttpStatusCode.SeeOther,
             null to HttpStatusCode.NotFound,
         )) {
             testApplication {
@@ -174,7 +176,7 @@ class AdminScreensTest {
         val stores = AdminStores(AppStore(database), ServerSettingsStore(database), store, SettingsStore(database))
         testApplication {
             application {
-                module(live, AdminPanelConfig(auth, stores, AdminPublishing(admin, live)))
+                module(live, AdminPanelConfig(auth, stores, AppPublishing.single(AdminPublishing(admin, live))))
             }
             val client = createClient { followRedirects = false }
             val login = client.submitForm(
@@ -194,7 +196,12 @@ class AdminScreensTest {
     @Test
     fun `a draft saved in the admin panel does not change what apps get`() = adminMode { client, cookie, store ->
         val before = client.get("/screens/main").readRawBytes()
-        val saved = client.post(cookie, "/admin/screens/main", "json", """{"id": "main", "title": "Draft"}""")
+        val saved = client.post(
+            cookie,
+            "/admin/apps/default/screens/main",
+            "json",
+            """{"id": "main", "title": "Draft"}""",
+        )
         assertEquals(HttpStatusCode.SeeOther, saved.status)
         assertEquals("Draft", ScreenJson.decode(store.get("main")!!.draftJson!!, "draft").title)
         assertContentEquals(before, client.get("/screens/main").readRawBytes())
@@ -206,7 +213,7 @@ class AdminScreensTest {
             val before = client.get("/screens/main").readRawBytes()
             val published = client.post(
                 cookie,
-                "/admin/screens/main/publish",
+                "/admin/apps/default/screens/main/publish",
                 "json",
                 """{"id": "main", "title": "Published"}""",
             )
@@ -216,7 +223,7 @@ class AdminScreensTest {
             assertFalse(before.contentEquals(after.readRawBytes()))
 
             val imported = store.history("main").last()
-            client.post(cookie, "/admin/screens/main/rollback", "revision", imported.id.toString())
+            client.post(cookie, "/admin/apps/default/screens/main/rollback", "revision", imported.id.toString())
             assertContentEquals(before, client.get("/screens/main").readRawBytes(), "the imported bytes again")
             assertEquals(3, store.history("main").size, "history is append-only")
             assertEquals(admin().load().ids(), (store.live().keys.sorted()), "a restart serves the same screens")
@@ -228,7 +235,7 @@ class AdminScreensTest {
         val liveBefore = store.get("main")!!.liveJson
         val secret = """{"id": "main", "data": {"x": {"url": "https://example.com/?k={{secret.SURELY_NOT_SET_42}}"}},
             "components": [{"type": "text", "text": "{{x.a}}"}]}"""
-        val failed = client.post(cookie, "/admin/screens/main/publish", "json", secret)
+        val failed = client.post(cookie, "/admin/apps/default/screens/main/publish", "json", secret)
         assertEquals(HttpStatusCode.UnprocessableEntity, failed.status)
         assertContains(failed.bodyAsText(), "Not published, nothing changed")
         assertContains(failed.bodyAsText(), "SURELY_NOT_SET_42")
@@ -239,15 +246,20 @@ class AdminScreensTest {
 
     @Test
     fun `a new screen becomes available to apps once published`() = adminMode { client, cookie, _ ->
-        client.post(cookie, "/admin/screens", "id", "settings")
+        client.post(cookie, "/admin/apps/default/screens", "id", "settings")
         assertEquals(HttpStatusCode.NotFound, client.get("/screens/settings").status)
-        client.post(cookie, "/admin/screens/settings/publish", "json", """{"id": "settings", "title": "Settings"}""")
+        client.post(
+            cookie,
+            "/admin/apps/default/screens/settings/publish",
+            "json",
+            """{"id": "settings", "title": "Settings"}""",
+        )
         assertEquals(HttpStatusCode.OK, client.get("/screens/settings").status)
         assertContains(client.get("/screens").bodyAsText(), "settings")
     }
 
     private suspend fun HttpClient.saveSettings(cookie: String, brand: BrandConfig) = submitFormWithBinaryData(
-        "/admin/settings",
+        "/admin/apps/default/settings",
         formData {
             append("name", brand.name)
             append("primaryColor", brand.primaryColor)
@@ -282,7 +294,7 @@ class AdminScreensTest {
         val before = client.get("/screens/main").readRawBytes()
         val page = client.post(
             cookie,
-            "/admin/screens/main/preview",
+            "/admin/apps/default/screens/main/preview",
             "json",
             """{"id": "main", "title": "Draft preview"}""",
         )
@@ -305,10 +317,20 @@ class AdminScreensTest {
     @Test
     fun `an edit saved in the panel reaches a phone showing the preview within a second (T-032)`() =
         adminMode { client, cookie, _ ->
-            val page = client.post(cookie, "/admin/screens/main/preview", "json", """{"id": "main", "title": "T"}""")
+            val page = client.post(
+                cookie,
+                "/admin/apps/default/screens/main/preview",
+                "json",
+                """{"id": "main", "title": "T"}""",
+            )
             val previewId = Regex("/connect\\?screen=(__preview-[0-9a-f]{32})").find(page.bodyAsText())!!.groupValues[1]
             assertEquals("500", client.get("/screens/$previewId").headers[Headers.LIVE], "previews are live")
-            val again = client.post(cookie, "/admin/screens/main/preview", "json", """{"id": "main", "title": "T"}""")
+            val again = client.post(
+                cookie,
+                "/admin/apps/default/screens/main/preview",
+                "json",
+                """{"id": "main", "title": "T"}""",
+            )
             assertContains(again.bodyAsText(), previewId, message = "the same QR code: no new scan")
 
             createClient { install(WebSockets) }.webSocket("/screens/$previewId/live") {
@@ -318,7 +340,7 @@ class AdminScreensTest {
                 val started = System.nanoTime()
                 val saved = client.post(
                     cookie,
-                    "/admin/screens/main",
+                    "/admin/apps/default/screens/main",
                     "json",
                     """{"id": "main", "title": "T", "components": [{"type": "text", "text": "Edited on the panel"}]}""",
                 )
@@ -342,12 +364,12 @@ class AdminScreensTest {
         store.saveDraft("shows", """{"id": "shows", "title": "TV Shows"}""")
         val shows = client.post(
             cookie,
-            "/admin/screens/shows/publish",
+            "/admin/apps/default/screens/shows/publish",
             "json",
             """{"id": "shows", "title": "TV Shows"}""",
         )
         assertEquals(HttpStatusCode.SeeOther, shows.status)
-        val setHome = client.post(cookie, "/admin/screens/shows/home", "x", "1")
+        val setHome = client.post(cookie, "/admin/apps/default/screens/shows/home", "x", "1")
         assertEquals(HttpStatusCode.SeeOther, setHome.status)
 
         val brand = Json.decodeFromString(BrandConfig.serializer(), client.get("/brand").bodyAsText())
@@ -357,17 +379,25 @@ class AdminScreensTest {
 
         // Re-publishing a screen with identical body but different title must change the ETag (no 304).
         val before = client.get("/screens/shows")
-        client.post(cookie, "/admin/screens/shows/publish", "json", """{"id": "shows", "title": "Shows v2"}""")
+        client.post(
+            cookie,
+            "/admin/apps/default/screens/shows/publish",
+            "json",
+            """{"id": "shows", "title": "Shows v2"}""",
+        )
         val updated = client.get("/screens/shows") {
             header(HttpHeaders.IfNoneMatch, before.headers[HttpHeaders.ETag]!!)
         }
         assertEquals(HttpStatusCode.OK, updated.status)
         assertEquals("Shows+v2", updated.headers[Headers.SCREEN_TITLE])
 
-        val removed = client.post(cookie, "/admin/screens/shows/delete", "x", "1")
+        val removed = client.post(cookie, "/admin/apps/default/screens/shows/delete", "x", "1")
         assertEquals(HttpStatusCode.UnprocessableEntity, removed.status, "cannot delete active home screen")
-        client.post(cookie, "/admin/screens/main/home", "x", "1")
-        assertEquals(HttpStatusCode.SeeOther, client.post(cookie, "/admin/screens/shows/delete", "x", "1").status)
+        client.post(cookie, "/admin/apps/default/screens/main/home", "x", "1")
+        assertEquals(
+            HttpStatusCode.SeeOther,
+            client.post(cookie, "/admin/apps/default/screens/shows/delete", "x", "1").status,
+        )
         assertEquals(HttpStatusCode.NotFound, client.get("/screens/shows").status)
         assertFalse("shows" in client.get("/screens").bodyAsText())
     }

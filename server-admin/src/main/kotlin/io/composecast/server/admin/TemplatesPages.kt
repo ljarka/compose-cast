@@ -23,10 +23,12 @@ import kotlinx.serialization.json.Json
  * become **drafts** (nothing goes live), optionally its colors become the brand → "Publish all" makes
  * the screens live and the template's home screen the app's home. Id clashes: the user picks a prefix.
  */
-internal fun Route.templatesPages(screens: ScreenStore, settings: SettingsStore, publishing: ScreenPublishing) {
+internal fun Route.templatesPages() {
     route("/templates") {
-        get { call.templatesPage(screens) }
+        get { call.templatesPage(call.appContext.screens) }
         post("/{template}") {
+            val ctx = call.appContext
+            val screens = ctx.screens
             val template = AppTemplates[call.parameters["template"].orEmpty()] ?: return@post call.noTemplate()
             val form = call.receiveParameters()
             val prefix = form["prefix"].orEmpty().trim()
@@ -46,7 +48,7 @@ internal fun Route.templatesPages(screens: ScreenStore, settings: SettingsStore,
                 )
             }
             app.screens.forEach { screens.saveDraft(it.id, ScreenJson.encode(it)) }
-            val brandError = if (form["brand"] == "on") applyBrand(app, settings, publishing) else null
+            val brandError = if (form["brand"] == "on") applyBrand(app, ctx.settings, ctx.publishing) else null
             call.templatesPage(
                 screens,
                 applied = Applied(
@@ -60,6 +62,8 @@ internal fun Route.templatesPages(screens: ScreenStore, settings: SettingsStore,
             )
         }
         post("/{template}/publish") {
+            val ctx = call.appContext
+            val screens = ctx.screens
             val template = AppTemplates[call.parameters["template"].orEmpty()] ?: return@post call.noTemplate()
             val prefix = call.receiveParameters()["prefix"].orEmpty().trim()
             val app = template.withPrefix(prefix)
@@ -67,15 +71,15 @@ internal fun Route.templatesPages(screens: ScreenStore, settings: SettingsStore,
                 app.screens.forEach { screen ->
                     val stored = screens.get(screen.id)
                         ?: throw PublishException("Screen '${screen.id}' does not exist: use the template first")
-                    stored.draftJson?.let { publishing.publish(screen.id, it, call.adminUser.email) }
+                    stored.draftJson?.let { ctx.publishing.publish(screen.id, it, call.adminUser.email) }
                 }
-                publishing.setHome(app.manifest.home)
+                ctx.publishing.setHome(app.manifest.home)
             }
             if (failure != null) {
                 call.response.status(HttpStatusCode.UnprocessableEntity)
                 return@post call.templatesPage(screens, template.id to failure)
             }
-            call.seeOther("/admin/screens")
+            call.seeOther("${ctx.basePath}/screens")
         }
     }
 }

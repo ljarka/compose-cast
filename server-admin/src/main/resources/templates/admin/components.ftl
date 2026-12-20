@@ -7,7 +7,7 @@
   <#-- Creating comes first, above the list (owner 2026-12-06). -->
   <#if canEdit>
   <h2>New component<@layout.uid "admin:components.new"/></h2>
-  <form class="card" method="post" action="/admin/components">
+  <form class="card" method="post" action="${appBase}/components">
     <div class="row">
       <div><label for="id">Id</label><input id="id" name="id" required pattern="[a-z0-9][a-z0-9_\-]{0,63}" value="${newId}" placeholder="e.g. promo-tile"></div>
       <div style="flex: 0 0 auto"><button type="submit">Create draft</button></div>
@@ -39,13 +39,13 @@
         <tr data-component="${c.id}">
           <td class="thumb thumb-wide col-title">
             <div class="comp-meta">
-              <a href="/admin/components/${c.id?url}<#if c.designed>/design</#if>"><strong>${c.title}</strong></a>
+              <a href="${appBase}/components/${c.id?url}<#if c.designed>/design</#if>"><strong>${c.title}</strong></a>
               <#if c.description?has_content><div class="muted desc">${c.description}</div></#if>
             </div>
-            <#if phone><a class="comp-preview" href="/admin/components/${c.id?url}<#if c.designed>/design</#if>" tabindex="-1" aria-hidden="true"><img data-theme-thumb="true" data-base-src="/admin/components/${c.id?url}/thumb.png" width="180" loading="lazy" alt=""></a></#if>
+            <#if phone><a class="comp-preview" href="${appBase}/components/${c.id?url}<#if c.designed>/design</#if>" tabindex="-1" aria-hidden="true"><img data-theme-thumb="true" data-base-src="${appBase}/components/${c.id?url}/thumb.png" width="180" loading="lazy" alt=""></a></#if>
           </td>
-          <td class="col-id"><a href="/admin/components/${c.id?url}<#if c.designed>/design</#if>"><code>${c.id}</code></a></td>
-          <#if usedSection><td class="used-on"><div class="screen-pills"><#list c.usedOn as screen><a class="screen-pill" href="/admin/screens/${screen?url}"><code>${screen}</code></a></#list></div></td></#if>
+          <td class="col-id"><a href="${appBase}/components/${c.id?url}<#if c.designed>/design</#if>"><code>${c.id}</code></a></td>
+          <#if usedSection><td class="used-on"><div class="screen-pills"><#list c.usedOn as screen><a class="screen-pill" href="${appBase}/screens/${screen?url}"><code>${screen}</code></a></#list></div></td></#if>
           <td><span class="status status-${c.status}">${c.status}</span></td>
           <td class="muted col-version" title="v${c.version?c}<#if c.rcVersion?has_content> · RC ${c.rcVersion}</#if>">v${c.version?c}<#if c.rcVersion?has_content> · RC ${c.rcVersion}</#if></td>
           <td class="muted col-published">
@@ -61,7 +61,7 @@
               <details class="menu">
                 <summary aria-label="Actions for ${c.id}">⋯</summary>
                 <div class="menu-list">
-                  <form method="post" action="/admin/components/${c.id?url}/delete" style="margin:0"><button type="submit" class="danger">Remove</button></form>
+                  <form method="post" action="${appBase}/components/${c.id?url}/delete" style="margin:0"><button type="submit" class="danger">Remove</button></form>
                 </div>
               </details>
             </#if>

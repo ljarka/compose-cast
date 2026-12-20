@@ -49,8 +49,8 @@ class PhonePreviewTest {
         host.screens.publish("main", live, by = "import")
         val cookie = with(host) { client.loginAs(Role.EDITOR) }
 
-        assertFalse("phone.png" in client.page(cookie, "/admin/screens/main").bodyAsText())
-        assertEquals(HttpStatusCode.NotFound, client.page(cookie, "/admin/screens/main/phone.png").status)
+        assertFalse("phone.png" in client.page(cookie, "/admin/apps/default/screens/main").bodyAsText())
+        assertEquals(HttpStatusCode.NotFound, client.page(cookie, "/admin/apps/default/screens/main/phone.png").status)
     }
 
     @Test
@@ -59,12 +59,15 @@ class PhonePreviewTest {
         host.screens.saveDraft("main", draft)
         val cookie = with(host) { client.loginAs(Role.EDITOR) }
 
-        assertContains(client.page(cookie, "/admin/screens/main").bodyAsText(), "src=\"/admin/screens/main/phone.png\"")
         assertContains(
-            client.page(cookie, "/admin/screens/main/visual").bodyAsText(),
-            "src=\"/admin/screens/main/phone.png\"",
+            client.page(cookie, "/admin/apps/default/screens/main").bodyAsText(),
+            "src=\"/admin/apps/default/screens/main/phone.png\"",
         )
-        val image = client.page(cookie, "/admin/screens/main/phone.png")
+        assertContains(
+            client.page(cookie, "/admin/apps/default/screens/main/visual").bodyAsText(),
+            "src=\"/admin/apps/default/screens/main/phone.png\"",
+        )
+        val image = client.page(cookie, "/admin/apps/default/screens/main/phone.png")
         assertEquals(ContentType.Image.PNG, image.contentType())
         assertEquals("png:rc:$draft", image.bodyAsText()) // the draft, rendered by publishing.document
     }
@@ -75,13 +78,13 @@ class PhonePreviewTest {
         host.screens.saveDraft("main", draft)
         val cookie = with(host) { client.loginAs(Role.EDITOR) }
 
-        val page = client.page(cookie, "/admin/screens/main/visual?node=components.0").bodyAsText()
+        val page = client.page(cookie, "/admin/apps/default/screens/main/visual?node=components.0").bodyAsText()
         // Selection frame is drawn client-side in #phone-overlay (#phone-selected) without re-rendering phone.png.
-        assertContains(page, "src=\"/admin/screens/main/phone.png\"")
+        assertContains(page, "src=\"/admin/apps/default/screens/main/phone.png\"")
         assertFalse("phone.png?node" in page)
         assertContains(page, "data-selected=\"components.0\"")
         assertContains(page, "id=\"phone-selected\"")
-        val framed = client.page(cookie, "/admin/screens/main/phone.png?node=components.0").bodyAsText()
+        val framed = client.page(cookie, "/admin/apps/default/screens/main/phone.png?node=components.0").bodyAsText()
         assertContains(
             framed,
             "\"border\":{\"width\":${PreviewHighlight.WIDTH},\"color\":\"${PreviewHighlight.COLOR}\"}",
@@ -90,9 +93,12 @@ class PhonePreviewTest {
         assertEquals(draft, host.screens.get("main")?.draftJson) // nothing saved
 
         // The screen, a list heading or an unknown path: the screen as it is, no frame.
-        assertFalse("phone.png?node" in client.page(cookie, "/admin/screens/main/visual").bodyAsText())
+        assertFalse("phone.png?node" in client.page(cookie, "/admin/apps/default/screens/main/visual").bodyAsText())
         for (node in listOf("", "components", "components.7", "data.x")) {
-            assertEquals("png:rc:$draft", client.page(cookie, "/admin/screens/main/phone.png?node=$node").bodyAsText())
+            assertEquals(
+                "png:rc:$draft",
+                client.page(cookie, "/admin/apps/default/screens/main/phone.png?node=$node").bodyAsText(),
+            )
         }
     }
 
@@ -144,7 +150,7 @@ class PhonePreviewTest {
         host.screens.publish("main", live, by = "import")
         val cookie = with(host) { client.loginAs(Role.VIEWER) }
 
-        assertEquals("png:rc:$live", client.page(cookie, "/admin/screens/main/phone.png").bodyAsText())
+        assertEquals("png:rc:$live", client.page(cookie, "/admin/apps/default/screens/main/phone.png").bodyAsText())
     }
 
     @Test
@@ -154,7 +160,7 @@ class PhonePreviewTest {
         host.screens.publish("main", live, by = "import")
         val cookie = with(host) { client.loginAs(Role.EDITOR) }
 
-        val down = client.page(cookie, "/admin/screens/main/phone.png")
+        val down = client.page(cookie, "/admin/apps/default/screens/main/phone.png")
         assertEquals(HttpStatusCode.OK, down.status)
         assertEquals(ContentType.Image.SVG, down.contentType())
         assertContains(down.headers["Content-Security-Policy"].orEmpty(), "default-src 'none'")
@@ -164,7 +170,10 @@ class PhonePreviewTest {
         assertFalse("<down>" in svg)
 
         host.failWith = "secret NAME is not set"
-        assertContains(client.page(cookie, "/admin/screens/main/phone.png").bodyAsText(), "Cannot build this screen")
+        assertContains(
+            client.page(cookie, "/admin/apps/default/screens/main/phone.png").bodyAsText(),
+            "Cannot build this screen",
+        )
     }
 
     @Test
@@ -220,16 +229,19 @@ class PhonePreviewTest {
             host.screens.publish("main", live, by = "import")
             val cookie = with(host) { client.loginAs(Role.VIEWER) }
             assertContains(
-                client.page(cookie, "/admin/screens").bodyAsText(),
-                "data-base-src=\"/admin/screens/main/thumb.png\"",
+                client.page(cookie, "/admin/apps/default/screens").bodyAsText(),
+                "data-base-src=\"/admin/apps/default/screens/main/thumb.png\"",
             )
 
-            val thumb = client.page(cookie, "/admin/screens/main/thumb.png")
+            val thumb = client.page(cookie, "/admin/apps/default/screens/main/thumb.png")
             assertEquals(ContentType.Image.PNG, thumb.contentType())
             val image = javax.imageio.ImageIO.read(thumb.bodyAsBytes().inputStream())
             assertEquals(THUMB_WIDTH, image.width)
             assertEquals(2399 * THUMB_WIDTH / 1078, image.height) // aspect kept
-            assertEquals(HttpStatusCode.NotFound, client.page(cookie, "/admin/screens/nope/thumb.png").status)
+            assertEquals(
+                HttpStatusCode.NotFound,
+                client.page(cookie, "/admin/apps/default/screens/nope/thumb.png").status,
+            )
         }
 
     @Test
@@ -241,10 +253,11 @@ class PhonePreviewTest {
         }) { client ->
             host.screens.publish("main", live, by = "import")
             val cookie = with(host) { client.loginAs(Role.VIEWER) }
-            suspend fun thumb(etag: String? = null) = client.get("/admin/screens/main/thumb.png?theme=light") {
-                header(HttpHeaders.Cookie, cookie)
-                etag?.let { header(HttpHeaders.IfNoneMatch, it) }
-            }
+            suspend fun thumb(etag: String? = null) =
+                client.get("/admin/apps/default/screens/main/thumb.png?theme=light") {
+                    header(HttpHeaders.Cookie, cookie)
+                    etag?.let { header(HttpHeaders.IfNoneMatch, it) }
+                }
 
             val first = thumb()
             val etag = assertNotNull(first.headers[HttpHeaders.ETag])
@@ -268,7 +281,7 @@ class PhonePreviewTest {
         host.run(phoneRenderer = { error("renderer down") }) { client ->
             host.screens.publish("main", live, by = "import")
             val cookie = with(host) { client.loginAs(Role.VIEWER) }
-            val thumb = client.page(cookie, "/admin/screens/main/thumb.png")
+            val thumb = client.page(cookie, "/admin/apps/default/screens/main/thumb.png")
             assertEquals(ContentType.Image.SVG, thumb.contentType())
             assertEquals(null, thumb.headers[HttpHeaders.ETag])
             assertEquals("no-store", thumb.headers[HttpHeaders.CacheControl])
@@ -278,8 +291,8 @@ class PhonePreviewTest {
     fun `without a renderer the Screens list has no images`() = host.run { client ->
         host.screens.publish("main", live, by = "import")
         val cookie = with(host) { client.loginAs(Role.EDITOR) }
-        assertFalse("thumb.png" in client.page(cookie, "/admin/screens").bodyAsText())
-        assertEquals(HttpStatusCode.NotFound, client.page(cookie, "/admin/screens/main/thumb.png").status)
+        assertFalse("thumb.png" in client.page(cookie, "/admin/apps/default/screens").bodyAsText())
+        assertEquals(HttpStatusCode.NotFound, client.page(cookie, "/admin/apps/default/screens/main/thumb.png").status)
     }
 
     @Test
@@ -287,7 +300,7 @@ class PhonePreviewTest {
         host.run(phoneRenderer = { error("renderer down") }) { client ->
             host.screens.publish("main", live, by = "import")
             val cookie = with(host) { client.loginAs(Role.EDITOR) }
-            val thumb = client.page(cookie, "/admin/screens/main/thumb.png")
+            val thumb = client.page(cookie, "/admin/apps/default/screens/main/thumb.png")
             assertEquals(ContentType.Image.SVG, thumb.contentType())
             assertContains(thumb.bodyAsText(), "renderer down")
         }
@@ -329,14 +342,17 @@ class PhonePreviewTest {
         host.run(phoneRenderer = themedRenderer) { client ->
             host.screens.publish("main", live, by = "import")
             val cookie = with(host) { client.loginAs(Role.EDITOR) }
-            val editor = client.page(cookie, "/admin/screens/main").bodyAsText()
+            val editor = client.page(cookie, "/admin/apps/default/screens/main").bodyAsText()
             assertContains(editor, """id="theme-toggle"""")
             assertContains(editor, """data-preview-toggle="true"""")
             assertContains(editor, """data-preview-mode="dark"""")
-            assertEquals("light:rc:$live", client.page(cookie, "/admin/screens/main/phone.png").bodyAsText())
+            assertEquals(
+                "light:rc:$live",
+                client.page(cookie, "/admin/apps/default/screens/main/phone.png").bodyAsText(),
+            )
             assertEquals(
                 "dark:rc:$live",
-                client.page(cookie, "/admin/screens/main/phone.png?theme=dark").bodyAsText(),
+                client.page(cookie, "/admin/apps/default/screens/main/phone.png?theme=dark").bodyAsText(),
             )
         }
     }
@@ -381,7 +397,7 @@ class PhonePreviewTest {
             host.screens.publish("main", live, by = "import")
             val cookie = with(host) { client.loginAs(Role.EDITOR) }
 
-            val first = client.page(cookie, "/admin/screens/main/phone-layout.json")
+            val first = client.page(cookie, "/admin/apps/default/screens/main/phone-layout.json")
             assertEquals(HttpStatusCode.OK, first.status)
             assertEquals(ContentType.Application.Json, first.contentType()?.withoutParameters())
             val body = first.bodyAsText()
@@ -391,7 +407,7 @@ class PhonePreviewTest {
             assertFalse("unrelated-accessibility-label" in body)
 
             // Second fetch hits CachingPhoneRenderer without invoking the renderer again.
-            assertEquals(body, client.page(cookie, "/admin/screens/main/phone-layout.json").bodyAsText())
+            assertEquals(body, client.page(cookie, "/admin/apps/default/screens/main/phone-layout.json").bodyAsText())
             assertEquals(1, layoutCalls)
         }
     }
@@ -441,12 +457,15 @@ class PhonePreviewTest {
             host.screens.saveDraft("main", draft)
             val cookie = with(host) { client.loginAs(Role.EDITOR) }
 
-            val rc = client.page(cookie, "/admin/screens/main/preview.rc")
+            val rc = client.page(cookie, "/admin/apps/default/screens/main/preview.rc")
             assertEquals(HttpStatusCode.OK, rc.status)
             assertEquals(ContentType.Application.OctetStream, rc.contentType()?.withoutParameters())
             assertEquals("rc:$draft", rc.bodyAsText())
 
-            assertEquals(HttpStatusCode.NotFound, client.page(cookie, "/admin/screens/unknown/preview.rc").status)
+            assertEquals(
+                HttpStatusCode.NotFound,
+                client.page(cookie, "/admin/apps/default/screens/unknown/preview.rc").status,
+            )
         }
 
     @Test

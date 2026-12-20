@@ -71,12 +71,12 @@ class AdminPanelTest {
 
         val cookie = login.sessionCookie()
         assertEquals(
-            "/admin/templates", // no screens yet: start from a template (T-030)
+            "/admin/apps", // /admin always opens the apps list (T-091, ADR 0062)
             client.get("/admin") {
                 header(HttpHeaders.Cookie, cookie)
             }.headers[HttpHeaders.Location],
         )
-        val home = client.get("/admin/screens") { header(HttpHeaders.Cookie, cookie) }
+        val home = client.get("/admin/apps/default/screens") { header(HttpHeaders.Cookie, cookie) }
         assertEquals(HttpStatusCode.OK, home.status)
         assertContains(home.bodyAsText(), "owner@example.com (admin)")
         assertEquals(
@@ -120,7 +120,7 @@ class AdminPanelTest {
         val mutating = mutating()
         assertTrue(mutating.size >= 8, "the 4 stand-ins + screen and settings routes; found: $mutating")
 
-        val screens = client.get("/admin/screens") { header(HttpHeaders.Cookie, viewer) }
+        val screens = client.get("/admin/apps/default/screens") { header(HttpHeaders.Cookie, viewer) }
         assertEquals(HttpStatusCode.OK, screens.status, "viewers read")
         for ((method, path) in mutating) {
             suspend fun call(cookie: String?) = client.request(path) {
@@ -190,7 +190,7 @@ class AdminPanelTest {
                 .mapNotNull {
                     when (val selector = it.selector) {
                         is PathSegmentConstantRouteSelector -> selector.value
-                        is PathSegmentParameterRouteSelector -> "x"
+                        is PathSegmentParameterRouteSelector -> if (selector.name == "slug") "default" else "x"
                         else -> null
                     }
                 }

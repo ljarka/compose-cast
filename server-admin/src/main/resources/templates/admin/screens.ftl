@@ -7,16 +7,16 @@
        the two big action-cards were redundant landing-page energy; a slim toolbar keeps creating
        first without pushing the list below the fold. -->
   <div class="create-bar">
-    <a class="bar-link" href="/admin/templates" title="A whole app (news, shop, events, weather) in one click.">Start from a template <span aria-hidden="true">→</span></a>
+    <a class="bar-link" href="${appBase}/templates" title="A whole app (news, shop, events, weather) in one click.">Start from a template <span aria-hidden="true">→</span></a>
     <#if hasComponents!false>
-    <a class="bar-link" href="/admin/components" title="Design reusable cards, tiles and widgets visually or with AI.">Custom components <span aria-hidden="true">→</span></a>
+    <a class="bar-link" href="${appBase}/components" title="Design reusable cards, tiles and widgets visually or with AI.">Custom components <span aria-hidden="true">→</span></a>
     </#if>
   </div>
   </#if>
   <#-- Creating comes first, above the list (owner 2026-12-06). -->
   <#if canEdit>
   <h2>New screen<@layout.uid "admin:screens.new"/></h2>
-  <form class="card" method="post" action="/admin/screens">
+  <form class="card" method="post" action="${appBase}/screens">
     <#if error??><p class="error" role="alert">${error}</p></#if>
     <div class="row">
       <div><label for="id">Id</label><input id="id" name="id" required pattern="[a-z0-9][a-z0-9_\-]{0,63}" value="${newId!""}" placeholder="e.g. settings"></div>
@@ -31,7 +31,7 @@
     <#list screens as s>
     <article class="screen-card<#if !phone> no-thumb</#if>" data-screen-id="${s.id}"<#if canEdit> draggable="true"</#if>>
       <#if phone>
-      <a class="screen-thumb" href="/admin/screens/${s.id?url}" tabindex="-1" aria-hidden="true" draggable="false">
+      <a class="screen-thumb" href="${appBase}/screens/${s.id?url}" tabindex="-1" aria-hidden="true" draggable="false">
         <span class="thumb-phone">
           <#-- T-088: the app's toolbar and tabs (not in the rendered document), as on the phone. -->
           <#if (s.chrome.toolbar)!false>
@@ -41,7 +41,7 @@
             <#list s.chrome.actions as a><#if a?has_content><svg viewBox="0 0 24 24"><path d="${a}"/></svg></#if></#list>
           </span>
           </#if>
-          <img data-theme-thumb="true" data-base-src="/admin/screens/${s.id?url}/thumb.png" width="90" height="200" loading="lazy" alt="" draggable="false">
+          <img data-theme-thumb="true" data-base-src="${appBase}/screens/${s.id?url}/thumb.png" width="90" height="200" loading="lazy" alt="" draggable="false">
           <#if (s.chrome.tabs)?? && s.chrome.tabs?has_content>
           <span class="thumb-tabs">
             <#list s.chrome.tabs as t><span class="thumb-tab<#if t.selected> selected</#if>"><#if t.icon?has_content><svg viewBox="0 0 24 24"><path d="${t.icon}"/></svg></#if></span></#list>
@@ -51,7 +51,7 @@
       </a>
       </#if>
       <div class="screen-info">
-        <a class="screen-title" href="/admin/screens/${s.id?url}" draggable="false">${s.title}</a>
+        <a class="screen-title" href="${appBase}/screens/${s.id?url}" draggable="false">${s.title}</a>
         <code class="screen-id">${s.id}</code>
         <div class="screen-badges">
           <span class="status status-${s.status}">${s.status}</span>
@@ -65,9 +65,9 @@
           <summary aria-label="Actions for ${s.id}">⋯</summary>
           <div class="menu-list">
             <#if s.isLive>
-              <form method="post" action="/admin/screens/${s.id?url}/home" style="margin:0"><button type="submit">Set as home</button></form>
+              <form method="post" action="${appBase}/screens/${s.id?url}/home" style="margin:0"><button type="submit">Set as home</button></form>
             </#if>
-            <form method="post" action="/admin/screens/${s.id?url}/delete" style="margin:0"><button type="submit" class="danger">Remove</button></form>
+            <form method="post" action="${appBase}/screens/${s.id?url}/delete" style="margin:0"><button type="submit" class="danger">Remove</button></form>
           </div>
         </details>
       </#if>
@@ -119,7 +119,8 @@
       order.forEach(function (id) { body.append("id", id); });
       status.textContent = "Saving…";
       try {
-        const res = await fetch("/admin/screen-order", { method: "POST", body: body });
+        const base = location.pathname.replace(/\/screens.*$/, "") || "/admin";
+        const res = await fetch(base + "/screen-order", { method: "POST", body: body });
         status.textContent = res.ok ? "Order saved" : "Could not save the order";
       } catch (err) {
         status.textContent = "Could not save the order";

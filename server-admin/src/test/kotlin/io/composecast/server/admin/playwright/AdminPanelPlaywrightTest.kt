@@ -18,7 +18,7 @@ class AdminPanelPlaywrightTest {
         AdminPlaywrightHarness().use { env ->
             env.newContext().use { context ->
                 val page = context.newPage()
-                page.navigate("/admin/screens")
+                page.navigate("/admin/apps/default/screens")
                 assertTrue(page.url().endsWith("/admin/login"), "Unauthenticated user should be redirected to login")
 
                 page.fill("#email", env.adminEmail)
@@ -49,13 +49,13 @@ class AdminPanelPlaywrightTest {
                 }
                 val page = context.newPage()
                 env.loginAsAdmin(page)
-                page.navigate("/admin/screens")
+                page.navigate("/admin/apps/default/screens")
                 page.fill("#id", "offline")
                 page.fill("#title", "Offline")
-                page.click("form[action='/admin/screens'] button[type=submit]")
-                page.waitForURL("**/admin/screens/offline**")
+                page.click("form[action='/admin/apps/default/screens'] button[type=submit]")
+                page.waitForURL("**/admin/apps/default/screens/offline**")
 
-                page.navigate("/admin/screens/offline")
+                page.navigate("/admin/apps/default/screens/offline")
                 assertEquals(true, page.evaluate("() => typeof window.htmx === 'object'"), "HTMX loaded")
                 page.click("#code-card > summary")
                 assertThat(page.locator(".cm-json .CodeMirror")).isVisible()
@@ -72,16 +72,16 @@ class AdminPanelPlaywrightTest {
                 val page = context.newPage()
                 env.loginAsAdmin(page)
 
-                page.navigate("/admin/screens")
+                page.navigate("/admin/apps/default/screens")
                 page.fill("#id", "welcome")
                 page.fill("#title", "Welcome")
-                page.click("form[action='/admin/screens'] button[type=submit]")
-                page.waitForURL("**/admin/screens/welcome**")
+                page.click("form[action='/admin/apps/default/screens'] button[type=submit]")
+                page.waitForURL("**/admin/apps/default/screens/welcome**")
 
-                page.navigate("/admin/screens/welcome")
+                page.navigate("/admin/apps/default/screens/welcome")
                 page.click("#code-card > summary")
                 assertThat(page.locator(".cm-json .CodeMirror")).isVisible()
-                page.click("button[formaction='/admin/screens/welcome/publish']")
+                page.click("button[formaction='/admin/apps/default/screens/welcome/publish']")
                 page.waitForLoadState()
 
                 assertNotNull(env.host.screens.live()["welcome"], "Published screen should be live in store")
@@ -98,7 +98,7 @@ class AdminPanelPlaywrightTest {
             env.newContext().use { context ->
                 val page = context.newPage()
                 env.loginAsAdmin(page)
-                page.navigate("/admin/screens")
+                page.navigate("/admin/apps/default/screens")
                 fun order() = page.locator(".screen-card").all().map { it.getAttribute("data-screen-id") }
                 assertEquals(listOf("alpha", "beta", "gamma"), order())
 
@@ -124,13 +124,13 @@ class AdminPanelPlaywrightTest {
                 val page = context.newPage()
                 env.loginAsAdmin(page)
 
-                page.navigate("/admin/screens")
+                page.navigate("/admin/apps/default/screens")
                 page.fill("#id", "home")
                 page.fill("#title", "Home")
-                page.click("form[action='/admin/screens'] button[type=submit]")
-                page.waitForURL("**/admin/screens/home**")
+                page.click("form[action='/admin/apps/default/screens'] button[type=submit]")
+                page.waitForURL("**/admin/apps/default/screens/home**")
 
-                page.navigate("/admin/screens/home/visual")
+                page.navigate("/admin/apps/default/screens/home/visual")
                 val beforeCount = page.locator("a[data-path^='components.']").count()
                 page.selectOption("select[name='type']", "text")
                 page.click("button[name='op'][value='add-end']")
@@ -149,17 +149,17 @@ class AdminPanelPlaywrightTest {
                 val page = context.newPage()
                 env.loginAsAdmin(page)
                 for (id in listOf("promo", "spare")) {
-                    page.navigate("/admin/components")
+                    page.navigate("/admin/apps/default/components")
                     page.fill("#id", id)
-                    page.click("form[action='/admin/components'] button[type=submit]")
-                    page.waitForURL("**/admin/components/$id/design")
+                    page.click("form[action='/admin/apps/default/components'] button[type=submit]")
+                    page.waitForURL("**/admin/apps/default/components/$id/design")
                 }
                 env.host.screens.saveDraft(
                     "main",
                     """{"id": "main", "components": [{"type": "custom", "component": "promo"}]}""",
                 )
 
-                page.navigate("/admin/components")
+                page.navigate("/admin/apps/default/components")
                 val used = page.locator("#components-used")
                 val unused = page.locator("#components-unused")
                 assertThat(used.locator("h2")).containsText("Used on screens")
@@ -179,7 +179,7 @@ class AdminPanelPlaywrightTest {
                 }
 
                 used.locator("tr[data-component=promo] .used-on a").click()
-                page.waitForURL("**/admin/screens/main")
+                page.waitForURL("**/admin/apps/default/screens/main")
 
                 // The visual editor: a card under the tree lists the custom components and the error list.
                 env.host.screens.saveDraft(
@@ -188,7 +188,7 @@ class AdminPanelPlaywrightTest {
                        "components": [{"type": "text", "text": "Hi"}, {"type": "custom", "component": "promo"}],
                        "error": [{"type": "text", "text": "Offline"}]}""",
                 )
-                page.navigate("/admin/screens/main/visual")
+                page.navigate("/admin/apps/default/screens/main/visual")
                 val extras = page.locator("nav.tree .screen-extras")
                 assertThat(extras.locator(".custom-uses code")).hasText("promo")
                 assertThat(extras.locator(".tree-row[data-node='error.0']")).isVisible()
@@ -207,7 +207,7 @@ class AdminPanelPlaywrightTest {
                 page.waitForURL("**node=components.1")
 
                 // The header shows the compose-cast logo; the Screens create bar links to templates/components.
-                page.navigate("/admin/screens")
+                page.navigate("/admin/apps/default/screens")
                 assertThat(page.locator("header .brand svg.cc-logo")).isVisible()
                 assertThat(page.locator(".create-bar a.bar-link")).hasCount(2)
                 if (System.getenv("PLAYWRIGHT_SCREENSHOTS") != null) {
@@ -230,10 +230,10 @@ class AdminPanelPlaywrightTest {
                 val page = context.newPage()
                 env.loginAsAdmin(page)
 
-                page.navigate("/admin/components")
+                page.navigate("/admin/apps/default/components")
                 page.fill("#id", "promo-badge")
-                page.click("form[action='/admin/components'] button[type=submit]")
-                page.waitForURL("**/admin/components/promo-badge/design")
+                page.click("form[action='/admin/apps/default/components'] button[type=submit]")
+                page.waitForURL("**/admin/apps/default/components/promo-badge/design")
 
                 val svg = page.locator("#stage svg")
                 assertThat(svg).isVisible()
@@ -271,9 +271,9 @@ class AdminPanelPlaywrightTest {
                 val page = context.newPage()
                 env.loginAsAdmin(page)
 
-                page.navigate("/admin/settings")
+                page.navigate("/admin/apps/default/settings")
                 page.fill("#name", "Playwright Demo App")
-                page.click("form[action='/admin/settings'] button[type=submit]")
+                page.click("form[action='/admin/apps/default/settings'] button[type=submit]")
                 page.waitForLoadState()
 
                 assertEquals("Playwright Demo App", env.host.apps.default()?.name)
@@ -298,17 +298,17 @@ class AdminPanelPlaywrightTest {
                 val page = context.newPage()
                 env.loginAsAdmin(page)
 
-                page.navigate("/admin/agents")
+                page.navigate("/admin/server")
                 val row = page.locator("#lessons tr[data-lesson='gauge.value']")
-                assertTrue(row.textContent()!!.contains("waiting for approval"))
+                assertTrue(row.textContent()!!.contains("pending"))
                 assertTrue(row.textContent()!!.contains("Accept JSON numbers in gauge.value"))
                 row.locator("form[action$='/approve'] button").click()
-                page.waitForURL("**/admin/agents#lessons")
+                page.waitForURL("**/admin/server#lessons")
 
                 assertTrue(env.host.lessons.get(lesson.id)!!.approved)
-                assertTrue(page.locator("#lessons tr[data-lesson='gauge.value']").textContent()!!.contains("used 0×"))
+                assertTrue(page.locator("#lessons tr[data-lesson='gauge.value']").textContent()!!.contains("0× used"))
                 page.locator("#lessons tr[data-lesson='gauge.value'] form[action$='/delete'] button").click()
-                page.waitForURL("**/admin/agents#lessons")
+                page.waitForURL("**/admin/server#lessons")
                 assertEquals(null, env.host.lessons.get(lesson.id))
                 assertTrue(page.locator("#lessons").textContent()!!.contains("No lessons yet"))
             }
@@ -318,9 +318,9 @@ class AdminPanelPlaywrightTest {
     /** PLAYWRIGHT_SCREENSHOTS only: the accent (the logo's teal) in both themes on Screens, the editor, the designer. */
     private fun screenshotThemes(page: com.microsoft.playwright.Page) {
         val pages = listOf(
-            "screens" to "/admin/screens",
-            "visual" to "/admin/screens/main/visual?node=components.1",
-            "designer" to "/admin/components/promo/design",
+            "screens" to "/admin/apps/default/screens",
+            "visual" to "/admin/apps/default/screens/main/visual?node=components.1",
+            "designer" to "/admin/apps/default/components/promo/design",
         )
         for (theme in listOf("light", "dark")) {
             page.evaluate("t => localStorage.setItem('composecast.adminTheme', t)", theme)

@@ -113,8 +113,8 @@ internal suspend fun ApplicationCall.screenAiTurn(
 
     val root = Json.parseToJsonElement(canonicalInitial) as JsonObject
     val brand = settings[SettingsStore.BRAND]?.let { Json.decodeFromString(BrandConfig.serializer(), it) }
-    val componentStore = application.attributes.getOrNull(ComponentStoreKey)
-    val mediaStore = application.attributes.getOrNull(MediaStoreKey)
+    val componentStore = appContextOrNull?.components ?: application.attributes.getOrNull(ComponentStoreKey)
+    val mediaStore = appContextOrNull?.media ?: application.attributes.getOrNull(MediaStoreKey)
     val imageConfig = if (mediaStore != null) ImageAiConfig.from(server) else null
     val existingComponents = customComponents()
     val allScreens = screens.list().associate { it.id to screenTitle(it) }
@@ -227,7 +227,7 @@ private suspend fun ApplicationCall.applyScreenProposal(
     }
 
     val saved = ScreenJson.encode(finalScreen)
-    draftUndoHistory.record(stored.id, DraftUndoHistory.Snapshot(canonicalInitial, ""), saved)
+    draftUndoHistory.record(stored.id, DraftUndoHistory.Snapshot(canonicalInitial, ""), saved, screens.appId)
     screens.saveDraft(stored.id, saved)
     // T-082: navigate targets that do not exist yet become empty drafts, designed in their own chat.
     val createdScreens = proposal.newScreens.filter { screens.get(it.id) == null }.associate { spec ->
@@ -285,7 +285,7 @@ internal fun ApplicationCall.undoScreenAiChange(
             }
         }
     }
-    val mediaStore = application.attributes.getOrNull(MediaStoreKey)
+    val mediaStore = appContextOrNull?.media ?: application.attributes.getOrNull(MediaStoreKey)
     if (req.createdImages.isNotEmpty() && mediaStore != null) {
         val allScreenJson = screens.list().flatMap { listOfNotNull(it.liveJson, it.draftJson) }
         req.createdImages.distinct().forEach { mediaId ->

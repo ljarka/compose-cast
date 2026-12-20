@@ -3,11 +3,11 @@ package io.composecast.server
 import io.composecast.protocol.UpgradeRequiredResponse
 import io.composecast.server.admin.AdminAuth
 import io.composecast.server.admin.AdminStores
+import io.composecast.server.admin.AppPublishing
 import io.composecast.server.admin.AuthoringStores
 import io.composecast.server.admin.CachingPhoneRenderer
 import io.composecast.server.admin.HttpPhoneRenderer
 import io.composecast.server.admin.PhoneRenderer
-import io.composecast.server.admin.ScreenPublishing
 import io.composecast.server.admin.adminPanel
 import io.composecast.server.sdk.DataSourceException
 import io.composecast.server.sdk.HttpDataLoader
@@ -146,7 +146,7 @@ fun main() {
                 admin = AdminPanelConfig(
                     auth,
                     AdminStores(appStore, serverSettings, screenStore, settingsStore, componentStore, mediaStore),
-                    AdminPublishing(adminScreens, live),
+                    MultiAppPublishing(database, appStore, live, imageLoader, dataLoader),
                     allowHttp = System.getenv("COMPOSECAST_ADMIN_ALLOW_HTTP").toBoolean(),
                     // The wizard's API probe follows the image rule (T-026): private hosts only for local development.
                     allowPrivateApiHosts = allowPrivateImageHosts,
@@ -179,7 +179,7 @@ fun main() {
 class AdminPanelConfig(
     val auth: AdminAuth,
     val stores: AdminStores,
-    val publishing: ScreenPublishing,
+    val publishing: AppPublishing,
     val allowHttp: Boolean = false,
     val allowPrivateApiHosts: Boolean = false,
     val phoneRenderer: PhoneRenderer? = null,

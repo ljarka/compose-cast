@@ -55,7 +55,7 @@ internal class AdminPlaywrightHarness(
                         components = host.components,
                         media = host.media,
                     ),
-                    publishing = host.publishing,
+                    publishing = host.appPublishing,
                     allowHttp = true,
                     probe = host.probe,
                     ai = AdminAiSupport(
@@ -64,6 +64,7 @@ internal class AdminPlaywrightHarness(
                         media = host.media,
                         lessons = host.lessons,
                         agentTokens = host.agentTokens,
+                        rawAgentTokens = host.rawAgentTokens,
                     ),
                     phoneRenderer = phoneRenderer,
                 )

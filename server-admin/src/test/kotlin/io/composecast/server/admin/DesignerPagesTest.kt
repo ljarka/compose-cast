@@ -32,7 +32,7 @@ class DesignerPagesTest {
     private suspend fun HttpClient.page(cookie: String, path: String) = get(path) { header(HttpHeaders.Cookie, cookie) }
 
     private suspend fun HttpClient.saveDesign(cookie: String, id: String, json: String) =
-        post("/admin/components/$id/design") {
+        post("/admin/apps/default/components/$id/design") {
             header(HttpHeaders.Cookie, cookie)
             contentType(ContentType.Application.Json)
             setBody(json)
@@ -43,14 +43,14 @@ class DesignerPagesTest {
         host.run(withComponents = true) { client ->
             val cookie = with(host) { client.loginAs(Role.EDITOR) }
             val created = client.submitForm(
-                "/admin/components",
+                "/admin/apps/default/components",
                 parameters {
                     append("id", "card")
                     append("start", "design")
                 },
             ) { header(HttpHeaders.Cookie, cookie) }
             assertEquals(HttpStatusCode.SeeOther, created.status)
-            assertEquals("/admin/components/card/design", created.headers[HttpHeaders.Location])
+            assertEquals("/admin/apps/default/components/card/design", created.headers[HttpHeaders.Location])
 
             // The draft is an empty starter artboard, stored without a compiled body.
             val draft = assertNotNull(host.components.get("card")?.draftJson)
@@ -65,14 +65,14 @@ class DesignerPagesTest {
             assertEquals(0f, starter.design!!.cornerRadius)
             assertEquals("box", starter.body["type"]!!.jsonPrimitive.content) // compiled on decode
 
-            val page = client.page(cookie, "/admin/components/card/design").bodyAsText()
+            val page = client.page(cookie, "/admin/apps/default/components/card/design").bodyAsText()
             assertContains(page, "<script type=\"application/json\" id=\"definition\">")
             assertContains(page, "id=\"size-presets\"")
             assertContains(page, "data-preset-w=\"172\" data-preset-h=\"172\"")
             assertFalse("data-preset-fill" in page)
-            assertContains(page, "src=\"/admin/components/designer.js\"")
+            assertContains(page, "src=\"/admin/apps/default/components/designer.js\"")
             assertContains(page, "id=\"code-json\"") // the JSON under the artboard
-            val script = client.page(cookie, "/admin/components/designer.js")
+            val script = client.page(cookie, "/admin/apps/default/components/designer.js")
             assertEquals(ContentType.Application.JavaScript, script.contentType()?.withoutParameters())
             assertContains(script.bodyAsText(), "normalizePath")
 
@@ -110,14 +110,17 @@ class DesignerPagesTest {
     fun `a viewer sees the designer read-only and cannot save`() = host.run(withComponents = true) { client ->
         val editor = with(host) { client.loginAs(Role.EDITOR) }
         client.submitForm(
-            "/admin/components",
+            "/admin/apps/default/components",
             parameters {
                 append("id", "card")
                 append("start", "design")
             },
         ) { header(HttpHeaders.Cookie, editor) }
         val viewer = with(host) { client.loginAs(Role.VIEWER) }
-        assertContains(client.page(viewer, "/admin/components/card/design").bodyAsText(), "data-can-edit=\"false\"")
+        assertContains(
+            client.page(viewer, "/admin/apps/default/components/card/design").bodyAsText(),
+            "data-can-edit=\"false\"",
+        )
         val json = host.components.get("card")!!.draftJson!!
         assertEquals(HttpStatusCode.Forbidden, client.saveDesign(viewer, "card", json).status)
     }
@@ -126,14 +129,17 @@ class DesignerPagesTest {
     fun `the JSON editor links a designed component to the designer`() = host.run(withComponents = true) { client ->
         val cookie = with(host) { client.loginAs(Role.EDITOR) }
         client.submitForm(
-            "/admin/components",
+            "/admin/apps/default/components",
             parameters {
                 append("id", "card")
                 append("start", "design")
             },
         ) { header(HttpHeaders.Cookie, cookie) }
-        assertContains(client.page(cookie, "/admin/components/card").bodyAsText(), "Open in the designer")
-        assertContains(client.page(cookie, "/admin/components").bodyAsText(), "href=\"/admin/components/card/design\"")
+        assertContains(client.page(cookie, "/admin/apps/default/components/card").bodyAsText(), "Open in the designer")
+        assertContains(
+            client.page(cookie, "/admin/apps/default/components").bodyAsText(),
+            "href=\"/admin/apps/default/components/card/design\"",
+        )
     }
 
     @Test
@@ -141,13 +147,13 @@ class DesignerPagesTest {
         host.run(withComponents = true) { client ->
             val cookie = with(host) { client.loginAs(Role.EDITOR) }
             client.submitForm(
-                "/admin/components",
+                "/admin/apps/default/components",
                 parameters {
                     append("id", "card")
                     append("start", "design")
                 },
             ) { header(HttpHeaders.Cookie, cookie) }
-            assertFalse("thumb.png" in client.page(cookie, "/admin/components").bodyAsText())
+            assertFalse("thumb.png" in client.page(cookie, "/admin/apps/default/components").bodyAsText())
         }
         val phone = java.io.ByteArrayOutputStream().also {
             javax.imageio.ImageIO.write(
@@ -160,17 +166,17 @@ class DesignerPagesTest {
         other.run(withComponents = true, phoneRenderer = { phone }) { client ->
             val cookie = with(other) { client.loginAs(Role.EDITOR) }
             client.submitForm(
-                "/admin/components",
+                "/admin/apps/default/components",
                 parameters {
                     append("id", "card")
                     append("start", "design")
                 },
             ) { header(HttpHeaders.Cookie, cookie) }
             assertContains(
-                client.page(cookie, "/admin/components").bodyAsText(),
-                "data-base-src=\"/admin/components/card/thumb.png\"",
+                client.page(cookie, "/admin/apps/default/components").bodyAsText(),
+                "data-base-src=\"/admin/apps/default/components/card/thumb.png\"",
             )
-            val thumb = client.page(cookie, "/admin/components/card/thumb.png")
+            val thumb = client.page(cookie, "/admin/apps/default/components/card/thumb.png")
             assertEquals(ContentType.Image.PNG, thumb.contentType())
             assertEquals(COMPONENT_THUMB_WIDTH, javax.imageio.ImageIO.read(thumb.bodyAsBytes().inputStream()).width)
         }
@@ -179,11 +185,11 @@ class DesignerPagesTest {
     @Test
     fun `a new component starts as a drawing, with no choice to make`() = host.run(withComponents = true) { client ->
         val cookie = with(host) { client.loginAs(Role.EDITOR) }
-        assertFalse("Start with" in client.page(cookie, "/admin/components").bodyAsText())
-        val created = client.submitForm("/admin/components", parameters { append("id", "plain") }) {
+        assertFalse("Start with" in client.page(cookie, "/admin/apps/default/components").bodyAsText())
+        val created = client.submitForm("/admin/apps/default/components", parameters { append("id", "plain") }) {
             header(HttpHeaders.Cookie, cookie)
         }
-        assertEquals("/admin/components/plain/design", created.headers[HttpHeaders.Location])
+        assertEquals("/admin/apps/default/components/plain/design", created.headers[HttpHeaders.Location])
         assertNotNull(ComponentJson.decode(host.components.get("plain")!!.draftJson!!, "t").design)
     }
 }

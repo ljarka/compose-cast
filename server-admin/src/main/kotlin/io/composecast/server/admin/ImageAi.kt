@@ -107,7 +107,12 @@ internal class ImageAiClient(
         return baseUrl.endsWith("/chat/completions") || host == "openrouter.ai" || host.endsWith(".openrouter.ai")
     }
 
-    fun generateAndStore(config: ImageAiConfig, media: MediaStore, prompt: String): SavedGeneratedImage {
+    fun generateAndStore(
+        config: ImageAiConfig,
+        media: MediaStore,
+        prompt: String,
+        previewBase: String = "/admin",
+    ): SavedGeneratedImage {
         val generated = downscaleIfLarge(generate(config, prompt))
         val ext = when (generated.contentType) {
             "image/jpeg" -> "jpg"
@@ -119,7 +124,7 @@ internal class ImageAiClient(
         return SavedGeneratedImage(
             id = id,
             url = "/media/$id",
-            previewUrl = "/admin/media/$id",
+            previewUrl = "$previewBase/media/$id",
             contentType = generated.contentType,
         )
     }
@@ -320,9 +325,10 @@ internal class ImageAiClient(
 
 private val LenientImageJson = Json { ignoreUnknownKeys = true }
 
-internal fun Route.mediaRoutes(media: MediaStore, settings: ServerSettingsStore, imageAiClient: ImageAiClient) {
+internal fun Route.mediaRoutes(settings: ServerSettingsStore, imageAiClient: ImageAiClient) {
     route("/media") {
         get("/{id}") {
+            val media = call.appContext.media ?: return@get call.respond(HttpStatusCode.NotFound)
             val id = call.parameters["id"].orEmpty()
             val stored = media.get(id) ?: return@get call.respond(HttpStatusCode.NotFound)
             call.response.header(
@@ -332,6 +338,7 @@ internal fun Route.mediaRoutes(media: MediaStore, settings: ServerSettingsStore,
             call.respondBytes(stored.bytes, ContentType.parse(stored.contentType))
         }
         post("/generate") {
+            val media = call.appContext.media ?: return@post call.respond(HttpStatusCode.NotFound)
             call.generateMediaImage(media, settings, imageAiClient)
         }
     }
@@ -367,7 +374,9 @@ private suspend fun ApplicationCall.generateMediaImage(
         )
     }
     val saved = try {
-        withContext(Dispatchers.IO) { imageAiClient.generateAndStore(config, media, req.prompt) }
+        withContext(Dispatchers.IO) {
+            imageAiClient.generateAndStore(config, media, req.prompt, previewBase = appBase.ifEmpty { "/admin" })
+        }
     } catch (e: Exception) {
         return respondText(
             buildJsonObject { put("error", e.message ?: "Image generation failed.") }.toString(),

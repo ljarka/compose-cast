@@ -1,5 +1,6 @@
 package io.composecast.server.admin
 
+import io.composecast.server.store.AppStore
 import io.composecast.server.store.UserStore
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.ApplicationCall
@@ -20,12 +21,12 @@ import kotlinx.coroutines.withContext
  * accounts with a temporary password, change roles, reset passwords, and delete accounts (the last
  * admin cannot be demoted or removed).
  */
-internal fun Route.usersPages(auth: AdminAuth) {
+internal fun Route.usersPages(auth: AdminAuth, apps: AppStore) {
     route("/users") {
         get {
             if (call.adminUser.role != Role.ADMIN) return@get call.respond(HttpStatusCode.Forbidden)
             val notice = NOTICES.entries.firstOrNull { it.key in call.request.queryParameters }?.value.orEmpty()
-            call.usersPage(auth, notice = notice)
+            call.usersPage(auth, apps, notice = notice)
         }
         post {
             if (call.adminUser.role != Role.ADMIN) return@post call.respond(HttpStatusCode.Forbidden)
@@ -48,100 +49,135 @@ internal fun Route.usersPages(auth: AdminAuth) {
                 call.response.status(HttpStatusCode.UnprocessableEntity)
                 return@post call.usersPage(
                     auth,
+                    apps,
                     error = error,
                     newEmail = email,
                     newRole = roleId.ifEmpty {
-                        Role.EDITOR.id
+                        Role.VIEWER.id
                     },
                 )
             }
             call.seeOther("/admin/users?created")
         }
         route("/{id}") {
-            post("/role") {
-                if (call.adminUser.role != Role.ADMIN) return@post call.respond(HttpStatusCode.Forbidden)
-                val id = call.parameters["id"]?.toIntOrNull()
-                    ?: return@post call.respond(HttpStatusCode.NotFound)
-                val role = Role.of(call.receiveParameters()["role"].orEmpty().trim())
-                if (role == null) {
-                    call.response.status(HttpStatusCode.UnprocessableEntity)
-                    return@post call.usersPage(auth, error = "Choose a valid role (viewer, editor, or admin).")
-                }
-                val updated = try {
-                    auth.updateRole(id, role)
-                } catch (e: UserStore.LastAdminException) {
-                    call.response.status(HttpStatusCode.UnprocessableEntity)
-                    return@post call.usersPage(auth, error = e.message ?: "Cannot change the role of the last admin.")
-                }
-                if (!updated) return@post call.respond(HttpStatusCode.NotFound)
-                call.seeOther("/admin/users?roleUpdated")
-            }
-            post("/password") {
-                if (call.adminUser.role != Role.ADMIN) return@post call.respond(HttpStatusCode.Forbidden)
-                val id = call.parameters["id"]?.toIntOrNull()
-                    ?: return@post call.respond(HttpStatusCode.NotFound)
-                if (auth.findUser(id) == null) return@post call.respond(HttpStatusCode.NotFound)
-                val password = call.receiveParameters()["password"].orEmpty()
-                val keepToken = if (id == call.adminUser.id) call.sessions.get<AdminSession>()?.token else null
-                val error = try {
-                    withContext(Dispatchers.Default) { auth.resetPassword(id, password, keepSessionToken = keepToken) }
-                    null
-                } catch (e: IllegalArgumentException) {
-                    e.message ?: "Invalid password."
-                }
-                if (error != null) {
-                    call.response.status(HttpStatusCode.UnprocessableEntity)
-                    return@post call.usersPage(auth, error = error)
-                }
-                call.seeOther("/admin/users?passwordReset")
-            }
-            post("/delete") {
-                if (call.adminUser.role != Role.ADMIN) return@post call.respond(HttpStatusCode.Forbidden)
-                val id = call.parameters["id"]?.toIntOrNull()
-                    ?: return@post call.respond(HttpStatusCode.NotFound)
-                val deleted = try {
-                    auth.deleteUser(id)
-                } catch (e: UserStore.LastAdminException) {
-                    call.response.status(HttpStatusCode.UnprocessableEntity)
-                    return@post call.usersPage(auth, error = e.message ?: "Cannot remove the last admin.")
-                }
-                if (!deleted) return@post call.respond(HttpStatusCode.NotFound)
-                call.seeOther("/admin/users?deleted")
+            userMemberRoutes(auth, apps)
+        }
+    }
+}
+
+private fun Route.userMemberRoutes(auth: AdminAuth, apps: AppStore) {
+    post("/role") {
+        if (call.adminUser.role != Role.ADMIN) return@post call.respond(HttpStatusCode.Forbidden)
+        val id = call.parameters["id"]?.toIntOrNull()
+            ?: return@post call.respond(HttpStatusCode.NotFound)
+        val role = Role.of(call.receiveParameters()["role"].orEmpty().trim())
+        if (role == null) {
+            call.response.status(HttpStatusCode.UnprocessableEntity)
+            return@post call.usersPage(auth, apps, error = "Choose a valid role (viewer, editor, or admin).")
+        }
+        val updated = try {
+            auth.updateRole(id, role)
+        } catch (e: UserStore.LastAdminException) {
+            call.response.status(HttpStatusCode.UnprocessableEntity)
+            return@post call.usersPage(
+                auth,
+                apps,
+                error = e.message ?: "Cannot change the role of the last admin.",
+            )
+        }
+        if (!updated) return@post call.respond(HttpStatusCode.NotFound)
+        call.seeOther("/admin/users?roleUpdated")
+    }
+    post("/apps") {
+        if (call.adminUser.role != Role.ADMIN) return@post call.respond(HttpStatusCode.Forbidden)
+        val id = call.parameters["id"]?.toIntOrNull()
+            ?: return@post call.respond(HttpStatusCode.NotFound)
+        if (auth.findUser(id) == null) return@post call.respond(HttpStatusCode.NotFound)
+        val form = call.receiveParameters()
+        val slug = form["app"].orEmpty().trim()
+        val appRole = form["role"].orEmpty().trim()
+        if (apps.get(slug) == null) return@post call.respond(HttpStatusCode.NotFound)
+        when (appRole) {
+            "", Role.VIEWER.id -> apps.removeMember(slug, id)
+            Role.EDITOR.id, Role.ADMIN.id -> apps.setMember(slug, id, appRole)
+            else -> {
+                call.response.status(HttpStatusCode.UnprocessableEntity)
+                return@post call.usersPage(auth, apps, error = "Choose a valid app role.")
             }
         }
+        call.seeOther("/admin/users?accessUpdated")
+    }
+    post("/password") {
+        if (call.adminUser.role != Role.ADMIN) return@post call.respond(HttpStatusCode.Forbidden)
+        val id = call.parameters["id"]?.toIntOrNull()
+            ?: return@post call.respond(HttpStatusCode.NotFound)
+        if (auth.findUser(id) == null) return@post call.respond(HttpStatusCode.NotFound)
+        val password = call.receiveParameters()["password"].orEmpty()
+        val keepToken = if (id == call.adminUser.id) call.sessions.get<AdminSession>()?.token else null
+        val error = try {
+            withContext(Dispatchers.Default) { auth.resetPassword(id, password, keepSessionToken = keepToken) }
+            null
+        } catch (e: IllegalArgumentException) {
+            e.message ?: "Invalid password."
+        }
+        if (error != null) {
+            call.response.status(HttpStatusCode.UnprocessableEntity)
+            return@post call.usersPage(auth, apps, error = error)
+        }
+        call.seeOther("/admin/users?passwordReset")
+    }
+    post("/delete") {
+        if (call.adminUser.role != Role.ADMIN) return@post call.respond(HttpStatusCode.Forbidden)
+        val id = call.parameters["id"]?.toIntOrNull()
+            ?: return@post call.respond(HttpStatusCode.NotFound)
+        val deleted = try {
+            auth.deleteUser(id)
+        } catch (e: UserStore.LastAdminException) {
+            call.response.status(HttpStatusCode.UnprocessableEntity)
+            return@post call.usersPage(auth, apps, error = e.message ?: "Cannot remove the last admin.")
+        }
+        if (!deleted) return@post call.respond(HttpStatusCode.NotFound)
+        call.seeOther("/admin/users?deleted")
     }
 }
 
 private val NOTICES = mapOf(
     "created" to "Account created. Share the temporary password with the user.",
     "roleUpdated" to "Role updated.",
+    "accessUpdated" to "App access updated.",
     "passwordReset" to "Password updated. Other active sessions for this user were signed out.",
     "deleted" to "Account removed.",
 )
 
 private suspend fun ApplicationCall.usersPage(
     auth: AdminAuth,
+    apps: AppStore,
     notice: String = "",
     error: String = "",
     newEmail: String = "",
-    newRole: String = Role.EDITOR.id,
+    newRole: String = Role.VIEWER.id,
 ) {
     val accounts = auth.listUsers()
+    val allApps = apps.list()
     val adminCount = accounts.count { it.role == Role.ADMIN }
     respondTemplate(
         "admin/users.ftl",
         page("Users") + mapOf(
             "users" to accounts.map { u ->
+                val memberships = apps.membershipsFor(u.id).associate { it.appId to it.role }
                 mapOf(
                     "id" to u.id,
                     "email" to u.email,
                     "role" to u.role.id,
                     "isSelf" to (u.id == adminUser.id),
                     "isLastAdmin" to (u.role == Role.ADMIN && adminCount <= 1),
+                    "memberships" to memberships,
                     *timeFields("lastLoginAt", u.lastLoginAt).toTypedArray(),
                 )
             },
+            "apps" to allApps.map { mapOf("slug" to it.slug, "name" to it.name) },
             "roles" to Role.entries.map { it.id },
+            "appRoles" to listOf(Role.VIEWER.id, Role.EDITOR.id, Role.ADMIN.id),
             "minPasswordLength" to AdminAuth.MIN_PASSWORD_LENGTH,
             "notice" to notice,
             "error" to error,

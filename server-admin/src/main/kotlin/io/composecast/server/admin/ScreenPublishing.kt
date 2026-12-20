@@ -78,5 +78,27 @@ interface ScreenPublishing {
     fun componentDocument(json: String): ByteArray = throw PublishException("custom components are not supported")
 }
 
+/**
+ * Per-app publishing factory (T-091, ADR 0062): resolves a [ScreenPublishing] for any app slug and
+ * notifies the server when an app is deleted so cached live state and previews are evicted.
+ */
+interface AppPublishing {
+    fun forApp(slug: String): ScreenPublishing
+
+    /** Called after [slug] is deleted from the store; evicts any cached live state and previews. */
+    fun onAppDeleted(slug: String) {}
+
+    /** Stops every draft preview of [owner] across all apps (logout). */
+    fun stopAllPreviews(owner: String) {}
+
+    companion object {
+        /** Wraps a single-app [ScreenPublishing] for tests that only use one app. */
+        fun single(publishing: ScreenPublishing): AppPublishing = object : AppPublishing {
+            override fun forApp(slug: String): ScreenPublishing = publishing
+            override fun stopAllPreviews(owner: String) = publishing.stopPreviews(owner)
+        }
+    }
+}
+
 /** The screens would not build as a whole (e.g. a `{{secret.X}}` that is not set); nothing changed. */
 class PublishException(message: String, cause: Throwable? = null) : Exception(message, cause)

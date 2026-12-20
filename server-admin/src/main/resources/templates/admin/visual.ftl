@@ -11,7 +11,7 @@
 <@layout.page title=title user=user role=role htmx=canEdit>
 <#if brandJson?has_content><script type="application/json" id="brand-colors">${brandJson?no_esc}</script></#if>
 <main class="wide editor<#if phone> with-phone</#if>">
-  <p><a href="/admin/screens">← Screens</a> · <a href="#json-editor">JSON</a> · <a href="#history">History</a></p>
+  <p><a href="${appBase}/screens">← Screens</a> · <a href="#json-editor">JSON</a> · <a href="#history">History</a></p>
   <div class="editor-head">
     <h1><code>${id}</code> <span class="status status-${status}">${status}</span><#if liveEveryMs gt 0> <span class="live-badge" title="Live updates every ${liveEveryMs?c} ms"><span class="live-dot" style="animation-duration: ${liveEveryMs?c}ms"></span>live</span></#if><@layout.uid "admin:visual.header"/></h1>
     <#if notice?has_content><span class="ok header-notice" role="status">${notice}</span></#if>
@@ -22,12 +22,12 @@
   </p>
   <#if canEdit>
   <div class="toolbar" style="margin-bottom: 16px">
-    <button type="submit" form="screen-json-form" formaction="/admin/screens/${id?url}/publish">Publish</button>
-    <button type="submit" form="screen-json-form" formaction="/admin/screens/${id?url}/preview">Preview on phone</button>
-    <form class="undo-form" method="post" action="/admin/screens/${id?url}/visual/undo?node=${node?url}" style="display:inline;margin:0">
+    <button type="submit" form="screen-json-form" formaction="${appBase}/screens/${id?url}/publish">Publish</button>
+    <button type="submit" form="screen-json-form" formaction="${appBase}/screens/${id?url}/preview">Preview on phone</button>
+    <form class="undo-form" method="post" action="${appBase}/screens/${id?url}/visual/undo?node=${node?url}" style="display:inline;margin:0">
       <button type="submit" id="visual-undo" class="chip undo-btn" title="Undo (Ctrl+Z / Cmd+Z)" style="margin:0"<#if !(canUndo!false)> disabled</#if>><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11"/></svg>Undo</button>
     </form>
-    <form class="undo-form" method="post" action="/admin/screens/${id?url}/visual/redo?node=${node?url}" style="display:inline;margin:0">
+    <form class="undo-form" method="post" action="${appBase}/screens/${id?url}/visual/redo?node=${node?url}" style="display:inline;margin:0">
       <button type="submit" id="visual-redo" class="chip undo-btn" title="Redo (Ctrl+Shift+Z / Cmd+Shift+Z)" style="margin:0"<#if !(canRedo!false)> disabled</#if>><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5A5.5 5.5 0 0 0 4 14.5A5.5 5.5 0 0 0 9.5 20H13"/></svg>Redo</button>
     </form>
     <span class="muted">Publish makes the current draft live for apps.</span>
@@ -53,7 +53,7 @@
     <nav class="tree tree-column" aria-label="Component tree" data-screen="${id}">
     <div class="card">
       <div class="tree-tools">
-        <a href="/admin/screens/${id?url}/visual?node="<#if canEdit> data-path="" data-list="true"</#if><#if node == "" || mode == "source" || mode == "value" || mode == "new-source" || mode == "new-value" || mode == "sources" || mode == "values"> class="selected"</#if>>Screen</a>
+        <a href="${appBase}/screens/${id?url}/visual?node="<#if canEdit> data-path="" data-list="true"</#if><#if node == "" || mode == "source" || mode == "value" || mode == "new-source" || mode == "new-value" || mode == "sources" || mode == "values"> class="selected"</#if>>Screen</a>
         <button type="button" class="tree-all" data-collapse="true" title="Collapse every level">Collapse all</button>
         <button type="button" class="tree-all" data-collapse="false" title="Expand every level">Expand all</button><@layout.uid "admin:visual.tree"/>
       </div>
@@ -64,7 +64,7 @@
       <#if customUses?has_content>
         <ul class="custom-uses">
         <#list customUses as u>
-          <li><a href="/admin/screens/${id?url}/visual?node=${u.firstPath?url}"<#if u.selected> class="selected"</#if> title="Select its first use in the tree"><code>${u.id}</code><#if u.count gt 1> <span class="muted">×${u.count}</span></#if></a><a class="edit-component" href="${u.link}" title="Edit component ${u.id}">Edit</a></li>
+          <li><a href="${appBase}/screens/${id?url}/visual?node=${u.firstPath?url}"<#if u.selected> class="selected"</#if> title="Select its first use in the tree"><code>${u.id}</code><#if u.count gt 1> <span class="muted">×${u.count}</span></#if></a><a class="edit-component" href="${u.link}" title="Edit component ${u.id}">Edit</a></li>
         </#list>
         </ul>
       <#else>
@@ -82,7 +82,7 @@
           <ul class="problems"><#list visualProblems as p><li><code>${p}</code></li></#list></ul></div>
       </#if>
       <#if canEdit && mode != "source" && mode != "value" && mode != "new-source" && mode != "new-value">
-      <form class="card tools" method="post" action="/admin/screens/${id?url}/visual/edit?node=${node?url}">
+      <form class="card tools" method="post" action="${appBase}/screens/${id?url}/visual/edit?node=${node?url}">
         <#if mode == "sources">
           <div class="toolbar">
             <label class="inline">Name <input name="name" placeholder="shows" style="width: 140px"></label>
@@ -117,7 +117,7 @@
       <#if mode != "list" && mode != "sources" && mode != "values">
       <div class="card">
         <#if mode == "source" || mode == "value" || mode == "new-source" || mode == "new-value">
-          <p style="margin-top: 0"><a href="/admin/screens/${id?url}/visual?node=">← Back to Screen</a></p>
+          <p style="margin-top: 0"><a href="${appBase}/screens/${id?url}/visual?node=">← Back to Screen</a></p>
         </#if>
         <div class="card-head">
           <div class="card-title">
@@ -128,7 +128,7 @@
           <details class="menu">
             <summary aria-label="Actions for ${nodeLabel}">⋯</summary>
             <div class="menu-list">
-              <form class="tools" method="post" action="/admin/screens/${id?url}/visual/edit?node=${node?url}" style="margin: 0">
+              <form class="tools" method="post" action="${appBase}/screens/${id?url}/visual/edit?node=${node?url}" style="margin: 0">
                 <#if mode == "component">
                   <button name="op" value="duplicate">Duplicate</button>
                   <button name="op" value="delete" class="danger" data-confirm="Delete ${nodeLabel}? You can undo this with Ctrl+Z.">Delete</button>
@@ -142,7 +142,7 @@
           </details>
           </#if>
         </div>
-        <form class="panel-form" method="post" action="/admin/screens/${id?url}/visual?node=${node?url}">
+        <form class="panel-form" method="post" action="${appBase}/screens/${id?url}/visual?node=${node?url}">
           <fieldset class="plain"<#if !canEdit> disabled</#if>>
             <#if mode == "new-value" || mode == "new-source">
             <div class="field">
@@ -161,7 +161,7 @@
       <div class="card" id="image-ai">
         <h2 style="margin-top: 0">AI image generator<@layout.uid "admin:visual.image-ai"/></h2>
         <#if hasImageAi!false>
-        <div id="image-ai-panel" data-generate-url="/admin/media/generate">
+        <div id="image-ai-panel" data-generate-url="${appBase}/media/generate">
           <div id="image-ai-preview" class="ai-image-preview" hidden>
             <img id="image-ai-thumb" alt="Generated image preview">
           </div>
@@ -174,7 +174,7 @@
           </div>
         </div>
         <#else>
-        <p class="muted" style="margin: 0">AI image generation is not configured. Set up an image model in <a href="/admin/agents#ai">Agents</a>.</p>
+        <p class="muted" style="margin: 0">AI image generation is not configured. Set up an image model in <a href="/admin/server#ai">Agents</a>.</p>
         </#if>
       </div>
       </#if>
@@ -183,8 +183,8 @@
       <div class="card" id="screen-ai">
         <h2 style="margin-top: 0">AI screen assistant<@layout.uid "admin:visual.screen-ai"/></h2>
         <#if hasAi!false>
-        <div id="screen-ai-chat" data-id="${id}" data-chat-url="/admin/screens/${id?url}/visual/ai/chat"
-             data-undo-url="/admin/screens/${id?url}/visual/ai/undo">
+        <div id="screen-ai-chat" data-id="${id}" data-chat-url="${appBase}/screens/${id?url}/visual/ai/chat"
+             data-undo-url="${appBase}/screens/${id?url}/visual/ai/undo">
           <div id="screen-ai-messages" class="ai-messages" aria-live="polite"></div>
           <div id="screen-ai-image-preview" class="ai-image-preview" hidden>
             <img id="screen-ai-image-thumb" alt="Selected inspiration image">
@@ -204,20 +204,20 @@
           </div>
         </div>
         <#else>
-        <p class="muted" style="margin: 0">AI is not configured. Set up Ollama or an OpenAI-compatible provider in <a href="/admin/agents#ai">Agents</a>.</p>
+        <p class="muted" style="margin: 0">AI is not configured. Set up Ollama or an OpenAI-compatible provider in <a href="/admin/server#ai">Agents</a>.</p>
         </#if>
       </div>
       </#if>
       <div class="card">
         <div class="card-head">
           <h2>Screen values<@layout.uid "admin:visual.values"/></h2>
-          <#if canEdit><a class="btn-link" href="/admin/screens/${id?url}/visual?node=values.__new__">+ Add value</a></#if>
+          <#if canEdit><a class="btn-link" href="${appBase}/screens/${id?url}/visual?node=values.__new__">+ Add value</a></#if>
         </div>
         <p class="muted help" style="margin: 0">On-device reactive values for sliders and automatic animations. Read as <code>{{values.name}}</code>.</p>
         <#if screenValues?has_content>
         <div class="item-list">
           <#list screenValues as v>
-          <a class="item-row" href="/admin/screens/${id?url}/visual?node=${v.path?url}">
+          <a class="item-row" href="${appBase}/screens/${id?url}/visual?node=${v.path?url}">
             <span class="item-main">
               <code class="item-name">${v.name}</code>
               <span class="item-badge">${v.badge}</span>
@@ -234,13 +234,13 @@
       <div class="card">
         <div class="card-head">
           <h2>Data sources<@layout.uid "admin:visual.sources"/></h2>
-          <#if canEdit><a class="btn-link" href="/admin/screens/${id?url}/visual?node=data.__new__">+ Add data source</a></#if>
+          <#if canEdit><a class="btn-link" href="${appBase}/screens/${id?url}/visual?node=data.__new__">+ Add data source</a></#if>
         </div>
         <p class="muted help" style="margin: 0">APIs this screen reads as <code>{{name.field}}</code>.</p>
         <#if sources?has_content>
         <div class="item-list">
           <#list sources as s>
-          <a class="item-row" href="/admin/screens/${id?url}/visual?node=${s.path?url}">
+          <a class="item-row" href="${appBase}/screens/${id?url}/visual?node=${s.path?url}">
             <span class="item-main">
               <code class="item-name">${s.name}</code>
               <span class="item-meta">${s.summary}</span>
@@ -256,7 +256,7 @@
       </#if>
       <#if canEdit && mode != "source" && mode != "value" && mode != "new-source" && mode != "new-value">
       <div class="card">
-        <button type="button" hx-get="/admin/screens/${id?url}/visual/fields?node=${node?url}" hx-target="#data-fields" hx-indicator="#data-fields">Show fields from the data</button>
+        <button type="button" hx-get="${appBase}/screens/${id?url}/visual/fields?node=${node?url}" hx-target="#data-fields" hx-indicator="#data-fields">Show fields from the data</button>
         <p class="muted help" id="picker-hint">Click a text field above, then a field below: its <code>{{binding}}</code> is inserted there.</p>
         <div id="data-fields"></div>
       </div>
@@ -281,13 +281,13 @@
       </div>
       <div id="phone-static-stage" class="phone-stage">
         <#-- T-087: the app's native toolbar and bottom navigation (not in the RC document), drawn here. -->
-        <div id="phone-topbar" class="phone-topbar" data-chrome-url="/admin/screens/${id?url}/phone-chrome.json" hidden></div>
+        <div id="phone-topbar" class="phone-topbar" data-chrome-url="${appBase}/screens/${id?url}/phone-chrome.json" hidden></div>
         <div class="phone-canvas">
-          <img id="screen-phone-img" src="/admin/screens/${id?url}/phone.png"
+          <img id="screen-phone-img" src="${appBase}/screens/${id?url}/phone.png"
             alt="The saved screen as the app draws it on a phone">
           <div id="phone-overlay" class="phone-overlay"
-            data-layout-url="/admin/screens/${id?url}/phone-layout.json"
-            data-visual-base="/admin/screens/${id?url}/visual?node="
+            data-layout-url="${appBase}/screens/${id?url}/phone-layout.json"
+            data-visual-base="${appBase}/screens/${id?url}/visual?node="
             data-selected="${node}"
             hidden>
             <div id="phone-selected" class="phone-selected" hidden></div>
@@ -298,7 +298,7 @@
         <div id="phone-tabs" class="phone-tabs" hidden></div>
       </div>
       <div id="phone-interactive-stage" class="phone-stage phone-interactive-stage"
-        data-rc-url="/admin/screens/${id?url}/preview.rc" hidden>
+        data-rc-url="${appBase}/screens/${id?url}/preview.rc" hidden>
         <div id="phone-interactive-topbar" class="phone-topbar" hidden></div>
         <div id="phone-interactive-host" class="phone-interactive-host"></div>
         <div id="phone-interactive-tabs" class="phone-tabs" hidden></div>
@@ -313,23 +313,23 @@
   <details id="code-card" class="code-card">
   <summary><h2 id="json-editor">Code<@layout.uid "admin:visual.code"/></h2>
     <span class="muted">the whole screen as JSON and Remote Compose</span></summary>
-  <form id="screen-json-form" class="card" method="post" action="/admin/screens/${id?url}">
+  <form id="screen-json-form" class="card" method="post" action="${appBase}/screens/${id?url}">
     <div class="toolbar" role="tablist" aria-label="Code view">
       <button type="button" id="tab-json" class="chip" role="tab" aria-selected="true">JSON</button>
       <button type="button" id="tab-rc" class="chip" role="tab" aria-selected="false"
-        hx-post="/admin/screens/${id?url}/describe" hx-include="#json" hx-target="#rc-output">Remote Compose</button>
+        hx-post="${appBase}/screens/${id?url}/describe" hx-include="#json" hx-target="#rc-output">Remote Compose</button>
     </div>
     <div id="json-pane">
       <label for="json">Screen JSON <span class="muted">(<a href="https://github.com/ljarka/compose-cast/blob/main/docs/screen-json-format.md">format</a>)</span></label>
       <textarea id="json" name="json" spellcheck="false" data-code="json" data-tree-link="1"<#if node?has_content> data-code-select="${node}"</#if><#if canEdit>
-        hx-post="/admin/screens/${id?url}/validate" hx-trigger="input changed delay:400ms" hx-target="#problems"<#else> readonly</#if>>${json}</textarea>
+        hx-post="${appBase}/screens/${id?url}/validate" hx-trigger="input changed delay:400ms" hx-target="#problems"<#else> readonly</#if>>${json}</textarea>
       <div id="problems" aria-live="polite"><#include "_problems.ftl"></div>
     </div>
     <div id="rc-output" hidden></div>
     <#if canEdit>
       <button type="submit">Save draft</button>
-      <button type="submit" formaction="/admin/screens/${id?url}/publish">Publish</button>
-      <button type="submit" formaction="/admin/screens/${id?url}/preview">Preview on phone</button>
+      <button type="submit" formaction="${appBase}/screens/${id?url}/publish">Publish</button>
+      <button type="submit" formaction="${appBase}/screens/${id?url}/preview">Preview on phone</button>
     </#if>
   </form>
   </details>
@@ -345,7 +345,7 @@
           <td><time datetime="${draftUpdatedAtIso}" title="${draftUpdatedAtExact}">${draftUpdatedAt}</time></td>
           <td class="muted">unpublished</td>
           <td><#if canEdit>
-            <form method="post" action="/admin/screens/${id?url}/draft/revert" style="display:inline;margin:0">
+            <form method="post" action="${appBase}/screens/${id?url}/draft/revert" style="display:inline;margin:0">
               <button type="submit" class="danger" style="margin:0">Revert</button>
             </form>
           </#if></td>
@@ -353,15 +353,15 @@
       </#if>
       <#list history as h>
         <tr<#if h?index gte 10> class="history-older" hidden</#if>>
-          <td><a href="/admin/screens/${id?url}/revisions/${h.revision?c}">#${h.revision?c}</a><#if h?is_first> <span class="status status-published">published</span></#if></td>
+          <td><a href="${appBase}/screens/${id?url}/revisions/${h.revision?c}">#${h.revision?c}</a><#if h?is_first> <span class="status status-published">published</span></#if></td>
           <td><time datetime="${h.publishedAtIso}" title="${h.publishedAtExact}">${h.publishedAt}</time></td>
           <td>${h.publishedBy}</td>
           <td><#if canEdit && !h?is_first>
-            <form method="post" action="/admin/screens/${id?url}/rollback" style="display:inline;margin:0">
+            <form method="post" action="${appBase}/screens/${id?url}/rollback" style="display:inline;margin:0">
               <input type="hidden" name="revision" value="${h.revision?c}">
               <button type="submit" style="margin:0">Roll back to this</button>
             </form>
-            <form method="post" action="/admin/screens/${id?url}/revisions/${h.revision?c}/delete" style="display:inline;margin:0">
+            <form method="post" action="${appBase}/screens/${id?url}/revisions/${h.revision?c}/delete" style="display:inline;margin:0">
               <button type="submit" class="danger" style="margin:0">Remove</button>
             </form>
           </#if></td>
@@ -394,7 +394,7 @@
     </#if>
   </div>
   <#if canEdit>
-  <form id="move-form" method="post" action="/admin/screens/${id?url}/visual/edit?node=${node?url}" hidden>
+  <form id="move-form" method="post" action="${appBase}/screens/${id?url}/visual/edit?node=${node?url}" hidden>
     <input type="hidden" name="op" value="move-to">
     <input type="hidden" name="from" id="move-from">
     <input type="hidden" name="target" id="move-target">
@@ -1172,7 +1172,7 @@
 </script>
 </#if>
 <#if canEdit && mode == "screen" && (hasAi!false)>
-<script src="/admin/screens/${id?url}/visual/ai.js" defer></script>
+<script src="${appBase}/screens/${id?url}/visual/ai.js" defer></script>
 </#if>
 <#if canEdit && mode == "component" && (componentType == "image" || componentType == "icon") && (hasImageAi!false)>
 <script>
@@ -1190,9 +1190,9 @@
 
     function syncPreview(url) {
       if (url && url.startsWith('/media/')) {
-        previewImg.src = '/admin/media/' + encodeURIComponent(url.slice('/media/'.length));
+        previewImg.src = '${appBase}/media/' + encodeURIComponent(url.slice('/media/'.length));
         previewWrap.hidden = false;
-      } else if (url && url.startsWith('/admin/media/')) {
+      } else if (url && url.startsWith('${appBase}/media/')) {
         previewImg.src = url;
         previewWrap.hidden = false;
       }
@@ -1254,7 +1254,7 @@
 <#macro treeRows rows>
   <#list rows as t>
         <#assign hasKids = t?has_next && rows[t?index + 1].depth gt t.depth>
-        <div class="tree-row" data-depth="${t.depth}" data-node="${t.path}" style="padding-left: ${t.depth * 16}px"><#if hasKids><button type="button" class="tree-toggle" aria-expanded="true" aria-label="Collapse ${t.type?has_content?then(t.type, t.label)}" title="Collapse / expand (Alt+click: all levels below)">▾</button><#else><span class="tree-toggle-spacer"></span></#if><a href="/admin/screens/${id?url}/visual?node=${t.path?url}"
+        <div class="tree-row" data-depth="${t.depth}" data-node="${t.path}" style="padding-left: ${t.depth * 16}px"><#if hasKids><button type="button" class="tree-toggle" aria-expanded="true" aria-label="Collapse ${t.type?has_content?then(t.type, t.label)}" title="Collapse / expand (Alt+click: all levels below)">▾</button><#else><span class="tree-toggle-spacer"></span></#if><a href="${appBase}/screens/${id?url}/visual?node=${t.path?url}"
            <#if canEdit><#if t.type?has_content>draggable="true" data-path="${t.path}" data-container="${t.isContainer?c}"<#elseif t.isList>data-path="${t.path}" data-list="true"</#if></#if>
            class="<#if !t.type?has_content>tree-list</#if><#if t.path == node> selected</#if>"<#if t.path == node> aria-current="true"</#if>><#if t.type?has_content><code>${t.type}<#if t.component?has_content> (${t.component})</#if></code> <span class="muted">${t.label}</span><#else>${t.label}</#if></a></div>
   </#list>

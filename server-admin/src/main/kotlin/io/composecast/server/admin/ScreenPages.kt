@@ -26,23 +26,27 @@ import java.net.URLEncoder
  * canonical JSON (ADR 0016); a draft never changes what apps are served (`ScreenStore.live`);
  * publishing goes through [ScreenPublishing], which changes nothing when the screens would not build.
  */
-internal fun Route.screenPages(screens: ScreenStore, settings: SettingsStore, publishing: ScreenPublishing) {
+internal fun Route.screenPages() {
     // Drag and drop on the Screens list: the new order of all ids (not under /screens/{id}: a screen
     // may be called "order"). Unknown ids are dropped; screens missing from it keep their place after.
     post("/screen-order") {
-        val known = screens.list().map { it.id }.toSet()
+        val ctx = call.appContext
+        val known = ctx.screens.list().map { it.id }.toSet()
         val order = call.receiveParameters().getAll("id").orEmpty().filter { it in known }.distinct()
-        settings[SettingsStore.SCREEN_ORDER] = order.joinToString("\n")
+        ctx.settings[SettingsStore.SCREEN_ORDER] = order.joinToString("\n")
         call.respond(HttpStatusCode.NoContent)
     }
     route("/screens") {
         get {
+            val ctx = call.appContext
             call.respondTemplate(
                 "admin/screens.ftl",
-                call.page("Screens") + mapOf("screens" to rows(screens, settings, publishing.navigation())),
+                call.page("Screens") + mapOf("screens" to rows(ctx.screens, ctx.settings, ctx.publishing.navigation())),
             )
         }
         post {
+            val ctx = call.appContext
+            val screens = ctx.screens
             val form = call.receiveParameters()
             val id = form["id"].orEmpty().trim()
             val title = form["title"].orEmpty().trim().ifEmpty { id }
@@ -59,7 +63,7 @@ internal fun Route.screenPages(screens: ScreenStore, settings: SettingsStore, pu
                     "admin/screens.ftl",
                     call.page("Screens") +
                         mapOf(
-                            "screens" to rows(screens, settings, publishing.navigation()),
+                            "screens" to rows(screens, ctx.settings, ctx.publishing.navigation()),
                             "error" to error,
                             "newId" to id,
                             "newTitle" to title,
@@ -67,35 +71,38 @@ internal fun Route.screenPages(screens: ScreenStore, settings: SettingsStore, pu
                 )
             }
             screens.saveDraft(id, ScreenJson.encode(ScreenDefinition(id = id, title = title)))
-            call.seeOther("/admin/screens/${id.urlEncoded()}")
+            call.seeOther("${ctx.basePath}/screens/${id.urlEncoded()}")
         }
         route("/{id}") {
             get {
-                val stored = screens.get(call.screenId) ?: return@get call.notFound()
+                val ctx = call.appContext
+                val stored = ctx.screens.get(call.screenId) ?: return@get call.notFound()
                 val json = stored.draftJson ?: stored.liveJson.orEmpty()
                 val notice = NOTICES.entries.firstOrNull { it.key in call.request.queryParameters }?.value
-                call.editor(screens, stored, json, problems(call.screenId, json), notice)
+                call.editor(ctx.screens, stored, json, problems(call.screenId, json), notice)
             }
             post {
-                val stored = screens.get(call.screenId) ?: return@post call.notFound()
+                val ctx = call.appContext
+                val stored = ctx.screens.get(call.screenId) ?: return@post call.notFound()
                 val json = call.receiveParameters()["json"].orEmpty()
                 val checked = problems(stored.id, json)
                 if (checked.problems.isNotEmpty()) {
                     call.response.status(HttpStatusCode.UnprocessableEntity)
-                    return@post call.editor(screens, stored, json, checked)
+                    return@post call.editor(ctx.screens, stored, json, checked)
                 }
                 val before = stored.draftJson ?: stored.liveJson.orEmpty()
                 val saved = ScreenJson.encode(checked.screen!!)
-                call.draftUndoHistory.record(stored.id, DraftUndoHistory.Snapshot(before, ""), saved)
-                screens.saveDraft(stored.id, saved)
-                publishing.updatePreview(saved, call.adminUser.previewOwner) // T-032: open phones follow
-                call.seeOther("/admin/screens/${stored.id.urlEncoded()}?saved")
+                call.draftUndoHistory.record(stored.id, DraftUndoHistory.Snapshot(before, ""), saved, ctx.slug)
+                ctx.screens.saveDraft(stored.id, saved)
+                ctx.publishing.updatePreview(saved, call.adminUser.previewOwner) // T-032: open phones follow
+                call.seeOther("${ctx.basePath}/screens/${stored.id.urlEncoded()}?saved")
             }
             post("/validate") {
                 val json = call.receiveParameters()["json"].orEmpty()
                 call.respondTemplate("admin/_problems.ftl", problemsModel(problems(call.screenId, json)))
             }
             post("/describe") {
+                val ctx = call.appContext
                 val json = call.receiveParameters()["json"].orEmpty()
                 val checked = problems(call.screenId, json)
                 val screen = checked.screen
@@ -106,7 +113,7 @@ internal fun Route.screenPages(screens: ScreenStore, settings: SettingsStore, pu
                     )
                 }
                 val model = try {
-                    mapOf("output" to publishing.describe(ScreenJson.encode(screen)))
+                    mapOf("output" to ctx.publishing.describe(ScreenJson.encode(screen)))
                 } catch (e: PublishException) {
                     mapOf("error" to (e.message ?: "Cannot render Remote Compose output"))
                 }
@@ -114,46 +121,48 @@ internal fun Route.screenPages(screens: ScreenStore, settings: SettingsStore, pu
             }
             // The editor's "Publish" submits the textarea: exactly what is shown goes live.
             post("/publish") {
-                val stored = screens.get(call.screenId) ?: return@post call.notFound()
+                val ctx = call.appContext
+                val stored = ctx.screens.get(call.screenId) ?: return@post call.notFound()
                 val json = call.receiveParameters()["json"] ?: stored.draftJson ?: stored.liveJson.orEmpty()
                 val checked = problems(stored.id, json)
                 val shown = checked.screen?.let { screen ->
                     val failure = publishOrProblem {
-                        publishing.publish(stored.id, ScreenJson.encode(screen), call.adminUser.email)
+                        ctx.publishing.publish(stored.id, ScreenJson.encode(screen), call.adminUser.email)
                     }
                     failure?.let { ScreenJson.Checked(null, listOf(it)) }
                 } ?: checked.takeIf { it.problems.isNotEmpty() }
                 if (shown != null) {
                     call.response.status(HttpStatusCode.UnprocessableEntity)
-                    return@post call.editor(screens, stored, json, shown)
+                    return@post call.editor(ctx.screens, stored, json, shown)
                 }
-                call.draftUndoHistory.clear(stored.id)
-                call.seeOther("/admin/screens/${stored.id.urlEncoded()}?published")
+                call.draftUndoHistory.clear(stored.id, ctx.slug)
+                call.seeOther("${ctx.basePath}/screens/${stored.id.urlEncoded()}?published")
             }
             // T-045 B2: the textarea as a temporary screen for the Preview app; nothing is saved.
             post("/preview") {
-                val stored = screens.get(call.screenId) ?: return@post call.notFound()
+                val ctx = call.appContext
+                val stored = ctx.screens.get(call.screenId) ?: return@post call.notFound()
                 val json = call.receiveParameters()["json"] ?: stored.draftJson ?: stored.liveJson.orEmpty()
                 val checked = problems(stored.id, json)
                 val screen = checked.screen ?: run {
                     call.response.status(HttpStatusCode.UnprocessableEntity)
-                    return@post call.editor(screens, stored, json, checked)
+                    return@post call.editor(ctx.screens, stored, json, checked)
                 }
                 val previewId = try {
-                    publishing.preview(ScreenJson.encode(screen), call.adminUser.previewOwner)
+                    ctx.publishing.preview(ScreenJson.encode(screen), call.adminUser.previewOwner)
                 } catch (e: PublishException) {
                     call.response.status(HttpStatusCode.UnprocessableEntity)
                     return@post call.editor(
-                        screens,
+                        ctx.screens,
                         stored,
                         json,
                         ScreenJson.Checked(null, listOf("No preview: ${e.message}")),
                     )
                 }
                 val serverUrl = call.publicServerUrl() ?: return@post call.respond(HttpStatusCode.BadRequest)
-                val connect = "$serverUrl/connect?screen=$previewId"
+                val connect = "$serverUrl/${ctx.slug}/connect?screen=$previewId"
                 call.editor(
-                    screens,
+                    ctx.screens,
                     stored,
                     json,
                     checked,
@@ -161,51 +170,58 @@ internal fun Route.screenPages(screens: ScreenStore, settings: SettingsStore, pu
                 )
             }
             post("/home") {
-                val stored = screens.get(call.screenId) ?: return@post call.notFound()
-                val failure = publishOrProblem { publishing.setHome(stored.id) }
+                val ctx = call.appContext
+                val stored = ctx.screens.get(call.screenId) ?: return@post call.notFound()
+                val failure = publishOrProblem { ctx.publishing.setHome(stored.id) }
                 if (failure != null) {
                     call.response.status(HttpStatusCode.UnprocessableEntity)
                     return@post call.respondTemplate(
                         "admin/screens.ftl",
                         call.page("Screens") +
                             mapOf(
-                                "screens" to rows(screens, settings, publishing.navigation()),
+                                "screens" to rows(ctx.screens, ctx.settings, ctx.publishing.navigation()),
                                 "homeError" to failure,
                             ),
                     )
                 }
-                call.seeOther("/admin/screens")
+                call.seeOther("${ctx.basePath}/screens")
             }
             post("/delete") {
-                val stored = screens.get(call.screenId) ?: return@post call.notFound()
-                val failure = publishOrProblem { publishing.delete(stored.id) }
+                val ctx = call.appContext
+                val stored = ctx.screens.get(call.screenId) ?: return@post call.notFound()
+                val failure = publishOrProblem { ctx.publishing.delete(stored.id) }
                 if (failure != null) {
                     call.response.status(HttpStatusCode.UnprocessableEntity)
                     return@post call.respondTemplate(
                         "admin/screens.ftl",
                         call.page("Screens") +
                             mapOf(
-                                "screens" to rows(screens, settings, publishing.navigation()),
+                                "screens" to rows(ctx.screens, ctx.settings, ctx.publishing.navigation()),
                                 "homeError" to failure,
                             ),
                     )
                 }
-                call.seeOther("/admin/screens")
+                call.seeOther("${ctx.basePath}/screens")
             }
             post("/rollback") {
-                val stored = screens.get(call.screenId) ?: return@post call.notFound()
+                val ctx = call.appContext
+                val stored = ctx.screens.get(call.screenId) ?: return@post call.notFound()
                 val revision = call.receiveParameters()["revision"]?.toIntOrNull()
-                    ?.let { screens.revision(stored.id, it) } ?: return@post call.notFound()
-                val failure = publishOrProblem { publishing.rollback(stored.id, revision.id, call.adminUser.email) }
+                    ?.let { ctx.screens.revision(stored.id, it) } ?: return@post call.notFound()
+                val failure = publishOrProblem {
+                    ctx.publishing.rollback(stored.id, revision.id, call.adminUser.email)
+                }
                 if (failure != null) {
                     call.response.status(HttpStatusCode.UnprocessableEntity)
                     val json = stored.draftJson ?: stored.liveJson.orEmpty()
-                    return@post call.editor(screens, stored, json, ScreenJson.Checked(null, listOf(failure)))
+                    return@post call.editor(ctx.screens, stored, json, ScreenJson.Checked(null, listOf(failure)))
                 }
-                call.seeOther("/admin/screens/${stored.id.urlEncoded()}?rolledback")
+                call.seeOther("${ctx.basePath}/screens/${stored.id.urlEncoded()}?rolledback")
             }
             get("/revisions/{revision}") {
-                val revision = call.parameters["revision"]?.toIntOrNull()?.let { screens.revision(call.screenId, it) }
+                val ctx = call.appContext
+                val revision = call.parameters["revision"]?.toIntOrNull()
+                    ?.let { ctx.screens.revision(call.screenId, it) }
                     ?: return@get call.notFound()
                 call.respondTemplate(
                     "admin/revision.ftl",
@@ -219,39 +235,41 @@ internal fun Route.screenPages(screens: ScreenStore, settings: SettingsStore, pu
                 )
             }
             post("/revisions/{revision}/delete") {
-                val stored = screens.get(call.screenId) ?: return@post call.notFound()
+                val ctx = call.appContext
+                val stored = ctx.screens.get(call.screenId) ?: return@post call.notFound()
                 val revId = call.parameters["revision"]?.toIntOrNull()
-                    ?.takeIf { screens.revision(stored.id, it) != null } ?: return@post call.notFound()
-                if (screens.history(stored.id).firstOrNull()?.id == revId) {
+                    ?.takeIf { ctx.screens.revision(stored.id, it) != null } ?: return@post call.notFound()
+                if (ctx.screens.history(stored.id).firstOrNull()?.id == revId) {
                     call.response.status(HttpStatusCode.UnprocessableEntity)
                     val json = stored.draftJson ?: stored.liveJson.orEmpty()
                     return@post call.editor(
-                        screens,
+                        ctx.screens,
                         stored,
                         json,
                         ScreenJson.Checked(null, listOf("Cannot remove the currently live revision #$revId.")),
                     )
                 }
-                screens.deleteRevision(stored.id, revId)
-                call.seeOther("/admin/screens/${stored.id.urlEncoded()}?revisionRemoved")
+                ctx.screens.deleteRevision(stored.id, revId)
+                call.seeOther("${ctx.basePath}/screens/${stored.id.urlEncoded()}?revisionRemoved")
             }
             post("/draft/revert") {
-                val stored = screens.get(call.screenId) ?: return@post call.notFound()
+                val ctx = call.appContext
+                val stored = ctx.screens.get(call.screenId) ?: return@post call.notFound()
                 val liveJson = stored.liveJson
                 if (liveJson == null || stored.draftJson == null) {
                     call.response.status(HttpStatusCode.UnprocessableEntity)
                     val json = stored.draftJson ?: liveJson.orEmpty()
                     return@post call.editor(
-                        screens,
+                        ctx.screens,
                         stored,
                         json,
                         ScreenJson.Checked(null, listOf("There is no pending draft to revert.")),
                     )
                 }
-                screens.discardDraft(stored.id)
-                call.draftUndoHistory.clear(stored.id)
-                publishing.updatePreview(liveJson, call.adminUser.previewOwner) // T-032: open phone follows
-                call.seeOther("/admin/screens/${stored.id.urlEncoded()}?draftReverted")
+                ctx.screens.discardDraft(stored.id)
+                call.draftUndoHistory.clear(stored.id, ctx.slug)
+                ctx.publishing.updatePreview(liveJson, call.adminUser.previewOwner) // T-032: open phone follows
+                call.seeOther("${ctx.basePath}/screens/${stored.id.urlEncoded()}?draftReverted")
             }
         }
     }

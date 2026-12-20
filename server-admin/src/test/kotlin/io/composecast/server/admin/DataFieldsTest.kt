@@ -72,7 +72,9 @@ class DataFieldsTest {
             },
         ) { header(HttpHeaders.Cookie, cookie) }
 
-        val screenPage = client.get("/admin/screens/list/visual") { header(HttpHeaders.Cookie, cookie) }.bodyAsText()
+        val screenPage = client.get("/admin/apps/default/screens/list/visual") {
+            header(HttpHeaders.Cookie, cookie)
+        }.bodyAsText()
         assertContains(screenPage, "Data sources")
         assertContains(screenPage, "<code class=\"item-name\">shows</code>")
         assertContains(screenPage, "https://api.tvmaze.com/shows")
@@ -80,13 +82,13 @@ class DataFieldsTest {
         assertContains(screenPage, "node=data.__new__")
 
         // New screen value page uses the same generated form with Add button and no Delete button.
-        val newValueForm = client.get("/admin/screens/list/visual?node=values.__new__") {
+        val newValueForm = client.get("/admin/apps/default/screens/list/visual?node=values.__new__") {
             header(HttpHeaders.Cookie, cookie)
         }.bodyAsText()
         assertContains(newValueForm, ">Add</button>")
         assertEquals(false, "Delete this value" in newValueForm)
         val createdValue = post(
-            "/admin/screens/list/visual?node=values.__new__",
+            "/admin/apps/default/screens/list/visual?node=values.__new__",
             "__name" to "pulse",
             "default" to "0",
             "min" to "0",
@@ -95,23 +97,26 @@ class DataFieldsTest {
             "animate.mode" to "pingPong",
             "animate.easing" to "easeInOut",
         )
-        assertEquals("/admin/screens/list/visual?node=&saved", createdValue.headers[HttpHeaders.Location])
+        assertEquals("/admin/apps/default/screens/list/visual?node=&saved", createdValue.headers[HttpHeaders.Location])
         val afterAdd = io.composecast.protocol.ScreenJson.decode(host.screens.get("list")!!.draftJson!!, "v")
         assertEquals(2500, afterAdd.values["pulse"]?.animate?.durationMs)
 
         val added = post(
-            "/admin/screens/list/visual/edit?node=data",
+            "/admin/apps/default/screens/list/visual/edit?node=data",
             "op" to "add-source",
             "name" to "people",
             "url" to "https://api.tvmaze.com/people",
         )
-        assertEquals("/admin/screens/list/visual?node=data.people&saved", added.headers[HttpHeaders.Location])
-        val form = client.get("/admin/screens/list/visual?node=data.people") {
+        assertEquals(
+            "/admin/apps/default/screens/list/visual?node=data.people&saved",
+            added.headers[HttpHeaders.Location],
+        )
+        val form = client.get("/admin/apps/default/screens/list/visual?node=data.people") {
             header(HttpHeaders.Cookie, cookie)
         }.bodyAsText()
         assertContains(form, "name=\"cacheSeconds\" type=\"number\" step=\"1\" value=\"60\"")
         post(
-            "/admin/screens/list/visual?node=data.people",
+            "/admin/apps/default/screens/list/visual?node=data.people",
             "url" to "https://api.tvmaze.com/people",
             "cacheSeconds" to "600",
             "timeoutMs" to "5000",
@@ -121,29 +126,31 @@ class DataFieldsTest {
         assertEquals(setOf("shows", "people"), draft.data.keys)
 
         val duplicate = post(
-            "/admin/screens/list/visual/edit?node=data",
+            "/admin/apps/default/screens/list/visual/edit?node=data",
             "op" to "add-source",
             "name" to "people",
             "url" to "https://x.org",
         )
         assertContains(duplicate.bodyAsText(), "there is already a data source")
-        val inUse = post("/admin/screens/list/visual/edit?node=data.shows", "op" to "delete-source")
+        val inUse = post("/admin/apps/default/screens/list/visual/edit?node=data.shows", "op" to "delete-source")
         assertEquals(HttpStatusCode.UnprocessableEntity, inUse.status, "the repeat still lists shows")
         assertEquals(
             HttpStatusCode.SeeOther,
             post(
-                "/admin/screens/list/visual/edit?node=data.people",
+                "/admin/apps/default/screens/list/visual/edit?node=data.people",
                 "op" to "delete-source",
             ).status,
         )
 
-        val picker = client.get("/admin/screens/list/visual/fields?node=components.0.template.0.children.0") {
+        val picker = client.get(
+            "/admin/apps/default/screens/list/visual/fields?node=components.0.template.0.children.0",
+        ) {
             header(HttpHeaders.Cookie, cookie)
         }.bodyAsText()
         assertContains(picker, "data-binding=\"{{show.name}}\"")
         assertFalse("<html" in picker, "a fragment")
         assertContains(
-            client.get("/admin/screens/list/visual?node=components.0") {
+            client.get("/admin/apps/default/screens/list/visual?node=components.0") {
                 header(HttpHeaders.Cookie, cookie)
             }.bodyAsText(),
             "Show fields from the data",

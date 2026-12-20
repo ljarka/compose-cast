@@ -80,14 +80,14 @@
   .designer-code pre { margin: 0; max-height: 70vh; overflow: auto; font: 13px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; }
 </style>
 <div style="max-width: 1500px; margin: 16px auto 0; padding: 0 16px">
-  <p style="margin: 0"><a href="/admin/components">← Components</a> · <a href="#ai">AI</a> · <a href="#code">Code</a> · <a href="#history">History</a> · <a href="/admin/components/${id?url}">JSON editor</a></p>
+  <p style="margin: 0"><a href="${appBase}/components">← Components</a> · <a href="#ai">AI</a> · <a href="#code">Code</a> · <a href="#history">History</a> · <a href="${appBase}/components/${id?url}">JSON editor</a></p>
   <div class="editor-head" style="margin: 8px 0">
     <h1><code>${id}</code> <span class="status status-${status}">${status}</span> <span class="muted" style="font-size: 16px">Designer</span><@layout.uid "admin:designer.header"/></h1>
     <#if notice?has_content><span class="ok header-notice" role="status">${notice}</span></#if>
   </div>
   <#if canEdit>
   <div class="toolbar" style="margin-bottom: 12px">
-    <form method="post" action="/admin/components/${id?url}/publish" id="publish-form" style="display:inline;margin:0"><input type="hidden" name="from" value="design"><input type="hidden" name="json" id="publish-json"><button type="submit">Publish</button></form>
+    <form method="post" action="${appBase}/components/${id?url}/publish" id="publish-form" style="display:inline;margin:0"><input type="hidden" name="from" value="design"><input type="hidden" name="json" id="publish-json"><button type="submit">Publish</button></form>
     <span class="muted">Publish makes the current draft live for screens.</span>
   </div>
   </#if>
@@ -195,7 +195,7 @@
           <td><time datetime="${draftUpdatedAtIso}" title="${draftUpdatedAtExact}">${draftUpdatedAt}</time></td>
           <td class="muted">unpublished</td>
           <td><#if canEdit>
-            <form method="post" action="/admin/components/${id?url}/draft/revert" style="display:inline;margin:0">
+            <form method="post" action="${appBase}/components/${id?url}/draft/revert" style="display:inline;margin:0">
               <input type="hidden" name="from" value="design">
               <button type="submit" class="danger" style="margin:0">Revert</button>
             </form>
@@ -204,16 +204,16 @@
       </#if>
       <#list history as h>
         <tr>
-          <td><a href="/admin/components/${id?url}/revisions/${h.revision?c}">#${h.revision?c}</a><#if h?is_first> <span class="status status-published">published</span></#if></td>
+          <td><a href="${appBase}/components/${id?url}/revisions/${h.revision?c}">#${h.revision?c}</a><#if h?is_first> <span class="status status-published">published</span></#if></td>
           <td><time datetime="${h.publishedAtIso}" title="${h.publishedAtExact}">${h.publishedAt}</time></td>
           <td>${h.publishedBy}</td>
           <td><#if canEdit && !h?is_first>
-            <form method="post" action="/admin/components/${id?url}/rollback" style="display:inline;margin:0">
+            <form method="post" action="${appBase}/components/${id?url}/rollback" style="display:inline;margin:0">
               <input type="hidden" name="revision" value="${h.revision?c}">
               <input type="hidden" name="from" value="design">
               <button type="submit" style="margin:0">Roll back to this</button>
             </form>
-            <form method="post" action="/admin/components/${id?url}/revisions/${h.revision?c}/delete" style="display:inline;margin:0">
+            <form method="post" action="${appBase}/components/${id?url}/revisions/${h.revision?c}/delete" style="display:inline;margin:0">
               <input type="hidden" name="from" value="design">
               <button type="submit" class="danger" style="margin:0">Remove</button>
             </form>
@@ -236,7 +236,7 @@
     <div class="card phone-preview" style="margin-top: 16px">
       <h2>On the phone<@layout.uid "admin:designer.phone"/></h2>
       <@layout.previewTheme "#phone"/>
-      <img id="phone" src="/admin/components/${id?url}/phone.png" alt="The saved draft drawn by the app's player">
+      <img id="phone" src="${appBase}/components/${id?url}/phone.png" alt="The saved draft drawn by the app's player">
       <p class="hint muted" style="font-size: 12px">Drawn by the app's own player after each save.</p>
     </div>
     </#if>
@@ -262,6 +262,6 @@
     });
   })();
 </script>
-<script src="/admin/components/designer.js"></script>
-<#if canEdit && (hasAi!false)><script src="/admin/components/component-ai.js"></script></#if>
+<script src="${appBase}/components/designer.js"></script>
+<#if canEdit && (hasAi!false)><script src="${appBase}/components/component-ai.js"></script></#if>
 </@layout.page>

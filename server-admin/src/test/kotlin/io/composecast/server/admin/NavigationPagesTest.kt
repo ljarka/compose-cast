@@ -18,7 +18,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 
-/** `/admin/navigation` (T-086): the app's bottom navigation bar. */
+/** `/admin/apps/default/navigation` (T-086): the app's bottom navigation bar. */
 class NavigationPagesTest {
     private val host = AdminTestHost()
 
@@ -27,7 +27,7 @@ class NavigationPagesTest {
     }
 
     private suspend fun HttpClient.save(cookie: String, vararg fields: Pair<String, String>) =
-        submitForm("/admin/navigation", parameters { fields.forEach { (k, v) -> append(k, v) } }) {
+        submitForm("/admin/apps/default/navigation", parameters { fields.forEach { (k, v) -> append(k, v) } }) {
             header(HttpHeaders.Cookie, cookie)
         }
 
@@ -35,9 +35,9 @@ class NavigationPagesTest {
     fun `everyone reads the navigation, viewers cannot change it`() = host.run { client ->
         publish("contacts", "about")
         val viewer = with(host) { client.loginAs(Role.VIEWER) }
-        val screens = client.get("/admin/screens") { header(HttpHeaders.Cookie, viewer) }.bodyAsText()
-        assertContains(screens, """href="/admin/navigation"""")
-        val page = client.get("/admin/navigation") { header(HttpHeaders.Cookie, viewer) }.bodyAsText()
+        val screens = client.get("/admin/apps/default/screens") { header(HttpHeaders.Cookie, viewer) }.bodyAsText()
+        assertContains(screens, """href="/admin/apps/default/navigation"""")
+        val page = client.get("/admin/apps/default/navigation") { header(HttpHeaders.Cookie, viewer) }.bodyAsText()
         assertContains(page, "Editors and admins can change the navigation.")
         assertFalse("Save navigation" in page)
         assertContains(page, """<option value="contacts">contacts</option>""")
@@ -58,7 +58,7 @@ class NavigationPagesTest {
             "label2" to "O aplikacji", "icon2" to "info", "screen2" to "about",
         )
         assertEquals(HttpStatusCode.SeeOther, saved.status)
-        assertEquals("/admin/navigation?saved", saved.headers[HttpHeaders.Location])
+        assertEquals("/admin/apps/default/navigation?saved", saved.headers[HttpHeaders.Location])
         val stored = host.publishing.navigation()
         assertEquals(
             listOf(
@@ -67,7 +67,9 @@ class NavigationPagesTest {
             ),
             stored.items,
         )
-        val page = client.get("/admin/navigation?saved") { header(HttpHeaders.Cookie, editor) }.bodyAsText()
+        val page = client.get("/admin/apps/default/navigation?saved") {
+            header(HttpHeaders.Cookie, editor)
+        }.bodyAsText()
         assertContains(page, "Saved.")
         assertContains(page, """value="Kontakty"""")
 

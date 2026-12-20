@@ -71,11 +71,13 @@ class ComponentAiTest {
 
         host.run(withComponents = true, aiClient = fakeAi) { client ->
             val cookie = with(host) { client.loginAs(Role.EDITOR) }
-            val page = client.get("/admin/components/promo/design") { header(HttpHeaders.Cookie, cookie) }.bodyAsText()
+            val page = client.get("/admin/apps/default/components/promo/design") {
+                header(HttpHeaders.Cookie, cookie)
+            }.bodyAsText()
             assertContains(page, """id="ai-chat"""")
-            assertContains(page, """/admin/components/component-ai.js""")
+            assertContains(page, """/admin/apps/default/components/component-ai.js""")
 
-            val res = client.post("/admin/components/promo/ai/chat") {
+            val res = client.post("/admin/apps/default/components/promo/ai/chat") {
                 header(HttpHeaders.Cookie, cookie)
                 contentType(ContentType.Application.Json)
                 setBody(
@@ -141,7 +143,7 @@ class ComponentAiTest {
 
         host.run(withComponents = true, aiClient = fakeAi) { client ->
             val cookie = with(host) { client.loginAs(Role.EDITOR) }
-            val res = client.post("/admin/components/promo/ai/chat") {
+            val res = client.post("/admin/apps/default/components/promo/ai/chat") {
                 header(HttpHeaders.Cookie, cookie)
                 contentType(ContentType.Application.Json)
                 setBody(
@@ -165,7 +167,7 @@ class ComponentAiTest {
         val editor = with(host) { client.loginAs(Role.EDITOR) }
         val viewer = with(host) { client.loginAs(Role.VIEWER) }
 
-        val unconfigured = client.post("/admin/components/promo/ai/chat") {
+        val unconfigured = client.post("/admin/apps/default/components/promo/ai/chat") {
             header(HttpHeaders.Cookie, editor)
             contentType(ContentType.Application.Json)
             setBody("""{"messages":[{"role":"user","content":"Hi"}]}""")
@@ -173,7 +175,7 @@ class ComponentAiTest {
         assertEquals(HttpStatusCode.BadRequest, unconfigured.status)
         assertContains(unconfigured.bodyAsText(), "not configured")
 
-        val forbidden = client.post("/admin/components/promo/ai/chat") {
+        val forbidden = client.post("/admin/apps/default/components/promo/ai/chat") {
             header(HttpHeaders.Cookie, viewer)
             contentType(ContentType.Application.Json)
             setBody("""{"messages":[{"role":"user","content":"Hi"}]}""")

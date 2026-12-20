@@ -58,7 +58,7 @@ class VisualPagesTest {
         screens.publish("main", json, by = "import")
         val cookie = with(host) { client.loginAs(Role.EDITOR) }
 
-        val root = client.page(cookie, "/admin/screens/main/visual").bodyAsText()
+        val root = client.page(cookie, "/admin/apps/default/screens/main/visual").bodyAsText()
         listOf(
             "<code>text</code>",
             "Hello",
@@ -69,14 +69,17 @@ class VisualPagesTest {
         )
             .forEach { assertContains(root, it) }
 
-        val button = client.page(cookie, "/admin/screens/main/visual?node=components.1.children.0").bodyAsText()
+        val button = client.page(
+            cookie,
+            "/admin/apps/default/screens/main/visual?node=components.1.children.0",
+        ).bodyAsText()
         assertContains(button, "name=\"label\" value=\"Go\"")
         assertContains(button, "<option value=\"navigate\" selected>navigate</option>")
         assertContains(button, "name=\"action.screen\" value=\"details\"")
         assertContains(button, "<option value=\"filled\" selected>filled</option>", message = "defaults are shown")
         assertEquals(
             HttpStatusCode.NotFound,
-            client.page(cookie, "/admin/screens/main/visual?node=components.9").status,
+            client.page(cookie, "/admin/apps/default/screens/main/visual?node=components.9").status,
         )
     }
 
@@ -87,7 +90,7 @@ class VisualPagesTest {
 
         val saved = client.save(
             cookie,
-            "/admin/screens/main/visual?node=components.0",
+            "/admin/apps/default/screens/main/visual?node=components.0",
             mapOf(
                 "text" to "Hello there",
                 "style" to "h2",
@@ -99,7 +102,10 @@ class VisualPagesTest {
             ),
         )
         assertEquals(HttpStatusCode.SeeOther, saved.status)
-        assertEquals("/admin/screens/main/visual?node=components.0&saved", saved.headers[HttpHeaders.Location])
+        assertEquals(
+            "/admin/apps/default/screens/main/visual?node=components.0&saved",
+            saved.headers[HttpHeaders.Location],
+        )
 
         val expected = screen.copy(
             components = listOf(
@@ -115,7 +121,7 @@ class VisualPagesTest {
         assertEquals(ScreenJson.encode(expected), screens.get("main")!!.draftJson, "canonical, the column untouched")
         assertEquals(mapOf("main" to json), screens.live(), "apps unaffected")
         assertContains(
-            client.page(cookie, "/admin/screens/main").bodyAsText(),
+            client.page(cookie, "/admin/apps/default/screens/main").bodyAsText(),
             "Hello there",
             message = "the JSON editor shows the same draft",
         )
@@ -128,7 +134,7 @@ class VisualPagesTest {
 
         val response = client.save(
             cookie,
-            "/admin/screens/main/visual?node=components.0",
+            "/admin/apps/default/screens/main/visual?node=components.0",
             mapOf(
                 "text" to "Hi",
                 "color" to "red",
@@ -149,7 +155,7 @@ class VisualPagesTest {
         val cookie = with(host) { client.loginAs(Role.EDITOR) }
         client.save(
             cookie,
-            "/admin/screens/main/visual?node=",
+            "/admin/apps/default/screens/main/visual?node=",
             mapOf(
                 "title" to "Start",
                 "padding.start" to "16",
@@ -176,7 +182,7 @@ class VisualPagesTest {
         val cookie = with(host) { client.loginAs(Role.EDITOR) }
         val panel = client.save(
             cookie,
-            "/admin/screens/main/visual/panel?node=components.1.children.0",
+            "/admin/apps/default/screens/main/visual/panel?node=components.1.children.0",
             mapOf("label" to "Go", "action.type" to "open_url"),
         ).bodyAsText()
         assertContains(panel, "name=\"action.url\"")
@@ -185,7 +191,7 @@ class VisualPagesTest {
 
         client.save(
             cookie,
-            "/admin/screens/main/visual?node=components.1.children.0",
+            "/admin/apps/default/screens/main/visual?node=components.1.children.0",
             mapOf(
                 "label" to "Site",
                 "action.type" to "open_url",
@@ -214,7 +220,7 @@ class VisualPagesTest {
             with(host) {
                 client.loginAs(Role.VIEWER)
             },
-            "/admin/screens/main/visual?node=components.0",
+            "/admin/apps/default/screens/main/visual?node=components.0",
         ).bodyAsText()
         assertContains(page, "<fieldset class=\"plain\" disabled>")
         assertFalse(">Save</button>" in page)
@@ -250,7 +256,7 @@ class VisualPagesTest {
             val valuePaths = (root["values"] as? JsonObject)?.keys?.map { "values.$it" }.orEmpty()
             for (path in listOf("") + dataPaths + valuePaths +
                 ScreenTree.rows(root).filter { it.type != null }.map { it.path }) {
-                val url = "/admin/screens/$id/visual?node=$path"
+                val url = "/admin/apps/default/screens/$id/visual?node=$path"
                 assertEquals(HttpStatusCode.OK, client.page(cookie, url).status, url)
                 val node = ScreenTree.get(root, path) as JsonObject
                 val values = when {
@@ -279,10 +285,13 @@ class VisualPagesTest {
         screens.publish("main", json, by = "import")
         val cookie = with(host) { client.loginAs(Role.EDITOR) }
         suspend fun edit(node: String, vararg fields: Pair<String, String>) =
-            client.save(cookie, "/admin/screens/main/visual/edit?node=$node", fields.toMap())
+            client.save(cookie, "/admin/apps/default/screens/main/visual/edit?node=$node", fields.toMap())
 
         val moved = edit("components.1", "op" to "up")
-        assertEquals("/admin/screens/main/visual?node=components.0&saved", moved.headers[HttpHeaders.Location])
+        assertEquals(
+            "/admin/apps/default/screens/main/visual?node=components.0&saved",
+            moved.headers[HttpHeaders.Location],
+        )
         val wrapped = edit("components.1", "op" to "wrap", "type" to "card")
         assertEquals(HttpStatusCode.SeeOther, wrapped.status)
         val draft = ScreenJson.decode(screens.get("main")!!.draftJson!!, "d")
@@ -294,7 +303,7 @@ class VisualPagesTest {
         val noRepeat = edit("components.0", "op" to "add-after", "type" to "repeat")
         assertContains(noRepeat.bodyAsText(), "add a data source first")
 
-        val page = client.page(cookie, "/admin/screens/main/visual?node=components.0").bodyAsText()
+        val page = client.page(cookie, "/admin/apps/default/screens/main/visual?node=components.0").bodyAsText()
         assertContains(page, "draggable=\"true\"")
         assertContains(page, "id=\"move-form\"")
         assertContains(page, "value=\"add-inside\"", message = "a column is a container")
@@ -306,13 +315,16 @@ class VisualPagesTest {
             "target" to "components.0",
             "position" to "before",
         )
-        assertEquals("/admin/screens/main/visual?node=components.0&saved", dragMoved.headers[HttpHeaders.Location])
-        val list = client.page(cookie, "/admin/screens/main/visual?node=components.0.children")
+        assertEquals(
+            "/admin/apps/default/screens/main/visual?node=components.0&saved",
+            dragMoved.headers[HttpHeaders.Location],
+        )
+        val list = client.page(cookie, "/admin/apps/default/screens/main/visual?node=components.0.children")
         assertEquals(HttpStatusCode.OK, list.status)
         assertContains(list.bodyAsText(), "to this list")
         assertEquals(
             HttpStatusCode.NotFound,
-            client.page(cookie, "/admin/screens/main/visual?node=components.0.nope").status,
+            client.page(cookie, "/admin/apps/default/screens/main/visual?node=components.0.nope").status,
         )
     }
 
@@ -322,7 +334,7 @@ class VisualPagesTest {
         val cookie = with(host) { client.loginAs(Role.EDITOR) }
 
         val autosaved = client.submitForm(
-            "/admin/screens/main/visual?node=",
+            "/admin/apps/default/screens/main/visual?node=",
             parameters {
                 append("title", "Home")
                 append("live.everyMs", "2000")
@@ -337,7 +349,7 @@ class VisualPagesTest {
         assertEquals(2000, ScreenJson.decode(returnedJson, "d").live?.everyMs)
 
         // Publishing what the textarea now holds publishes the updated live interval.
-        val published = client.save(cookie, "/admin/screens/main/publish", mapOf("json" to returnedJson))
+        val published = client.save(cookie, "/admin/apps/default/screens/main/publish", mapOf("json" to returnedJson))
         assertEquals(HttpStatusCode.SeeOther, published.status)
         assertEquals(2000, ScreenJson.decode(screens.get("main")!!.liveJson!!, "l").live?.everyMs)
     }
@@ -372,25 +384,34 @@ class VisualPagesTest {
         screens.publish("layout", layoutJson, by = "import")
         val cookie = with(host) { client.loginAs(Role.EDITOR) }
 
-        val rootText = client.page(cookie, "/admin/screens/layout/visual?node=components.0").bodyAsText()
+        val rootText = client.page(cookie, "/admin/apps/default/screens/layout/visual?node=components.0").bodyAsText()
         assertContains(rootText, """name="modifier.width" value="" placeholder="default: fill"""")
         assertContains(rootText, """name="modifier.height" value="" placeholder="default: wrap"""")
 
-        val rowText = client.page(cookie, "/admin/screens/layout/visual?node=components.1.children.0").bodyAsText()
+        val rowText = client.page(
+            cookie,
+            "/admin/apps/default/screens/layout/visual?node=components.1.children.0",
+        ).bodyAsText()
         assertContains(rowText, """name="modifier.width" value="" placeholder="default: wrap"""")
         assertContains(rowText, """name="modifier.height" value="" placeholder="default: wrap"""")
 
-        val rowDivider = client.page(cookie, "/admin/screens/layout/visual?node=components.1.children.1").bodyAsText()
+        val rowDivider = client.page(
+            cookie,
+            "/admin/apps/default/screens/layout/visual?node=components.1.children.1",
+        ).bodyAsText()
         assertContains(rowDivider, """name="modifier.width" value="" placeholder="default: fill"""")
         assertContains(rowDivider, """name="modifier.height" value="" placeholder="default: 1 dp"""")
 
-        val rowIcon = client.page(cookie, "/admin/screens/layout/visual?node=components.1.children.2").bodyAsText()
+        val rowIcon = client.page(
+            cookie,
+            "/admin/apps/default/screens/layout/visual?node=components.1.children.2",
+        ).bodyAsText()
         assertContains(rowIcon, """name="modifier.width" value="" placeholder="default: 24 dp"""")
         assertContains(rowIcon, """name="modifier.height" value="" placeholder="default: 24 dp"""")
 
         val repeatedInRow = client.page(
             cookie,
-            "/admin/screens/layout/visual?node=components.1.children.3.template.0",
+            "/admin/apps/default/screens/layout/visual?node=components.1.children.3.template.0",
         ).bodyAsText()
         assertContains(repeatedInRow, """name="modifier.width" value="" placeholder="default: wrap"""")
     }

@@ -42,8 +42,8 @@ class ComponentPagesTest {
     @Test
     fun `without the component store there is no Components page`() = host.run { client ->
         val cookie = with(host) { client.loginAs(Role.EDITOR) }
-        assertFalse("/admin/components" in client.page(cookie, "/admin/screens").bodyAsText())
-        assertEquals(HttpStatusCode.NotFound, client.page(cookie, "/admin/components").status)
+        assertFalse("/admin/apps/default/components" in client.page(cookie, "/admin/apps/default/screens").bodyAsText())
+        assertEquals(HttpStatusCode.NotFound, client.page(cookie, "/admin/apps/default/components").status)
     }
 
     @Test
@@ -52,39 +52,45 @@ class ComponentPagesTest {
         phoneRenderer = { document -> "png:${document.decodeToString()}".toByteArray() },
     ) { client ->
         val cookie = with(host) { client.loginAs(Role.EDITOR) }
-        assertContains(client.page(cookie, "/admin/screens").bodyAsText(), "href=\"/admin/components\"")
+        assertContains(
+            client.page(cookie, "/admin/apps/default/screens").bodyAsText(),
+            "href=\"/admin/apps/default/components\"",
+        )
 
-        val created = client.post(cookie, "/admin/components", "id" to "promo", "start" to "json")
+        val created = client.post(cookie, "/admin/apps/default/components", "id" to "promo", "start" to "json")
         assertEquals(HttpStatusCode.SeeOther, created.status)
         val draft = assertNotNull(host.components.get("promo")?.draftJson)
-        val editor = client.page(cookie, "/admin/components/promo").bodyAsText()
+        val editor = client.page(cookie, "/admin/apps/default/components/promo").bodyAsText()
         assertContains(editor, "Valid.")
         assertContains(editor, "&quot;component&quot;: &quot;promo&quot;") // the usage snippet
-        assertContains(editor, "src=\"/admin/components/promo/phone.png\"")
+        assertContains(editor, "src=\"/admin/apps/default/components/promo/phone.png\"")
 
         // The whitelist and the trial parse run while typing and on save.
         val bad = draft.replace("\"type\": \"box\"", "\"type\": \"image\"")
-        val checked = client.post(cookie, "/admin/components/promo/validate", "json" to bad).bodyAsText()
+        val checked = client.post(cookie, "/admin/apps/default/components/promo/validate", "json" to bad).bodyAsText()
         assertContains(checked, "component &#39;image&#39; is not allowed")
         assertEquals(
             HttpStatusCode.UnprocessableEntity,
-            client.post(cookie, "/admin/components/promo", "json" to bad).status,
+            client.post(cookie, "/admin/apps/default/components/promo", "json" to bad).status,
         )
 
-        val published = client.post(cookie, "/admin/components/promo/publish", "json" to draft)
+        val published = client.post(cookie, "/admin/apps/default/components/promo/publish", "json" to draft)
         assertEquals(HttpStatusCode.SeeOther, published.status)
         assertEquals("promo", ComponentJson.decode(host.components.live().getValue("promo"), "t").id)
 
-        val image = client.page(cookie, "/admin/components/promo/phone.png")
+        val image = client.page(cookie, "/admin/apps/default/components/promo/phone.png")
         assertEquals(ContentType.Image.PNG, image.contentType())
         assertTrue(image.bodyAsText().startsWith("png:rc-component:"))
 
         // The visual editor offers it under "My components" and adds it with its required args.
         host.screens.saveDraft("main", ScreenJson.encode(ScreenDefinition(id = "main")))
-        assertContains(client.page(cookie, "/admin/screens/main/visual").bodyAsText(), "value=\"custom:promo\"")
+        assertContains(
+            client.page(cookie, "/admin/apps/default/screens/main/visual").bodyAsText(),
+            "value=\"custom:promo\"",
+        )
         val added = client.post(
             cookie,
-            "/admin/screens/main/visual/edit?node=",
+            "/admin/apps/default/screens/main/visual/edit?node=",
             "op" to "add-end",
             "type" to "custom:promo",
         )
@@ -95,8 +101,8 @@ class ComponentPagesTest {
     @Test
     fun `the list splits components into used on screens and not used`() = host.run(withComponents = true) { client ->
         val cookie = with(host) { client.loginAs(Role.EDITOR) }
-        client.post(cookie, "/admin/components", "id" to "promo", "start" to "json")
-        client.post(cookie, "/admin/components", "id" to "spare", "start" to "json")
+        client.post(cookie, "/admin/apps/default/components", "id" to "promo", "start" to "json")
+        client.post(cookie, "/admin/apps/default/components", "id" to "spare", "start" to "json")
         // A draft use counts; so does a live one on another screen (raw JSON, nested in a column).
         host.screens.saveDraft(
             "main",
@@ -110,12 +116,12 @@ class ComponentPagesTest {
             "t",
         )
 
-        val body = client.page(cookie, "/admin/components").bodyAsText()
+        val body = client.page(cookie, "/admin/apps/default/components").bodyAsText()
         val used = body.substringAfter("id=\"components-used\"").substringBefore("id=\"components-unused\"")
         val unused = body.substringAfter("id=\"components-unused\"").substringBefore("</main>")
         assertContains(used, "data-component=\"promo\"")
-        assertContains(used, "href=\"/admin/screens/main\"")
-        assertContains(used, "href=\"/admin/screens/news\"")
+        assertContains(used, "href=\"/admin/apps/default/screens/main\"")
+        assertContains(used, "href=\"/admin/apps/default/screens/news\"")
         assertFalse("data-component=\"spare\"" in used)
         assertContains(unused, "data-component=\"spare\"")
         assertFalse("data-component=\"promo\"" in unused)
@@ -126,8 +132,12 @@ class ComponentPagesTest {
     fun `the visual editor lists the screen's custom components and its error list under the tree`() =
         host.run(withComponents = true) { client ->
             val cookie = with(host) { client.loginAs(Role.EDITOR) }
-            client.post(cookie, "/admin/components", "id" to "promo", "start" to "json")
-            client.post(cookie, "/admin/components/promo/publish", "json" to host.components.get("promo")!!.draftJson!!)
+            client.post(cookie, "/admin/apps/default/components", "id" to "promo", "start" to "json")
+            client.post(
+                cookie,
+                "/admin/apps/default/components/promo/publish",
+                "json" to host.components.get("promo")!!.draftJson!!,
+            )
             host.screens.saveDraft(
                 "main",
                 """{"id": "main", "data": {"s": {"url": "https://example.com"}},
@@ -136,7 +146,7 @@ class ComponentPagesTest {
                    "error": [{"type": "text", "text": "Offline"}]}""",
             )
 
-            val page = client.page(cookie, "/admin/screens/main/visual").bodyAsText()
+            val page = client.page(cookie, "/admin/apps/default/screens/main/visual").bodyAsText()
             val treeCard = page.substringAfter(
                 "aria-label=\"Component tree\"",
             ).substringBefore("class=\"card screen-extras\"")
@@ -144,7 +154,7 @@ class ComponentPagesTest {
             assertFalse("data-node=\"error" in treeCard, "the error list left the tree card")
             assertContains(extras, "Custom components")
             assertContains(extras, "<code>promo</code> <span class=\"muted\">×2</span>")
-            assertContains(extras, "href=\"/admin/components/promo\"")
+            assertContains(extras, "href=\"/admin/apps/default/components/promo\"")
             assertContains(extras, "data-node=\"error\"")
             assertContains(extras, "data-node=\"error.0\"")
         }
@@ -152,10 +162,10 @@ class ComponentPagesTest {
     @Test
     fun `a viewer can read but not change components`() = host.run(withComponents = true) { client ->
         val cookie = with(host) { client.loginAs(Role.VIEWER) }
-        assertEquals(HttpStatusCode.OK, client.page(cookie, "/admin/components").status)
+        assertEquals(HttpStatusCode.OK, client.page(cookie, "/admin/apps/default/components").status)
         assertEquals(
             HttpStatusCode.Forbidden,
-            client.post(cookie, "/admin/components", "id" to "x", "start" to "json").status,
+            client.post(cookie, "/admin/apps/default/components", "id" to "x", "start" to "json").status,
         )
     }
 
@@ -191,7 +201,7 @@ class ComponentPagesTest {
         val use = Component.Custom("promo", mapOf("title" to "Hi"))
         host.screens.saveDraft("main", ScreenJson.encode(ScreenDefinition(id = "main", components = listOf(use))))
 
-        val form = client.page(cookie, "/admin/screens/main/visual?node=components.0").bodyAsText()
+        val form = client.page(cookie, "/admin/apps/default/screens/main/visual?node=components.0").bodyAsText()
         assertContains(form, "name=\"args.title\" value=\"Hi\"")
         assertContains(form, "big text · required")
         assertContains(form, "name=\"args.accent\"")
@@ -201,13 +211,13 @@ class ComponentPagesTest {
         // The tree and the panel name the component; the panel links to its editor (JSON: no design).
         assertContains(form, "<code>custom (promo)</code>")
         assertContains(form, "<h2>custom (promo)")
-        assertContains(form, "href=\"/admin/components/promo\"")
-        assertFalse("href=\"/admin/components/promo/design\"" in form)
+        assertContains(form, "href=\"/admin/apps/default/components/promo\"")
+        assertFalse("href=\"/admin/apps/default/components/promo/design\"" in form)
 
         // Empty optional args are left out (their defaults apply).
         val saved = client.post(
             cookie,
-            "/admin/screens/main/visual?node=components.0",
+            "/admin/apps/default/screens/main/visual?node=components.0",
             "component" to "promo",
             "args.title" to "Witaj",
             "args.accent" to "",
@@ -221,7 +231,12 @@ class ComponentPagesTest {
         )
 
         // Picking another component starts from its own params, not the old ones.
-        client.post(cookie, "/admin/screens/main/visual?node=components.0", "component" to "badge", "args.title" to "x")
+        client.post(
+            cookie,
+            "/admin/apps/default/screens/main/visual?node=components.0",
+            "component" to "badge",
+            "args.title" to "x",
+        )
         val switched = ScreenJson.decode(host.screens.get("main")!!.draftJson!!, "t").components.single()
         assertEquals(Component.Custom("badge", mapOf("count" to "1")), switched)
 
@@ -236,9 +251,9 @@ class ComponentPagesTest {
             "main",
             ScreenJson.encode(ScreenDefinition(id = "main", components = listOf(Component.Custom("bubble")))),
         )
-        val designed = client.page(cookie, "/admin/screens/main/visual?node=components.0").bodyAsText()
+        val designed = client.page(cookie, "/admin/apps/default/screens/main/visual?node=components.0").bodyAsText()
         assertContains(designed, "<code>custom (bubble)</code>")
-        assertContains(designed, "href=\"/admin/components/bubble/design\"")
+        assertContains(designed, "href=\"/admin/apps/default/components/bubble/design\"")
     }
 
     @Test
@@ -266,60 +281,72 @@ class ComponentPagesTest {
             host.components.saveDraft("promo", v2.replace("v2", "draft-edit"))
 
             // Both the JSON editor and the designer show the pending Draft row with Revert and past revisions
-            val editorHtml = client.page(cookie, "/admin/components/promo").bodyAsText()
-            assertContains(editorHtml, "/admin/components/promo/draft/revert")
-            val designerHtml = client.page(cookie, "/admin/components/promo/design").bodyAsText()
-            assertContains(designerHtml, "/admin/components/promo/draft/revert")
+            val editorHtml = client.page(cookie, "/admin/apps/default/components/promo").bodyAsText()
+            assertContains(editorHtml, "/admin/apps/default/components/promo/draft/revert")
+            val designerHtml = client.page(cookie, "/admin/apps/default/components/promo/design").bodyAsText()
+            assertContains(designerHtml, "/admin/apps/default/components/promo/draft/revert")
             assertContains(designerHtml, "Roll back to this")
 
             // Publish from the designer stays on /design
             val publishedFromDesign = client.post(
                 cookie,
-                "/admin/components/promo/publish",
+                "/admin/apps/default/components/promo/publish",
                 "from" to "design",
                 "json" to v2,
             )
             assertEquals(HttpStatusCode.SeeOther, publishedFromDesign.status)
-            assertEquals("/admin/components/promo/design?published", publishedFromDesign.headers[HttpHeaders.Location])
+            assertEquals(
+                "/admin/apps/default/components/promo/design?published",
+                publishedFromDesign.headers[HttpHeaders.Location],
+            )
             host.components.saveDraft("promo", v2.replace("v2", "draft-edit-2"))
 
             // Revert draft from the designer returns to /design and clears the draft
-            val reverted = client.post(cookie, "/admin/components/promo/draft/revert", "from" to "design")
+            val reverted = client.post(cookie, "/admin/apps/default/components/promo/draft/revert", "from" to "design")
             assertEquals(HttpStatusCode.SeeOther, reverted.status)
-            assertEquals("/admin/components/promo/design?draftReverted", reverted.headers[HttpHeaders.Location])
+            assertEquals(
+                "/admin/apps/default/components/promo/design?draftReverted",
+                reverted.headers[HttpHeaders.Location],
+            )
             assertEquals(null, host.components.get("promo")!!.draftJson)
 
             // View and roll back to v1 from the designer
             val history = host.components.history("promo")
             val oldest = history.last()
             val latest = history.first()
-            val revPage = client.page(cookie, "/admin/components/promo/revisions/${oldest.id}")
+            val revPage = client.page(cookie, "/admin/apps/default/components/promo/revisions/${oldest.id}")
             assertEquals(HttpStatusCode.OK, revPage.status)
             assertContains(revPage.bodyAsText(), "v1")
 
             val rolledBack = client.post(
                 cookie,
-                "/admin/components/promo/rollback",
+                "/admin/apps/default/components/promo/rollback",
                 "revision" to oldest.id.toString(),
                 "from" to "design",
             )
             assertEquals(HttpStatusCode.SeeOther, rolledBack.status)
-            assertEquals("/admin/components/promo/design?rolledback", rolledBack.headers[HttpHeaders.Location])
+            assertEquals(
+                "/admin/apps/default/components/promo/design?rolledback",
+                rolledBack.headers[HttpHeaders.Location],
+            )
             assertEquals(v1, host.components.live()["promo"])
 
             // Remove an older revision, refuse removing the currently live revision
             val currentLive = host.components.history("promo").first()
             assertEquals(
                 HttpStatusCode.UnprocessableEntity,
-                client.post(cookie, "/admin/components/promo/revisions/${currentLive.id}/delete").status,
+                client.post(cookie, "/admin/apps/default/components/promo/revisions/${currentLive.id}/delete").status,
             )
             val removed = client.post(
                 cookie,
-                "/admin/components/promo/revisions/${latest.id}/delete",
+                "/admin/apps/default/components/promo/revisions/${latest.id}/delete",
                 "from" to "design",
             )
             assertEquals(HttpStatusCode.SeeOther, removed.status)
-            assertEquals("/admin/components/promo/design?revisionRemoved", removed.headers[HttpHeaders.Location])
+            assertEquals(
+                "/admin/apps/default/components/promo/design?revisionRemoved",
+                removed.headers[HttpHeaders.Location],
+            )
             assertEquals(null, host.components.revision("promo", latest.id))
         }
 }

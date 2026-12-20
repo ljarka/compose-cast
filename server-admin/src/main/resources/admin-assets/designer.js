@@ -1717,7 +1717,8 @@
 
   async function save() {
     try {
-      const res = await fetch(`/admin/components/${encodeURIComponent(id)}/design`, {
+      const appBase = location.pathname.replace(/\/components\/.*$/, '') || '/admin';
+      const res = await fetch(`${appBase}/components/${encodeURIComponent(id)}/design`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(clean()),
@@ -1735,7 +1736,7 @@
         const phone = document.getElementById('phone');
         if (phone) {
           const theme = window.composeCastPreviewTheme ? window.composeCastPreviewTheme(phone) : 'light';
-          phone.src = `/admin/components/${encodeURIComponent(id)}/phone.png?theme=${theme}&t=${Date.now()}`;
+          phone.src = `${appBase}/components/${encodeURIComponent(id)}/phone.png?theme=${theme}&t=${Date.now()}`;
         }
       } else {
         statusEl.textContent = 'Not saved: fix the problems below.';

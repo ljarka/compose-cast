@@ -84,7 +84,7 @@ class ImageAiTest {
 
         host.run(withMedia = true, imageAiClient = client) { http ->
             val cookie = with(host) { http.loginAs(Role.EDITOR) }
-            val resp = http.post("/admin/media/generate") {
+            val resp = http.post("/admin/apps/default/media/generate") {
                 header(HttpHeaders.Cookie, cookie)
                 contentType(ContentType.Application.Json)
                 setBody("""{"prompt":"Sunny mountain landscape"}""")
@@ -99,7 +99,7 @@ class ImageAiTest {
             val url = json["url"]!!.jsonPrimitive.content
             val previewUrl = json["previewUrl"]!!.jsonPrimitive.content
             assertEquals("/media/$id", url)
-            assertEquals("/admin/media/$id", previewUrl)
+            assertEquals("/admin/apps/default/media/$id", previewUrl)
 
             val stored = assertNotNull(host.media.get(id))
             assertContentEquals(pngBytes, stored.bytes)
@@ -134,7 +134,7 @@ class ImageAiTest {
 
         host.run(withMedia = true, imageAiClient = client) { http ->
             val viewer = with(host) { http.loginAs(Role.VIEWER) }
-            val forbidden = http.post("/admin/media/generate") {
+            val forbidden = http.post("/admin/apps/default/media/generate") {
                 header(HttpHeaders.Cookie, viewer)
                 contentType(ContentType.Application.Json)
                 setBody("""{"prompt":"Cat"}""")
@@ -142,7 +142,7 @@ class ImageAiTest {
             assertEquals(HttpStatusCode.Forbidden, forbidden.status)
 
             val editor = with(host) { http.loginAs(Role.EDITOR) }
-            val ok = http.post("/admin/media/generate") {
+            val ok = http.post("/admin/apps/default/media/generate") {
                 header(HttpHeaders.Cookie, editor)
                 contentType(ContentType.Application.Json)
                 setBody("""{"prompt":"Cat"}""")

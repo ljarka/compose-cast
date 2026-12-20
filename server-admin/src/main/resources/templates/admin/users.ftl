@@ -2,14 +2,14 @@
 <@layout.page title=title user=user role=role>
 <main class="wide">
   <h1>Users<@layout.uid "admin:users.header"/></h1>
-  <p class="muted">Roles: <strong>viewer</strong> reads, <strong>editor</strong> edits and publishes screens, <strong>admin</strong> manages everything including accounts and settings.</p>
+  <p class="muted">Server <strong>admin</strong> manages everything including accounts, apps and server settings. Non-admin accounts have read-only access to all apps by default and get per-app <strong>editor</strong> or <strong>admin</strong> access below.</p>
   <#if notice?has_content><p class="ok" role="status">${notice}</p></#if>
   <#if error?has_content><p class="error" role="alert">${error}</p></#if>
 
   <h2>Accounts<@layout.uid "admin:users.list"/></h2>
   <div class="card">
     <table>
-      <thead><tr><th>Email</th><th>Role</th><th>Last login</th><th>Actions</th></tr></thead>
+      <thead><tr><th>Email</th><th>Server role</th><th>App access</th><th>Last login</th><th>Actions</th></tr></thead>
       <tbody>
       <#list users as u>
         <tr>
@@ -24,6 +24,27 @@
               </select>
               <#if !u.isLastAdmin><button type="submit">Save</button></#if>
             </form>
+          </td>
+          <td>
+            <#if u.role == "admin">
+              <span class="muted">all apps (admin)</span>
+            <#elseif apps?size == 0>
+              <span class="muted">no apps</span>
+            <#else>
+              <div style="display:flex;flex-direction:column;gap:4px">
+                <#list apps as a>
+                  <#assign curRole = (u.memberships[a.slug])!"viewer">
+                  <form method="post" action="/admin/users/${u.id?c}/apps" class="toolbar" style="margin:0;gap:6px">
+                    <input type="hidden" name="app" value="${a.slug}">
+                    <span style="font:12px var(--mono);min-width:80px">${a.slug}</span>
+                    <select name="role" aria-label="Role on ${a.slug} for ${u.email}" style="padding:3px 6px;font-size:12px">
+                      <#list appRoles as r><option value="${r}"<#if r == curRole> selected</#if>>${r}</option></#list>
+                    </select>
+                    <button type="submit" style="margin:0;padding:3px 8px;font-size:11px">Save</button>
+                  </form>
+                </#list>
+              </div>
+            </#if>
           </td>
           <td class="muted">
             <#if u.lastLoginAt?has_content><time datetime="${u.lastLoginAtIso}" title="${u.lastLoginAtExact}">${u.lastLoginAt}</time><#else>never</#if>

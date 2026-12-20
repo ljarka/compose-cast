@@ -28,7 +28,7 @@
   .tpl-dialog img { display: block; width: 100%; height: auto; border-radius: 12px; border: 1px solid var(--line); }
 </style>
 <main class="wide">
-  <p><a href="/admin/screens">← Screens</a></p>
+  <p><a href="${appBase}/screens">← Screens</a></p>
   <h1>Start from a template<@layout.uid "admin:templates.header"/></h1>
   <p class="muted">A template is a whole app: its screens, their data and the navigation between them. Its screens
     are added as <strong>drafts</strong> — nothing changes in the app until you publish.</p>
@@ -37,7 +37,7 @@
   <div class="card" id="applied" style="margin-bottom: 16px">
     <h2 style="margin-top: 0">${applied.name}: ${applied.screens?size} drafts added<@layout.uid "admin:templates.applied"/></h2>
     <ul>
-      <#list applied.screens as s><li><a href="/admin/screens/${s?url}/visual?node="><code>${s}</code></a><#if s == applied.home> — home screen</#if></li></#list>
+      <#list applied.screens as s><li><a href="${appBase}/screens/${s?url}/visual?node="><code>${s}</code></a><#if s == applied.home> — home screen</#if></li></#list>
     </ul>
     <#if applied.brandApplied><p class="ok">The app now uses the template's colors.</p></#if>
     <#if applied.brandError?has_content><p class="error" role="alert">Colors not changed: ${applied.brandError}</p></#if>
@@ -47,7 +47,7 @@
     </#if>
     <p class="muted">Edit them, preview them on a phone, or make them live now — <code>${applied.home}</code> becomes the screen the app opens on.</p>
     <#if canEdit>
-    <form method="post" action="/admin/templates/${applied.id?url}/publish" style="margin: 0">
+    <form method="post" action="${appBase}/templates/${applied.id?url}/publish" style="margin: 0">
       <input type="hidden" name="prefix" value="${applied.prefix}">
       <button type="submit">Publish all ${applied.screens?size} screens</button>
     </form>
@@ -78,10 +78,10 @@
       <#list t.screenDetails as s>
         <#if phone>
         <button type="button" class="tpl-screen-btn"
-          data-tpl-preview="/admin/templates/${t.id?url}/screens/${s.id?url}/phone.png"
+          data-tpl-preview="${appBase}/templates/${t.id?url}/screens/${s.id?url}/phone.png"
           data-tpl-title="${t.name} — ${s.title} (${s.id})"
           title="Click to inspect full-size preview of ${s.id}">
-          <img data-theme-thumb="true" data-base-src="/admin/templates/${t.id?url}/screens/${s.id?url}/thumb.png" width="110" height="244" loading="lazy" alt="${t.name} ${s.id} preview">
+          <img data-theme-thumb="true" data-base-src="${appBase}/templates/${t.id?url}/screens/${s.id?url}/thumb.png" width="110" height="244" loading="lazy" alt="${t.name} ${s.id} preview">
           <span class="tpl-screen-label"><code>${s.id}</code><#if s.isHome> <span class="status status-live">home</span></#if></span>
         </button>
         <#else>
@@ -103,7 +103,7 @@
 
     <#if t.error?has_content><p class="error" role="alert">${t.error}</p></#if>
     <#if canEdit>
-    <form method="post" action="/admin/templates/${t.id?url}">
+    <form method="post" action="${appBase}/templates/${t.id?url}">
       <div class="row">
         <div><label for="prefix-${t.id}">Prefix for screen ids (only if they clash)</label>
           <input id="prefix-${t.id}" name="prefix" pattern="[a-z0-9][a-z0-9_\-]{0,30}" placeholder="e.g. ${t.id}-"></div>

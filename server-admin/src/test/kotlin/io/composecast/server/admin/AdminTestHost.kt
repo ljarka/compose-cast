@@ -43,7 +43,8 @@ internal class AdminTestHost {
     val media = MediaStore(database)
     val chat = ScreenChatStore(database)
     val lessons = AiLessonStore(database)
-    val agentTokens = AgentTokens(AgentTokenStore(database), auth)
+    val rawAgentTokens = AgentTokenStore(database)
+    val agentTokens = AgentTokens(rawAgentTokens, auth)
     val password = "correct horse battery"
 
     /** Publishes straight into [screens]; set [failWith] to make the next publishes fail. */
@@ -145,6 +146,66 @@ internal class AdminTestHost {
         }
     }
 
+    val deletedApps = mutableListOf<String>()
+
+    /** Per-app publishing factory for T-091: uses [publishing] for `default` and a scoped fake for other apps. */
+    val appPublishing = object : AppPublishing {
+        private val others = mutableMapOf<String, ScreenPublishing>()
+
+        override fun forApp(slug: String): ScreenPublishing = if (slug == io.composecast.server.store.AppSlug.DEFAULT) {
+            publishing
+        } else {
+            others.getOrPut(slug) { fakePublishing(screens.forApp(slug), settings.forApp(slug)) }
+        }
+
+        override fun onAppDeleted(slug: String) {
+            deletedApps += slug
+            others.remove(slug)
+        }
+
+        override fun stopAllPreviews(owner: String) = publishing.stopPreviews(owner)
+    }
+
+    private fun fakePublishing(appScreens: ScreenStore, appSettings: SettingsStore): ScreenPublishing =
+        object : ScreenPublishing {
+            override fun publish(id: String, json: String, by: String) {
+                failWith?.let { throw PublishException(it) }
+                appScreens.publish(id, json, by)
+            }
+
+            override fun rollback(id: String, revisionId: Int, by: String) {
+                failWith?.let { throw PublishException(it) }
+                appScreens.rollback(id, revisionId, by)
+            }
+
+            override fun publishBrand(brandJson: String) {
+                failWith?.let { throw PublishException(it) }
+                appSettings[SettingsStore.BRAND] = brandJson
+            }
+
+            override fun publishNavigation(navigationJson: String) {
+                failWith?.let { throw PublishException(it) }
+                appSettings[SettingsStore.NAVIGATION] = navigationJson
+            }
+
+            override fun navigation(): NavigationConfig = appSettings[SettingsStore.NAVIGATION]
+                ?.let { ChromeJson.decodeNavigation(it, "navigation") } ?: NavigationConfig.EMPTY
+
+            override fun preview(json: String, owner: String): String = "__preview-test"
+            override fun updatePreview(json: String, owner: String) = Unit
+            override fun stopPreviews(owner: String) = Unit
+            override fun setHome(id: String) {
+                appSettings[SettingsStore.HOME_SCREEN] = id
+            }
+
+            override fun delete(id: String) {
+                appScreens.delete(id)
+            }
+
+            override fun describe(json: String): String = "describe:$json"
+            override fun document(json: String, clientImages: Boolean): ByteArray = "rc:$json".toByteArray()
+        }
+
     /** API answers for the wizard's probe by URL (no network); every host resolves to a public address. */
     val apiResponses = mutableMapOf<String, String>()
     val probe = ApiProbe(
@@ -188,7 +249,7 @@ internal class AdminTestHost {
                         components = components.takeIf { withComponents },
                         media = media.takeIf { withMedia },
                     ),
-                    publishing,
+                    appPublishing,
                     allowHttp,
                     probe = probe,
                     phoneRenderer = phoneRenderer,
@@ -199,6 +260,7 @@ internal class AdminTestHost {
                         chatHistory = chat,
                         lessons = lessons,
                         agentTokens = agentTokens,
+                        rawAgentTokens = rawAgentTokens,
                     ),
                     rateLimiter = LoginRateLimiter(trustedProxyCidrs = trustedProxyCidrs),
                     extra = extra,
@@ -212,7 +274,10 @@ internal class AdminTestHost {
     /** Creates the account and returns its session cookie (`name=value`). */
     suspend fun HttpClient.loginAs(role: Role): String {
         val email = "${role.id}@example.com"
-        auth.createUser(email, password, role)
+        val created = auth.createUser(email, password, role)
+        if (role == Role.EDITOR && apps.get(io.composecast.server.store.AppSlug.DEFAULT) != null) {
+            apps.setMember(io.composecast.server.store.AppSlug.DEFAULT, created.id, Role.EDITOR.id)
+        }
         return login(email, password).sessionCookie()
     }
 }

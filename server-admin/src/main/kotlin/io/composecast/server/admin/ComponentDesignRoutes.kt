@@ -39,17 +39,14 @@ import java.net.URLEncoder
  * The component designer (T-057): the drawing page, its AI chat (T-062) and the debounced save of the
  * whole definition (a valid one becomes the draft). Mounted under `/admin/components/{id}`.
  */
-internal fun Route.componentDesignRoutes(
-    components: ComponentStore,
-    settings: SettingsStore,
-    phoneRenderer: PhoneRenderer?,
-    aiClient: ComponentAiClient,
-) {
+internal fun Route.componentDesignRoutes(phoneRenderer: PhoneRenderer?, aiClient: ComponentAiClient) {
     get("/design") {
+        val ctx = call.appContext
+        val components = ctx.components ?: return@get call.componentNotFound()
         val stored = components.get(call.screenId) ?: return@get call.componentNotFound()
         val notice = COMPONENT_NOTICES.entries.firstOrNull { it.key in call.request.queryParameters }?.value.orEmpty()
         val json = stored.draftJson ?: stored.liveJson.orEmpty()
-        val brand = settings[SettingsStore.BRAND]?.let { Json.decodeFromString(BrandConfig.serializer(), it) }
+        val brand = ctx.settings[SettingsStore.BRAND]?.let { Json.decodeFromString(BrandConfig.serializer(), it) }
         call.respondTemplate(
             "admin/designer.ftl",
             call.page(stored.id) + mapOf(
@@ -67,12 +64,18 @@ internal fun Route.componentDesignRoutes(
             ),
         )
     }
-    post("/ai/chat") { call.componentAiChat(components, settings, aiClient) }
+    post("/ai/chat") {
+        val ctx = call.appContext
+        val components = ctx.components ?: return@post call.componentNotFound()
+        call.componentAiChat(components, ctx.settings, aiClient)
+    }
     // The designer saves the whole definition as JSON on every change (debounced) and gets
     // the problems back; a valid one becomes the draft.
     post("/design") {
+        val ctx = call.appContext
+        val components = ctx.components ?: return@post call.componentNotFound()
         val stored = components.get(call.screenId) ?: return@post call.componentNotFound()
-        val checked = checkComponent(stored.id, call.receiveText(), settings)
+        val checked = checkComponent(stored.id, call.receiveText(), ctx.settings)
         if (checked.problems.isEmpty()) {
             components.saveDraft(stored.id, ComponentJson.encode(checked.definition!!))
         }

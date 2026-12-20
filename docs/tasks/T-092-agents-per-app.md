@@ -1,6 +1,6 @@
 # T-092 — Several apps per server: agent tokens and the phone authoring chat per app
 
-Status: queued (after T-091) · ADR [0062](../decisions/0062-several-apps-per-server.md) · Roadmap: M4 ·
+Status: ready · ADR [0062](../decisions/0062-several-apps-per-server.md) · Roadmap: M4 ·
 Depends on: T-091 · Module: server-mcp, server-admin, app-authoring, docs
 
 ## Goal

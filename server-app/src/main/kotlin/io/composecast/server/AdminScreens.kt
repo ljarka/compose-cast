@@ -11,6 +11,7 @@ import io.composecast.protocol.Padding
 import io.composecast.protocol.ScreenDefinition
 import io.composecast.protocol.ScreenJson
 import io.composecast.server.admin.AdminAuth
+import io.composecast.server.admin.AppPublishing
 import io.composecast.server.admin.PublishException
 import io.composecast.server.admin.ScreenPublishing
 import io.composecast.server.sdk.CustomComponents
@@ -417,4 +418,40 @@ class AdminPublishing(private val admin: AdminScreens, private val live: LiveScr
     } catch (e: IllegalStateException) {
         throw PublishException(e.message ?: "invalid screen", e)
     }
+}
+
+/**
+ * Multi-app [AppPublishing] (T-091, ADR 0062): creates an [AdminPublishing] for any app slug and
+ * evicts cached live state and previews when an app is deleted.
+ */
+class MultiAppPublishing(
+    private val database: StoreDatabase,
+    private val apps: AppStore,
+    private val live: LiveScreens,
+    private val imageLoader: ImageLoader = HttpImageLoader(),
+    private val dataLoader: DataLoader = HttpDataLoader,
+    private val env: (String) -> String? = System::getenv,
+) : AppPublishing {
+    private val cache = java.util.concurrent.ConcurrentHashMap<String, AdminPublishing>()
+
+    override fun forApp(slug: String): ScreenPublishing = cache.computeIfAbsent(slug) {
+        val admin = AdminScreens(
+            ScreenStore(database).forApp(it),
+            SettingsStore(database).forApp(it),
+            imageLoader,
+            dataLoader,
+            env,
+            components = ComponentStore(database).forApp(it),
+            media = MediaStore(database).forApp(it),
+            apps = apps,
+        )
+        AdminPublishing(admin, live)
+    }
+
+    override fun onAppDeleted(slug: String) {
+        cache.remove(slug)
+        live.evict(slug)
+    }
+
+    override fun stopAllPreviews(owner: String) = live.previews.revoke(owner)
 }

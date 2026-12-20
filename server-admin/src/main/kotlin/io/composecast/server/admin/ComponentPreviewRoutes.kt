@@ -39,18 +39,17 @@ import java.net.URLEncoder
  * `/admin/components/{id}/phone.png` (the editor's phone image) and `thumb.png` (the Components list:
  * the component alone, cut and scaled, cached by the browser with an ETag).
  */
-internal fun Route.componentPreviewRoutes(
-    components: ComponentStore,
-    publishing: ScreenPublishing,
-    phoneRenderer: PhoneRenderer,
-) {
+internal fun Route.componentPreviewRoutes(phoneRenderer: PhoneRenderer) {
     get("/phone.png") {
+        val ctx = call.appContext
+        val components = ctx.components
+            ?: return@get call.respondBytes(ByteArray(0), ContentType.Text.Plain, HttpStatusCode.NotFound)
         val stored = components.get(call.screenId)
             ?: return@get call.respondBytes(ByteArray(0), ContentType.Text.Plain, HttpStatusCode.NotFound)
         val json = stored.draftJson ?: stored.liveJson.orEmpty()
         val dark = call.request.queryParameters["theme"] == "dark"
         val png = try {
-            phoneRenderer.png(publishing.componentDocument(json), dark)
+            phoneRenderer.png(ctx.publishing.componentDocument(json), dark)
         } catch (e: Exception) {
             return@get call.respondBytes(
                 placeholderSvg("No preview of this component", e.message.orEmpty(), dark).toByteArray(),
@@ -61,12 +60,15 @@ internal fun Route.componentPreviewRoutes(
     }
     // The Components list: the component alone, cut from the phone image and scaled down.
     get("/thumb.png") {
+        val ctx = call.appContext
+        val components = ctx.components
+            ?: return@get call.respondBytes(ByteArray(0), ContentType.Text.Plain, HttpStatusCode.NotFound)
         val stored = components.get(call.screenId)
             ?: return@get call.respondBytes(ByteArray(0), ContentType.Text.Plain, HttpStatusCode.NotFound)
         val json = stored.draftJson ?: stored.liveJson.orEmpty()
         val dark = call.request.queryParameters["theme"] == "dark"
         val png = try {
-            val document = withContext(Dispatchers.IO) { publishing.componentDocument(json) }
+            val document = withContext(Dispatchers.IO) { ctx.publishing.componentDocument(json) }
             if (call.notModified(previewEtag(document, dark, "component-thumb"))) return@get
             withContext(Dispatchers.IO) { componentThumbnail(phoneRenderer.png(document, dark)) }
         } catch (e: Exception) {

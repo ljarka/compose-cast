@@ -10,6 +10,7 @@ import io.ktor.http.content.forEachPart
 import io.ktor.server.application.ApplicationCall
 import io.ktor.server.freemarker.respondTemplate
 import io.ktor.server.request.receiveMultipart
+import io.ktor.server.request.receiveParameters
 import io.ktor.server.response.respond
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.get
@@ -19,34 +20,38 @@ import kotlinx.serialization.json.Json
 import java.net.URI
 
 /**
- * App settings (T-007 A5): the brand (served by `/brand`, used by every screen; saving rebuilds the
- * screens through [ScreenPublishing.publishBrand]) and what an app build needs later (T-010:
- * name, applicationId, server URL), kept in `app_settings`. Admins only may change them. No logo:
- * developers set the launcher icon in their own app (ADR 0045).
+ * Per-app settings (`/admin/apps/{slug}/settings`, T-007 A5, T-091): the app display name
+ * (`apps.name` = single source of truth, synced with `BrandConfig.name`), brand colors, build
+ * metadata (`app.applicationId`, `app.serverUrl`), and per-app team access (app admins and server
+ * admins can grant/revoke `editor`/`admin` on this app). Server-wide `debugMode` lives on
+ * `/admin/server`.
  */
-internal fun Route.settingsPages(
-    settings: SettingsStore,
-    serverSettings: ServerSettingsStore,
-    apps: AppStore,
-    publishing: ScreenPublishing,
-) {
+internal fun Route.settingsPages(auth: AdminAuth, apps: AppStore) {
     route("/settings") {
         get {
-            val form = SettingsForm.current(settings, serverSettings, apps)
-            call.settingsPage(form, problems = emptyList(), saved = "saved" in call.request.queryParameters)
+            val ctx = call.appContext
+            val form = SettingsForm.current(ctx.settings, apps)
+            call.settingsPage(
+                auth,
+                apps,
+                form,
+                problems = emptyList(),
+                saved = "saved" in call.request.queryParameters,
+                accessUpdated = "accessUpdated" in call.request.queryParameters,
+            )
         }
         post {
-            if (call.adminUser.role != Role.ADMIN) return@post call.respond(HttpStatusCode.Forbidden)
+            val ctx = call.appContext
+            if (ctx.effectiveRole != Role.ADMIN) return@post call.respond(HttpStatusCode.Forbidden)
             val (form, problems) = try {
-                SettingsForm.receive(call, SettingsForm.current(settings, serverSettings, apps))
+                SettingsForm.receive(call, SettingsForm.current(ctx.settings, apps))
             } catch (e: Exception) { // a body over the limit or a broken request
-                SettingsForm.current(settings, serverSettings, apps) to
-                    listOf("could not read the form (${e.message})")
+                SettingsForm.current(ctx.settings, apps) to listOf("could not read the form (${e.message})")
             }
             val brandJson = Json.encodeToString(BrandConfig.serializer(), form.brand)
             val failure = if (problems.isEmpty()) {
                 try {
-                    publishing.publishBrand(brandJson)
+                    ctx.publishing.publishBrand(brandJson)
                     null
                 } catch (e: PublishException) {
                     "Not saved, nothing changed: ${e.message}"
@@ -56,10 +61,37 @@ internal fun Route.settingsPages(
             }
             if (problems.isNotEmpty() || failure != null) {
                 call.response.status(HttpStatusCode.UnprocessableEntity)
-                return@post call.settingsPage(form, problems + listOfNotNull(failure), saved = false)
+                return@post call.settingsPage(
+                    auth,
+                    apps,
+                    form,
+                    problems + listOfNotNull(failure),
+                    saved = false,
+                )
             }
-            form.saveAppSettings(settings, serverSettings, apps)
-            call.seeOther("/admin/settings?saved")
+            form.saveAppSettings(ctx.settings, apps)
+            call.seeOther("${ctx.basePath}/settings?saved")
+        }
+    }
+    route("/members") {
+        post {
+            val ctx = call.appContext
+            if (ctx.effectiveRole != Role.ADMIN) return@post call.respond(HttpStatusCode.Forbidden)
+            val form = call.receiveParameters()
+            val userId = form["userId"]?.toIntOrNull() ?: return@post call.respond(HttpStatusCode.BadRequest)
+            val role = form["role"].orEmpty().trim()
+            if (auth.findUser(userId) == null) return@post call.respond(HttpStatusCode.NotFound)
+            if (role !in AppStore.ALLOWED_MEMBER_ROLES) return@post call.respond(HttpStatusCode.UnprocessableEntity)
+            apps.setMember(ctx.slug, userId, role)
+            call.seeOther("${ctx.basePath}/settings?accessUpdated#access")
+        }
+        post("/{userId}/remove") {
+            val ctx = call.appContext
+            if (ctx.effectiveRole != Role.ADMIN) return@post call.respond(HttpStatusCode.Forbidden)
+            val userId = call.parameters["userId"]?.toIntOrNull()
+                ?: return@post call.respond(HttpStatusCode.NotFound)
+            apps.removeMember(ctx.slug, userId)
+            call.seeOther("${ctx.basePath}/settings?accessUpdated#access")
         }
     }
 }
@@ -100,26 +132,19 @@ private const val MAX_FORM_FIELD_BYTES = 64L * 1024
 private val APPLICATION_ID = Regex("[a-zA-Z][a-zA-Z0-9_]*(\\.[a-zA-Z][a-zA-Z0-9_]*)+")
 
 /** The settings form: the brand plus the app's build settings. */
-private data class SettingsForm(
-    val brand: BrandConfig,
-    val applicationId: String,
-    val serverUrl: String,
-    val debugMode: Boolean = false,
-) {
-    fun saveAppSettings(settings: SettingsStore, serverSettings: ServerSettingsStore, apps: AppStore) {
+private data class SettingsForm(val brand: BrandConfig, val applicationId: String, val serverUrl: String) {
+    fun saveAppSettings(settings: SettingsStore, apps: AppStore) {
         apps.rename(settings.appId, brand.name)
         settings[AppKeys.APPLICATION_ID] = applicationId
         settings[AppKeys.SERVER_URL] = serverUrl
-        serverSettings[AppKeys.DEBUG_MODE] = if (debugMode) "true" else ""
     }
 
     companion object {
 
-        fun current(settings: SettingsStore, serverSettings: ServerSettingsStore, apps: AppStore) = SettingsForm(
+        fun current(settings: SettingsStore, apps: AppStore) = SettingsForm(
             brand = currentBrand(settings, apps),
             applicationId = settings[AppKeys.APPLICATION_ID].orEmpty(),
             serverUrl = settings[AppKeys.SERVER_URL].orEmpty(),
-            debugMode = serverSettings[AppKeys.DEBUG_MODE] == "true",
         )
 
         /** Reads the multipart form; returns it with every problem, each starting with the field name. */
@@ -152,30 +177,47 @@ private data class SettingsForm(
             }
             val serverUrl = fields["serverUrl"].orEmpty().trimEnd('/')
             urlProblem(serverUrl)?.let { problems += "serverUrl: $it" }
-            val debugMode = fields["debugMode"] == "on"
             return SettingsForm(
                 brand = brand,
                 applicationId = applicationId,
                 serverUrl = serverUrl,
-                debugMode = debugMode,
             ) to problems
         }
     }
 }
 
-private suspend fun ApplicationCall.settingsPage(form: SettingsForm, problems: List<String>, saved: Boolean) =
+private suspend fun ApplicationCall.settingsPage(
+    auth: AdminAuth,
+    apps: AppStore,
+    form: SettingsForm,
+    problems: List<String>,
+    saved: Boolean,
+    accessUpdated: Boolean = false,
+) {
+    val ctx = appContext
+    val allUsers = auth.listUsers()
+    val byId = allUsers.associateBy { it.id }
+    val memberRows = apps.members(ctx.slug).mapNotNull { m ->
+        val u = byId[m.userId] ?: return@mapNotNull null
+        mapOf("userId" to u.id, "email" to u.email, "role" to m.role)
+    }
+    val nonAdmins = allUsers.filter { it.role != Role.ADMIN }.map { mapOf("id" to it.id, "email" to it.email) }
     respondTemplate(
         "admin/settings.ftl",
         page("Settings") + mapOf(
-            "isAdmin" to (adminUser.role == Role.ADMIN),
+            "isAppAdmin" to (ctx.effectiveRole == Role.ADMIN),
+            "slug" to ctx.slug,
             "brand" to form.brand,
             "applicationId" to form.applicationId,
             "serverUrl" to form.serverUrl,
-            "debugMode" to form.debugMode,
             "problems" to problems,
             "saved" to saved,
+            "accessUpdated" to accessUpdated,
+            "members" to memberRows,
+            "assignableUsers" to nonAdmins,
         ),
     )
+}
 
 /** A problem with [url] (an http(s) URL with a host), or null; empty is no problem. */
 internal fun urlProblem(url: String): String? {

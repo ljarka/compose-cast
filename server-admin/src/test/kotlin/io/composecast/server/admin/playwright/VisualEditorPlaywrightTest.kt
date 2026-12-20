@@ -46,7 +46,7 @@ class VisualEditorPlaywrightTest {
             env.newContext().use { context ->
                 val page = context.newPage()
                 env.loginAsAdmin(page)
-                page.navigate("/admin/screens/ai-screen/visual")
+                page.navigate("/admin/apps/default/screens/ai-screen/visual")
                 assertThat(page.locator("#screen-ai-prompt")).isVisible()
                 page.fill("#screen-ai-prompt", "Create a screen with a column")
                 page.waitForResponse(
@@ -119,7 +119,7 @@ class VisualEditorPlaywrightTest {
             env.newContext().use { context ->
                 val page = context.newPage()
                 env.loginAsAdmin(page)
-                page.navigate("/admin/screens/img-screen/visual")
+                page.navigate("/admin/apps/default/screens/img-screen/visual")
                 page.setInputFiles("#screen-ai-image", FilePayload("inspo.png", "image/png", tinyPng))
                 assertThat(page.locator("#screen-ai-image-preview")).isVisible()
                 page.waitForResponse(
@@ -155,11 +155,11 @@ class VisualEditorPlaywrightTest {
             env.newContext().use { context ->
                 val page = context.newPage()
                 env.loginAsAdmin(page)
-                page.navigate("/admin/screens/stories/visual?node=components.0")
+                page.navigate("/admin/apps/default/screens/stories/visual?node=components.0")
                 assertThat(page.locator(".tree a[aria-current=true] code")).hasText("custom (story-bubble)")
                 assertThat(page.locator(".card-title h2")).containsText("custom (story-bubble)")
                 page.click("a.component-link")
-                page.waitForURL("**/admin/components/story-bubble/design")
+                page.waitForURL("**/admin/apps/default/components/story-bubble/design")
             }
         }
     }
@@ -210,7 +210,7 @@ class VisualEditorPlaywrightTest {
             env.newContext().use { context ->
                 val page = context.newPage()
                 env.loginAsAdmin(page)
-                page.navigate("/admin/screens/custom-ai/visual")
+                page.navigate("/admin/apps/default/screens/custom-ai/visual")
                 page.fill("#screen-ai-prompt", "Create a dashboard with a metric tile")
                 page.waitForResponse(
                     { it.url().contains("/visual/ai/chat") && it.request().method() == "POST" },
@@ -221,7 +221,7 @@ class VisualEditorPlaywrightTest {
 
                 assertTrue(host.components.live().containsKey("metric-tile"))
                 assertThat(
-                    page.locator("#screen-ai-messages a[href='/admin/components/metric-tile/design']"),
+                    page.locator("#screen-ai-messages a[href='/admin/apps/default/components/metric-tile/design']"),
                 ).isVisible()
 
                 page.waitForResponse(
@@ -279,11 +279,11 @@ class VisualEditorPlaywrightTest {
             env.newContext().use { context ->
                 val page = context.newPage()
                 env.loginAsAdmin(page)
-                page.navigate("/admin/screens/hero-img/visual?node=components.0")
+                page.navigate("/admin/apps/default/screens/hero-img/visual?node=components.0")
                 assertThat(page.locator("#image-ai-prompt")).isVisible()
                 page.fill("#image-ai-prompt", "Minimalist sunset icon")
                 page.waitForResponse(
-                    { it.url().contains("/admin/media/generate") && it.request().method() == "POST" },
+                    { it.url().contains("/admin/apps/default/media/generate") && it.request().method() == "POST" },
                 ) {
                     page.click("#image-ai-generate")
                 }
@@ -302,13 +302,13 @@ class VisualEditorPlaywrightTest {
                 val page = context.newPage()
                 env.loginAsAdmin(page)
 
-                page.navigate("/admin/screens")
+                page.navigate("/admin/apps/default/screens")
                 page.fill("#id", "profile")
                 page.fill("#title", "Profile")
-                page.click("form[action='/admin/screens'] button[type=submit]")
-                page.waitForURL("**/admin/screens/profile**")
+                page.click("form[action='/admin/apps/default/screens'] button[type=submit]")
+                page.waitForURL("**/admin/apps/default/screens/profile**")
 
-                page.navigate("/admin/screens/profile/visual")
+                page.navigate("/admin/apps/default/screens/profile/visual")
                 page.selectOption("select[name='type']", "text")
                 page.click("button[name='op'][value='add-end']")
                 page.waitForLoadState()
@@ -318,7 +318,11 @@ class VisualEditorPlaywrightTest {
                 assertThat(textInput).isVisible()
                 textInput.fill("Hello from Playwright")
                 page.waitForResponse(
-                    { it.url().contains("/admin/screens/profile/visual") && it.request().method() == "POST" },
+                    {
+                        it.url().contains(
+                            "/admin/apps/default/screens/profile/visual",
+                        ) && it.request().method() == "POST"
+                    },
                 ) {
                     page.click("#code-card > summary")
                     page.click("button[type=submit]:has-text('Save draft')")
@@ -344,7 +348,7 @@ class VisualEditorPlaywrightTest {
             env.newContext().use { context ->
                 val page = context.newPage()
                 env.loginAsAdmin(page)
-                page.navigate("/admin/screens/tree/visual")
+                page.navigate("/admin/apps/default/screens/tree/visual")
                 val column = page.locator(".tree-row[data-node='components.0']")
                 val row = page.locator(".tree-row[data-node='components.0.children.0']")
                 val deep = page.locator(".tree-row[data-node='components.0.children.0.children.0']")
@@ -374,7 +378,7 @@ class VisualEditorPlaywrightTest {
 
                 // A selected node's ancestors are expanded even if they were collapsed.
                 page.click(".tree-all[data-collapse='true']")
-                page.navigate("/admin/screens/tree/visual?node=components.0.children.0.children.0")
+                page.navigate("/admin/apps/default/screens/tree/visual?node=components.0.children.0.children.0")
                 assertThat(deep).isVisible()
                 assertThat(row).isVisible()
             }
@@ -391,7 +395,7 @@ class VisualEditorPlaywrightTest {
             env.newContext().use { context ->
                 val page = context.newPage()
                 env.loginAsAdmin(page)
-                page.navigate("/admin/screens/framed/visual?node=components.0")
+                page.navigate("/admin/apps/default/screens/framed/visual?node=components.0")
                 val img = page.locator("#screen-phone-img")
                 val overlay = page.locator("#phone-overlay")
                 assertThat(img).not().hasAttribute("src", java.util.regex.Pattern.compile("node="))
@@ -403,7 +407,7 @@ class VisualEditorPlaywrightTest {
                 assertThat(overlay).hasAttribute("data-selected", "components.0")
 
                 // The screen node: no selected component in the overlay.
-                page.navigate("/admin/screens/framed/visual?node=")
+                page.navigate("/admin/apps/default/screens/framed/visual?node=")
                 assertThat(overlay).hasAttribute("data-selected", "")
             }
         }
@@ -416,22 +420,22 @@ class VisualEditorPlaywrightTest {
                 val page = context.newPage()
                 env.loginAsAdmin(page)
 
-                page.navigate("/admin/screens")
+                page.navigate("/admin/apps/default/screens")
                 page.fill("#id", "feed")
                 page.fill("#title", "Feed v1")
-                page.click("form[action='/admin/screens'] button[type=submit]")
-                page.waitForURL("**/admin/screens/feed**")
+                page.click("form[action='/admin/apps/default/screens'] button[type=submit]")
+                page.waitForURL("**/admin/apps/default/screens/feed**")
 
                 // Publish v1.
-                page.navigate("/admin/screens/feed")
-                page.click("button[formaction='/admin/screens/feed/publish']")
+                page.navigate("/admin/apps/default/screens/feed")
+                page.click("button[formaction='/admin/apps/default/screens/feed/publish']")
                 page.waitForLoadState()
                 val v1Json = assertNotNull(env.host.screens.live()["feed"])
 
                 // Submitting broken JSON shows problems and does not overwrite live.
                 page.click("#code-card > summary")
                 setCode(page, "{ not valid json")
-                page.click("form[action='/admin/screens/feed'] button[type=submit]:has-text('Save draft')")
+                page.click("form[action='/admin/apps/default/screens/feed'] button[type=submit]:has-text('Save draft')")
                 page.waitForLoadState()
                 assertTrue(page.locator("#problems").innerText().isNotBlank(), "Invalid JSON should display problems")
                 assertEquals(v1Json, env.host.screens.live()["feed"])
@@ -439,12 +443,14 @@ class VisualEditorPlaywrightTest {
                 // Publish v2 with updated title.
                 val v2Json = v1Json.replace("Feed v1", "Feed v2")
                 setCode(page, v2Json)
-                page.click("button[formaction='/admin/screens/feed/publish']")
+                page.click("button[formaction='/admin/apps/default/screens/feed/publish']")
                 page.waitForLoadState()
                 assertTrue(env.host.screens.live()["feed"]!!.contains("Feed v2"))
 
                 // Roll back to v1 via the history table button.
-                page.locator("form[action='/admin/screens/feed/rollback'] button[type=submit]").last().click()
+                page.locator(
+                    "form[action='/admin/apps/default/screens/feed/rollback'] button[type=submit]",
+                ).last().click()
                 page.waitForLoadState()
                 assertTrue(env.host.screens.live()["feed"]!!.contains("Feed v1"))
             }
@@ -465,13 +471,13 @@ class VisualEditorPlaywrightTest {
                 context.grantPermissions(listOf("clipboard-read", "clipboard-write"))
                 val page = context.newPage()
                 env.loginAsAdmin(page)
-                page.navigate("/admin/screens/feed/visual?node=components.0.children.1")
+                page.navigate("/admin/apps/default/screens/feed/visual?node=components.0.children.1")
                 val code = page.locator(".cm-json .CodeMirror")
                 // The code card starts collapsed; opening it is remembered for the next page.
                 assertThat(code).isHidden()
                 page.click("#code-card > summary")
                 assertThat(code).isVisible()
-                page.navigate("/admin/screens/feed/visual?node=components.0.children.1")
+                page.navigate("/admin/apps/default/screens/feed/visual?node=components.0.children.1")
                 assertThat(code).isVisible()
                 // Selecting a node in the tree must not scroll the page down to the code.
                 page.waitForTimeout(300.0)
@@ -494,7 +500,7 @@ class VisualEditorPlaywrightTest {
                 assertThat(crumbs).containsText("1 (row)")
                 assertThat(
                     crumbs.locator("a"),
-                ).hasAttribute("href", "/admin/screens/feed/visual?node=components.0.children.1")
+                ).hasAttribute("href", "/admin/apps/default/screens/feed/visual?node=components.0.children.1")
 
                 // Format indents with 2 spaces; the form field follows.
                 page.click(".code-tools button:has-text('Format')")
@@ -531,7 +537,7 @@ class VisualEditorPlaywrightTest {
                         " cm.setCursor(cm.posFromIndex(cm.getValue().indexOf('Feed') + 4)); cm.focus(); })()",
                 )
                 page.keyboard().type(" v2")
-                page.click("form[action='/admin/screens/feed'] button[type=submit]:has-text('Save draft')")
+                page.click("form[action='/admin/apps/default/screens/feed'] button[type=submit]:has-text('Save draft')")
                 page.waitForLoadState()
                 assertTrue(env.host.screens.get("feed")!!.draftJson!!.contains("Feed v2"), "typed text is saved")
             }
@@ -550,12 +556,16 @@ class VisualEditorPlaywrightTest {
                 val page = context.newPage()
                 env.loginAs(page, viewerEmail, env.adminPassword)
 
-                page.navigate("/admin/screens")
-                assertEquals(0, page.locator("form[action='/admin/screens']").count(), "Viewer cannot create screens")
+                page.navigate("/admin/apps/default/screens")
+                assertEquals(
+                    0,
+                    page.locator("form[action='/admin/apps/default/screens']").count(),
+                    "Viewer cannot create screens",
+                )
                 assertEquals(0, page.locator("a[href='/admin/users']").count(), "Viewer cannot see Users nav link")
 
-                page.navigate("/admin/screens/news")
-                assertEquals(0, page.locator("button[formaction='/admin/screens/news/publish']").count())
+                page.navigate("/admin/apps/default/screens/news")
+                assertEquals(0, page.locator("button[formaction='/admin/apps/default/screens/news/publish']").count())
                 assertTrue(page.locator("#json").getAttribute("readonly") != null, "Viewer textarea must be readonly")
             }
         }
@@ -580,11 +590,11 @@ class VisualEditorPlaywrightTest {
                 val page = context.newPage()
                 env.loginAsAdmin(page)
 
-                page.navigate("/admin/screens/defaults/visual?node=components.0")
+                page.navigate("/admin/apps/default/screens/defaults/visual?node=components.0")
                 assertEquals("default: fill", page.locator("input[name='modifier.width']").getAttribute("placeholder"))
                 assertEquals("default: wrap", page.locator("input[name='modifier.height']").getAttribute("placeholder"))
 
-                page.navigate("/admin/screens/defaults/visual?node=components.1.children.0")
+                page.navigate("/admin/apps/default/screens/defaults/visual?node=components.1.children.0")
                 assertEquals("default: wrap", page.locator("input[name='modifier.width']").getAttribute("placeholder"))
                 assertEquals("default: wrap", page.locator("input[name='modifier.height']").getAttribute("placeholder"))
             }
@@ -603,7 +613,7 @@ class VisualEditorPlaywrightTest {
             env.newContext().use { context ->
                 val page = context.newPage()
                 env.loginAsAdmin(page)
-                page.navigate("/admin/screens/rep/visual?node=components.0")
+                page.navigate("/admin/apps/default/screens/rep/visual?node=components.0")
                 val status = page.locator("#autosave-status")
 
                 page.locator("[name='items']").fill("nope.items")
@@ -632,7 +642,7 @@ class VisualEditorPlaywrightTest {
             env.newContext().use { context ->
                 val page = context.newPage()
                 env.loginAsAdmin(page)
-                page.navigate("/admin/screens/lists/visual?node=components.0")
+                page.navigate("/admin/apps/default/screens/lists/visual?node=components.0")
                 val options = page.locator("#f-items-lists option")
                 assertThat(options).hasCount(2)
                 assertEquals(listOf("shop.items", "shop.meta.pages"), options.all().map { it.getAttribute("value") })
@@ -669,7 +679,7 @@ class VisualEditorPlaywrightTest {
                 page.setViewportSize(1280, 800)
                 env.loginAsAdmin(page)
                 for (node in listOf("", "data.items", "components.0")) {
-                    page.navigate("/admin/screens/long/visual?node=$node")
+                    page.navigate("/admin/apps/default/screens/long/visual?node=$node")
                     if (System.getenv("PLAYWRIGHT_SCREENSHOTS") != null) {
                         page.screenshot(
                             com.microsoft.playwright.Page.ScreenshotOptions()
@@ -720,7 +730,7 @@ class VisualEditorPlaywrightTest {
             env.newContext().use { context ->
                 val page = context.newPage()
                 env.loginAsAdmin(page)
-                page.navigate("/admin/screens/row-form/visual?node=components.0")
+                page.navigate("/admin/apps/default/screens/row-form/visual?node=components.0")
 
                 // No outer Modifier accordion; 6 functional top-level sections instead.
                 assertEquals(0, page.locator("details[data-group='modifier']").count())

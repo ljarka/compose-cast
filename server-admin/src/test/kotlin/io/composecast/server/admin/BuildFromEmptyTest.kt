@@ -39,8 +39,8 @@ class BuildFromEmptyTest {
 
     private suspend fun HttpClient.build(cookie: String, target: JsonObject) {
         val id = (target["id"] as JsonPrimitive).content
-        val visual = "/admin/screens/$id/visual"
-        submit(cookie, "/admin/screens", mapOf("id" to id))
+        val visual = "/admin/apps/default/screens/$id/visual"
+        submit(cookie, "/admin/apps/default/screens", mapOf("id" to id))
         submit(cookie, "$visual?node=", FormSchema.values(FormSchema.screenFields, target))
         // Data sources (T-031 W3): "Add data source" with a name and an address, then its form.
         (target["data"] as? JsonObject)?.forEach { (name, source) ->

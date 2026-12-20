@@ -32,11 +32,17 @@ class UsersPagesTest {
         val editorCookie = with(host) { client.loginAs(Role.EDITOR) }
         val viewerCookie = with(host) { client.loginAs(Role.VIEWER) }
 
-        val adminScreens = client.get("/admin/screens") { header(HttpHeaders.Cookie, adminCookie) }.bodyAsText()
+        val adminScreens = client.get("/admin/apps/default/screens") {
+            header(HttpHeaders.Cookie, adminCookie)
+        }.bodyAsText()
         assertContains(adminScreens, """href="/admin/users"""")
-        val editorScreens = client.get("/admin/screens") { header(HttpHeaders.Cookie, editorCookie) }.bodyAsText()
+        val editorScreens = client.get("/admin/apps/default/screens") {
+            header(HttpHeaders.Cookie, editorCookie)
+        }.bodyAsText()
         assertFalse("""href="/admin/users"""" in editorScreens)
-        val viewerScreens = client.get("/admin/screens") { header(HttpHeaders.Cookie, viewerCookie) }.bodyAsText()
+        val viewerScreens = client.get("/admin/apps/default/screens") {
+            header(HttpHeaders.Cookie, viewerCookie)
+        }.bodyAsText()
         assertFalse("""href="/admin/users"""" in viewerScreens)
 
         assertEquals(HttpStatusCode.OK, client.get("/admin/users") { header(HttpHeaders.Cookie, adminCookie) }.status)
@@ -124,7 +130,7 @@ class UsersPagesTest {
         assertEquals(HttpStatusCode.SeeOther, pwReset.status)
         assertEquals(
             HttpStatusCode.SeeOther,
-            client.get("/admin/screens") { header(HttpHeaders.Cookie, aliceCookie) }.status,
+            client.get("/admin/apps/default/screens") { header(HttpHeaders.Cookie, aliceCookie) }.status,
             "old session revoked after password reset",
         )
         assertEquals(HttpStatusCode.Unauthorized, client.login("alice@example.com", "temp-password-123").status)

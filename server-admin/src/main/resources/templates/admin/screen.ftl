@@ -1,7 +1,7 @@
 <#import "_layout.ftl" as layout>
 <@layout.page title=title user=user role=role htmx=canEdit>
 <main class="wide">
-  <p><a href="/admin/screens">← Screens</a> · <a href="/admin/screens/${id?url}/visual">Visual editor</a></p>
+  <p><a href="${appBase}/screens">← Screens</a> · <a href="${appBase}/screens/${id?url}/visual">Visual editor</a></p>
   <div class="editor-head">
     <h1><code>${id}</code> <span class="status status-${status}">${status}</span><@layout.uid "admin:screen.header"/></h1>
     <#if notice?has_content><span class="ok header-notice" role="status">${notice}</span></#if>
@@ -10,15 +10,15 @@
     <#if publishedAt?has_content>Published <time datetime="${publishedAtIso}" title="${publishedAtExact}">${publishedAt}</time> by ${publishedBy}.<#else>Never published: apps do not see this screen.</#if>
     <#if status == "draft"> The editor shows the draft; apps still get the live version.</#if>
   </p>
-  <form class="card" method="post" action="/admin/screens/${id?url}">
+  <form class="card" method="post" action="${appBase}/screens/${id?url}">
     <label for="json">Screen JSON <span class="muted">(<a href="https://github.com/ljarka/compose-cast/blob/main/docs/screen-json-format.md">format</a>)</span></label>
     <textarea id="json" name="json" spellcheck="false" data-code="json"<#if canEdit>
-      hx-post="/admin/screens/${id?url}/validate" hx-trigger="input changed delay:400ms" hx-target="#problems"<#else> readonly</#if>>${json}</textarea>
+      hx-post="${appBase}/screens/${id?url}/validate" hx-trigger="input changed delay:400ms" hx-target="#problems"<#else> readonly</#if>>${json}</textarea>
     <div id="problems" aria-live="polite"><#include "_problems.ftl"></div>
     <#if canEdit>
       <button type="submit">Save draft</button>
-      <button type="submit" formaction="/admin/screens/${id?url}/publish">Publish</button>
-      <button type="submit" formaction="/admin/screens/${id?url}/preview">Preview on phone</button>
+      <button type="submit" formaction="${appBase}/screens/${id?url}/publish">Publish</button>
+      <button type="submit" formaction="${appBase}/screens/${id?url}/preview">Preview on phone</button>
       <span class="muted">Publish makes exactly this text live for apps.</span>
     </#if>
   </form>
@@ -47,7 +47,7 @@
           <td><time datetime="${draftUpdatedAtIso}" title="${draftUpdatedAtExact}">${draftUpdatedAt}</time></td>
           <td class="muted">unpublished</td>
           <td><#if canEdit>
-            <form method="post" action="/admin/screens/${id?url}/draft/revert" style="display:inline;margin:0">
+            <form method="post" action="${appBase}/screens/${id?url}/draft/revert" style="display:inline;margin:0">
               <button type="submit" class="danger" style="margin:0">Revert</button>
             </form>
           </#if></td>
@@ -55,15 +55,15 @@
       </#if>
       <#list history as h>
         <tr>
-          <td><a href="/admin/screens/${id?url}/revisions/${h.revision?c}">#${h.revision?c}</a><#if h?is_first> <span class="status status-published">published</span></#if></td>
+          <td><a href="${appBase}/screens/${id?url}/revisions/${h.revision?c}">#${h.revision?c}</a><#if h?is_first> <span class="status status-published">published</span></#if></td>
           <td><time datetime="${h.publishedAtIso}" title="${h.publishedAtExact}">${h.publishedAt}</time></td>
           <td>${h.publishedBy}</td>
           <td><#if canEdit && !h?is_first>
-            <form method="post" action="/admin/screens/${id?url}/rollback" style="display:inline;margin:0">
+            <form method="post" action="${appBase}/screens/${id?url}/rollback" style="display:inline;margin:0">
               <input type="hidden" name="revision" value="${h.revision?c}">
               <button type="submit" style="margin:0">Roll back to this</button>
             </form>
-            <form method="post" action="/admin/screens/${id?url}/revisions/${h.revision?c}/delete" style="display:inline;margin:0">
+            <form method="post" action="${appBase}/screens/${id?url}/revisions/${h.revision?c}/delete" style="display:inline;margin:0">
               <button type="submit" class="danger" style="margin:0">Remove</button>
             </form>
           </#if></td>

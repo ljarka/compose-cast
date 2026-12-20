@@ -32,8 +32,8 @@ is exactly `ready` (there is at most one), read its file and do exactly that.** 
 | [T-088 The admin phone preview draws the toolbar and bottom navigation](T-088-admin-phone-preview-chrome.md) | I2 follow-up (owner 2026-12-20) | done (`55daf99`, `b7c7b24`, `ebd9127`) |
 | [T-089 Several apps per server: apps in the admin database](T-089-apps-in-the-store.md) | Roadmap M1 (owner 2026-12-20, ADR 0062) | done (`52884cc`) |
 | [T-090 Several apps per server: serve every app under `/{slug}`, `GET /apps`](T-090-serve-apps-under-a-path.md) | Roadmap M2 | done (`2e94e15`) |
-| [T-091 Several apps per server: apps in the admin panel, roles per app](T-091-admin-apps.md) | Roadmap M3 | ready |
-| [T-092 Several apps per server: agent tokens and the phone authoring chat per app](T-092-agents-per-app.md) | Roadmap M4 | queued (after T-091) |
+| [T-091 Several apps per server: apps in the admin panel, roles per app](T-091-admin-apps.md) | Roadmap M3 | done |
+| [T-092 Several apps per server: agent tokens and the phone authoring chat per app](T-092-agents-per-app.md) | Roadmap M4 | ready |
 | [T-093 Several apps per server: choose the app in the Preview app](T-093-preview-app-picker.md) | Roadmap M5 | queued (after T-092) |
 | [T-022 Advanced RC features (templates/nested docs, drag, sensors, 3D)](T-022-advanced-rc-features.md) | Roadmap S8 | queued (after T-093) |
 | [T-045 Generic Preview app + draft preview](T-045-preview-app.md) | Roadmap B | waiting for the owner — B1 Preview app + `/connect`, B2 draft preview done; B3 needs a fresh VPS + signing secrets (T-029 goes on meanwhile) |

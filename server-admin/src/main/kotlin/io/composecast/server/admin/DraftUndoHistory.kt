@@ -1,13 +1,15 @@
 package io.composecast.server.admin
 
+import io.composecast.server.store.AppSlug
 import io.ktor.server.application.ApplicationCall
 import io.ktor.util.AttributeKey
 
 /**
- * Bounded, thread-safe per-screen undo/redo stack for visual editor drafts (T-070). Kept in
- * server memory alongside the editing session (published revisions stay in SQLite); each entry
- * pairs the screen's canonical JSON with the selected [ScreenTree] node path so undoing a delete
- * re-selects the restored component.
+ * Bounded, thread-safe per-(app, screen) undo/redo stack for visual editor drafts (T-070; scoped
+ * per app since T-091 so two apps with a `main` screen never collide). Kept in server memory
+ * alongside the editing session (published revisions stay in SQLite); each entry pairs the screen's
+ * canonical JSON with the selected [ScreenTree] node path so undoing a delete re-selects the
+ * restored component.
  */
 internal class DraftUndoHistory(
     private val maxEntriesPerScreen: Int = DEFAULT_MAX_ENTRIES,
@@ -24,11 +26,13 @@ internal class DraftUndoHistory(
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, ScreenStacks>) = size > maxScreens
     }
 
+    private fun key(appId: String, screenId: String) = "$appId\u0000$screenId"
+
     /** Records [before] when a draft edit produces a different [afterJson]; clears redo. */
     @Synchronized
-    fun record(screenId: String, before: Snapshot, afterJson: String) {
+    fun record(screenId: String, before: Snapshot, afterJson: String, appId: String = AppSlug.DEFAULT) {
         if (before.json == afterJson) return
-        val stacks = screens.getOrPut(screenId) { ScreenStacks() }
+        val stacks = screens.getOrPut(key(appId, screenId)) { ScreenStacks() }
         stacks.undo.addLast(before)
         while (stacks.undo.size > maxEntriesPerScreen) stacks.undo.removeFirst()
         stacks.redo.clear()
@@ -36,8 +40,8 @@ internal class DraftUndoHistory(
 
     /** Pops the previous snapshot and pushes [current] onto the redo stack, or returns null. */
     @Synchronized
-    fun undo(screenId: String, current: Snapshot): Snapshot? {
-        val stacks = screens[screenId] ?: return null
+    fun undo(screenId: String, current: Snapshot, appId: String = AppSlug.DEFAULT): Snapshot? {
+        val stacks = screens[key(appId, screenId)] ?: return null
         val previous = stacks.undo.removeLastOrNull() ?: return null
         stacks.redo.addLast(current)
         while (stacks.redo.size > maxEntriesPerScreen) stacks.redo.removeFirst()
@@ -46,8 +50,8 @@ internal class DraftUndoHistory(
 
     /** Pops the next snapshot and pushes [current] onto the undo stack, or returns null. */
     @Synchronized
-    fun redo(screenId: String, current: Snapshot): Snapshot? {
-        val stacks = screens[screenId] ?: return null
+    fun redo(screenId: String, current: Snapshot, appId: String = AppSlug.DEFAULT): Snapshot? {
+        val stacks = screens[key(appId, screenId)] ?: return null
         val next = stacks.redo.removeLastOrNull() ?: return null
         stacks.undo.addLast(current)
         while (stacks.undo.size > maxEntriesPerScreen) stacks.undo.removeFirst()
@@ -55,15 +59,24 @@ internal class DraftUndoHistory(
     }
 
     @Synchronized
-    fun canUndo(screenId: String): Boolean = screens[screenId]?.undo?.isNotEmpty() == true
+    fun canUndo(screenId: String, appId: String = AppSlug.DEFAULT): Boolean =
+        screens[key(appId, screenId)]?.undo?.isNotEmpty() == true
 
     @Synchronized
-    fun canRedo(screenId: String): Boolean = screens[screenId]?.redo?.isNotEmpty() == true
+    fun canRedo(screenId: String, appId: String = AppSlug.DEFAULT): Boolean =
+        screens[key(appId, screenId)]?.redo?.isNotEmpty() == true
 
-    /** Drops history for [screenId] (e.g. after publish, rollback, or draft revert). */
+    /** Drops history for [screenId] in [appId] (e.g. after publish, rollback, or draft revert). */
     @Synchronized
-    fun clear(screenId: String) {
-        screens.remove(screenId)
+    fun clear(screenId: String, appId: String = AppSlug.DEFAULT) {
+        screens.remove(key(appId, screenId))
+    }
+
+    /** Drops history for every screen of [appId] (when the app is deleted). */
+    @Synchronized
+    fun clearApp(appId: String) {
+        val prefix = "$appId\u0000"
+        screens.keys.removeIf { it.startsWith(prefix) }
     }
 
     companion object {

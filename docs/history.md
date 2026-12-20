@@ -1208,3 +1208,11 @@ README roadmap's "Etap" numbers.
      `PreviewScreens` isolates draft previews per `(owner, appId, screenId)`, `Routing.kt` mounts
      `appRoutes` at both `/` (default app) and `/{slug}` (screens, live WS, debug, brand, navigation,
      connect, media), and `GET /apps` returns `List<PublicApp>` (`protocol`).
+213. **Apps in the admin panel and roles per app** (2026-12-20; T-091,
+     [ADR 0062](decisions/0062-several-apps-per-server.md)): `/admin` always opens `/admin/apps`
+     (cards with QR to `/{slug}/connect`, thumbnails with chrome, create empty/template, make default,
+     delete with slug confirmation including the last app); all app pages live under
+     `/admin/apps/{slug}/…` with an always-visible header switcher and legacy redirects from old URLs;
+     central `AppContext`/`RequireApp` gives everyone default read-only access and enforces per-app
+     `editor`/`admin` roles; server-wide AI providers, AI lessons and `admin.debugMode` move to
+     `/admin/server`; `DraftUndoHistory` is keyed by `(appId, screenId)`.

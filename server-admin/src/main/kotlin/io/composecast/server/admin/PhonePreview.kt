@@ -55,25 +55,27 @@ internal val ApplicationCall.hasPhonePreview: Boolean get() = application.attrib
  * phone. `GET /admin/screens/{id}/thumb.png`: the same, [THUMB_WIDTH] px wide, for the Screens
  * list. Errors come back as an SVG in the same frame (still an image), never as a broken image.
  */
-internal fun Route.phonePreview(screens: ScreenStore, publishing: ScreenPublishing, renderer: PhoneRenderer) {
+internal fun Route.phonePreview(renderer: PhoneRenderer) {
     get("/screens/{id}/phone.png") {
-        val png = call.screenPng(screens, publishing, renderer) ?: return@get
+        val ctx = call.appContext
+        val png = call.screenPng(ctx.screens, ctx.publishing, renderer) ?: return@get
         call.respondBytes(png, ContentType.Image.PNG)
     }
     get("/screens/{id}/phone-layout.json") {
-        call.respondScreenLayout(screens, publishing, renderer)
+        val ctx = call.appContext
+        call.respondScreenLayout(ctx.screens, ctx.publishing, renderer)
     }
     get("/screens/{id}/phone-chrome.json") {
-        call.respondPhoneChrome(screens, publishing)
+        val ctx = call.appContext
+        call.respondPhoneChrome(ctx.screens, ctx.publishing)
     }
     get("/screens/{id}/preview.rc") {
-        call.respondScreenRc(screens, publishing)
-    }
-    get("/rc-player/{path...}") {
-        call.respondRcPlayerAsset()
+        val ctx = call.appContext
+        call.respondScreenRc(ctx.screens, ctx.publishing)
     }
     get("/screens/{id}/thumb.png") {
-        val png = call.screenPng(screens, publishing, renderer, etagVariant = "thumb$THUMB_WIDTH") ?: return@get
+        val ctx = call.appContext
+        val png = call.screenPng(ctx.screens, ctx.publishing, renderer, etagVariant = "thumb$THUMB_WIDTH") ?: return@get
         val thumb = try {
             withContext(Dispatchers.Default) { thumbnail(png, THUMB_WIDTH) }
         } catch (e: Exception) {

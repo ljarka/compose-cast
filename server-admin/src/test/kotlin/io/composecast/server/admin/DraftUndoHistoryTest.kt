@@ -75,14 +75,14 @@ class DraftUndoHistoryTest {
 
             // Delete the second component.
             val deleted = client.submitForm(
-                url = "/admin/screens/main/visual/edit?node=components.1",
+                url = "/admin/apps/default/screens/main/visual/edit?node=components.1",
                 formParameters = Parameters.build { append("op", "delete") },
             ) { header(HttpHeaders.Cookie, cookie) }
             assertEquals(HttpStatusCode.SeeOther, deleted.status)
             assertFalse("Second" in host.screens.get("main")!!.draftJson!!)
 
             // Undo restores "Second", re-selects components.1, and discards the draft since it matches live.
-            val undone = client.post("/admin/screens/main/visual/undo?node=components.0") {
+            val undone = client.post("/admin/apps/default/screens/main/visual/undo?node=components.0") {
                 header(HttpHeaders.Cookie, cookie)
             }
             assertEquals(HttpStatusCode.SeeOther, undone.status)
@@ -90,7 +90,7 @@ class DraftUndoHistoryTest {
             assertNull(host.screens.get("main")!!.draftJson)
 
             // Redo deletes "Second" again as a draft.
-            val redone = client.post("/admin/screens/main/visual/redo?node=components.1") {
+            val redone = client.post("/admin/apps/default/screens/main/visual/redo?node=components.1") {
                 header(HttpHeaders.Cookie, cookie)
             }
             assertEquals(HttpStatusCode.SeeOther, redone.status)
@@ -99,12 +99,14 @@ class DraftUndoHistoryTest {
 
             // Publishing clears undo/redo history.
             val published = client.submitForm(
-                url = "/admin/screens/main/publish",
+                url = "/admin/apps/default/screens/main/publish",
                 formParameters = Parameters.build { append("json", host.screens.get("main")!!.draftJson!!) },
             ) { header(HttpHeaders.Cookie, cookie) }
             assertEquals(HttpStatusCode.SeeOther, published.status)
 
-            val page = client.get("/admin/screens/main/visual") { header(HttpHeaders.Cookie, cookie) }.bodyAsText()
+            val page = client.get("/admin/apps/default/screens/main/visual") {
+                header(HttpHeaders.Cookie, cookie)
+            }.bodyAsText()
             assertContains(
                 page,
                 """id="visual-undo" class="chip undo-btn" title="Undo (Ctrl+Z / Cmd+Z)" style="margin:0" disabled""",
@@ -124,7 +126,7 @@ class DraftUndoHistoryTest {
         val cookie = with(host) { client.loginAs(Role.EDITOR) }
 
         val response = client.submitForm(
-            url = "/admin/screens/main/visual?node=components.0",
+            url = "/admin/apps/default/screens/main/visual?node=components.0",
             formParameters = Parameters.build {
                 append("text", "After")
                 append("style", "body")

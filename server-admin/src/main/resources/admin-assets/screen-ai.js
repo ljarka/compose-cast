@@ -115,7 +115,8 @@
       entry.createdComponents.forEach((componentId, idx) => {
         if (idx > 0) created.appendChild(document.createTextNode(', '));
         const link = document.createElement('a');
-        link.href = '/admin/components/' + encodeURIComponent(componentId) + '/design';
+        const appBase = location.pathname.replace(/\/screens\/.*$/, '') || '/admin';
+        link.href = appBase + '/components/' + encodeURIComponent(componentId) + '/design';
         link.textContent = componentId;
         created.appendChild(link);
       });

@@ -219,7 +219,8 @@
     statusEl.className = 'muted help';
 
     try {
-      const res = await fetch(`/admin/components/${encodeURIComponent(id)}/ai/chat`, {
+      const appBase = location.pathname.replace(/\/components\/.*$/, '') || '/admin';
+      const res = await fetch(`${appBase}/components/${encodeURIComponent(id)}/ai/chat`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ currentJson: beforeJson, messages: history }),

@@ -56,7 +56,7 @@ class VisualEditorInteractionsPlaywrightTest {
             env.newContext().use { context ->
                 val page = context.newPage()
                 env.loginAsAdmin(page)
-                page.navigate("/admin/screens/click-demo/visual")
+                page.navigate("/admin/apps/default/screens/click-demo/visual")
                 val overlay = page.locator("#phone-overlay")
                 assertThat(overlay).isVisible()
 
@@ -82,7 +82,10 @@ class VisualEditorInteractionsPlaywrightTest {
                 assertThat(page.locator(".panel h2").first()).containsText("text")
                 assertThat(page.locator("#phone-selected")).isVisible()
                 val imgSrc = page.locator("#screen-phone-img").getAttribute("src").orEmpty()
-                assertTrue(imgSrc.startsWith("/admin/screens/click-demo/phone.png") && "node=" !in imgSrc, imgSrc)
+                assertTrue(
+                    imgSrc.startsWith("/admin/apps/default/screens/click-demo/phone.png") && "node=" !in imgSrc,
+                    imgSrc,
+                )
 
                 // Clicking the same spot again cycles up to its enclosing column container.
                 assertThat(overlay).isVisible()
@@ -115,7 +118,7 @@ class VisualEditorInteractionsPlaywrightTest {
             env.newContext().use { context ->
                 val page = context.newPage()
                 env.loginAsAdmin(page)
-                page.navigate("/admin/screens/undo-demo/visual?node=components.1")
+                page.navigate("/admin/apps/default/screens/undo-demo/visual?node=components.1")
                 assertThat(page.locator("#visual-undo")).isDisabled()
                 assertThat(page.locator("#visual-redo")).isDisabled()
 
@@ -168,7 +171,7 @@ class VisualEditorInteractionsPlaywrightTest {
             env.newContext().use { context ->
                 val page = context.newPage()
                 env.loginAsAdmin(page)
-                page.navigate("/admin/screens/brand-demo/visual?node=components.0")
+                page.navigate("/admin/apps/default/screens/brand-demo/visual?node=components.0")
 
                 val colorField = page.locator("#f-color")
                 val pickerSummary = colorField.locator("xpath=..").locator("details.cc-picker > summary")
@@ -241,7 +244,7 @@ class VisualEditorInteractionsPlaywrightTest {
                     )
                 }
                 env.loginAsAdmin(page)
-                page.navigate("/admin/screens/wasm-demo/visual")
+                page.navigate("/admin/apps/default/screens/wasm-demo/visual")
 
                 val btn = page.locator("#preview-interactive-btn")
                 assertThat(btn).isVisible()
@@ -293,7 +296,7 @@ class VisualEditorInteractionsPlaywrightTest {
             env.newContext().use { context ->
                 val page = context.newPage()
                 env.loginAsAdmin(page)
-                page.navigate("/admin/screens/many-revs/visual")
+                page.navigate("/admin/apps/default/screens/many-revs/visual")
 
                 val older = page.locator("tr.history-older")
                 assertThat(older).hasCount(2)
@@ -332,7 +335,7 @@ class VisualEditorInteractionsPlaywrightTest {
                 // Owner 2026-12-08: at a common laptop width the Screen link was cut to "Scr…".
                 for (width in listOf(1280, 1440, 1000)) {
                     page.setViewportSize(width, 900)
-                    page.navigate("/admin/screens/narrow/visual")
+                    page.navigate("/admin/apps/default/screens/narrow/visual")
                     val screenLink = page.locator(".tree-tools > a").first()
                     val cut = screenLink.evaluate("a => a.scrollWidth > a.clientWidth") as Boolean
                     assertTrue(!cut, "${width}px: the tree's Screen link is cut off")

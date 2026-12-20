@@ -26,7 +26,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import java.net.URLEncoder
 
-internal fun visualModel(
+internal fun ApplicationCall.visualModel(
     screens: ScreenStore,
     editing: Editing,
     node: String = "",
@@ -39,6 +39,7 @@ internal fun visualModel(
     hasAi: Boolean = false,
     hasImageAi: Boolean = false,
 ): Map<String, Any> {
+    val base = appBase.ifEmpty { "/admin" }
     val location = Palette.location(node)
     val treeRows = ScreenTree.rows(editing.root)
     return mapOf(
@@ -54,7 +55,7 @@ internal fun visualModel(
         "history" to historyRows(screens, editing.stored.id),
         "node" to node,
         "nodeLabel" to editing.label(node),
-        "componentLink" to editing.componentLink(node).orEmpty(),
+        "componentLink" to editing.componentLink(node, base).orEmpty(),
         "mode" to editing.mode(node),
         "componentType" to (
             ((ScreenTree.get(editing.root, node) as? JsonObject)?.get("type") as? JsonPrimitive)?.content.orEmpty()
@@ -69,17 +70,7 @@ internal fun visualModel(
         // The error list (and its components) goes on its own card under the tree, with the custom components.
         "tree" to treeRows.filterNot { isErrorRow(it.path) }.map(::treeRow),
         "errorTree" to treeRows.filter { isErrorRow(it.path) }.map(::treeRow),
-        "customUses" to
-            treeRows.filter { it.component != null }.groupBy { it.component!! }.toSortedMap().map { (id, uses) ->
-                mapOf(
-                    "id" to id,
-                    "count" to uses.size,
-                    "firstPath" to uses.first().path,
-                    "selected" to uses.any { it.path == node },
-                    // A draft-only component has no live definition yet: its JSON editor still opens it.
-                    "link" to (editing.componentLink(uses.first().path) ?: "/admin/components/${id.urlEncoded()}"),
-                )
-            },
+        "customUses" to customUsesRows(treeRows, editing, node, base),
         "rows" to (
             editing.fields(node)?.let {
                 formRows(
@@ -99,7 +90,7 @@ internal fun visualModel(
                 )
             ).map { (group, types) -> mapOf("name" to group, "types" to types) },
         "containers" to Palette.containers,
-        "panelUrl" to "/admin/screens/${editing.stored.id.urlEncoded()}/visual/panel?node=${node.urlEncoded()}",
+        "panelUrl" to "$base/screens/${editing.stored.id.urlEncoded()}/visual/panel?node=${node.urlEncoded()}",
         "visualProblems" to visualProblems,
         "notice" to notice,
         "isDraft" to (editing.stored.draftJson != null),
@@ -115,28 +106,42 @@ internal fun visualModel(
                 "summary" to ((source as? JsonObject)?.get("url") as? JsonPrimitive)?.content.orEmpty(),
             )
         },
-        "screenValues" to (editing.root["values"] as? JsonObject).orEmpty().map { (name, value) ->
-            val obj = value as? JsonObject
-            val min = (obj?.get("min") as? JsonPrimitive)?.content ?: "0"
-            val max = (obj?.get("max") as? JsonPrimitive)?.content ?: "100"
-            val isAnim = obj?.containsKey("animate") == true
-            val badge = if (isAnim) {
-                val anim = obj?.get("animate") as? JsonObject
-                "animate · ${(anim?.get("mode") as? JsonPrimitive)?.content ?: "pingPong"}"
-            } else {
-                "$min..$max"
-            }
-            val summary = if (isAnim) {
-                val anim = obj?.get("animate") as? JsonObject
-                val dur = (anim?.get("durationMs") as? JsonPrimitive)?.content ?: "2000"
-                "${dur}ms · $min..$max"
-            } else {
-                val def = (obj?.get("default") as? JsonPrimitive)?.content ?: "0"
-                "default $def"
-            }
-            mapOf("name" to name, "path" to "values.$name", "badge" to badge, "summary" to summary)
-        },
+        "screenValues" to screenValuesRows(editing.root),
     )
+}
+
+private fun customUsesRows(treeRows: List<ScreenTree.Row>, editing: Editing, node: String, appBase: String) =
+    treeRows.filter { it.component != null }.groupBy { it.component!! }.toSortedMap().map { (id, uses) ->
+        mapOf(
+            "id" to id,
+            "count" to uses.size,
+            "firstPath" to uses.first().path,
+            "selected" to uses.any { it.path == node },
+            // A draft-only component has no live definition yet: its JSON editor still opens it.
+            "link" to (editing.componentLink(uses.first().path, appBase) ?: "$appBase/components/${id.urlEncoded()}"),
+        )
+    }
+
+private fun screenValuesRows(root: JsonObject) = (root["values"] as? JsonObject).orEmpty().map { (name, value) ->
+    val obj = value as? JsonObject
+    val min = (obj?.get("min") as? JsonPrimitive)?.content ?: "0"
+    val max = (obj?.get("max") as? JsonPrimitive)?.content ?: "100"
+    val isAnim = obj?.containsKey("animate") == true
+    val badge = if (isAnim) {
+        val anim = obj?.get("animate") as? JsonObject
+        "animate · ${(anim?.get("mode") as? JsonPrimitive)?.content ?: "pingPong"}"
+    } else {
+        "$min..$max"
+    }
+    val summary = if (isAnim) {
+        val anim = obj?.get("animate") as? JsonObject
+        val dur = (anim?.get("durationMs") as? JsonPrimitive)?.content ?: "2000"
+        "${dur}ms · $min..$max"
+    } else {
+        val def = (obj?.get("default") as? JsonPrimitive)?.content ?: "0"
+        "default $def"
+    }
+    mapOf("name" to name, "path" to "values.$name", "badge" to badge, "summary" to summary)
 }
 
 /** The screen's error list (`error`) and the components in it. */
@@ -176,4 +181,4 @@ internal fun collectVisibilityIds(root: JsonObject): List<String> {
 
 /** Where the form re-renders itself (HTMX, variant changes). */
 internal fun ApplicationCall.panelUrl(node: String) =
-    "/admin/screens/${screenId.urlEncoded()}/visual/panel?node=${node.urlEncoded()}"
+    "${appBase.ifEmpty { "/admin" }}/screens/${screenId.urlEncoded()}/visual/panel?node=${node.urlEncoded()}"

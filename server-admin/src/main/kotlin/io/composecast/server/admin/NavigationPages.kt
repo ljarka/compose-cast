@@ -19,15 +19,17 @@ import io.ktor.server.routing.route
  * icon from [ChromeIcons], live screen). Everyone logged in reads it; editors and admins save it
  * (`loggedIn` refuses a viewer's POST). Saving publishes it at once, like the home screen.
  */
-internal fun Route.navigationPages(screens: ScreenStore, publishing: ScreenPublishing) {
+internal fun Route.navigationPages() {
     route("/navigation") {
         get {
-            val rows = rowsOf(publishing.navigation())
-            call.navigationPage(screens, rows, saved = "saved" in call.request.queryParameters)
+            val ctx = call.appContext
+            val rows = rowsOf(ctx.publishing.navigation())
+            call.navigationPage(ctx.screens, rows, saved = "saved" in call.request.queryParameters)
         }
         post {
+            val ctx = call.appContext
             val fields = call.receiveParameters()
-            val current = publishing.navigation()
+            val current = ctx.publishing.navigation()
             val rows = (0 until NavigationConfig.MAX_ITEMS).map { i ->
                 Row(
                     label = fields["label$i"].orEmpty().trim(),
@@ -37,13 +39,13 @@ internal fun Route.navigationPages(screens: ScreenStore, publishing: ScreenPubli
             }
             val (navigation, problems) = toNavigation(rows, current)
             val failure = problems.ifEmpty {
-                listOfNotNull(publishOrProblem { publishing.publishNavigation(ChromeJson.encode(navigation)) })
+                listOfNotNull(publishOrProblem { ctx.publishing.publishNavigation(ChromeJson.encode(navigation)) })
             }
             if (failure.isNotEmpty()) {
                 call.response.status(HttpStatusCode.UnprocessableEntity)
-                return@post call.navigationPage(screens, rows, problems = failure)
+                return@post call.navigationPage(ctx.screens, rows, problems = failure)
             }
-            call.seeOther("/admin/navigation?saved")
+            call.seeOther("${ctx.basePath}/navigation?saved")
         }
     }
 }

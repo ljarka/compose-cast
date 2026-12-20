@@ -32,17 +32,12 @@ import java.net.URLEncoder
  * change is checked as a whole screen and saved as the same draft the JSON editor shows; `?node=`
  * is the selection (a component, `""` for the screen, or a list such as `components.2.empty`).
  */
-internal fun Route.visualPages(
-    screens: ScreenStore,
-    probe: ApiProbe,
-    publishing: ScreenPublishing,
-    settings: SettingsStore,
-    aiClient: ComponentAiClient,
-) {
+internal fun Route.visualPages(probe: ApiProbe, aiClient: ComponentAiClient) {
     val dataFields = DataFields(probe)
     route("/screens/{id}/visual") {
         get {
-            val editing = call.editing(screens) ?: return@get
+            val ctx = call.appContext
+            val editing = call.editing(ctx.screens) ?: return@get
             val node = call.request.queryParameters["node"].orEmpty()
             if (!editing.exists(node)) return@get call.respondText("No node '$node'", status = HttpStatusCode.NotFound)
             val saved = "saved" in call.request.queryParameters
@@ -52,13 +47,20 @@ internal fun Route.visualPages(
                 saved -> "Saved as a draft. Apps still get the live version."
                 else -> ""
             }
-            call.visualPage(screens, editing, node, editing.values(node)::get, emptyList(), notice)
+            call.visualPage(ctx.screens, editing, node, editing.values(node)::get, emptyList(), notice)
         }
-        post("/undo") { call.applyUndoRedo(screens, publishing, isUndo = true) }
-        post("/redo") { call.applyUndoRedo(screens, publishing, isUndo = false) }
-        screenAiPages(screens, settings, publishing, aiClient)
+        post("/undo") {
+            val ctx = call.appContext
+            call.applyUndoRedo(ctx.screens, ctx.publishing, isUndo = true)
+        }
+        post("/redo") {
+            val ctx = call.appContext
+            call.applyUndoRedo(ctx.screens, ctx.publishing, isUndo = false)
+        }
+        screenAiPages(aiClient)
         post {
-            val editing = call.editing(screens) ?: return@post
+            val ctx = call.appContext
+            val editing = call.editing(ctx.screens) ?: return@post
             val node = call.request.queryParameters["node"].orEmpty()
             val fields =
                 editing.fields(node)
@@ -82,14 +84,17 @@ internal fun Route.visualPages(
                 } else {
                     editing.root
                 }
-                call.saveOrShow(screens, publishing, editing, updated, "", problems) { params[it] }
+                call.saveOrShow(ctx.screens, ctx.publishing, editing, updated, "", problems) { params[it] }
                 return@post
             }
             val screen = ScreenTree.set(editing.root, node, editing.rebuild(node, parsed))
-            call.saveOrShow(screens, publishing, editing, screen, node, problems) { params[it] }
+            call.saveOrShow(ctx.screens, ctx.publishing, editing, screen, node, problems) { params[it] }
         }
         // C3: add, delete, duplicate, move, nest, wrap — form fields `op` and `type`.
         post("/edit") {
+            val ctx = call.appContext
+            val screens = ctx.screens
+            val publishing = ctx.publishing
             val editing = call.editing(screens) ?: return@post
             val node = call.request.queryParameters["node"].orEmpty()
             if (!editing.exists(node)) return@post call.respondText("No node '$node'", status = HttpStatusCode.NotFound)
@@ -153,7 +158,7 @@ internal fun Route.visualPages(
         }
         // T-031 W3, HTMX: the field picker — bindings usable at the node, with samples from the real data.
         get("/fields") {
-            val editing = call.editing(screens) ?: return@get
+            val editing = call.editing(call.appContext.screens) ?: return@get
             val node = call.request.queryParameters["node"].orEmpty()
             if (!editing.exists(node)) return@get call.respondText("No node '$node'", status = HttpStatusCode.NotFound)
             val groups = withContext(Dispatchers.IO) { dataFields.groups(editing.root, node) }
@@ -172,7 +177,7 @@ internal fun Route.visualPages(
         }
         // HTMX: the options of a repeat's Items (the lists in the screen's data), loaded after the form.
         get("/lists") {
-            val editing = call.editing(screens) ?: return@get
+            val editing = call.editing(call.appContext.screens) ?: return@get
             val node = call.request.queryParameters["node"].orEmpty()
             if (!editing.exists(node)) return@get call.respondText("No node '$node'", status = HttpStatusCode.NotFound)
             val lists = withContext(Dispatchers.IO) { dataFields.lists(editing.root, node) }
@@ -183,7 +188,7 @@ internal fun Route.visualPages(
         }
         // HTMX: re-render the form from what is typed (e.g. another action type picked); saves nothing.
         post("/panel") {
-            val editing = call.editing(screens) ?: return@post
+            val editing = call.editing(call.appContext.screens) ?: return@post
             val node = call.request.queryParameters["node"].orEmpty()
             val fields =
                 editing.fields(node)
@@ -228,37 +233,41 @@ private suspend fun ApplicationCall.saveOrShow(
         return visualPage(screens, editing, node, value, all, "")
     }
     val saved = ScreenJson.encode(valid)
-    draftUndoHistory.record(editing.stored.id, DraftUndoHistory.Snapshot(editing.json, node), saved)
+    val appId = screens.appId
+    val base = appBase.ifEmpty { "/admin" }
+    draftUndoHistory.record(editing.stored.id, DraftUndoHistory.Snapshot(editing.json, node), saved, appId)
     screens.saveDraft(editing.stored.id, saved)
     publishing.updatePreview(saved, adminUser.previewOwner) // T-032: an open phone shows the edit
     if (request.headers[HttpHeaders.Accept]?.contains(ContentType.Application.Json.toString()) == true) {
-        response.headers.append("X-Composecast-Can-Undo", draftUndoHistory.canUndo(editing.stored.id).toString())
-        response.headers.append("X-Composecast-Can-Redo", draftUndoHistory.canRedo(editing.stored.id).toString())
+        response.headers.append("X-Composecast-Can-Undo", draftUndoHistory.canUndo(editing.stored.id, appId).toString())
+        response.headers.append("X-Composecast-Can-Redo", draftUndoHistory.canRedo(editing.stored.id, appId).toString())
         return respondText(saved, ContentType.Application.Json)
     }
-    seeOther("/admin/screens/${editing.stored.id.urlEncoded()}/visual?node=${select.urlEncoded()}&saved")
+    seeOther("$base/screens/${editing.stored.id.urlEncoded()}/visual?node=${select.urlEncoded()}&saved")
 }
 
-/** T-070: steps backward or forward in the per-screen draft undo/redo stack. */
+/** T-070: steps backward or forward in the per-(app, screen) draft undo/redo stack. */
 private suspend fun ApplicationCall.applyUndoRedo(
     screens: ScreenStore,
     publishing: ScreenPublishing,
     isUndo: Boolean,
 ) {
     val editing = editing(screens) ?: return
+    val appId = screens.appId
+    val base = appBase.ifEmpty { "/admin" }
     val node = request.queryParameters["node"].orEmpty()
     val current = DraftUndoHistory.Snapshot(editing.json, node)
     val target = if (isUndo) {
-        draftUndoHistory.undo(editing.stored.id, current)
+        draftUndoHistory.undo(editing.stored.id, current, appId)
     } else {
-        draftUndoHistory.redo(editing.stored.id, current)
+        draftUndoHistory.redo(editing.stored.id, current, appId)
     }
     if (target == null) {
-        return seeOther("/admin/screens/${editing.stored.id.urlEncoded()}/visual?node=${node.urlEncoded()}")
+        return seeOther("$base/screens/${editing.stored.id.urlEncoded()}/visual?node=${node.urlEncoded()}")
     }
     val valid = ScreenJson.check(target.json).screen
     if (valid == null) {
-        return seeOther("/admin/screens/${editing.stored.id.urlEncoded()}/visual?node=${node.urlEncoded()}")
+        return seeOther("$base/screens/${editing.stored.id.urlEncoded()}/visual?node=${node.urlEncoded()}")
     }
     val restored = ScreenJson.encode(valid)
     if (editing.stored.liveJson != null && restored == editing.stored.liveJson) {
@@ -270,7 +279,7 @@ private suspend fun ApplicationCall.applyUndoRedo(
     val refreshed = Editing(editing.stored.copy(draftJson = restored), restored, customComponents())
     val select = if (refreshed.exists(target.node)) target.node else ""
     val flag = if (isUndo) "undone" else "redone"
-    seeOther("/admin/screens/${editing.stored.id.urlEncoded()}/visual?node=${select.urlEncoded()}&$flag")
+    seeOther("$base/screens/${editing.stored.id.urlEncoded()}/visual?node=${select.urlEncoded()}&$flag")
 }
 
 private val NEW_ENTRY_NAME = Regex("[A-Za-z][A-Za-z0-9_]{0,63}")
@@ -305,10 +314,10 @@ private suspend fun ApplicationCall.visualPage(
         hasAi = hasAi,
         hasImageAi = hasImageAi,
     ) + mapOf(
-        "canUndo" to draftUndoHistory.canUndo(editing.stored.id),
-        "canRedo" to draftUndoHistory.canRedo(editing.stored.id),
+        "canUndo" to draftUndoHistory.canUndo(editing.stored.id, screens.appId),
+        "canRedo" to draftUndoHistory.canRedo(editing.stored.id, screens.appId),
         "brandJson" to brandColors(
-            application.attributes.getOrNull(SettingsStoreKey)
+            (appContextOrNull?.settings ?: application.attributes.getOrNull(SettingsStoreKey))
                 ?.get(SettingsStore.BRAND)
                 ?.let { Json.decodeFromString(BrandConfig.serializer(), it) },
         ).replace("</", "<\\/"),
