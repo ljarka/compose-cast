@@ -37,7 +37,7 @@ history — do not edit by hand (`check-docs.sh` fails when it is stale). Detail
 | [T-088 The admin phone preview draws the toolbar and bottom navigation](tasks/T-088-admin-phone-preview-chrome.md) | I2 follow-up (owner 2026-12-20) | done (`55daf99`, `b7c7b24`, `ebd9127`) |
 | [T-089 Several apps per server: apps in the admin database](tasks/T-089-apps-in-the-store.md) | Roadmap M1 (owner 2026-12-20, ADR 0062) | done (`52884cc`) |
 | [T-090 Several apps per server: serve every app under `/{slug}`, `GET /apps`](tasks/T-090-serve-apps-under-a-path.md) | Roadmap M2 | done (`2e94e15`) |
-| [T-091 Several apps per server: apps in the admin panel, roles per app](tasks/T-091-admin-apps.md) | Roadmap M3 | done |
+| [T-091 Several apps per server: apps in the admin panel, roles per app](tasks/T-091-admin-apps.md) | Roadmap M3 | done (`f9ffa99`) |
 | [T-092 Several apps per server: agent tokens and the phone authoring chat per app](tasks/T-092-agents-per-app.md) | Roadmap M4 | ready |
 | [T-093 Several apps per server: choose the app in the Preview app](tasks/T-093-preview-app-picker.md) | Roadmap M5 | queued (after T-092) |
 | [T-022 Advanced RC features (templates/nested docs, drag, sensors, 3D)](tasks/T-022-advanced-rc-features.md) | Roadmap S8 | queued (after T-093) |
