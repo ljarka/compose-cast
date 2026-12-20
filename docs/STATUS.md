@@ -38,7 +38,7 @@ history — do not edit by hand (`check-docs.sh` fails when it is stale). Detail
 | [T-089 Several apps per server: apps in the admin database](tasks/T-089-apps-in-the-store.md) | Roadmap M1 (owner 2026-12-20, ADR 0062) | done (`52884cc`) |
 | [T-090 Several apps per server: serve every app under `/{slug}`, `GET /apps`](tasks/T-090-serve-apps-under-a-path.md) | Roadmap M2 | done (`2e94e15`) |
 | [T-091 Several apps per server: apps in the admin panel, roles per app](tasks/T-091-admin-apps.md) | Roadmap M3 | done (`f9ffa99`) |
-| [T-092 Several apps per server: multi-app MCP and phone authoring chat](tasks/T-092-agents-per-app.md) | Roadmap M4 | done |
+| [T-092 Several apps per server: multi-app MCP and phone authoring chat](tasks/T-092-agents-per-app.md) | Roadmap M4 | done (`95a1360`) |
 | [T-093 Several apps per server: choose the app in the Preview app](tasks/T-093-preview-app-picker.md) | Roadmap M5 | ready |
 | [T-022 Advanced RC features (templates/nested docs, drag, sensors, 3D)](tasks/T-022-advanced-rc-features.md) | Roadmap S8 | queued (after T-093) |
 | [T-045 Generic Preview app + draft preview](tasks/T-045-preview-app.md) | Roadmap B | waiting for the owner — B1 Preview app + `/connect`, B2 draft preview done; B3 needs a fresh VPS + signing secrets (T-029 goes on meanwhile) |
