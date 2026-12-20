@@ -1252,3 +1252,9 @@ README roadmap's "Etap" numbers.
      `/admin/apps` answered `internal error` whenever an app's home screen had a toolbar and the
      phone preview was on; it now uses `toolbar`/`navigation`/`actions`/`icon` like `screens.ftl`,
      covered by `PhoneChromePlaywrightTest`.
+218. **Admin header and menu by context** (2026-12-20; owner, after T-091): the side menu inside an
+     app shows only that app's pages, server-wide Agents, Server and Users only on the apps list and
+     their own pages; the header keeps the compose-cast admin logo and adds where you are: `Apps`,
+     or a back arrow to all apps plus the server page's name or the app switcher; the Create app
+     form's slug hint moved under the row so the fields line up; Settings and Server texts now say
+     agent tokens are server-wide.

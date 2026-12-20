@@ -5,7 +5,7 @@
     <h1>Server settings <@layout.uid "admin:server.header"/></h1>
     <#if notice?has_content><span class="ok header-notice">${notice}</span></#if>
   </div>
-  <p class="muted" style="margin-top:0">Shared across every app on this server. Per-app agent tokens live on each app's Agents page.</p>
+  <p class="muted" style="margin-top:0">Shared across every app on this server, like the agent tokens on the <a href="/admin/agents">Agents</a> page.</p>
 
   <form class="card" id="ai" method="post" action="/admin/server/ai">
     <h2 style="margin-top: 0">AI Assistant <@layout.uid "admin:server.ai"/></h2>

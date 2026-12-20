@@ -15,7 +15,6 @@
       <div>
         <label for="app-slug">Slug (URL path, cannot be changed)</label>
         <input id="app-slug" name="slug" value="${newSlug}" placeholder="allegro" pattern="[a-z][a-z0-9-]{1,31}" maxlength="32" required>
-        <small id="slug-hint" class="muted">2–32 chars: a–z, 0–9, -. Reserved: ${reservedSlugs}</small>
       </div>
       <div>
         <label for="app-name">Display name</label>
@@ -34,6 +33,7 @@
         <button type="submit">Create app</button>
       </div>
     </div>
+    <small id="slug-hint" class="muted" style="display:block;margin-top:6px">Slug: 2–32 chars: a–z, 0–9, -. Reserved: ${reservedSlugs}</small>
   </form>
   </#if>
 

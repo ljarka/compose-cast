@@ -32,15 +32,19 @@ class UsersPagesTest {
         val editorCookie = with(host) { client.loginAs(Role.EDITOR) }
         val viewerCookie = with(host) { client.loginAs(Role.VIEWER) }
 
-        val adminScreens = client.get("/admin/apps/default/screens") {
+        val adminScreens = client.get("/admin/apps") {
             header(HttpHeaders.Cookie, adminCookie)
         }.bodyAsText()
         assertContains(adminScreens, """href="/admin/users"""")
-        val editorScreens = client.get("/admin/apps/default/screens") {
+        val adminAppScreens = client.get("/admin/apps/default/screens") {
+            header(HttpHeaders.Cookie, adminCookie)
+        }.bodyAsText()
+        assertFalse("""href="/admin/users"""" in adminAppScreens, "server-wide items stay out of an app's menu")
+        val editorScreens = client.get("/admin/apps") {
             header(HttpHeaders.Cookie, editorCookie)
         }.bodyAsText()
         assertFalse("""href="/admin/users"""" in editorScreens)
-        val viewerScreens = client.get("/admin/apps/default/screens") {
+        val viewerScreens = client.get("/admin/apps") {
             header(HttpHeaders.Cookie, viewerCookie)
         }.bodyAsText()
         assertFalse("""href="/admin/users"""" in viewerScreens)

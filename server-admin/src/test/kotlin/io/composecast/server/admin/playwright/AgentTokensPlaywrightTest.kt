@@ -27,7 +27,7 @@ class AgentTokensPlaywrightTest {
             env.newContext().use { context ->
                 val page = context.newPage()
                 env.loginAsAdmin(page)
-                page.navigate("/admin/apps/default/screens")
+                page.navigate("/admin/apps")
                 page.click("nav.rail a[href='/admin/agents']")
                 page.waitForURL("**/admin/agents")
                 assertThat(page.locator("h1")).containsText("Agents")

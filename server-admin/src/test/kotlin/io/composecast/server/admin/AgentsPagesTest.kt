@@ -30,9 +30,13 @@ class AgentsPagesTest {
     fun `everyone sees Agents in the menu, only admins change the AI providers`() = host.run { client ->
         val viewer = with(host) { client.loginAs(Role.VIEWER) }
         val editor = with(host) { client.loginAs(Role.EDITOR) }
+        val apps = client.get("/admin/apps") { header(HttpHeaders.Cookie, viewer) }.bodyAsText()
+        assertContains(apps, """href="/admin/agents"""")
+        assertContains(apps, """href="/admin/server"""")
+        // Inside an app the menu holds only that app's pages.
         val screens = client.get("/admin/apps/default/screens") { header(HttpHeaders.Cookie, viewer) }.bodyAsText()
-        assertContains(screens, """href="/admin/agents"""")
-        assertContains(screens, """href="/admin/server"""")
+        assertFalse("""href="/admin/agents"""" in screens)
+        assertFalse("""href="/admin/server"""" in screens)
         val serverPage = client.get("/admin/server") { header(HttpHeaders.Cookie, viewer) }.bodyAsText()
         assertContains(serverPage, "Only server admins can change the AI providers.")
         assertFalse("Save AI settings" in serverPage)

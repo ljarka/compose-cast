@@ -20,6 +20,16 @@ class AppsPlaywrightTest {
                 assertTrue(page.url().endsWith("/admin/apps"), "expected /admin/apps, was ${page.url()}")
                 assertContains(page.content(), "default")
 
+                // The create form's fields sit on one line (the slug hint is under the row, not under the slug).
+                val slugTop = page.locator("#app-slug").boundingBox()!!.y
+                assertEquals(slugTop, page.locator("#app-name").boundingBox()!!.y, 1.0)
+                assertEquals(slugTop, page.locator("#app-template").boundingBox()!!.y, 2.0)
+                // The header says where you are: "Apps", no back arrow on the list itself.
+                assertEquals("Apps", page.locator("#crumb-current").textContent())
+                assertEquals(0, page.locator("header .crumb-back").count())
+                // Server-wide pages are in the menu on the apps list ...
+                assertTrue(page.locator("nav.rail a[href='/admin/server']").isVisible)
+
                 // Create a new app from the News template -> lands on its screens list.
                 page.fill("#app-slug", "allegro")
                 page.fill("#app-name", "Allegro")
@@ -28,6 +38,13 @@ class AppsPlaywrightTest {
                 page.waitForURL("**/admin/apps/allegro/screens")
                 assertContains(page.content(), "Allegro")
                 assertTrue(page.locator("details.app-switcher").isVisible, "app switcher is always shown inside an app")
+                // Inside an app the header shows its name and a back arrow to all apps.
+                assertContains(page.locator("details.app-switcher summary").textContent().orEmpty(), "Allegro")
+                assertEquals("/admin/apps", page.locator("header .crumb-back").getAttribute("href"))
+                // ... but not inside an app: its menu holds only the app's pages.
+                for (href in listOf("/admin/agents", "/admin/server", "/admin/users")) {
+                    assertEquals(0, page.locator("nav.rail a[href='$href']").count(), href)
+                }
 
                 // Old URL redirects to the default app.
                 page.navigate("/admin/screens")

@@ -397,6 +397,11 @@
         linear-gradient(45deg, #ccc 25%, transparent 25%, transparent 75%, #ccc 75%);
       background-size: 8px 8px; background-position: 0 0, 4px 4px; }
     .cc-token-swatch > span { display: block; width: 100%; height: 100%; border-radius: 3px; }
+    .crumb-sep { width: 1px; height: 20px; background: var(--line-strong); }
+    .crumb-back { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 4px; color: var(--fg); }
+    .crumb-back:hover { background: var(--accent-bg); }
+    .crumb-back svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .crumb-current { font: 600 14px var(--mono); }
   </style>
   <#if htmx><script src="/admin/assets/vendor/htmx-2.0.11/htmx.min.js" integrity="sha384-2OatzQy1H+Zd/IIrjr1TcuDGqLXeHhbooAyJY1KdQMKnr4LZ22k31GBLdYKHmVjg"></script></#if>
 </head>
@@ -405,6 +410,16 @@
 <header>
   <div style="display:flex;align-items:center;gap:12px">
     <a href="/admin/apps" style="text-decoration:none;color:inherit"><strong class="brand"><@logo/>compose-cast admin<#if debugMode!false><span class="debug-badge">debug</span></#if></strong></a>
+    <#-- Where you are (owner 2026-12-20): Apps, a server page, or the app (back arrow = all apps). -->
+    <#assign crumbLabels = {"apps": "Apps", "agents": "Agents", "server": "Server", "users": "Users"}>
+    <#assign crumbSection = section!"">
+    <#if app?? || crumbLabels[crumbSection]??>
+    <span class="crumb-sep" aria-hidden="true"></span>
+    <#if app?? || crumbSection != "apps">
+      <a class="crumb-back" href="/admin/apps" title="All apps" aria-label="All apps"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a>
+    </#if>
+    <#if !app??><span class="crumb-current" id="crumb-current">${crumbLabels[crumbSection]}</span></#if>
+    </#if>
     <#if app??>
       <details class="app-switcher" style="position:relative">
         <summary style="cursor:pointer;list-style:none;padding:4px 10px;border:1px solid var(--line-strong);border-radius:4px;font:600 13px var(--mono);background:var(--bg)">${app.name} <span class="muted">(${app.slug})</span> ▾</summary>
@@ -458,7 +473,8 @@
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg>
       <span>Settings</span>
     </a>
-    </#if>
+    <#else>
+    <#-- Server-wide pages: only outside an app (the apps list, Agents, Server, Users). -->
     <a href="/admin/agents"<#if current == "agents"> aria-current="page"</#if>>
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="12" r="4"/><path d="M12 12h9.5M18 12v3.5M21 12v2.5"/></svg>
       <span>Agents</span>
@@ -472,6 +488,7 @@
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 19.5c.8-3.2 3.3-5 6.5-5s5.7 1.8 6.5 5"/><circle cx="17" cy="9.5" r="2.5"/><path d="M17.5 14.5c2 .3 3.5 1.7 4 4"/></svg>
       <span>Users</span>
     </a>
+    </#if>
     </#if>
   </nav>
   <div class="shell-main">

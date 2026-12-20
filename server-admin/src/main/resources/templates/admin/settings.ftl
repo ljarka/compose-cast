@@ -51,7 +51,7 @@
     </div>
     <p class="muted">Optional dark-mode overrides. Empty fields use built-in dark defaults automatically when the phone is in dark mode.</p>
 
-    <p class="muted">Server-wide AI providers, AI lessons and Debug mode live under <a href="/admin/server">Server settings</a>. Per-app agent tokens live under <a href="${appBase}/agents">Agents</a>.</p>
+    <p class="muted">Server-wide AI providers, AI lessons and Debug mode live under <a href="/admin/server">Server settings</a>. Agent tokens are server-wide: <a href="/admin/agents">Agents</a>.</p>
 
     <#if isAppAdmin>
       <button type="submit">Save settings</button>
