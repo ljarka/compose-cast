@@ -2,6 +2,8 @@ package io.composecast.server
 
 import io.composecast.protocol.BrandConfig
 import io.composecast.protocol.ChromeJson
+import io.composecast.protocol.NavigationConfig
+import io.composecast.protocol.NavigationItem
 import io.composecast.server.demo.actionsScreen
 import io.composecast.server.demo.adaptiveScreen
 import io.composecast.server.demo.chartsScreen
@@ -74,6 +76,16 @@ val demoBrand = BrandConfig(
     backgroundColor = "#FAFAFA",
 )
 
+/** The demo's bottom navigation bar (T-086, ADR 0061); `examples/demo/navigation.json` is its copy. */
+val demoNavigation = NavigationConfig(
+    listOf(
+        NavigationItem(id = "home", label = "Home", icon = "home", screen = "main"),
+        NavigationItem(id = "dashboard", label = "Dashboard", icon = "list", screen = "dashboard"),
+        NavigationItem(id = "charts", label = "Charts", icon = "star", screen = "charts"),
+        NavigationItem(id = "controls", label = "Controls", icon = "settings", screen = "controls"),
+    ),
+)
+
 /**
  * The demo screens (the JSON copy in `examples/demo/` must render identically —
  * `JsonScreensTest`; update both). A function so that screenshot tests (`compat-tests`) render exactly these
@@ -82,6 +94,7 @@ val demoBrand = BrandConfig(
 fun demoScreens(imageLoader: ImageLoader = HttpImageLoader(), dataLoader: DataLoader = HttpDataLoader): ScreenRegistry =
     composeCast(imageLoader, dataLoader) {
         brand(demoBrand)
+        navigation(demoNavigation)
         demoComponents()
 
         mainScreen()

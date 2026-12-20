@@ -6,6 +6,8 @@ import io.composecast.protocol.Dimension
 import io.composecast.protocol.Modifier
 import io.composecast.protocol.Padding
 import io.composecast.protocol.TextAlign
+import io.composecast.protocol.Toolbar
+import io.composecast.protocol.ToolbarAction
 import io.composecast.server.sdk.RegistryBuilder
 
 /**
@@ -16,6 +18,11 @@ internal fun RegistryBuilder.dashboardScreen() {
     screen("dashboard") {
         padding = Padding(16)
         title = "Dashboard"
+        toolbar = Toolbar(
+            actions = listOf(
+                ToolbarAction("share", "Open on GitHub", Action.OpenUrl("https://github.com/ljarka/compose-cast")),
+            ),
+        )
         text(
             "RC primitives: Canvas gauges, sparklines and KPIs driven by animated on-device values.",
             style = "caption",

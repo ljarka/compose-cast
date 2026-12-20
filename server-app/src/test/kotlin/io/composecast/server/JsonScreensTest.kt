@@ -1,5 +1,6 @@
 package io.composecast.server
 
+import io.composecast.protocol.ChromeJson
 import io.composecast.protocol.ComponentJson
 import io.composecast.protocol.ScreenJson
 import io.composecast.server.sdk.ImageLoader
@@ -31,6 +32,17 @@ class JsonScreensTest {
     @Test
     fun `brand json equals the DSL brand`() {
         assertEquals(demoBrand, fromJson.brand)
+    }
+
+    @Test
+    fun `navigation json equals the DSL navigation and is in canonical form`() {
+        val file = dataDir.resolve("navigation.json")
+        if (System.getProperty("composecast.writeExamples") == "true") {
+            file.writeText(ChromeJson.encode(demoNavigation) + "\n")
+        }
+        assertEquals(demoNavigation, fromDsl.navigation)
+        assertEquals(demoNavigation, fromJson.navigation)
+        assertEquals(ChromeJson.encode(demoNavigation), file.readText().trimEnd())
     }
 
     @Test

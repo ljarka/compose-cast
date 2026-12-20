@@ -2,6 +2,18 @@
   "id": "dashboard",
   "title": "Dashboard",
   "padding": 16,
+  "toolbar": {
+    "actions": [
+      {
+        "icon": "share",
+        "label": "Open on GitHub",
+        "action": {
+          "type": "open_url",
+          "url": "https://github.com/ljarka/compose-cast"
+        }
+      }
+    ]
+  },
   "components": [
     {
       "type": "text",

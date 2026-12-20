@@ -2,6 +2,8 @@ package io.composecast.server.demo
 
 import io.composecast.protocol.Action
 import io.composecast.protocol.Padding
+import io.composecast.protocol.Toolbar
+import io.composecast.protocol.ToolbarAction
 import io.composecast.server.sdk.RegistryBuilder
 
 /** The demo `main` screen. */
@@ -9,6 +11,13 @@ internal fun RegistryBuilder.mainScreen() {
     screen("main") {
         padding = Padding(16)
         title = "Home"
+        // Native top app bar (T-086, ADR 0061): drawn by the app, not part of the document.
+        toolbar = Toolbar(
+            actions = listOf(
+                ToolbarAction("search", "Search", Action.Navigate("search")),
+                ToolbarAction("refresh", "Reload", Action.Reload),
+            ),
+        )
         text("Welcome to ComposeCast", style = "h1")
         spacer(16)
         image("https://picsum.photos/400/200", alt = "Hero image")

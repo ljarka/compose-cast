@@ -47,6 +47,7 @@ built: [specs/tech-stack.md](specs/tech-stack.md) · what comes next: [specs/roa
 | Custom elements / extensions | `Custom` component + RC JSON (`RemoteComposeJsonParser`) | Custom components in raw RC JSON, reused by name and edited in the admin ✅; native views ⏳ |
 | Loading new markup without release | Whole document per request; player `updateDocument` | Per screen ✅; live screens over WebSocket ✅ |
 | Data from APIs | — (server-side) | HTTP data sources + field bindings + admin wizard ✅ |
+| App chrome (top bar, tabs) | — (outside the document) | Per-screen toolbar (back/close, icon actions, hidden) + one bottom navigation per app, drawn natively by the app ([ADR 0061](docs/decisions/0061-native-app-chrome-toolbar-and-bottom-navigation.md)) ✅ |
 | Visibility actions (analytics) | no equivalent found | Planned (SDK-side) ⏳ |
 | Platforms: Android, iOS, web, KMP | Official player: Android only; community players exist ([rc-players](https://github.com/yschimke/rc-players) plays 13/13 demo screens) | Android ✅ (supported target; experimental iOS sample in [`examples/ios-preview/`](examples/ios-preview/README.md), [ADR 0041](docs/decisions/0041-experimental-ios-preview-via-rc-players.md)) |
 | Playground / visual editor | — | `/admin` visual editor, drafts/history/rollback, component designer & real-player phone preview ✅ |
@@ -111,6 +112,49 @@ The device images are the golden files of the screenshot tests in `compat-tests`
 remote images are replaced by a generated gradient). CI fails when rendering changes. The iOS images
 are manual iPhone 17 Pro Simulator captures (iOS 26.5, real remote images, not CI-tested); how to
 retake them: [`examples/ios-preview/`](examples/ios-preview/README.md#screenshots).
+
+#### Native toolbar and bottom navigation
+
+The server describes the app's chrome as data — a toolbar per screen and one bottom navigation per
+app — and each app draws it with its own toolkit: Material 3 on Android (`app-shell`), SwiftUI on
+iOS. **None of it is in the Remote Compose document**
+([ADR 0061](docs/decisions/0061-native-app-chrome-toolbar-and-bottom-navigation.md)). The demo has
+four tabs; `main` adds Search and Reload actions, `onboarding` (a flow) swaps the back arrow for a
+close icon and hides the tab bar:
+
+<table>
+  <tr>
+    <th>Android</th><th></th><th>iOS (experimental)</th><th></th>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/images/chrome/android-home.png" width="200" alt="Android: Home with Search and Reload in the top app bar and four tabs"><br><code>main</code>: actions + tabs</td>
+    <td align="center"><img src="docs/images/chrome/android-onboarding.png" width="200" alt="Android: Get Started with a close icon and no bottom bar"><br><code>onboarding</code>: close, no tabs</td>
+    <td align="center"><img src="docs/images/chrome/ios-home.png" width="200" alt="iOS: Home with Search and Reload in the navigation bar and a tab bar"><br><code>main</code>: actions + tabs</td>
+    <td align="center"><img src="docs/images/chrome/ios-onboarding.png" width="200" alt="iOS: Get Started with a close button and no tab bar"><br><code>onboarding</code>: close, no tabs</td>
+  </tr>
+</table>
+
+```kotlin
+screen("main") {
+    title = "Home"
+    toolbar = Toolbar(actions = listOf(
+        ToolbarAction("search", "Search", Action.Navigate("search")),   // icon from ChromeIcons
+        ToolbarAction("refresh", "Reload", Action.Reload),
+    ))
+    // …
+}
+screen("onboarding") { toolbar = Toolbar(navigation = ToolbarNavigation.Close); bottomBar = false /* … */ }
+navigation(NavigationConfig(listOf(
+    NavigationItem(id = "home", label = "Home", icon = "home", screen = "main"),
+    NavigationItem(id = "dashboard", label = "Dashboard", icon = "list", screen = "dashboard"),
+    // … 2–5 items, served by GET /navigation
+)))
+```
+
+JSON: `"toolbar"` / `"bottomBar"` in the screen file and `navigation.json` next to `screens/`
+([format](docs/screen-json-format.md#toolbar-and-bottom-bar-native-app-chrome-t-086-adr-0061)); in
+admin mode the **Navigation** page and MCP `set_navigation`. Android SDK building blocks
+(`ScreenDocument.chrome`, `rememberComposeCastTabs`): [SDK guide](docs/guides/android-sdk.md#toolbar-and-bottom-navigation-from-the-server-t-086).
 
 ```bash
 ./gradlew :compat-tests:verifyRoborazziDebug   # compare with the goldens

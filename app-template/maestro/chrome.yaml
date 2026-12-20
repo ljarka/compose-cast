@@ -1,0 +1,25 @@
+# Native chrome (T-086, ADR 0061) for the demo app against the demo server: the server's toolbar
+# actions and bottom navigation, drawn by the app, never in the Remote Compose document.
+# Run: maestro test app-template/maestro/chrome.yaml
+appId: ${APP_ID}
+env:
+    APP_ID: io.composecast.demo
+---
+- launchApp:
+    stopApp: true
+- assertVisible: "Welcome to ComposeCast"
+# main: two toolbar actions and four tabs
+- assertVisible: "Search"
+- assertVisible: "Reload"
+- assertVisible: "Controls"
+# onboarding: a close icon instead of the arrow and no bottom bar
+- tapOn: "Get started"
+- assertVisible: "Close"
+- assertNotVisible: "Controls"
+- tapOn: "Close"
+- assertVisible: "Welcome to ComposeCast"
+# switching tabs: each tab opens its own screen
+- tapOn: "Controls"
+- assertVisible: "Overview tab"
+- tapOn: "Home"
+- assertVisible: "Welcome to ComposeCast"

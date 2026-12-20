@@ -1,0 +1,28 @@
+{
+  "items": [
+    {
+      "id": "home",
+      "label": "Home",
+      "icon": "home",
+      "screen": "main"
+    },
+    {
+      "id": "dashboard",
+      "label": "Dashboard",
+      "icon": "list",
+      "screen": "dashboard"
+    },
+    {
+      "id": "charts",
+      "label": "Charts",
+      "icon": "star",
+      "screen": "charts"
+    },
+    {
+      "id": "controls",
+      "label": "Controls",
+      "icon": "settings",
+      "screen": "controls"
+    }
+  ]
+}

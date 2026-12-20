@@ -54,7 +54,8 @@ Select an iPhone Simulator and press **Run (⌘R)**.
 
 ## Screenshots
 
-The iOS row of the root [README](../../README.md#on-the-device) (`docs/images/ios/*.png`) was taken
+The iOS row of the root [README](../../README.md#on-the-device) (`docs/images/ios/*.png`) and the iOS
+half of its toolbar/tab bar table (`docs/images/chrome/ios-*.png`) were taken
 on an iPhone 17 Pro Simulator (iOS 26.5) against the DSL demo (`./gradlew :server-app:run`, not a
 Docker `examples/demo` server, so the screens match the Android goldens). To retake them:
 
@@ -77,3 +78,10 @@ for s in main dashboard collections custom; do
 done
 sips -Z 1310 ../../docs/images/ios/*.png   # keep the repository small; look at the PNGs before committing
 ```
+
+`main` and `dashboard` are tabs of the demo's navigation, so they show the tab bar; `collections`
+and `custom` are not, so the app shows them alone. The chrome pair: `main` as above saved as
+`chrome/ios-home.png`; `chrome/ios-onboarding.png` is `main` after tapping **Get started** (by hand
+or with a Maestro `tapOn: "Get started"` flow), then the same `screenshot` + `sips` steps. The
+Android half comes from the demo app on the emulator
+([playbook](../../docs/playbooks/verify-on-emulator.md); `adb exec-out screencap -p`).

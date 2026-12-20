@@ -2,6 +2,10 @@
   "id": "onboarding",
   "title": "Get Started",
   "padding": 16,
+  "toolbar": {
+    "navigation": "close"
+  },
+  "bottomBar": false,
   "components": [
     {
       "type": "text",

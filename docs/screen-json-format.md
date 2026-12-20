@@ -412,4 +412,6 @@ No items (or `{}`) = no bar; otherwise 2 to 5. `id`: letters, digits, `_`, `-`, 
 characters; `icon`: from the catalog above; `screen`: a screen of this server (checked when the
 screens are built, so such a screen cannot be removed); `params`: fixed query parameters. The first
 item is where the app starts; each tab keeps its own back stack (`ComposeCastTabs`).
+The demo's copy: [`examples/demo/navigation.json`](../examples/demo/navigation.json) (Home, Dashboard,
+Charts, Controls; `demoNavigation` in the DSL, kept equal by `JsonScreensTest`).
 

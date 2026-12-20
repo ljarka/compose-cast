@@ -2,6 +2,25 @@
   "id": "main",
   "title": "Home",
   "padding": 16,
+  "toolbar": {
+    "actions": [
+      {
+        "icon": "search",
+        "label": "Search",
+        "action": {
+          "type": "navigate",
+          "screen": "search"
+        }
+      },
+      {
+        "icon": "refresh",
+        "label": "Reload",
+        "action": {
+          "type": "reload"
+        }
+      }
+    ]
+  },
   "components": [
     {
       "type": "text",

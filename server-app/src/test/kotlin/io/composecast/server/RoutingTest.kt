@@ -78,7 +78,11 @@ class RoutingTest {
             assertEquals(registry.navigation, ChromeJson.decodeNavigationResponse(navigation.bodyAsText()))
         }
         testApplication {
-            application { module(screens) } // the demo: no navigation
+            application { module(screens) } // the demo has a bottom navigation
+            assertEquals(demoNavigation, ChromeJson.decodeNavigationResponse(client.get("/navigation").bodyAsText()))
+        }
+        testApplication {
+            application { module(LiveScreens(composeCast(fakeImages, { "{}" }) { screen("plain") { text("Plain") } })) }
             assertEquals(
                 NavigationConfig.EMPTY,
                 ChromeJson.decodeNavigationResponse(client.get("/navigation").bodyAsText()),

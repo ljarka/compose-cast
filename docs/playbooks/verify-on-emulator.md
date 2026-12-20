@@ -33,6 +33,7 @@ $ADB shell am start -W -n io.composecast.demo/io.composecast.shell.ComposeCastAc
 # 4. Click with Maestro (the project's UI automation tool; flows in app-template/maestro/)
 maestro test app-template/maestro/smoke.yaml                     # launch, tap "Get started", back
 maestro test -e APP_ID=<id> app-template/maestro/smoke.yaml      # an app built from another properties file
+maestro test app-template/maestro/chrome.yaml                    # T-086: server toolbar actions, close icon, bottom navigation tabs
 maestro test app-template/maestro/gestures.yaml                  # T-019: tap/long-press/double-tap + haptics; then adb logcat -d -s ComposeCast | grep -E 'Action|Haptic'
 maestro test app-template/maestro/live.yaml                      # live screen (T-047): server logs "Live 'live' opened" / "closed after N frames"
 #    live draft preview (T-032): server in admin mode + Preview app (./gradlew :app-preview:installDebug)

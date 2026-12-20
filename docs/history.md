@@ -1289,3 +1289,16 @@ README roadmap's "Etap" numbers.
      Checked on the iPhone 17 Pro simulator with Maestro against a data dir with `navigation.json`.
      Found on the way: the demo `search` screen crashes rc-players 4.16.0 (`rcDownloadableFontRequests`
      throws), with or without this change.
+224. **Demo app chrome + README** (2026-12-20; T-086 follow-up, owner): the demo (DSL `demoScreens()`
+     and `examples/demo`) has a bottom navigation (`demoNavigation`: Home, Dashboard, Charts,
+     Controls; `navigation.json`, `JsonScreensTest` keeps them equal), `main` toolbar actions
+     (Search, Reload), a `dashboard` share action and `onboarding` with a close icon and no bottom
+     bar. RC goldens unchanged (chrome is not in the document). README: a "Native toolbar and bottom
+     navigation" table (Android emulator + iOS simulator screenshots in `docs/images/chrome/`), the
+     iOS row retaken. Maestro: new `chrome.yaml`; `showcase.yaml` scrolls with `scrollUntilVisible`
+     (the tab bar hid "Interactive").
+     The iOS `search` crash (item 223) is rc-players: its Kotlin decoder has no codec for
+     `LAYOUT_TEXT_INPUT` (opcode 60), and `rcDownloadableFontRequests`, called from Swift before the
+     player, let that exception cross into Swift, where Kotlin/Native aborts. Fixed on the fork
+     (`agent/fix-ios-search-crash`, not yet upstream): the font scan no longer throws; opcode 60 is
+     decoded and played as a box (strict hosts refuse inputs with a hint, lenient ones play them).
