@@ -518,7 +518,9 @@ private fun MessageInput(controller: AuthoringController) {
         modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
     ) {
         Column {
-            if (attachment != null) AttachmentPreview(attachment, onRemove = { controller.attach(null) })
+            if (attachment != null) {
+                AttachmentPreview(attachment, enabled = !busy, onRemove = { controller.attach(null) })
+            }
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 6.dp, end = 6.dp)) {
                 IconButton(
                     onClick = {
@@ -564,7 +566,7 @@ private fun MessageInput(controller: AuthoringController) {
 
 /** The picked image above the text, with a button to take it away again. */
 @Composable
-private fun AttachmentPreview(image: ChatImage, onRemove: () -> Unit) {
+private fun AttachmentPreview(image: ChatImage, enabled: Boolean, onRemove: () -> Unit) {
     val bitmap = remember(image) { BitmapFactory.decodeByteArray(image.bytes, 0, image.bytes.size)?.asImageBitmap() }
     Box(Modifier.padding(start = 12.dp, top = 12.dp).testTag("authoring:attachment")) {
         if (bitmap != null) {
@@ -577,6 +579,7 @@ private fun AttachmentPreview(image: ChatImage, onRemove: () -> Unit) {
         }
         FilledIconButton(
             onClick = onRemove,
+            enabled = enabled,
             modifier = Modifier.align(Alignment.TopEnd).offset(x = 8.dp, y = (-8).dp).size(24.dp),
         ) { Icon(painterResource(R.drawable.ic_close), "Remove the image", Modifier.size(16.dp)) }
     }

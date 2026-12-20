@@ -11,11 +11,13 @@ import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.content.TextContent
 import io.ktor.http.headersOf
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.runBlocking
 import org.junit.Test
+import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
@@ -402,6 +404,65 @@ class AuthoringControllerTest {
         controller.send("")
         settle()
         assertEquals(2, requests.count { it.method == HttpMethod.Post }, "nothing to send without text or image")
+    }
+
+    @Test
+    fun `sending moves the image out of the input into a pending message and restores it on failure`() {
+        store.put(server, Session("t", "e@x.com"))
+        var gate: CompletableDeferred<Pair<HttpStatusCode, String>>? = null
+        val gatedRequests = mutableListOf<HttpRequestData>()
+        val gatedEngine = MockEngine { request ->
+            gatedRequests += request
+            val (status, body) = if (request.method == HttpMethod.Post) {
+                gate!!.await()
+            } else {
+                HttpStatusCode.OK to chatState
+            }
+            json(status, body)
+        }
+        val controller = AuthoringController(
+            server,
+            AuthoringApi("$server/", gatedEngine),
+            store,
+            CoroutineScope(job + Dispatchers.Unconfined),
+        )
+        controller.open("events")
+        settle()
+
+        val image = ChatImage(byteArrayOf(7, 8, 9), "image/jpeg")
+        controller.attach(image)
+        gate = CompletableDeferred()
+        controller.send("  like this  ")
+
+        assertTrue(controller.busy)
+        assertNull(controller.attachment, "the image leaves the input immediately on send")
+        assertEquals(PendingMessage("like this", image), controller.pending)
+        controller.attach(ChatImage(byteArrayOf(1), "image/png"))
+        assertNull(controller.attachment, "attachments cannot be edited while sending")
+
+        gate.complete(HttpStatusCode.BadGateway to """{"error":"AI failed","code":"ai_failed"}""")
+        settle()
+        assertFalse(controller.busy)
+        assertNull(controller.pending)
+        assertEquals("  like this  ", controller.unsent)
+        assertEquals(image, controller.attachment, "a failed send puts the image back in the input")
+
+        gate = CompletableDeferred()
+        controller.send("like this")
+        assertNull(controller.attachment)
+        assertEquals(PendingMessage("like this", image), controller.pending)
+
+        gate.complete(
+            HttpStatusCode.OK to chatState.replace("\"text\":\"hi\"", "\"text\":\"like this\",\"hasImage\":true"),
+        )
+        settle()
+        assertFalse(controller.busy)
+        assertNull(controller.pending)
+        assertNull(controller.attachment)
+
+        val beforeImageFetch = gatedRequests.size
+        assertContentEquals(byteArrayOf(7, 8, 9), runBlocking { controller.image("events", 1) })
+        assertEquals(beforeImageFetch, gatedRequests.size, "uploaded image is cached for the committed turn")
     }
 
     @Test

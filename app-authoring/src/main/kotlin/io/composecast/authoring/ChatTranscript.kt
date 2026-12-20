@@ -82,10 +82,13 @@ internal fun ChatTranscript(
             }
         }
     val list = rememberLazyListState()
-    val items = chat.turns.size + 1 + if (controller.busy) 1 else 0
+    val pending = controller.pending
+    val items = chat.turns.size + 1 + (if (pending != null) 1 else 0) + (if (controller.busy) 1 else 0)
     // To the very end. Again when the A2UI surfaces arrive: they are processed after the first
     // frame, and the item grows.
-    LaunchedEffect(chat, surfaces.keys, controller.busy) { list.animateScrollToItem(items - 1, SCROLL_TO_END) }
+    LaunchedEffect(chat, surfaces.keys, pending, controller.busy) {
+        list.animateScrollToItem(items - 1, SCROLL_TO_END)
+    }
     LazyColumn(
         state = list,
         modifier = modifier.fillMaxWidth(),
@@ -101,6 +104,7 @@ internal fun ChatTranscript(
                     ?: Text(turn.text, style = MaterialTheme.typography.bodyLarge) // until the surface is ready
             }
         }
+        if (pending != null) item(key = "pending") { PendingUserMessage(pending) }
         if (controller.busy) item(key = "working") { Working() }
     }
 }
@@ -234,17 +238,36 @@ internal fun PreviewFrame(
 private fun UserMessage(turn: Turn, screenId: String, controller: AuthoringController) {
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.End) {
         if (turn.hasImage) SentImage(screenId, turn.id, controller)
-        Surface(
-            color = MaterialTheme.colorScheme.surfaceVariant,
-            shape = RoundedCornerShape(20.dp),
-            modifier = Modifier.widthIn(max = 300.dp),
-        ) {
-            Text(
-                turn.text,
-                style = MaterialTheme.typography.bodyLarge,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
-            )
+        UserBubble(turn.text)
+    }
+}
+
+/** Optimistic bubble shown while a message is in flight so the image and text look sent immediately. */
+@Composable
+private fun PendingUserMessage(message: PendingMessage) {
+    Column(Modifier.fillMaxWidth().testTag("authoring:pending-message"), horizontalAlignment = Alignment.End) {
+        message.image?.let { image ->
+            val bitmap = remember(image) {
+                BitmapFactory.decodeByteArray(image.bytes, 0, image.bytes.size)?.asImageBitmap()
+            }
+            SentImageFrame(bitmap)
         }
+        if (message.text.isNotEmpty()) UserBubble(message.text)
+    }
+}
+
+@Composable
+private fun UserBubble(text: String) {
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceVariant,
+        shape = RoundedCornerShape(20.dp),
+        modifier = Modifier.widthIn(max = 300.dp),
+    ) {
+        Text(
+            text,
+            style = MaterialTheme.typography.bodyLarge,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+        )
     }
 }
 
@@ -257,6 +280,11 @@ private fun SentImage(screenId: String, turnId: Int, controller: AuthoringContro
             BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap()
         }
     }
+    SentImageFrame(bitmap)
+}
+
+@Composable
+private fun SentImageFrame(bitmap: ImageBitmap?) {
     val shape = RoundedCornerShape(16.dp)
     val modifier = Modifier.padding(bottom = 6.dp).clip(shape).testTag("authoring:sent-image")
     bitmap?.let {

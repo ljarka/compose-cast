@@ -42,6 +42,9 @@ internal sealed interface ChatEvent {
     }
 }
 
+/** A user message currently in flight: shown in the transcript while the AI works, cleared on response. */
+internal data class PendingMessage(val text: String, val image: ChatImage? = null)
+
 /** Remembers the sign-in of a server (the app: [TokenStore]; tests: a map). */
 internal interface SessionStore {
     fun get(serverUrl: String): Session?
@@ -104,7 +107,12 @@ internal class AuthoringController(
     var attachment by mutableStateOf<ChatImage?>(null)
         private set
 
+    /** The message currently being sent: shown in the transcript immediately, cleared on response. */
+    var pending by mutableStateOf<PendingMessage?>(null)
+        private set
+
     fun attach(image: ChatImage?) {
+        if (busy) return
         attachment = image
     }
 
@@ -169,6 +177,7 @@ internal class AuthoringController(
     fun closeChat() {
         chat = null
         attachment = null
+        pending = null
         documents.clear()
         images.clear()
         error = null
@@ -177,13 +186,31 @@ internal class AuthoringController(
 
     /** Sends [message] with the [attachment], if any (then the text may be empty). */
     fun send(message: String) {
+        if (busy) return
         val screen = chat?.screenId ?: return
         val image = attachment
-        if (message.isBlank() && image == null) return
+        val trimmed = message.trim()
+        if (trimmed.isEmpty() && image == null) return
         unsent = null
-        run(onFailure = { unsent = message }) {
-            chat = api.send(screen, message.trim(), image)
-            if (attachment === image) attachment = null
+        attachment = null
+        pending = PendingMessage(trimmed, image)
+        run(
+            onFailure = {
+                unsent = message
+                if (image != null && attachment == null) attachment = image
+            },
+        ) {
+            try {
+                val updated = api.send(screen, trimmed, image)
+                if (image != null) {
+                    updated.turns.lastOrNull { it.role == "user" && it.hasImage }?.let { turn ->
+                        images[screen to turn.id] = image.bytes
+                    }
+                }
+                chat = updated
+            } finally {
+                pending = null
+            }
         }
     }
 
@@ -232,6 +259,7 @@ internal class AuthoringController(
         documents.clear()
         images.clear()
         attachment = null
+        pending = null
         api.token = null
         session = null
         screens = null
