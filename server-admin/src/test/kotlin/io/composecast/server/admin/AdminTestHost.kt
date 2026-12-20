@@ -4,6 +4,7 @@ import io.composecast.protocol.ChromeJson
 import io.composecast.protocol.NavigationConfig
 import io.composecast.server.store.AgentTokenStore
 import io.composecast.server.store.AiLessonStore
+import io.composecast.server.store.AiTraceStore
 import io.composecast.server.store.AppStore
 import io.composecast.server.store.ComponentStore
 import io.composecast.server.store.MediaStore
@@ -43,6 +44,7 @@ internal class AdminTestHost {
     val media = MediaStore(database)
     val chat = ScreenChatStore(database)
     val lessons = AiLessonStore(database)
+    val traces = AiTraceStore(database)
     val rawAgentTokens = AgentTokenStore(database)
     val agentTokens = AgentTokens(rawAgentTokens, auth)
     val password = "correct horse battery"
@@ -273,6 +275,7 @@ internal class AdminTestHost {
                         chatHistory = chat,
                         lessons = lessons,
                         agentTokens = agentTokens,
+                        traces = traces,
                     ),
                     rateLimiter = LoginRateLimiter(trustedProxyCidrs = trustedProxyCidrs),
                     extra = extra,

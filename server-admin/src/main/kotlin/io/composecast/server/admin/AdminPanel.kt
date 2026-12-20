@@ -7,6 +7,7 @@ import freemarker.template.TemplateExceptionHandler
 import io.composecast.server.mcp.mcpEndpoint
 import io.composecast.server.store.AgentTokenStore
 import io.composecast.server.store.AiLessonStore
+import io.composecast.server.store.AiTraceStore
 import io.composecast.server.store.AppStore
 import io.composecast.server.store.ComponentStore
 import io.composecast.server.store.MediaStore
@@ -82,6 +83,7 @@ fun Application.adminPanel(
                 media = stores.media,
                 chatHistory = authoring.chat,
                 lessons = authoring.lessons,
+                traces = authoring.traces,
                 agentTokens = authoring.agentTokens?.let { AgentTokens(it, auth) },
             ),
         )
@@ -124,6 +126,8 @@ class AuthoringStores(
     val lessons: AiLessonStore? = null,
     /** T-084: personal agent tokens; null = no agent tokens section and no `/admin/api/mcp`. */
     val agentTokens: AgentTokenStore? = null,
+    /** T-095: per-turn AI chat traces and provider probe results; null = no traces section. */
+    val traces: AiTraceStore? = null,
 )
 
 /** AI clients and media store injected into admin routes (defaults use real HTTP; tests inject fakes). */
@@ -137,6 +141,8 @@ internal data class AdminAiSupport(
     val lessons: AiLessonStore? = null,
     /** T-084: agent tokens for MCP clients; null = no agent tokens section and no `/admin/api/mcp`. */
     val agentTokens: AgentTokens? = null,
+    /** T-095: diagnostic traces for AI turns and provider probes. */
+    val traces: AiTraceStore? = null,
 )
 
 /** [extra] adds routes behind the login (tests use it to check the role policy on mutating routes). */
@@ -158,6 +164,7 @@ internal fun Route.adminRoutes(
     components?.let { application.attributes.put(ComponentStoreKey, it) } // T-049: palette "My components"
     ai.media?.let { application.attributes.put(MediaStoreKey, it) }
     ai.lessons?.let { application.attributes.put(AiLessonStoreKey, it) }
+    ai.traces?.let { application.attributes.put(AiTraceStoreKey, it) }
     application.attributes.put(ImageAiClientKey, ai.image)
     application.attributes.put(ServerSettingsStoreKey, serverSettings)
     application.attributes.put(AppStoreKey, apps)
@@ -197,7 +204,7 @@ internal fun Route.adminRoutes(
         ai.agentTokens?.let { tokens ->
             mcpEndpoint("/api/mcp") { call ->
                 call.agentSession(tokens, apps, rateLimiter, allowHttp) { identity ->
-                    AgentAuthoring(call, identity, stores, publishing)
+                    AgentAuthoring(call, identity, stores, publishing, aiClient = ai.chat)
                 }
             }
         }
@@ -205,7 +212,7 @@ internal fun Route.adminRoutes(
             // T-091 (owner 2026-12-20): /admin always opens the apps list, even with 1 or 0 apps.
             get { call.seeOther("/admin/apps") }
             appsPages(stores, publishing)
-            agentsPages(ai.agentTokens, apps, serverSettings, ai.lessons)
+            agentsPages(ai.agentTokens, apps, serverSettings, ai.lessons, ai.chat)
             serverPages(serverSettings)
             usersPages(auth, apps)
             phoneRenderer?.let {
@@ -408,7 +415,11 @@ private val RequireUser = createRouteScopedPlugin("AdminRequireUser", ::RequireU
             call.request.httpMethod !in SAFE_METHODS &&
                 !APP_SCOPED_PATH.matches(path) &&
                 !(
-                    (path.startsWith("/admin/agents/lessons/") || path.startsWith("/admin/agents/tokens")) &&
+                    (
+                        path.startsWith("/admin/agents/lessons/") ||
+                            path.startsWith("/admin/agents/tokens") ||
+                            path == "/admin/agents/probe"
+                        ) &&
                         canEditAnyApp(user, apps)
                     ) &&
                 user.role != Role.ADMIN -> call.respond(HttpStatusCode.Forbidden)

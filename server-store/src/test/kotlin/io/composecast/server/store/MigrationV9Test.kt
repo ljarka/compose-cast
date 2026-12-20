@@ -123,7 +123,7 @@ class MigrationV9Test {
         createV8Database(file, brandJson = brandJson, appNameSetting = "Old Name")
 
         val db = StoreDatabase.open(file)
-        assertEquals(9, db.schemaVersion())
+        assertEquals(StoreDatabase.SCHEMA_VERSION, db.schemaVersion())
 
         val apps = AppStore(db)
         val defaultApp = assertNotNull(apps.default())
@@ -181,7 +181,7 @@ class MigrationV9Test {
 
         // Reopening is idempotent.
         val reopened = StoreDatabase.open(file)
-        assertEquals(9, reopened.schemaVersion())
+        assertEquals(StoreDatabase.SCHEMA_VERSION, reopened.schemaVersion())
         assertEquals("""Acme "Shop"""", AppStore(reopened).default()?.name)
     }
 

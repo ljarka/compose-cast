@@ -5,6 +5,8 @@ import io.composecast.protocol.ChromeJson
 import io.composecast.protocol.ComponentDefinition
 import io.composecast.protocol.ComponentJson
 import io.composecast.protocol.ScreenJson
+import io.composecast.server.mcp.AiProbeResult
+import io.composecast.server.mcp.AiTraceSummary
 import io.composecast.server.mcp.AppBuilding
 import io.composecast.server.mcp.AppSummary
 import io.composecast.server.mcp.CheckResult
@@ -17,6 +19,8 @@ import io.composecast.server.mcp.ScreenSummary
 import io.composecast.server.store.ScreenStore
 import io.composecast.server.store.SettingsStore
 import io.ktor.server.application.ApplicationCall
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -34,6 +38,7 @@ internal class AgentAuthoring(
     private val stores: AdminStores,
     private val allPublishing: AppPublishing,
     private val appSlug: String? = null,
+    private val aiClient: ComponentAiClient = ComponentAiClient(),
 ) : ScreenAuthoring {
     private val previewOwner = "agent:${identity.user.id}:${identity.name}"
 
@@ -60,7 +65,7 @@ internal class AgentAuthoring(
         } else {
             requireNotNull(stores.apps.get(slug)) { "Unknown app '$slug'. list_apps shows the apps." }.slug
         }
-        return AgentAuthoring(call, identity, stores, allPublishing, target)
+        return AgentAuthoring(call, identity, stores, allPublishing, target, aiClient)
     }
 
     override fun canEdit(): Boolean =
@@ -93,7 +98,7 @@ internal class AgentAuthoring(
         )
     }
 
-    override fun components(): List<ComponentSummary> = appCustomComponents().values.map { c ->
+    override fun components(): List<ComponentSummary> = appCustomComponents(stores, resolvedSlug).values.map { c ->
         ComponentSummary(
             id = c.id,
             title = c.title,
@@ -183,10 +188,36 @@ internal class AgentAuthoring(
 
     override fun building(): AppBuilding = AgentAppBuilding(call, identity, stores, allPublishing, resolvedSlug)
 
-    private fun appCustomComponents(): Map<String, ComponentDefinition> =
-        stores.components?.forApp(resolvedSlug)?.live().orEmpty().mapNotNull { (id, json) ->
-            ComponentJson.check(json).definition?.let { id to it }
-        }.toMap()
+    override fun aiTraces(app: String?, limit: Int): List<AiTraceSummary> {
+        if (app != null) {
+            requireNotNull(stores.apps.get(app)) { "Unknown app '$app'. list_apps shows the apps." }
+        }
+        val traceStore = call.application.attributes.getOrNull(AiTraceStoreKey) ?: return emptyList()
+        return traceStore.list(appId = app, limit = limit).map { t ->
+            AiTraceSummary(
+                id = t.id,
+                appId = t.appId,
+                screenId = t.screenId,
+                userId = t.userId,
+                turnId = t.turnId,
+                provider = t.provider,
+                model = t.model,
+                requestBytes = t.requestBytes,
+                messagesCount = t.messagesCount,
+                status = t.status,
+                latencyMs = t.latencyMs,
+                detail = t.detail,
+                createdAt = t.createdAt.toString(),
+            )
+        }
+    }
+
+    override suspend fun probeAi(): AiProbeResult {
+        val traceStore = call.application.attributes.getOrNull(AiTraceStoreKey)
+        return withContext(Dispatchers.IO) {
+            probeAiProvider(stores.serverSettings, aiClient, traceStore, identity.user.id)
+        }
+    }
 
     private class Checked(val result: CheckResult, val canonical: String?)
 
@@ -216,12 +247,17 @@ internal class AgentAuthoring(
         val problems = buildList {
             addAll(result.problems)
             if (screen != null && screen.id != id) add("id: must be '$id' (the id given to the tool)")
-            if (screen != null) addAll(customUseProblems(screen, appCustomComponents()))
+            if (screen != null) addAll(customUseProblems(screen, appCustomComponents(stores, resolvedSlug)))
         }
         val canonical = screen?.takeIf { problems.isEmpty() }?.let(ScreenJson::encode)
         return Checked(CheckResult(problems, screen?.warnings().orEmpty(), notes), canonical)
     }
 }
+
+private fun appCustomComponents(stores: AdminStores, slug: String): Map<String, ComponentDefinition> =
+    stores.components?.forApp(slug)?.live().orEmpty().mapNotNull { (id, json) ->
+        ComponentJson.check(json).definition?.let { id to it }
+    }.toMap()
 
 private fun storedData(stored: ScreenStore.StoredScreen): JsonObject? = (stored.draftJson ?: stored.liveJson)?.let {
     (Json.parseToJsonElement(it) as? JsonObject)?.get("data") as? JsonObject

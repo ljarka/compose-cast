@@ -56,6 +56,20 @@ interface ScreenAuthoring {
 
     /** T-094: the rest of the app (brand, home, components, media) and creating apps; see [AppBuilding]. */
     fun building(): AppBuilding = AppBuilding.Unsupported
+
+    /** T-095: recent AI chat and probe traces (newest first, metadata only — never message bodies). */
+    fun aiTraces(app: String? = null, limit: Int = 50): List<AiTraceSummary> = emptyList()
+
+    /** T-095: sends a canary through the configured AI provider and reports redaction/failure/ok. */
+    suspend fun probeAi(): AiProbeResult = AiProbeResult(
+        status = "failure",
+        provider = "",
+        model = "",
+        latencyMs = 0,
+        altered = false,
+        detail = "AI probe is not supported on this server.",
+        summary = "AI probe is not supported on this server.",
+    )
 }
 
 /**
@@ -160,6 +174,34 @@ data class CheckResult(
 data class RenderResult(val png: ByteArray?, val text: String, val problems: List<String> = emptyList())
 
 data class PreviewLink(val url: String?, val problems: List<String> = emptyList())
+
+/** T-095: one AI turn or provider probe diagnostic trace (metadata only — never user message bodies). */
+data class AiTraceSummary(
+    val id: Int,
+    val appId: String?,
+    val screenId: String,
+    val userId: Int,
+    val turnId: Int?,
+    val provider: String,
+    val model: String,
+    val requestBytes: Int,
+    val messagesCount: Int,
+    val status: String,
+    val latencyMs: Long,
+    val detail: String?,
+    val createdAt: String,
+)
+
+/** T-095: result of probing the configured AI provider with a synthetic canary. */
+data class AiProbeResult(
+    val status: String,
+    val provider: String,
+    val model: String,
+    val latencyMs: Long,
+    val altered: Boolean,
+    val detail: String?,
+    val summary: String,
+)
 
 /** The caller, resolved from its agent token by the host. */
 data class AgentCaller(

@@ -16,6 +16,7 @@ import io.composecast.server.sdk.ScreenParameterException
 import io.composecast.server.sdk.UnsupportedClientVersionException
 import io.composecast.server.store.AgentTokenStore
 import io.composecast.server.store.AiLessonStore
+import io.composecast.server.store.AiTraceStore
 import io.composecast.server.store.AppSlug
 import io.composecast.server.store.AppStore
 import io.composecast.server.store.ComponentStore
@@ -166,6 +167,7 @@ fun main() {
                         ScreenChatStore(database).forApp(defaultApp),
                         AiLessonStore(database),
                         AgentTokenStore(database),
+                        AiTraceStore(database),
                     ),
                 )
             }

@@ -52,6 +52,8 @@ Every app-scoped tool accepts an optional `app` slug (default = the server's def
 | `delete_screen(id, app?)` | editor | Deletes a screen with its draft and history (not the home screen or a navigation target); other apps keep theirs |
 | `set_brand(json, app?)` | app admin | Replaces the brand (`BrandConfig`: name + colors), live at once; the name renames the app |
 | `create_app(slug, name, template?)` | server admin token | A new app, empty or from a bundled template ([ADR 0063](../decisions/0063-mcp-builds-whole-apps.md)); deleting apps stays in the panel |
+| `get_ai_traces(app?, limit?)` | viewer | Recent AI chat & provider probe diagnostic traces (sizes, statuses, latency, detail — never user message bodies; T-095) |
+| `ai_probe` | editor | Sends a canary (Polish phrase + fake name/email/phone) to the configured AI provider and reports ok/redacted/failure + latency, recording a `__probe__` trace (T-095) |
 
 `json` may be the screen object itself or that object as a string.
 

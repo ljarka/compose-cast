@@ -78,4 +78,40 @@ class AgentTokensPlaywrightTest {
             }
         }
     }
+
+    @Test
+    fun `agents page shows AI traces and Test provider reports ok and redacted probes`() {
+        val probeReplies = ArrayDeque(
+            listOf(
+                200 to
+                    """{"choices":[{"message":{"content":"pokazuje się tylko zdjęcie | Jan Kowalski | jan.kowalski@example.com | +48 500 100 200"}}]}""",
+                200 to
+                    """{"choices":[{"message":{"content":"pokazuje się tylko zdjęcie | [PERSON_NAME] | jan.kowalski@example.com | +48 500 100 200"}}]}""",
+            ),
+        )
+        val fakeAi = io.composecast.server.admin.ComponentAiClient { _, _, _ -> probeReplies.removeFirst() }
+        AdminPlaywrightHarness(aiClient = fakeAi).use { env ->
+            env.host.serverSettings[io.composecast.server.admin.AppKeys.AI_PROVIDER] = "openai"
+            env.host.serverSettings[io.composecast.server.admin.AppKeys.AI_BASE_URL] = "https://openrouter.ai/api/v1"
+            env.host.serverSettings[io.composecast.server.admin.AppKeys.AI_MODEL] = "claude-sonnet"
+            env.newContext().use { context ->
+                val page = context.newPage()
+                env.loginAsAdmin(page)
+                page.navigate("/admin/agents")
+                assertThat(page.locator("#traces")).isVisible()
+                assertThat(page.locator("#traces")).containsText("No AI traces yet.")
+
+                page.click("#test-provider-btn")
+                page.waitForURL("**/admin/agents?probed=ok#traces")
+                assertThat(page.locator("#probe-notice")).containsText("Provider probe OK")
+                assertThat(page.locator("#traces table")).containsText("__probe__")
+                assertThat(page.locator("#traces table")).containsText("claude-sonnet")
+
+                page.click("#test-provider-btn")
+                page.waitForURL("**/admin/agents?probed=redacted#traces")
+                assertThat(page.locator("#probe-notice")).containsText("redaction")
+                assertThat(page.locator("#traces table")).containsText("[PERSON_NAME]")
+            }
+        }
+    }
 }

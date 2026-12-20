@@ -127,6 +127,7 @@ Server-wide AI: agent tokens (MCP), AI providers (server admins) and AI lessons.
 | `admin:agents.ai` | `agents.ftl` | `AgentsPages.kt` | AI Assistant provider (Ollama or OpenAI-compatible; `POST /admin/agents/ai`) |
 | `admin:agents.ai-image` | `agents.ftl` | `AgentsPages.kt` | AI Image Generation provider |
 | `admin:agents.lessons` | `agents.ftl` | `AgentsPages.kt` | AI lessons (T-080, server-wide): Approve/Delete for editors of any app and admins |
+| `admin:agents.traces` | `agents.ftl` | `AgentsPages.kt`, `AiTraces.kt` | AI traces (T-095, last 50, newest first, metadata only) + "Test provider" canary probe (`POST /admin/agents/probe`, editors of any app and admins) |
 
 ## Navigation (`/admin/apps/{slug}/navigation`, everyone reads; T-086)
 

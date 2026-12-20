@@ -56,19 +56,23 @@ internal suspend fun ApplicationCall.chatTurn(deps: MobileAppApi) {
         expectedJson = null,
         canAskQuestions = true,
     )
+    val traceStore = application.attributes.getOrNull(AiTraceStoreKey)
     when (outcome) {
         // Nothing asked or saved: the phone keeps the text in the input field.
         is ScreenAiOutcome.Failure -> return error(outcome.status, failureCode(outcome.status), outcome.message)
         is ScreenAiOutcome.Question -> {
             deps.chat.append(stored.id, user.id, ROLE_USER, message, image = image)
-            deps.chat.append(stored.id, user.id, ROLE_AGENT, outcome.reply)
+            val agent = deps.chat.append(stored.id, user.id, ROLE_AGENT, outcome.reply)
+            outcome.traceId?.let { traceStore?.attachTurn(it, agent.id) }
             providerRedactionWarning(message, outcome.reply)?.let {
                 deps.chat.append(stored.id, user.id, ROLE_EVENT, it)
             }
         }
         is ScreenAiOutcome.Invalid -> {
             deps.chat.append(stored.id, user.id, ROLE_USER, message, image = image)
-            deps.chat.append(stored.id, user.id, ROLE_AGENT, outcome.reply, problems = jsonList(outcome.problems))
+            val agent =
+                deps.chat.append(stored.id, user.id, ROLE_AGENT, outcome.reply, problems = jsonList(outcome.problems))
+            outcome.traceId?.let { traceStore?.attachTurn(it, agent.id) }
             providerRedactionWarning(message, outcome.reply)?.let {
                 deps.chat.append(stored.id, user.id, ROLE_EVENT, it)
             }
@@ -84,6 +88,7 @@ internal suspend fun ApplicationCall.chatTurn(deps: MobileAppApi) {
                 undo = Json.encodeToString(ScreenAiUndoRequest.serializer(), outcome.undo),
                 screenJson = outcome.savedJson,
             )
+            outcome.traceId?.let { traceStore?.attachTurn(it, agent.id) }
             learnFromPreviousFailure(deps, before, outcome, agent.id)
             outcome.createdScreens.keys.forEach { id ->
                 deps.chat.append(stored.id, user.id, ROLE_EVENT, "$EVENT_CREATED_SCREEN$id")
@@ -337,29 +342,6 @@ private fun turnJson(turn: ScreenChatStore.Turn, controls: List<JsonObject>) = b
 }
 
 private val FENCED_JSON = Regex("```(?:json)?\\s*\\n[\\s\\S]*?```", RegexOption.IGNORE_CASE)
-
-private val PROVIDER_REDACTION_TOKENS = listOf(
-    "[PERSON_NAME]",
-    "[EMAIL_ADDRESS]",
-    "[EMAIL]",
-    "[PHONE_NUMBER]",
-    "[PHONE]",
-    "[ADDRESS]",
-    "[REDACTED]",
-)
-
-/**
- * Detects when an AI gateway (such as OpenRouter's Sensitive Info / Presidio PII guardrail) likely
- * replaced the user's message with a redaction placeholder before the model saw it: the model's
- * prose quotes a known redaction token that never appeared in what the user sent.
- */
-internal fun providerRedactionWarning(userMessage: String, reply: String): String? {
-    val prose = FENCED_JSON.replace(reply, "")
-    val token = PROVIDER_REDACTION_TOKENS.firstOrNull { it in prose && it !in userMessage } ?: return null
-    return "Your AI provider may have redacted your message as $token before the model saw it " +
-        "(for example OpenRouter Sensitive Info / PII guardrails). " +
-        "Disable PII redaction for this API key or rephrase your message."
-}
 
 /** What the chat shows: the model's prose without its fenced JSON (like `screen-ai.js`). */
 private fun displayText(turn: ScreenChatStore.Turn): String = when (turn.role) {

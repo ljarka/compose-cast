@@ -82,7 +82,7 @@
     .status { display: inline-block; padding: 4px 8px; border-radius: 3px; font: 600 10px/1 var(--mono); letter-spacing: .09em; text-transform: uppercase;
               white-space: nowrap; background: color-mix(in srgb, currentColor 15%, transparent);
               border: 1px solid color-mix(in srgb, currentColor 28%, transparent); }
-    .status-published, .status-live { color: var(--ok); } .status-draft { color: var(--warn); } .status-unpublished { color: var(--muted); }
+    .status-published, .status-live { color: var(--ok); } .status-draft { color: var(--warn); } .status-unpublished { color: var(--muted); } .status-error { color: var(--error); }
     :root[data-theme="dark"] .status-published, :root[data-theme="dark"] .status-live { color: var(--ok); }
     :root[data-theme="dark"] .status-draft { color: var(--warn); }
     table.components-table th { white-space: nowrap; font-size: 13px; color: var(--muted); font-weight: 600; }

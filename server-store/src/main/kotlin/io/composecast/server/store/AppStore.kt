@@ -145,6 +145,7 @@ class AppStore(private val database: StoreDatabase, private val clock: Clock = C
         }
         AppMembers.deleteWhere { AppMembers.appId eq slug }
         MediaAssets.deleteWhere { MediaAssets.appId eq slug }
+        AiTurnTraces.deleteWhere { AiTurnTraces.appId eq slug }
         ScreenChatTurns.deleteWhere { ScreenChatTurns.appId eq slug }
         AppSettings.deleteWhere { AppSettings.appId eq slug }
         ComponentHistory.deleteWhere { ComponentHistory.appId eq slug }

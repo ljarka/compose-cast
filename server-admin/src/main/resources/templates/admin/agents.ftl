@@ -176,5 +176,44 @@
     </#if>
   </section>
   </#if>
+  <#if hasTraces!false>
+  <section class="card" id="traces" style="margin-top: 24px">
+    <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:8px">
+      <h2 style="margin: 0">AI traces <@layout.uid "admin:agents.traces"/></h2>
+      <#if canManageLessons!false>
+        <form method="post" action="/admin/agents/probe" style="margin: 0; flex: 0 0 auto">
+          <button type="submit" id="test-provider-btn" style="margin: 0; padding: 6px 12px"<#if !(hasAi!false)> disabled title="Configure an AI provider above first"</#if>>Test provider</button>
+        </form>
+      </#if>
+    </div>
+    <p class="muted" style="margin-top: 0">Diagnostic metadata from recent AI chat turns and provider probes (last ${maxTraces}, newest first; message bodies are never stored).</p>
+    <#if probeNotice?has_content>
+      <p class="<#if probeOk!false>ok<#else>error</#if>" id="probe-notice">${probeNotice}</p>
+    </#if>
+    <#if traces?size == 0>
+      <p class="muted" style="margin-bottom: 0">No AI traces yet.</p>
+    <#else>
+      <table>
+        <thead><tr><th>Status</th><th>App</th><th>Screen</th><th>Model</th><th>Latency</th><th>Detail</th><th>Time</th></tr></thead>
+        <tbody>
+          <#list traces as tr>
+            <tr data-trace-status="${tr.status}" data-trace-screen="${tr.screenId}">
+              <td><span class="status ${tr.statusClass}">${tr.status}</span></td>
+              <td><#if tr.appId?has_content><code>${tr.appId}</code><#else><span class="muted">—</span></#if></td>
+              <td><code>${tr.screenId}</code></td>
+              <td>
+                <div><code>${tr.model}</code></div>
+                <div class="muted" style="font-size:12px">${tr.provider} · ${tr.messagesCount} msg · ${tr.requestBytes} B</div>
+              </td>
+              <td style="white-space:nowrap">${tr.latencyMs} ms</td>
+              <td><#if tr.detail?has_content><code>${tr.detail}</code><#else><span class="muted">—</span></#if></td>
+              <td style="white-space:nowrap"><time datetime="${tr.createdAtIso}" title="${tr.createdAtExact}">${tr.createdAt}</time></td>
+            </tr>
+          </#list>
+        </tbody>
+      </table>
+    </#if>
+  </section>
+  </#if>
 </main>
 </@layout.page>

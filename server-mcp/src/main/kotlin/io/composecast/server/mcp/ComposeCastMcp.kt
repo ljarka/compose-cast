@@ -18,6 +18,7 @@ import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
@@ -195,6 +196,40 @@ object ComposeCastMcp {
             }
             CallToolResult(content.ifEmpty { listOf(TextContent("(nothing rendered)")) })
         }
+        tool(
+            "get_ai_traces",
+            "Recent AI chat and provider probe traces (newest first): metadata only (provider, model, " +
+                "requestBytes, messagesCount, status, latencyMs, detail — never message bodies).",
+            schema(required = emptyList()) {
+                app()
+                put("limit", prop("integer", "Maximum number of traces to return (1–200, default 50)"))
+            },
+        ) { args ->
+            val limit = (args["limit"] as? JsonPrimitive)?.intOrNull ?: DEFAULT_TRACE_LIMIT
+            json(
+                buildJsonArray {
+                    authoring.aiTraces(args.stringOrNull("app"), limit).forEach { t ->
+                        add(
+                            buildJsonObject {
+                                put("id", t.id)
+                                put("appId", t.appId)
+                                put("screenId", t.screenId)
+                                put("userId", t.userId)
+                                put("turnId", t.turnId)
+                                put("provider", t.provider)
+                                put("model", t.model)
+                                put("requestBytes", t.requestBytes)
+                                put("messagesCount", t.messagesCount)
+                                put("status", t.status)
+                                put("latencyMs", t.latencyMs)
+                                put("detail", t.detail)
+                                put("createdAt", t.createdAt)
+                            },
+                        )
+                    }
+                },
+            )
+        }
     }
 
     private fun Server.writeTools(authoring: ScreenAuthoring) {
@@ -250,6 +285,27 @@ object ComposeCastMcp {
             },
             ToolAnnotations(readOnlyHint = false, destructiveHint = true, idempotentHint = true),
         ) { args -> checkResult(authoring.writable(args).publish(args.string("id")), "Published.") }
+        tool(
+            "ai_probe",
+            "Sends a diagnostic canary (a Polish phrase plus synthetic name/email/phone) through the " +
+                "configured AI provider and reports whether the provider echoed it, altered/redacted it, " +
+                "or failed, with latency. Records a `__probe__` trace row.",
+            schema(required = emptyList()) {},
+            ToolAnnotations(readOnlyHint = false, destructiveHint = false, idempotentHint = false),
+        ) { _ ->
+            val result = authoring.probeAi()
+            json(
+                buildJsonObject {
+                    put("status", result.status)
+                    put("provider", result.provider)
+                    put("model", result.model)
+                    put("latencyMs", result.latencyMs)
+                    put("altered", result.altered)
+                    put("detail", result.detail)
+                    put("summary", result.summary)
+                },
+            )
+        }
     }
 
     /** T-094: read custom component definitions and the app's media. */
@@ -440,12 +496,15 @@ object ComposeCastMcp {
         description: String,
         schema: ToolSchema = ToolSchema(properties = JsonObject(emptyMap())),
         annotations: ToolAnnotations = ToolAnnotations(readOnlyHint = true),
-        handler: (JsonObject) -> CallToolResult,
+        handler: suspend (JsonObject) -> CallToolResult,
     ) = addTool(name = name, description = description, inputSchema = schema, toolAnnotations = annotations) {
         call(it, handler)
     }
 
-    private fun call(request: CallToolRequest, handler: (JsonObject) -> CallToolResult): CallToolResult = try {
+    private suspend fun call(
+        request: CallToolRequest,
+        handler: suspend (JsonObject) -> CallToolResult,
+    ): CallToolResult = try {
         handler(request.params.arguments ?: JsonObject(emptyMap()))
     } catch (e: IllegalArgumentException) {
         error(e.message ?: "Invalid arguments")
@@ -495,6 +554,8 @@ object ComposeCastMcp {
         stringOrNull(key) ?: throw IllegalArgumentException("Missing argument '$key'")
 
     private fun JsonObject.bool(key: String): Boolean = (this[key] as? JsonPrimitive)?.booleanOrNull ?: false
+
+    private const val DEFAULT_TRACE_LIMIT = 50
 
     /** Agents send the screen as a JSON string or, often, as the object itself: accept both. */
     private fun JsonObject.screenJsonOrNull(): String? = when (val value = this["json"]) {

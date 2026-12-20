@@ -3,6 +3,7 @@ package io.composecast.server.admin
 import io.composecast.protocol.BrandConfig
 import io.composecast.protocol.ScreenDefinition
 import io.composecast.protocol.ScreenJson
+import io.composecast.server.store.AiTraceStore
 import io.composecast.server.store.MediaStore
 import io.composecast.server.store.ScreenStore
 import io.composecast.server.store.SettingsStore
@@ -23,10 +24,11 @@ internal sealed interface ScreenAiOutcome {
     data class Failure(val message: String, val status: HttpStatusCode) : ScreenAiOutcome
 
     /** The model answered, but its screen was not valid: nothing was saved. */
-    data class Invalid(val reply: String, val problems: List<String>) : ScreenAiOutcome
+    data class Invalid(val reply: String, val problems: List<String>, val traceId: Int? = null) : ScreenAiOutcome
 
     /** The model asked clarifying questions (A2UI form in the phone chat): nothing was saved. */
-    data class Question(val reply: String, val questions: List<ClarifyingQuestion>) : ScreenAiOutcome
+    data class Question(val reply: String, val questions: List<ClarifyingQuestion>, val traceId: Int? = null) :
+        ScreenAiOutcome
 
     /** The proposal was saved as the draft of the screen. */
     data class Applied(
@@ -40,6 +42,8 @@ internal sealed interface ScreenAiOutcome {
         val createdScreens: Map<String, String> = emptyMap(),
         /** The designer prompt of the turn (T-080: the lesson prompt quotes its rules). */
         val systemPrompt: String = "",
+        /** T-095: id of the `ai_turn_traces` row recorded for this turn (for linking `turn_id`). */
+        val traceId: Int? = null,
     ) : ScreenAiOutcome {
         /** What [undoScreenAiChange] needs to put the screen back. */
         val undo: ScreenAiUndoRequest
@@ -84,101 +88,202 @@ internal suspend fun ApplicationCall.screenAiTurn(
 ): ScreenAiOutcome {
     val server = serverSettings ?: return ScreenAiOutcome.notConfigured
     val config = AiConfig.from(server) ?: return ScreenAiOutcome.notConfigured
-    if (messages.isEmpty()) return ScreenAiOutcome.Failure("Message cannot be empty.", HttpStatusCode.BadRequest)
-    if (hasInvalidImage(messages)) {
-        return ScreenAiOutcome.Failure(
-            "Image must be PNG, JPEG, or WebP and at most 5 MB.",
-            HttpStatusCode.BadRequest,
-        )
-    }
+    preTurnProblem(messages)?.let { return it }
 
     val stored = screens.get(screenId)
         ?: return ScreenAiOutcome.Failure("No screen '$screenId'", HttpStatusCode.NotFound)
-    val initialJson = stored.draftJson ?: stored.liveJson.orEmpty()
-    val initialScreen = ScreenJson.check(initialJson).screen
-        ?: return ScreenAiOutcome.Failure(
-            "Save a valid screen before asking AI to change it.",
-            HttpStatusCode.UnprocessableEntity,
-        )
-    val canonicalInitial = ScreenJson.encode(initialScreen)
-    if (expectedJson != null) {
-        val expected = ScreenJson.check(expectedJson).screen?.let(ScreenJson::encode)
-        if (expected != canonicalInitial) {
-            return ScreenAiOutcome.Failure(
-                "The screen changed or has unsaved edits. Save or reload it before asking AI.",
-                HttpStatusCode.Conflict,
-            )
-        }
-    }
-
+    val canonicalInitial = checkedInitialScreen(stored, expectedJson)
+        ?: return invalidInitialOutcome(stored)
+    val initialScreen = ScreenJson.check(canonicalInitial).screen!!
     val root = Json.parseToJsonElement(canonicalInitial) as JsonObject
-    val brand = settings[SettingsStore.BRAND]?.let { Json.decodeFromString(BrandConfig.serializer(), it) }
     val componentStore = appContextOrNull?.components
     val mediaStore = appContextOrNull?.media
     val imageConfig = if (mediaStore != null) ImageAiConfig.from(server) else null
     val existingComponents = customComponents()
     val allScreens = screens.list().associate { it.id to screenTitle(it) }
-    val basePrompt = ScreenAi.systemPrompt(
-        title = initialScreen.title,
-        components = root["components"] as? JsonArray ?: JsonArray(emptyList()),
-        dataSourceNames = initialScreen.data.keys.sorted(),
-        parameterNames = initialScreen.params.keys.sorted(),
-        valueNames = initialScreen.values.keys.sorted(),
-        customComponents = existingComponents,
+    val basePrompt = screenAiBasePrompt(
+        initialScreen,
+        root,
+        settings,
+        existingComponents,
+        allScreens,
         canCreateCustomComponents = componentStore != null,
         canGenerateImages = imageConfig != null,
         canAskQuestions = canAskQuestions,
-        brandColorsJson = brandColors(brand),
-    ) + screensPromptSection(allScreens, stored.id, canAskQuestions)
-    // T-080: approved lessons go into every screen prompt; their counters see every turn.
+    )
     val lessonStore = application.attributes.getOrNull(AiLessonStoreKey)
     val lessons = lessonStore?.approved().orEmpty()
-    val prompt = basePrompt + lessonsPromptSection(lessons)
-    val reply = try {
-        withContext(Dispatchers.IO) { aiClient.chat(config, prompt, messages) }
-    } catch (e: Exception) {
-        return ScreenAiOutcome.Failure(e.message ?: "AI provider request failed.", HttpStatusCode.BadGateway)
+    val callResult = withContext(Dispatchers.IO) {
+        aiClient.chatMeasured(config, basePrompt + lessonsPromptSection(lessons), messages)
     }
+    val traceCtx = TurnTraceContext(
+        application.attributes.getOrNull(AiTraceStoreKey),
+        screens.appId,
+        stored.id,
+        adminUser.id,
+        config,
+        callResult.stats,
+    )
+    if (callResult is AiCallResult.Failure) {
+        traceCtx.record(AiTraceStore.STATUS_FAILURE, summarizeFailureDetail(callResult.error.message))
+        return ScreenAiOutcome.Failure(
+            callResult.error.message ?: "AI provider request failed.",
+            HttpStatusCode.BadGateway,
+        )
+    }
+    val reply = (callResult as AiCallResult.Success).reply
+    val redactionToken = detectProviderRedactionToken(
+        messages.lastOrNull { it.role == "user" }?.content.orEmpty(),
+        reply,
+    )
     if (canAskQuestions) {
         val questions = clarifyingQuestions(reply)
-        if (questions.isNotEmpty()) return ScreenAiOutcome.Question(reply, questions)
+        if (questions.isNotEmpty()) {
+            val status = if (redactionToken != null) AiTraceStore.STATUS_REDACTED else AiTraceStore.STATUS_QUESTION
+            return ScreenAiOutcome.Question(reply, questions, traceCtx.record(status, redactionToken))
+        }
     }
 
     val proposal = validateScreenProposal(
-        reply = reply,
-        root = root,
-        screenId = stored.id,
-        existingComponents = existingComponents,
-        componentStore = componentStore,
+        reply,
+        root,
+        stored.id,
+        existingComponents,
+        componentStore,
         canGenerateImages = imageConfig != null,
         settings = settings,
         existingScreens = allScreens.keys,
     )
     lessonStore?.let { recordLessonUses(it, lessons, reply, proposal.problems) }
     if (proposal.problems.isNotEmpty() || proposal.screen == null || proposal.candidateJson == null) {
-        return ScreenAiOutcome.Invalid(reply, proposal.problems)
+        val status = if (redactionToken != null) AiTraceStore.STATUS_REDACTED else AiTraceStore.STATUS_INVALID
+        val detail = redactionToken ?: firstDetailLine(proposal.problems.firstOrNull())
+        return ScreenAiOutcome.Invalid(reply, proposal.problems, traceCtx.record(status, detail))
     }
 
-    val latest = screens.get(stored.id)
-    val latestJson = latest?.draftJson ?: latest?.liveJson.orEmpty()
-    val canonicalLatest = ScreenJson.check(latestJson).screen?.let(ScreenJson::encode)
+    val canonicalLatest = screens.get(stored.id)?.let { it.draftJson ?: it.liveJson.orEmpty() }
+        ?.let { ScreenJson.check(it).screen?.let(ScreenJson::encode) }
     if (canonicalLatest != canonicalInitial) {
+        traceCtx.record(AiTraceStore.STATUS_FAILURE, "Screen changed while AI was working.")
         return ScreenAiOutcome.Failure(
             "The screen changed while AI was working. Nothing was saved; try again.",
             HttpStatusCode.Conflict,
         )
     }
 
-    return applyScreenProposal(
-        stored = stored,
-        canonicalInitial = canonicalInitial,
-        reply = reply,
-        proposal = proposal,
-        imageConfig = imageConfig,
-        mediaStore = mediaStore,
-        screens = screens,
-        publishing = publishing,
-    ).let { if (it is ScreenAiOutcome.Applied) it.copy(systemPrompt = basePrompt) else it }
+    val outcome = applyScreenProposal(
+        stored,
+        canonicalInitial,
+        reply,
+        proposal,
+        imageConfig,
+        mediaStore,
+        screens,
+        publishing,
+    )
+    return traceAppliedOutcome(outcome, traceCtx, basePrompt, redactionToken)
+}
+
+private fun preTurnProblem(messages: List<AiChatMessage>): ScreenAiOutcome.Failure? = when {
+    messages.isEmpty() -> ScreenAiOutcome.Failure("Message cannot be empty.", HttpStatusCode.BadRequest)
+    hasInvalidImage(messages) -> ScreenAiOutcome.Failure(
+        "Image must be PNG, JPEG, or WebP and at most 5 MB.",
+        HttpStatusCode.BadRequest,
+    )
+    else -> null
+}
+
+private fun invalidInitialOutcome(stored: ScreenStore.StoredScreen): ScreenAiOutcome.Failure =
+    if (ScreenJson.check(stored.draftJson ?: stored.liveJson.orEmpty()).screen == null) {
+        ScreenAiOutcome.Failure(
+            "Save a valid screen before asking AI to change it.",
+            HttpStatusCode.UnprocessableEntity,
+        )
+    } else {
+        ScreenAiOutcome.Failure(
+            "The screen changed or has unsaved edits. Save or reload it before asking AI.",
+            HttpStatusCode.Conflict,
+        )
+    }
+
+private fun checkedInitialScreen(stored: ScreenStore.StoredScreen, expectedJson: String?): String? {
+    val initialScreen = ScreenJson.check(stored.draftJson ?: stored.liveJson.orEmpty()).screen ?: return null
+    val canonicalInitial = ScreenJson.encode(initialScreen)
+    if (expectedJson != null) {
+        val expected = ScreenJson.check(expectedJson).screen?.let(ScreenJson::encode)
+        if (expected != canonicalInitial) return null
+    }
+    return canonicalInitial
+}
+
+private fun screenAiBasePrompt(
+    initialScreen: ScreenDefinition,
+    root: JsonObject,
+    settings: SettingsStore,
+    existingComponents: Map<String, io.composecast.protocol.ComponentDefinition>,
+    allScreens: Map<String, String>,
+    canCreateCustomComponents: Boolean,
+    canGenerateImages: Boolean,
+    canAskQuestions: Boolean,
+): String {
+    val brand = settings[SettingsStore.BRAND]?.let { Json.decodeFromString(BrandConfig.serializer(), it) }
+    return ScreenAi.systemPrompt(
+        title = initialScreen.title,
+        components = root["components"] as? JsonArray ?: JsonArray(emptyList()),
+        dataSourceNames = initialScreen.data.keys.sorted(),
+        parameterNames = initialScreen.params.keys.sorted(),
+        valueNames = initialScreen.values.keys.sorted(),
+        customComponents = existingComponents,
+        canCreateCustomComponents = canCreateCustomComponents,
+        canGenerateImages = canGenerateImages,
+        canAskQuestions = canAskQuestions,
+        brandColorsJson = brandColors(brand),
+    ) + screensPromptSection(allScreens, initialScreen.id, canAskQuestions)
+}
+
+private class TurnTraceContext(
+    private val store: AiTraceStore?,
+    private val appId: String,
+    private val screenId: String,
+    private val userId: Int,
+    private val config: AiConfig,
+    private val stats: AiCallStats,
+) {
+    fun record(status: String, detail: String? = null): Int? = store?.append(
+        AiTraceStore.NewTrace(
+            appId = appId,
+            screenId = screenId,
+            userId = userId,
+            provider = config.provider,
+            model = config.model,
+            requestBytes = stats.requestBytes,
+            messagesCount = stats.messagesCount,
+            status = status,
+            latencyMs = stats.latencyMs,
+            detail = detail,
+        ),
+    )?.id
+}
+
+private fun traceAppliedOutcome(
+    outcome: ScreenAiOutcome,
+    traceCtx: TurnTraceContext,
+    basePrompt: String,
+    redactionToken: String?,
+): ScreenAiOutcome = when (outcome) {
+    is ScreenAiOutcome.Applied -> {
+        val status = if (redactionToken != null) AiTraceStore.STATUS_REDACTED else AiTraceStore.STATUS_OK
+        outcome.copy(systemPrompt = basePrompt, traceId = traceCtx.record(status, redactionToken))
+    }
+    is ScreenAiOutcome.Invalid ->
+        outcome.copy(
+            traceId = traceCtx.record(AiTraceStore.STATUS_INVALID, firstDetailLine(outcome.problems.firstOrNull())),
+        )
+    is ScreenAiOutcome.Failure -> {
+        traceCtx.record(AiTraceStore.STATUS_FAILURE, summarizeFailureDetail(outcome.message))
+        outcome
+    }
+    is ScreenAiOutcome.Question -> outcome
 }
 
 private suspend fun ApplicationCall.applyScreenProposal(

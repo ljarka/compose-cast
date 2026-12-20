@@ -58,7 +58,24 @@ internal fun interface AiHttpTransport {
     fun postJson(url: String, headers: Map<String, String>, body: String): Pair<Int, String>
 }
 
+/** Diagnostic metadata of one AI provider call (T-095): sizes and latency only, never payloads. */
+internal data class AiCallStats(val requestBytes: Int, val messagesCount: Int, val latencyMs: Long)
+
+internal sealed interface AiCallResult {
+    val stats: AiCallStats
+
+    data class Success(val reply: String, override val stats: AiCallStats) : AiCallResult
+    data class Failure(val error: Exception, override val stats: AiCallStats) : AiCallResult
+}
+
 internal class ComponentAiClient(private val transport: AiHttpTransport = DefaultTransport) {
+    private class PreparedRequest(
+        val url: String,
+        val headers: Map<String, String>,
+        val body: String,
+        val parseReply: (Int, String) -> String,
+    )
+
     fun chat(
         config: AiConfig,
         componentId: String,
@@ -70,16 +87,39 @@ internal class ComponentAiClient(private val transport: AiHttpTransport = Defaul
         return chat(config, systemPrompt, messages)
     }
 
-    fun chat(config: AiConfig, systemPrompt: String, messages: List<AiChatMessage>): String {
+    fun chat(config: AiConfig, systemPrompt: String, messages: List<AiChatMessage>): String =
+        when (val result = chatMeasured(config, systemPrompt, messages)) {
+            is AiCallResult.Success -> result.reply
+            is AiCallResult.Failure -> throw result.error
+        }
+
+    /** Sends [messages] and returns either the reply or the exception together with call stats. */
+    fun chatMeasured(config: AiConfig, systemPrompt: String, messages: List<AiChatMessage>): AiCallResult {
         val trimmed = messages.takeLast(MAX_HISTORY_MESSAGES).dropWhile { it.role != "user" }
-        return when (config.provider) {
-            "ollama" -> callOllama(config, systemPrompt, trimmed)
-            "openai" -> callOpenAi(config, systemPrompt, trimmed)
-            else -> throw IllegalArgumentException("Unsupported AI provider '${config.provider}'")
+        val prepared = try {
+            when (config.provider) {
+                "ollama" -> prepareOllama(config, systemPrompt, trimmed)
+                "openai" -> prepareOpenAi(config, systemPrompt, trimmed)
+                else -> throw IllegalArgumentException("Unsupported AI provider '${config.provider}'")
+            }
+        } catch (e: Exception) {
+            return AiCallResult.Failure(e, AiCallStats(requestBytes = 0, messagesCount = trimmed.size, latencyMs = 0))
+        }
+        val requestBytes = prepared.body.toByteArray(Charsets.UTF_8).size
+        val started = System.nanoTime()
+        return try {
+            val (status, body) = transport.postJson(prepared.url, prepared.headers, prepared.body)
+            val reply = prepared.parseReply(status, body)
+            AiCallResult.Success(reply, AiCallStats(requestBytes, trimmed.size, elapsedMs(started)))
+        } catch (e: Exception) {
+            AiCallResult.Failure(e, AiCallStats(requestBytes, trimmed.size, elapsedMs(started)))
         }
     }
 
-    private fun callOllama(config: AiConfig, systemPrompt: String, messages: List<AiChatMessage>): String {
+    private fun elapsedMs(startedNanos: Long): Long =
+        ((System.nanoTime() - startedNanos) / 1_000_000L).coerceAtLeast(0L)
+
+    private fun prepareOllama(config: AiConfig, systemPrompt: String, messages: List<AiChatMessage>): PreparedRequest {
         val payload = buildJsonObject {
             put("model", config.model)
             put("stream", false)
@@ -116,14 +156,15 @@ internal class ComponentAiClient(private val transport: AiHttpTransport = Defaul
             if (config.apiKey.isNotBlank()) put("Authorization", "Bearer ${config.apiKey}")
         }
         val url = "${config.baseUrl}/api/chat"
-        val (status, body) = transport.postJson(url, headers, payload.toString())
-        check(status in 200..299) { "Ollama returned HTTP $status: ${body.take(300)}" }
-        val root = Json.parseToJsonElement(body).jsonObject
-        val content = root["message"]?.jsonObject?.get("content")?.jsonPrimitive?.contentOrNull
-        return checkNotNull(content?.takeIf { it.isNotBlank() }) { "Ollama returned an empty response" }
+        return PreparedRequest(url, headers, payload.toString()) { status, body ->
+            check(status in 200..299) { "Ollama returned HTTP $status: ${body.take(300)}" }
+            val root = Json.parseToJsonElement(body).jsonObject
+            val content = root["message"]?.jsonObject?.get("content")?.jsonPrimitive?.contentOrNull
+            checkNotNull(content?.takeIf { it.isNotBlank() }) { "Ollama returned an empty response" }
+        }
     }
 
-    private fun callOpenAi(config: AiConfig, systemPrompt: String, messages: List<AiChatMessage>): String {
+    private fun prepareOpenAi(config: AiConfig, systemPrompt: String, messages: List<AiChatMessage>): PreparedRequest {
         val payload = buildJsonObject {
             put("model", config.model)
             put(
@@ -181,14 +222,15 @@ internal class ComponentAiClient(private val transport: AiHttpTransport = Defaul
         } else {
             "${config.baseUrl}/chat/completions"
         }
-        val (status, body) = transport.postJson(url, headers, payload.toString())
-        check(status in 200..299) { "AI provider returned HTTP $status: ${body.take(300)}" }
-        val root = Json.parseToJsonElement(body).jsonObject
-        val choices = root["choices"] as? JsonArray
-        val content = choices?.firstOrNull()?.jsonObject
-            ?.get("message")?.jsonObject
-            ?.get("content")?.jsonPrimitive?.contentOrNull
-        return checkNotNull(content?.takeIf { it.isNotBlank() }) { "AI provider returned an empty response" }
+        return PreparedRequest(url, headers, payload.toString()) { status, body ->
+            check(status in 200..299) { "AI provider returned HTTP $status: ${body.take(300)}" }
+            val root = Json.parseToJsonElement(body).jsonObject
+            val choices = root["choices"] as? JsonArray
+            val content = choices?.firstOrNull()?.jsonObject
+                ?.get("message")?.jsonObject
+                ?.get("content")?.jsonPrimitive?.contentOrNull
+            checkNotNull(content?.takeIf { it.isNotBlank() }) { "AI provider returned an empty response" }
+        }
     }
 
     companion object {

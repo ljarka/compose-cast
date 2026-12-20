@@ -204,3 +204,33 @@ internal object AiLessons : Table("ai_lessons") {
     val lastUsedAt = varchar("last_used_at", 40).nullable()
     override val primaryKey = PrimaryKey(id)
 }
+
+/**
+ * Diagnostic traces of AI chat turns and provider probes (T-095): metadata only (sizes, statuses,
+ * latencies, short error/redaction details — never user message bodies or provider payloads).
+ * Per-app when tied to a screen (`app_id` references `apps.id`); `null` for server-wide probes.
+ */
+internal object AiTurnTraces : Table("ai_turn_traces") {
+    val id = integer("id").autoIncrement()
+    val appId = varchar("app_id", 32).references(Apps.id).nullable()
+    val screenId = varchar("screen_id", 128)
+    val userId = integer("user_id")
+    val turnId = integer("turn_id").nullable()
+    val provider = varchar("provider", 32)
+    val model = varchar("model", 128)
+    val requestBytes = integer("request_bytes")
+    val messagesCount = integer("messages_count")
+
+    /** `ok` | `question` | `invalid` | `failure` | `redacted`; interpreted by `server-admin`. */
+    val status = varchar("status", 16)
+    val latencyMs = long("latency_ms")
+
+    /** First error line or detected redaction token; never user message text. */
+    val detail = text("detail").nullable()
+    val createdAt = varchar("created_at", 40)
+    override val primaryKey = PrimaryKey(id)
+
+    init {
+        index(false, appId, id)
+    }
+}

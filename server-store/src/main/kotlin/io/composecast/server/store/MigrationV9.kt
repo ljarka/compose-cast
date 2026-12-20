@@ -58,7 +58,7 @@ internal object MigrationV9 {
         if (!conn.hasColumn("media_assets", "app_id")) rebuildMediaAssets(conn)
         if (!conn.hasColumn("screen_chat_turns", "app_id")) rebuildScreenChatTurns(conn)
 
-        conn.exec("PRAGMA user_version = ${StoreDatabase.SCHEMA_VERSION}")
+        conn.exec("PRAGMA user_version = 9")
     }
 
     private fun createNewTables(conn: Connection) {

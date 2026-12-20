@@ -1,6 +1,7 @@
 package io.composecast.server.admin
 
 import io.composecast.server.store.AiLessonStore
+import io.composecast.server.store.AiTraceStore
 import io.composecast.server.store.AppStore
 import io.composecast.server.store.ServerSettingsStore
 import io.ktor.http.HttpStatusCode
@@ -12,18 +13,21 @@ import io.ktor.server.routing.Route
 import io.ktor.server.routing.get
 import io.ktor.server.routing.post
 import io.ktor.server.routing.route
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /**
  * `/admin/agents` (T-084, T-092): personal server-wide MCP agent tokens shared across all apps.
  * Effective permissions on each app are `min(token.role, account's role on that app)`.
- * The server-wide AI providers (server admins) and AI lessons (editors of any app + admins) live
- * here too (owner 2026-12-20).
+ * The server-wide AI providers (server admins), AI lessons (editors of any app + admins) and
+ * AI traces + provider probe (T-095) live here too.
  */
 internal fun Route.agentsPages(
     tokens: AgentTokens?,
     apps: AppStore,
     serverSettings: ServerSettingsStore,
     lessons: AiLessonStore?,
+    aiClient: ComponentAiClient = ComponentAiClient(),
 ) {
     get("/tokens") { call.seeOther("/admin/agents#tokens") }
     route("/agents") {
@@ -44,6 +48,14 @@ internal fun Route.agentsPages(
             }
             form.save(serverSettings)
             call.seeOther("/admin/agents?saved#ai")
+        }
+        post("/probe") {
+            if (!canEditAnyApp(call.adminUser, apps)) return@post call.respond(HttpStatusCode.Forbidden)
+            val traceStore = call.application.attributes.getOrNull(AiTraceStoreKey)
+            val result = withContext(Dispatchers.IO) {
+                probeAiProvider(serverSettings, aiClient, traceStore, call.adminUser.id)
+            }
+            call.seeOther("/admin/agents?probed=${result.status.urlEncoded()}#traces")
         }
         lessons?.let { store ->
             post("/lessons/{lesson}/{decision}") {
@@ -105,6 +117,14 @@ private val NOTICES = mapOf(
     "saved" to "AI settings saved.",
 )
 
+private val PROBE_NOTICES = mapOf(
+    AiTraceStore.STATUS_OK to "Provider probe OK — canary echoed verbatim.",
+    AiTraceStore.STATUS_REDACTED to
+        "Provider probe detected redaction/alteration — check the top __probe__ row below and disable PII guardrails.",
+    AiTraceStore.STATUS_FAILURE to "Provider probe failed — check the top __probe__ row below.",
+    "unconfigured" to "AI provider is not configured.",
+)
+
 /** Where the MCP endpoint is mounted (inside `/admin`). */
 internal const val MCP_PATH = "/admin/api/mcp"
 
@@ -124,12 +144,15 @@ private suspend fun ApplicationCall.agentsPage(
     val canCreate = maxRole.canEdit
     val endpoint = (publicServerUrl() ?: "https://<your server>") + MCP_PATH
     val lessons = application.attributes.getOrNull(AiLessonStoreKey)
+    val traces = application.attributes.getOrNull(AiTraceStoreKey)
+    val probed = request.queryParameters["probed"]
     respondTemplate(
         "admin/agents.ftl",
         page("Agents") + mapOf(
             "canEdit" to canCreate,
             "isAdmin" to (user.role == Role.ADMIN),
             "canManageLessons" to canEditAnyApp(user, apps),
+            "hasAi" to hasAi,
             "aiProblems" to aiProblems,
             "aiProvider" to ai.provider,
             "aiBaseUrl" to ai.baseUrl,
@@ -142,6 +165,11 @@ private suspend fun ApplicationCall.agentsPage(
             "hasLessons" to (lessons != null),
             "lessons" to lessons?.list().orEmpty().map(::lessonRow),
             "maxLessons" to MAX_AI_LESSONS,
+            "hasTraces" to (traces != null),
+            "traces" to traces?.list(limit = AiTraceStore.DEFAULT_LIMIT).orEmpty().map(::traceRow),
+            "maxTraces" to AiTraceStore.DEFAULT_LIMIT,
+            "probeNotice" to probed?.let(PROBE_NOTICES::get).orEmpty(),
+            "probeOk" to (probed == AiTraceStore.STATUS_OK),
             "notice" to notice,
             "hasTokens" to (tokens != null),
             "tokens" to tokens?.takeIf { canCreate }?.list(user).orEmpty().map { t ->
@@ -172,6 +200,27 @@ private suspend fun ApplicationCall.agentsPage(
         ),
     )
 }
+
+/** One row of the traces table (T-095, shown on `/admin/agents`). */
+internal fun traceRow(trace: AiTraceStore.Trace) = mapOf(
+    "id" to trace.id,
+    "appId" to trace.appId.orEmpty(),
+    "screenId" to trace.screenId,
+    "provider" to trace.provider,
+    "model" to trace.model,
+    "requestBytes" to trace.requestBytes,
+    "messagesCount" to trace.messagesCount,
+    "status" to trace.status,
+    "statusClass" to when (trace.status) {
+        AiTraceStore.STATUS_OK -> "status-published"
+        AiTraceStore.STATUS_INVALID -> "status-draft"
+        AiTraceStore.STATUS_FAILURE, AiTraceStore.STATUS_REDACTED -> "status-error"
+        else -> "status-unpublished"
+    },
+    "latencyMs" to trace.latencyMs,
+    "detail" to trace.detail.orEmpty(),
+    *timeFields("createdAt", trace.createdAt).toTypedArray(),
+)
 
 /** One row of the lessons table (T-080, shown on `/admin/agents`). */
 internal fun lessonRow(lesson: AiLessonStore.Lesson) = mapOf(

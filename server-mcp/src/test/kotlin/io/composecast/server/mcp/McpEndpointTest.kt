@@ -57,6 +57,36 @@ class McpEndpointTest {
         } else {
             CheckResult(listOf("items: missing"))
         }
+
+        val traces = mutableListOf(
+            AiTraceSummary(
+                id = 1,
+                appId = "default",
+                screenId = "main",
+                userId = 1,
+                turnId = 10,
+                provider = "openai",
+                model = "claude-sonnet",
+                requestBytes = 2048,
+                messagesCount = 2,
+                status = "ok",
+                latencyMs = 420,
+                detail = null,
+                createdAt = "2026-12-20T18:00:00Z",
+            ),
+        )
+
+        override fun aiTraces(app: String?, limit: Int) = traces.filter { app == null || it.appId == app }.take(limit)
+
+        override suspend fun probeAi() = AiProbeResult(
+            status = "redacted",
+            provider = "openai",
+            model = "claude-sonnet",
+            latencyMs = 180,
+            altered = true,
+            detail = "[PERSON_NAME]",
+            summary = "Provider altered the canary with [PERSON_NAME].",
+        )
     }
 
     private val authoring = FakeAuthoring()
@@ -127,13 +157,14 @@ class McpEndpointTest {
         assertFalse("save_draft" in viewer || "publish" in viewer)
         assertEquals(
             viewer + setOf(
-                "save_draft", "phone_preview_link", "publish", "set_navigation",
+                "save_draft", "phone_preview_link", "publish", "set_navigation", "ai_probe",
                 "set_brand", "set_home_screen", "delete_screen",
                 "save_component", "publish_component", "add_media", "copy_media",
             ),
             editor,
         )
-        assertTrue("get_component" in viewer && "list_media" in viewer)
+        assertTrue("get_component" in viewer && "list_media" in viewer && "get_ai_traces" in viewer)
+        assertFalse("ai_probe" in viewer, "ai_probe is for editors only")
         assertFalse("create_app" in editor, "create_app is for server admins only")
         val admin = names(rpc("admin", "tools/list").result())
         assertEquals(editor + "create_app", admin)
@@ -168,6 +199,18 @@ class McpEndpointTest {
         assertEquals("Navigation published.", call("editor", "set_navigation", """{"json":$nav}""").text())
         assertTrue("\"icon\":\"home\"" in call("viewer", "get_navigation", "{}").text())
         assertEquals(listOf("news"), authoring.published)
+    }
+
+    @Test
+    fun `get_ai_traces and ai_probe return trace metadata and probe results`() = mcpTest {
+        val listed = call("viewer", "get_ai_traces", """{"app":"default","limit":10}""").text()
+        assertTrue("\"screenId\": \"main\"" in listed && "\"latencyMs\": 420" in listed, listed)
+        val filtered = call("viewer", "get_ai_traces", """{"app":"other"}""").text()
+        assertEquals("[]", filtered.trim())
+
+        val probed = call("editor", "ai_probe", "{}").text()
+        assertTrue("\"status\": \"redacted\"" in probed && "\"altered\": true" in probed, probed)
+        assertTrue("[PERSON_NAME]" in probed, probed)
     }
 
     @Test

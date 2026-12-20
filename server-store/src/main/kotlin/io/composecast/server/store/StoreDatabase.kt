@@ -66,14 +66,14 @@ class StoreDatabase private constructor(private val database: Database, private 
 
             val hasScreens = hasTable("screens")
             if (!hasScreens) {
-                createFreshV9()
+                createFresh()
                 return@tx MigrationState.CREATED
             }
             val alreadyV9 = hasColumn("screens", "app_id") && hasColumn("screen_chat_turns", "app_id")
             if (alreadyV9) {
-                // Pre-versioned (user_version = 0) test simulation on an already-v9 database.
+                // Covers both v9 → v10 upgrades and pre-versioned (user_version = 0) test databases.
                 ensureV9Tables()
-                exec("PRAGMA user_version = $SCHEMA_VERSION", explicitStatementType = StatementType.UPDATE)
+                MigrationV10.run(this)
                 return@tx MigrationState.UP_TO_DATE
             }
             migratePreV9(current)
@@ -82,11 +82,13 @@ class StoreDatabase private constructor(private val database: Database, private 
         createdFresh = state == MigrationState.CREATED
         if (state == MigrationState.NEEDS_V9_REBUILD) {
             MigrationV9.run(file)
+            tx { MigrationV10.run(this) }
         }
     }
 
-    private fun JdbcTransaction.createFreshV9() {
+    private fun JdbcTransaction.createFresh() {
         ensureV9Tables()
+        SchemaUtils.create(AiTurnTraces)
         if (Apps.selectAll().empty()) {
             Apps.insert {
                 it[id] = AppSlug.DEFAULT
@@ -212,7 +214,7 @@ class StoreDatabase private constructor(private val database: Database, private 
     private enum class MigrationState { UP_TO_DATE, CREATED, NEEDS_V9_REBUILD }
 
     companion object {
-        const val SCHEMA_VERSION: Int = 9
+        const val SCHEMA_VERSION: Int = 10
 
         fun open(file: Path): StoreDatabase {
             file.toAbsolutePath().parent?.createDirectories()
