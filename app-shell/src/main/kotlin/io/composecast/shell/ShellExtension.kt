@@ -6,6 +6,7 @@ import android.util.Log
 import androidx.annotation.DrawableRes
 import androidx.compose.runtime.Composable
 import io.composecast.android.ComposeCastClient
+import io.composecast.protocol.PublicApp
 
 /** Intent contract between the Preview sticky notification and [ComposeCastActivity] (ADR 0064). */
 object PreviewControls {
@@ -46,6 +47,18 @@ interface ShellExtension {
 
     /** Cancels the sticky Preview controls notification. */
     fun cancelControlsNotification(context: Context) = Unit
+
+    /**
+     * Full-screen "Create app" flow (Preview app only): signs in if needed, creates an app on
+     * [serverRootUrl] via `POST /admin/api/mobile/apps`, and invokes [onCreated] with the new
+     * app's slug and updated public app list. No-op in branded apps.
+     */
+    @Composable
+    fun CreateAppContent(
+        serverRootUrl: String,
+        onCreated: (slug: String, apps: List<PublicApp>) -> Unit,
+        onClose: () -> Unit,
+    ) = onClose()
 
     /**
      * The extension's screen, shown instead of the app until [onClose] (it handles system Back).

@@ -17,7 +17,8 @@ routes live under `/admin/api/mobile/apps/{slug}/…` (legacy `/screens…` and 
 |---|---|---|
 | `POST /admin/api/mobile/login` | `{email, password}` | `{token, email, role, expiresAt, apps: [{slug, name, default, role, canEdit}]}` |
 | `POST /admin/api/mobile/logout` | – (the bearer header) | 204; the token is revoked, all of the user's previews stop |
-| `GET /admin/api/mobile/me` | – | `{email, role, apps: [{slug, name, default, role, canEdit}]}` |
+| `GET /admin/api/mobile/me` | – | `{email, role, apps: [{slug, name, default, role, canEdit}], templates: [{id, name}]}` |
+| `POST /admin/api/mobile/apps` | `{slug, name, template?}` | server admin-only (403 `needs_admin`); 201 + `{slug, name, default, url, apps: [{slug, name, default, url}]}` (409 `exists`, 422 `invalid_app`) |
 | `POST /admin/api/mobile/lessons/{lesson}/approve` · `…/dismiss` | – | 204; server-wide AI lesson decision (T-080, ADR 0062) |
 | `GET /admin/api/mobile/apps/{slug}/brand` (or `/brand`) | – | `{colors, effective: {light, dark}, canEdit}`: the app's light/dark brand colors and effective defaults (`canEdit` is true for app/server admins only) |
 | `PUT /admin/api/mobile/apps/{slug}/brand` (or `/brand`) | `{primaryColor, secondaryColor, backgroundColor, …}` | app/server admin-only (403 `needs_admin`); saves the brand colors and rebuilds every screen of the app |

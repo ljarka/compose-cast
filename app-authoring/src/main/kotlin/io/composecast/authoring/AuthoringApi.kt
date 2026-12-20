@@ -1,6 +1,7 @@
 package io.composecast.authoring
 
 import io.composecast.protocol.Headers
+import io.composecast.protocol.PublicApp
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.HttpClientEngine
 import io.ktor.client.engine.okhttp.OkHttp
@@ -45,6 +46,26 @@ internal data class LoginResult(
     val role: String,
     val expiresAt: String,
     val apps: List<AppAccess> = emptyList(),
+)
+
+@Serializable
+internal data class AppTemplateEntry(val id: String, val name: String)
+
+@Serializable
+internal data class MeResponse(
+    val email: String,
+    val role: String,
+    val apps: List<AppAccess> = emptyList(),
+    val templates: List<AppTemplateEntry> = emptyList(),
+)
+
+@Serializable
+internal data class CreatedAppResponse(
+    val slug: String,
+    val name: String,
+    val default: Boolean = false,
+    val url: String = "",
+    val apps: List<PublicApp> = emptyList(),
 )
 
 @Serializable
@@ -246,7 +267,7 @@ internal class AuthoringApi(serverRootUrl: String, engine: HttpClientEngine? = n
 
     override fun close() = http.close()
 
-    private suspend fun <T> call(
+    internal suspend fun <T> call(
         method: HttpMethod,
         path: String,
         serializer: KSerializer<T>,

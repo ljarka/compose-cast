@@ -3,6 +3,7 @@ package io.composecast.authoring
 import android.content.Context
 import androidx.compose.runtime.Composable
 import io.composecast.android.ComposeCastClient
+import io.composecast.protocol.PublicApp
 import io.composecast.shell.ShellExtension
 
 /**
@@ -22,6 +23,13 @@ class AuthoringExtension : ShellExtension {
         PreviewControlsNotification.show(context, subtitle, icon, shortLabel)
 
     override fun cancelControlsNotification(context: Context) = PreviewControlsNotification.cancel(context)
+
+    @Composable
+    override fun CreateAppContent(
+        serverRootUrl: String,
+        onCreated: (slug: String, apps: List<PublicApp>) -> Unit,
+        onClose: () -> Unit,
+    ) = CreateAppScreen(serverRootUrl = serverRootUrl, onCreated = onCreated, onClose = onClose)
 
     @Composable
     override fun Content(serverRootUrl: String, appSlug: String?, client: ComposeCastClient, onClose: () -> Unit) =

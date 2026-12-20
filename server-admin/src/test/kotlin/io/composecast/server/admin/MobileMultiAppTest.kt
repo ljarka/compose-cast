@@ -124,6 +124,69 @@ internal class MobileMultiAppTest : MobileChatTestBase() {
             assertFalse("homepromo" in prompt, "the default app's component leaked into another app's prompt")
         }
 
+    @Test
+    fun `server admins can create apps via POST apps, non-admins are refused and duplicates conflict`() =
+        host.run(aiClient = ai) { client ->
+            host.auth.createUser("owner@example.com", host.password, Role.ADMIN)
+            val adminToken = json(
+                client.post("$api/login") {
+                    contentType(ContentType.Application.Json)
+                    setBody("""{"email":"owner@example.com","password":"${host.password}"}""")
+                }.bodyAsText(),
+            )["token"]!!.jsonPrimitive.content
+            val me = json(client.call(HttpMethod.Get, "/me", adminToken).bodyAsText())
+            assertTrue(me["templates"]!!.jsonArray.isNotEmpty(), "GET /me lists bundled templates")
+
+            val editor = host.auth.createUser("ed@example.com", host.password, Role.EDITOR)
+            host.apps.setMember("default", editor.id, Role.EDITOR.id)
+            val editorToken = json(
+                client.post("$api/login") {
+                    contentType(ContentType.Application.Json)
+                    setBody("""{"email":"ed@example.com","password":"${host.password}"}""")
+                }.bodyAsText(),
+            )["token"]!!.jsonPrimitive.content
+
+            val refused = client.call(
+                HttpMethod.Post,
+                "/apps",
+                editorToken,
+                """{"slug":"notes","name":"Notes"}""",
+            )
+            assertEquals(HttpStatusCode.Forbidden, refused.status)
+            assertEquals("needs_admin", json(refused.bodyAsText())["code"]!!.jsonPrimitive.content)
+
+            val invalid = client.call(
+                HttpMethod.Post,
+                "/apps",
+                adminToken,
+                """{"slug":"admin","name":"Reserved"}""",
+            )
+            assertEquals(HttpStatusCode.UnprocessableEntity, invalid.status)
+            assertEquals("invalid_app", json(invalid.bodyAsText())["code"]!!.jsonPrimitive.content)
+
+            val created = client.call(
+                HttpMethod.Post,
+                "/apps",
+                adminToken,
+                """{"slug":"notes","name":"Notes","template":"blank"}""",
+            )
+            assertEquals(HttpStatusCode.Created, created.status, created.bodyAsText())
+            val body = json(created.bodyAsText())
+            assertEquals("notes", body["slug"]!!.jsonPrimitive.content)
+            assertEquals("/notes", body["url"]!!.jsonPrimitive.content)
+            assertTrue(body["apps"]!!.jsonArray.any { it.jsonObject["slug"]!!.jsonPrimitive.content == "notes" })
+            assertTrue(host.screens.forApp("notes").list().isNotEmpty(), "blank template seeds a draft screen")
+
+            val dup = client.call(
+                HttpMethod.Post,
+                "/apps",
+                adminToken,
+                """{"slug":"notes","name":"Again"}""",
+            )
+            assertEquals(HttpStatusCode.Conflict, dup.status)
+            assertEquals("exists", json(dup.bodyAsText())["code"]!!.jsonPrimitive.content)
+        }
+
     private fun component(id: String) = ComponentJson.encode(
         ComponentDefinition(
             id = id,

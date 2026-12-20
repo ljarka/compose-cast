@@ -229,14 +229,30 @@ private fun PreviewServerHost(
         current == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             CircularProgressIndicator()
         }
-        current.emptyServer -> EmptyAppsScreen(
-            serverUrl = current.serverRootUrl,
-            onRetry = {
-                resolved = null
-                retrySeq++
-            },
-            onChangeServer = onChangeServer,
-        )
+        current.emptyServer -> {
+            var creatingApp by remember { mutableStateOf(false) }
+            if (creatingApp && extension != null) {
+                extension.CreateAppContent(
+                    serverRootUrl = current.serverRootUrl,
+                    onCreated = { slug, apps ->
+                        creatingApp = false
+                        store.setAppSlug(current.serverRootUrl, slug)
+                        resolved = current.copy(appSlug = slug, apps = apps, emptyServer = false, verified = true)
+                    },
+                    onClose = { creatingApp = false },
+                )
+            } else {
+                EmptyAppsScreen(
+                    serverUrl = current.serverRootUrl,
+                    onCreateApp = if (extension != null) ({ creatingApp = true }) else null,
+                    onRetry = {
+                        resolved = null
+                        retrySeq++
+                    },
+                    onChangeServer = onChangeServer,
+                )
+            }
+        }
         else -> {
             var notificationsBlocked by remember { mutableStateOf(false) }
             val controls = PreviewAppControls(
@@ -246,6 +262,10 @@ private fun PreviewServerHost(
                 onSelectApp = { slug ->
                     store.setAppSlug(current.serverRootUrl, slug)
                     resolved = current.copy(appSlug = slug)
+                },
+                onAppCreated = { slug, apps ->
+                    store.setAppSlug(current.serverRootUrl, slug)
+                    resolved = current.copy(appSlug = slug, apps = apps, emptyServer = false, verified = true)
                 },
                 onChangeServer = onChangeServer,
             )
@@ -304,7 +324,12 @@ private fun ActiveAppHost(
 }
 
 @Composable
-private fun EmptyAppsScreen(serverUrl: String, onRetry: () -> Unit, onChangeServer: () -> Unit) {
+private fun EmptyAppsScreen(
+    serverUrl: String,
+    onCreateApp: (() -> Unit)?,
+    onRetry: () -> Unit,
+    onChangeServer: () -> Unit,
+) {
     Column(
         modifier = Modifier.fillMaxSize().padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -312,11 +337,12 @@ private fun EmptyAppsScreen(serverUrl: String, onRetry: () -> Unit, onChangeServ
     ) {
         Text("No apps on this server", style = MaterialTheme.typography.titleLarge)
         Text(
-            "$serverUrl has no apps yet. Create one in the admin panel, then tap Retry.",
+            "$serverUrl has no apps yet. Create one here or in the admin panel.",
             textAlign = TextAlign.Center,
             style = MaterialTheme.typography.bodyMedium,
         )
-        Button(onClick = onRetry) { Text("Retry") }
+        if (onCreateApp != null) Button(onClick = onCreateApp) { Text("Create app") }
+        OutlinedButton(onClick = onRetry) { Text("Retry") }
         OutlinedButton(onClick = onChangeServer) { Text("Change server") }
     }
 }

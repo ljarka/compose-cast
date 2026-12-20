@@ -259,7 +259,7 @@ private fun showPreviewOverlay(
         true
     }
     overlay == PreviewOverlay.Settings && previewControls != null -> {
-        PreviewSettingsScreen(preview = previewControls, onBack = { onClose(false) })
+        PreviewSettingsScreen(preview = previewControls, extension = extension, onBack = { onClose(false) })
         true
     }
     else -> false
@@ -400,7 +400,20 @@ private fun ErrorState(text: String, onRetry: () -> Unit) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun PreviewSettingsScreen(preview: PreviewAppControls, onBack: () -> Unit) {
+private fun PreviewSettingsScreen(preview: PreviewAppControls, extension: ShellExtension?, onBack: () -> Unit) {
+    var creatingApp by rememberSaveable { mutableStateOf(false) }
+    if (creatingApp && extension != null) {
+        extension.CreateAppContent(
+            serverRootUrl = preview.serverRootUrl,
+            onCreated = { slug, apps ->
+                creatingApp = false
+                preview.onAppCreated(slug, apps)
+                onBack()
+            },
+            onClose = { creatingApp = false },
+        )
+        return
+    }
     BackHandler(onBack = onBack)
     Scaffold(
         topBar = {
@@ -430,13 +443,21 @@ private fun PreviewSettingsScreen(preview: PreviewAppControls, onBack: () -> Uni
                 Text(preview.serverRootUrl, style = MaterialTheme.typography.bodyLarge)
                 Button(onClick = preview.onChangeServer) { Text("Change server") }
             }
-            if (preview.apps.isNotEmpty()) {
+            if (preview.apps.isNotEmpty() || extension != null) {
                 HorizontalDivider()
                 Text(
                     "App",
                     style = MaterialTheme.typography.labelLarge,
                     modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 20.dp, bottom = 8.dp),
                 )
+                if (extension != null) {
+                    ListItem(
+                        headlineContent = { Text("Create app") },
+                        supportingContent = { Text("Add a new app on this server") },
+                        leadingContent = { ChromeIcon("add", "Create app") },
+                        modifier = Modifier.clickable { creatingApp = true },
+                    )
+                }
                 preview.apps.forEach { app ->
                     val selected = app.slug == preview.appSlug
                     ListItem(

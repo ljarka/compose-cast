@@ -14,6 +14,7 @@ internal data class PreviewAppControls(
     val appSlug: String?,
     val apps: List<PublicApp>,
     val onSelectApp: (String) -> Unit,
+    val onAppCreated: (slug: String, apps: List<PublicApp>) -> Unit = { _, _ -> },
     val onChangeServer: () -> Unit,
 )
 

@@ -471,4 +471,54 @@ class AuthoringControllerTest {
         assertEquals(0.5f, downscale(2560, 1000))
         assertEquals(0.5f, downscale(1000, 2560))
     }
+
+    @Test
+    fun `suggestAppSlug normalizes display names into url-safe slugs`() {
+        assertEquals("my-notes-2", suggestAppSlug("  My Notes 2! "))
+        assertEquals("shop", suggestAppSlug("Shop"))
+        assertEquals("", suggestAppSlug("!!!"))
+        assertEquals("a".repeat(32), suggestAppSlug("a".repeat(40)))
+    }
+
+    @Test
+    fun `CreateAppController loads templates, detects non-admins and creates an app`() {
+        store.put(server, Session("t0k", "admin@x.com"))
+        answer(
+            HttpMethod.Get,
+            "/me",
+            """{"email":"admin@x.com","role":"admin","apps":[],"templates":[{"id":"blank","name":"Blank"}]}""",
+        )
+        answer(
+            HttpMethod.Post,
+            "/apps",
+            """{"slug":"notes","name":"Notes","default":false,"url":"/notes",""" +
+                """"apps":[{"slug":"default","name":"Default","default":true,"url":"/default"},""" +
+                """{"slug":"notes","name":"Notes","default":false,"url":"/notes"}]}""",
+            HttpStatusCode.Created,
+        )
+        val create = CreateAppController(server, api, store, CoroutineScope(job + Dispatchers.Unconfined))
+        create.loadMe()
+        settle()
+        assertTrue(create.isAdmin)
+        assertEquals(listOf(AppTemplateEntry("blank", "Blank")), create.templates)
+
+        var createdSlug: String? = null
+        var createdCount = 0
+        create.create(" Notes ", " Notes ", "blank") { slug, apps ->
+            createdSlug = slug
+            createdCount = apps.size
+        }
+        settle()
+        assertEquals("notes", createdSlug)
+        assertEquals(2, createdCount)
+        assertEquals(
+            """{"slug":"notes","name":"Notes","template":"blank"}""",
+            (requests.last().body as TextContent).text,
+        )
+
+        answer(HttpMethod.Get, "/me", """{"email":"ed@x.com","role":"editor","apps":[]}""")
+        create.loadMe()
+        settle()
+        assertFalse(create.isAdmin)
+    }
 }

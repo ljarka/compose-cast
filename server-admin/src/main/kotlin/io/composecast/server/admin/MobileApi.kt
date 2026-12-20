@@ -7,6 +7,7 @@ import io.composecast.server.store.ScreenChatStore
 import io.composecast.server.store.ScreenStore
 import io.composecast.server.store.ServerSettingsStore
 import io.composecast.server.store.SettingsStore
+import io.composecast.templates.AppTemplates
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
@@ -94,9 +95,20 @@ internal fun Route.mobileApi(deps: MobileApi) = route("/api/mobile") {
                     put("email", call.adminUser.email)
                     put("role", call.adminUser.role.id)
                     putApps(call.adminUser, deps.stores.apps)
+                    putJsonArray("templates") {
+                        AppTemplates.all.forEach { t ->
+                            add(
+                                buildJsonObject {
+                                    put("id", t.id)
+                                    put("name", t.manifest.name)
+                                },
+                            )
+                        }
+                    }
                 },
             )
         }
+        post("/apps") { call.createMobileApp(deps) }
         // Server-wide AI lessons (ADR 0062).
         post("/lessons/{lesson}/approve") { call.decideServerLesson(approve = true) }
         post("/lessons/{lesson}/dismiss") { call.decideServerLesson(approve = false) }

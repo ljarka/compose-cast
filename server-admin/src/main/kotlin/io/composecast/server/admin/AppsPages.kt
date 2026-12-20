@@ -15,7 +15,11 @@ import io.ktor.server.routing.Route
 import io.ktor.server.routing.get
 import io.ktor.server.routing.post
 import io.ktor.server.routing.route
+import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonArray
 
 /**
  * Top-level Apps list (`/admin/apps`, T-091, ADR 0062): always the landing page of `/admin`
@@ -87,6 +91,54 @@ internal fun Route.appsPages(stores: AdminStores, publishing: AppPublishing) {
             call.seeOther("/admin/apps?deleted")
         }
     }
+}
+
+@Serializable
+private data class NewMobileAppRequest(val slug: String = "", val name: String = "", val template: String? = null)
+
+/** `POST /admin/api/mobile/apps`: server-admin app creation from the Preview app. */
+internal suspend fun ApplicationCall.createMobileApp(deps: MobileApi) {
+    if (adminUser.role != Role.ADMIN) {
+        return error(HttpStatusCode.Forbidden, "needs_admin", "Only a server admin can create apps.")
+    }
+    val req = decode(NewMobileAppRequest.serializer()) ?: return
+    val slug = req.slug.trim().lowercase()
+    val name = req.name.trim()
+    val templateId = req.template.orEmpty().trim()
+    val problem = validateNewApp(slug, name, templateId, deps.stores.apps)
+    if (problem != null) {
+        val exists = deps.stores.apps.get(slug) != null
+        return error(
+            if (exists) HttpStatusCode.Conflict else HttpStatusCode.UnprocessableEntity,
+            if (exists) "exists" else "invalid_app",
+            problem,
+        )
+    }
+    val created = deps.stores.apps.create(slug, name, by = adminUser.email)
+    if (templateId.isNotEmpty()) {
+        applyTemplateToNewApp(templateId, slug, name, deps.stores, deps.publishing)
+    }
+    respondJson(
+        buildJsonObject {
+            put("slug", created.slug)
+            put("name", created.name)
+            put("default", created.isDefault)
+            put("url", "/${created.slug}")
+            putJsonArray("apps") {
+                deps.stores.apps.list().forEach { app ->
+                    add(
+                        buildJsonObject {
+                            put("slug", app.slug)
+                            put("name", app.name)
+                            put("default", app.isDefault)
+                            put("url", "/${app.slug}")
+                        },
+                    )
+                }
+            }
+        },
+        HttpStatusCode.Created,
+    )
 }
 
 internal fun validateNewApp(slug: String, name: String, templateId: String, apps: AppStore): String? = when {

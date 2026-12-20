@@ -216,7 +216,7 @@ private fun AuthoringTopBar(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun frameBarColors() = if (isSystemInDarkTheme()) {
+internal fun frameBarColors() = if (isSystemInDarkTheme()) {
     TopAppBarDefaults.topAppBarColors(
         containerColor = MaterialTheme.colorScheme.surface,
         titleContentColor = MaterialTheme.colorScheme.onSurface,
@@ -233,7 +233,7 @@ private fun frameBarColors() = if (isSystemInDarkTheme()) {
 }
 
 @Composable
-private fun LoginForm(serverUrl: String, busy: Boolean, modifier: Modifier, onLogin: (String, String) -> Unit) {
+internal fun LoginForm(serverUrl: String, busy: Boolean, modifier: Modifier, onLogin: (String, String) -> Unit) {
     var email by rememberSaveable { mutableStateOf("") }
     var password by remember { mutableStateOf("") } // never saved into the instance state
     Column(modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
