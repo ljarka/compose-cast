@@ -7,27 +7,36 @@ Depends on: T-090 (T-092 for the chat) · Module: app-shell, app-preview, app-au
 
 "W compose-cast preview na ekranie Settings powinna być też możliwość wyboru aplikacji jak się
 podepnie serwer https://cast.jarka.club i testować dowolną z nich" (2026-12-20). Owner's choice:
-a link selects the app, Settings switches, the last choice is remembered per server.
+switching apps exists **only** in `compose-cast-preview` (branded/template apps stay pinned to one
+`https://host/{slug}` URL); a link selects the app, Settings switches, the last choice is remembered
+per server, and switching never signs out of the authoring chat.
 
 ## Do
 
-1. `ComposeCastClient.getApps()` (`GET /apps`; 404 = an older server = one app at the root).
+1. `GET /apps` client call (in `app-shell` or `ComposeCastClient.getApps()` — called against the
+   **server root**, never an app URL; 404 = an older server = one app at the root). Keep app
+   switching strictly inside `app.preview=true` (`app-preview` / `app-shell`).
 2. `PreviewConnection`: stores the server root and, **per server**, the chosen slug
-   (`SharedPreferences` key per server URL). A link `composecast://connect?url=https://host/allegro`
-   (from `/allegro/connect`) is split into server root + slug using `/apps` (the slug is the URL's
-   last path segment when `/apps` lists it); the app's URL = root + `/{slug}`.
+   (`SharedPreferences` key per server root URL). Both a link
+   `composecast://connect?url=https://host/allegro` (from `/allegro/connect`) and a manually typed
+   `https://host/allegro` are split into `serverRootUrl` + `appSlug` by probing `/apps` on the URL
+   first and, on 404, on the parent path without the last segment (matching `slug` in `/apps`); the
+   app's client URL = `serverRootUrl + "/$appSlug"`.
 3. Connecting a server without a slug: one app → open it; several → the remembered app, else the
-   default app (the user can switch in Settings).
+   default app (the user can switch in Settings); 0 apps → show empty/error state.
 4. Settings (`PreviewSettingsScreen`): under the server address, an **App** row listing `/apps`
    (name + slug, the current one checked); choosing one restarts the flow on that app (new client,
-   new navigation and brand, back stack cleared). Hidden when the server has one app.
-5. The authoring chat (`app-authoring`) follows the chosen app.
+   new navigation and brand, back stack cleared) while keeping the authoring chat session.
+5. `ShellExtension.Content` receives `serverRootUrl` + `appSlug`, so the authoring chat
+   (`app-authoring`) follows the chosen app without signing out.
 
 ## Done when
 
-- Unit tests: link parsing with and without a slug, per-server memory, older server without `/apps`.
+- Unit tests: link and typed-URL parsing with and without a slug, per-server memory, older server
+  without `/apps`, 0 apps.
 - Maestro flow `app-preview/maestro/switch-app.yaml`: connect to a server with two apps, switch in
-  Settings, the other app's `main` shows; restart keeps the choice (verified on the emulator, rule 5).
+  Settings, the other app's `main` shows; restart keeps the choice; authoring chat stays signed in
+  (verified on the emulator, rule 5).
 - `app-preview/AGENTS.md`, `app-shell/AGENTS.md`, `docs/guides/android-sdk.md` (server URL with a
   slug), README "Preview app" section, `docs/feature-checklist.md`, history.
 

@@ -120,7 +120,7 @@ navigation and settings. App URLs are `https://host/{slug}`; the default app sta
 |---|---|---|
 | M1 | Apps in the admin database: `apps`, `app_members`, `app_id` everywhere, migration into `default` (T-089) | A v8 database migrates into `default` with every row kept; two apps may share screen ids |
 | M2 | Serve every app under `/{slug}`, the default also at `/`, public `GET /apps` (T-090) | Two apps serve different `main` screens; installed apps on the root URL unchanged |
-| M3 | Admin: apps list, create (empty/template), rename, delete, app context, roles per app (T-091) | An editor of one app cannot see another; a single-app server looks as today |
+| M3 | Admin: apps list (always), create (empty/template), rename, delete (incl. last), app context, per-app edit roles (T-091) | `/admin` opens the apps list; an editor of app A views app B read-only and cannot edit it |
 | M4 | Agent tokens and the phone authoring chat per app (T-092) | A token of app A cannot touch app B |
 | M5 | Preview app: choose the app in Settings, link selects it, remembered per server (T-093) | Switching the app in Settings shows the other app's `main` on the emulator |
 

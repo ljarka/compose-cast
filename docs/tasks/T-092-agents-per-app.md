@@ -14,11 +14,17 @@ An agent (Claude Code over MCP) and the phone authoring chat (T-079) work on one
    app from the token; `ScreenAuthoring` is per app. The `claude mcp add` snippet names the app
    (e.g. server name `compose-cast-allegro`). Tool descriptions mention which app they edit
    (`get_app` or the app in `get_brand`'s result).
-2. Mobile API (`/admin/api/mobile`, authoring chat): the app comes with each request
-   (`/admin/api/mobile/apps/{slug}/…`, or a header the client always sends — pick one and record
-   it in `server-admin/AGENTS.md`); sign-in returns the apps the user may edit.
-3. `app-authoring`: uses the app the Preview app is connected to (T-093 supplies it; until then the
-   default app); a user without a role in that app sees "no access to <app>".
+2. Mobile API (`/admin/api/mobile`, authoring chat): mounted at the **server root** (one login
+   session per server across all apps — never logs out when switching apps); the app comes with each
+   request (`/admin/api/mobile/apps/{slug}/…`, or a header the client always sends — pick one and
+   record it in `server-admin/AGENTS.md`); sign-in returns the apps and the user's role per app;
+   AI lessons endpoints stay server-wide.
+3. `ShellExtension` (`app-shell`) & `app-authoring`: pass both `serverRootUrl` (for
+   `/admin/api/mobile` and `TokenStore` so switching apps keeps the session) and `appSlug` (the app
+   the Preview app is connected to; T-093 supplies it, until then the default app). Switching apps
+   in the Preview app keeps the user signed in and lets them chat/edit across all apps they have
+   edit access to; on an app where the user is read-only (`viewer`), show "read-only access to
+   <app>".
 
 ## Done when
 
