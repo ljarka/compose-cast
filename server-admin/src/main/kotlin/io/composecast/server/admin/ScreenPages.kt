@@ -1,5 +1,6 @@
 package io.composecast.server.admin
 
+import io.composecast.protocol.NavigationConfig
 import io.composecast.protocol.ScreenDefinition
 import io.composecast.protocol.ScreenJson
 import io.composecast.server.store.ScreenStore
@@ -38,7 +39,7 @@ internal fun Route.screenPages(screens: ScreenStore, settings: SettingsStore, pu
         get {
             call.respondTemplate(
                 "admin/screens.ftl",
-                call.page("Screens") + mapOf("screens" to rows(screens, settings)),
+                call.page("Screens") + mapOf("screens" to rows(screens, settings, publishing.navigation())),
             )
         }
         post {
@@ -58,7 +59,7 @@ internal fun Route.screenPages(screens: ScreenStore, settings: SettingsStore, pu
                     "admin/screens.ftl",
                     call.page("Screens") +
                         mapOf(
-                            "screens" to rows(screens, settings),
+                            "screens" to rows(screens, settings, publishing.navigation()),
                             "error" to error,
                             "newId" to id,
                             "newTitle" to title,
@@ -166,7 +167,11 @@ internal fun Route.screenPages(screens: ScreenStore, settings: SettingsStore, pu
                     call.response.status(HttpStatusCode.UnprocessableEntity)
                     return@post call.respondTemplate(
                         "admin/screens.ftl",
-                        call.page("Screens") + mapOf("screens" to rows(screens, settings), "homeError" to failure),
+                        call.page("Screens") +
+                            mapOf(
+                                "screens" to rows(screens, settings, publishing.navigation()),
+                                "homeError" to failure,
+                            ),
                     )
                 }
                 call.seeOther("/admin/screens")
@@ -178,7 +183,11 @@ internal fun Route.screenPages(screens: ScreenStore, settings: SettingsStore, pu
                     call.response.status(HttpStatusCode.UnprocessableEntity)
                     return@post call.respondTemplate(
                         "admin/screens.ftl",
-                        call.page("Screens") + mapOf("screens" to rows(screens, settings), "homeError" to failure),
+                        call.page("Screens") +
+                            mapOf(
+                                "screens" to rows(screens, settings, publishing.navigation()),
+                                "homeError" to failure,
+                            ),
                     )
                 }
                 call.seeOther("/admin/screens")
@@ -256,7 +265,7 @@ private val NOTICES = mapOf(
     "draftReverted" to "Draft reverted: showing the last published version.",
 )
 
-private fun rows(screens: ScreenStore, settings: SettingsStore): List<Map<String, Any>> {
+private fun rows(screens: ScreenStore, settings: SettingsStore, navigation: NavigationConfig): List<Map<String, Any>> {
     val home = settings[SettingsStore.HOME_SCREEN]?.takeIf { it.isNotBlank() } ?: "main"
     return ordered(screens.list(), settings[SettingsStore.SCREEN_ORDER]).map { stored ->
         val json = stored.draftJson ?: stored.liveJson
@@ -270,6 +279,8 @@ private fun rows(screens: ScreenStore, settings: SettingsStore): List<Map<String
             "isLive" to (stored.liveJson != null),
             *timeFields("publishedAt", stored.publishedAt).toTypedArray(),
             "publishedBy" to stored.publishedBy.orEmpty(),
+            // T-088: the thumbnail's toolbar and tabs, like the editor's phone frame (empty = invalid screen).
+            "chrome" to (parsed?.let { thumbChrome(phoneChrome(it, navigation, home)) } ?: emptyMap()),
         )
     }
 }

@@ -148,8 +148,18 @@
     .screen-card.no-thumb { min-height: 0; }
     .screen-grid[data-sortable] .screen-card { cursor: grab; }
     .screen-grid[data-sortable] .screen-card.dragging { opacity: .45; cursor: grabbing; }
-    .screen-thumb img { display: block; width: 90px; height: auto; aspect-ratio: 1078 / 2399; border: 4px solid #1d1d1f;
-      border-radius: 10px; background: var(--phone-bg); object-fit: cover; }
+    /* The thumbnail is a small phone: the app's toolbar (T-088), the rendered screen, the app's tabs. */
+    .thumb-phone { --chrome-bg: #f3f0f7; --chrome-fg: #1d1b20; --chrome-muted: #49454f; --chrome-indicator: #e2dcf0;
+      display: flex; flex-direction: column; width: 90px; aspect-ratio: 1078 / 2399; box-sizing: content-box; border: 4px solid #1d1d1f;
+      border-radius: 10px; overflow: hidden; background: var(--phone-bg); }
+    .thumb-phone:has(img[data-preview-theme="dark"]) { --chrome-bg: #211f26; --chrome-fg: #e6e0e9; --chrome-muted: #cac4d0; --chrome-indicator: #4a4458; }
+    .screen-thumb img { display: block; width: 100%; flex: 1; min-height: 0; height: auto; object-fit: cover; object-position: top; background: var(--phone-bg); }
+    .thumb-bar { display: flex; align-items: center; gap: 3px; flex: none; height: 13px; padding: 0 4px; background: var(--chrome-bg); color: var(--chrome-fg); }
+    .thumb-bar-title { flex: 1; height: 3px; border-radius: 2px; background: currentColor; opacity: .35; margin-right: 6px; max-width: 34px; }
+    .thumb-bar svg, .thumb-tab svg { width: 7px; height: 7px; fill: currentColor; flex: none; }
+    .thumb-tabs { display: flex; justify-content: space-around; align-items: center; flex: none; height: 16px; background: var(--chrome-bg); color: var(--chrome-muted); }
+    .thumb-tab { display: inline-flex; align-items: center; justify-content: center; width: 14px; height: 8px; border-radius: 4px; }
+    .thumb-tab.selected { color: var(--chrome-fg); background: var(--chrome-indicator); }
     .screen-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; padding-right: 28px; }
     .screen-title { font-size: 16px; font-weight: 600; color: var(--fg); text-decoration: none; overflow-wrap: anywhere; }
     .screen-title::after { content: ""; position: absolute; inset: 0; border-radius: 14px; } /* the whole card is the link */

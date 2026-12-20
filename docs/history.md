@@ -1187,3 +1187,6 @@ README roadmap's "Etap" numbers.
      Wasm player's frame draws the same bars as the static phone image; the player gets the phone's
      height minus the bars (restarted when a save shows or hides one), and both frames follow
      Light/Dark (`data-chrome-theme`).
+209. **Toolbar and tabs on the screens list's thumbnails** (2026-12-20, owner; T-088): every screen
+     card's thumbnail is a small phone with the screen's toolbar (navigation icon, actions, a line for
+     the title) and the app's tabs, computed with the list (`thumbChrome`).

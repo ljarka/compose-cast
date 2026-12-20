@@ -63,4 +63,12 @@ class PhoneChromeTest {
         )
         assertFalse(phoneChrome(screen("main", """, "toolbar": {"hidden": true}"""), tabs, "main").toolbar)
     }
+
+    @Test
+    fun `a thumbnail gets the same bars as paths only`() {
+        val thumb = thumbChrome(phoneChrome(screen("detail"), tabs, homeScreen = "main"))
+        assertEquals(true, thumb["toolbar"])
+        assertEquals(chromeIconPaths["arrow_back"], thumb["navigation"])
+        assertEquals(listOf(false, false), (thumb["tabs"] as List<*>).map { (it as Map<*, *>)["selected"] })
+    }
 }

@@ -24,6 +24,11 @@ Roadmap: I2 follow-up (owner 2026-12-20) · Depends on: T-086, T-087 · Module: 
   render; the player is created with the phone's height (411×914 dp) minus the shown bars and
   restarted when a save shows or hides a bar; `data-chrome-theme` on both frames follows Light/Dark.
 
+- Screens list thumbnails (owner 2026-12-20: "Czy podglądy ekranów na admin:screens.header też
+  mogłyby mieć toolbar i bottom navigation menu?"): `.thumb-phone` = a small phone with the same bars
+  (`thumbChrome`, paths only; a line instead of the title, unreadable at 90 px) around `thumb.png`,
+  computed with the list (`rows`), light/dark with the thumbnail.
+
 ## Verify
 
 `./gradlew :server-admin:test --tests '*PhoneChromeTest'`, `:server-admin:playwrightTest --tests

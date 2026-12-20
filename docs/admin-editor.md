@@ -137,7 +137,8 @@ How the screen-building parts of the admin panel (`server-admin`) work and why. 
   `…/phone-chrome.json` (title, back arrow or X unless the screen is a tab's first screen or the home
   screen, the screen's actions, the tabs with this screen's tab selected) after every save. Icons are
   the SDK's vectors (`chrome-icons.json`). The interactive (Wasm) preview has the same bars; its
-  player gets the phone's height minus them and restarts when a save shows or hides one.
+  player gets the phone's height minus them and restarts when a save shows or hides one. The
+  screens list's thumbnails are small phones with the same bars (`thumbChrome`).
 - **Selection frame on the phone:** with a component selected, the image is
   `phone.png?node=<path>` and `PreviewHighlight` frames that component with a 3 dp `#FF2D9B` border
   in the JSON rendered for this image only (never saved). RC paints a border under the content

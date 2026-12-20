@@ -32,7 +32,22 @@
     <article class="screen-card<#if !phone> no-thumb</#if>" data-screen-id="${s.id}"<#if canEdit> draggable="true"</#if>>
       <#if phone>
       <a class="screen-thumb" href="/admin/screens/${s.id?url}" tabindex="-1" aria-hidden="true" draggable="false">
-        <img data-theme-thumb="true" data-base-src="/admin/screens/${s.id?url}/thumb.png" width="90" height="200" loading="lazy" alt="" draggable="false">
+        <span class="thumb-phone">
+          <#-- T-088: the app's toolbar and tabs (not in the rendered document), as on the phone. -->
+          <#if (s.chrome.toolbar)!false>
+          <span class="thumb-bar">
+            <#if s.chrome.navigation?has_content><svg viewBox="0 0 24 24"><path d="${s.chrome.navigation}"/></svg></#if>
+            <span class="thumb-bar-title"></span>
+            <#list s.chrome.actions as a><#if a?has_content><svg viewBox="0 0 24 24"><path d="${a}"/></svg></#if></#list>
+          </span>
+          </#if>
+          <img data-theme-thumb="true" data-base-src="/admin/screens/${s.id?url}/thumb.png" width="90" height="200" loading="lazy" alt="" draggable="false">
+          <#if (s.chrome.tabs)?? && s.chrome.tabs?has_content>
+          <span class="thumb-tabs">
+            <#list s.chrome.tabs as t><span class="thumb-tab<#if t.selected> selected</#if>"><#if t.icon?has_content><svg viewBox="0 0 24 24"><path d="${t.icon}"/></svg></#if></span></#list>
+          </span>
+          </#if>
+        </span>
       </a>
       </#if>
       <div class="screen-info">

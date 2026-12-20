@@ -13,7 +13,7 @@ headings in `server-admin`.
 
 | ID | Template | Handler | Description |
 |---|---|---|---|
-| `admin:screens.header` | `screens.ftl` | `ScreenPages.kt` | Screens list page title, quick-action cards (Templates, Components; `brandIcon` SVGs in the logo's style), screen cards grid (editors drag cards to reorder; saved per app, admin display only) |
+| `admin:screens.header` | `screens.ftl` | `ScreenPages.kt` | Screens list page title, quick-action cards (Templates, Components; `brandIcon` SVGs in the logo's style), screen cards grid (editors drag cards to reorder; saved per app, admin display only; thumbnails with the app's toolbar and tabs, T-088) |
 | `admin:screens.new` | `screens.ftl` | `ScreenPages.kt` | "New screen" creation form (`POST /admin/screens`) |
 
 ## Visual screen editor (`/admin/screens/{id}` and `/admin/screens/{id}/visual`)

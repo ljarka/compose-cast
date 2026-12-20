@@ -127,9 +127,9 @@ history — do not edit by hand (`check-docs.sh` fails when it is stale). Detail
 
 ## Recent work (docs/history.md)
 
+- Toolbar and tabs on the screens list's thumbnails
 - Toolbar and bottom navigation in the interactive preview
 - The admin phone preview draws the toolbar and bottom navigation
 - The Preview app and no-code apps draw the server's chrome
 - Native toolbar and bottom navigation from the server
 - Agents page
-- MCP tools for agents

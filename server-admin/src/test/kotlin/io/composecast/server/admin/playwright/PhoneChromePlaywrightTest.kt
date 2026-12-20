@@ -32,6 +32,19 @@ class PhoneChromePlaywrightTest {
                 val page = context.newPage()
                 env.loginAsAdmin(page)
 
+                // The screens list: every thumbnail is a small phone with the screen's bars.
+                page.navigate("/admin/screens")
+                val contactsThumb = page.locator(".screen-card[data-screen-id='contacts'] .thumb-phone")
+                assertThat(contactsThumb.locator(".thumb-bar svg")).hasCount(1) // + only, no back arrow
+                assertThat(contactsThumb.locator(".thumb-tab")).hasCount(2)
+                assertThat(contactsThumb.locator(".thumb-tab.selected")).hasCount(1)
+                val aboutThumb = page.locator(".screen-card[data-screen-id='about'] .thumb-phone")
+                assertThat(aboutThumb.locator(".thumb-bar")).hasCount(0)
+                assertThat(aboutThumb.locator(".thumb-tab.selected")).hasCount(1)
+                val detailThumb = page.locator(".screen-card[data-screen-id='detail'] .thumb-phone")
+                assertThat(detailThumb.locator(".thumb-bar svg")).hasCount(1) // the back arrow
+                assertThat(detailThumb.locator(".thumb-tabs")).hasCount(0)
+
                 // A tab's first screen: no back arrow, its action, both tabs, its tab selected.
                 page.navigate("/admin/screens/contacts/visual?node=")
                 val topbar = page.locator("#phone-topbar")

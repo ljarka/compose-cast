@@ -94,3 +94,14 @@ internal suspend fun ApplicationCall.respondPhoneChrome(screens: ScreenStore, pu
     val model = phoneChrome(screen, publishing.navigation(), home)
     respondText(Json.encodeToString(PhoneChrome.serializer(), model), ContentType.Application.Json)
 }
+
+/**
+ * [chrome] for a screen card's thumbnail (`screens.ftl`): the same bars, as a Freemarker model.
+ * Titles stay out: at 90 px they would not be readable, the card shows the title beside it.
+ */
+internal fun thumbChrome(chrome: PhoneChrome): Map<String, Any> = mapOf(
+    "toolbar" to chrome.toolbar,
+    "navigation" to chrome.navigation?.path.orEmpty(),
+    "actions" to chrome.actions.map { it.path.orEmpty() },
+    "tabs" to chrome.tabs.map { mapOf("icon" to it.icon.orEmpty(), "selected" to it.selected) },
+)
