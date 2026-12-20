@@ -5,16 +5,12 @@
 #     app-preview/maestro/switch-app.yaml
 appId: io.composecast.preview
 ---
-- launchApp
-- runFlow:
-    when:
-      visible: "Settings"
-    commands:
-      - tapOn: "Settings"
-      - tapOn: "Change server"
+- launchApp:
+    clearState: true
 - assertVisible: "Connect to your server"
 - tapOn: "Server address"
 - inputText: ${SERVER}
+- hideKeyboard
 - tapOn: "Connect"
 - extendedWaitUntil:
     visible: "Settings"
