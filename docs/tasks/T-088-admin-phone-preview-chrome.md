@@ -19,6 +19,11 @@ Roadmap: I2 follow-up (owner 2026-12-20) · Depends on: T-086, T-087 · Module: 
   scrolling phone frame (light and dark); redrawn after every save with the phone image. The PNG and
   the click-to-select overlay are unchanged (the chrome is outside the RC document).
 
+- Interactive (Wasm) preview (owner 2026-12-20: "Dodaj toolbar i nawigację do podglądu
+  interaktywnego"): `#phone-interactive-topbar`/`#phone-interactive-tabs` around the player, the same
+  render; the player is created with the phone's height (411×914 dp) minus the shown bars and
+  restarted when a save shows or hides a bar; `data-chrome-theme` on both frames follows Light/Dark.
+
 ## Verify
 
 `./gradlew :server-admin:test --tests '*PhoneChromeTest'`, `:server-admin:playwrightTest --tests
@@ -26,4 +31,4 @@ Roadmap: I2 follow-up (owner 2026-12-20) · Depends on: T-086, T-087 · Module: 
 
 ## Follow-ups
 
-- The interactive (Wasm) preview has no chrome yet; template and component thumbnails stay bare.
+- Template and component thumbnails stay bare (no app around them).

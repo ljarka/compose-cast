@@ -299,7 +299,9 @@
       </div>
       <div id="phone-interactive-stage" class="phone-stage phone-interactive-stage"
         data-rc-url="/admin/screens/${id?url}/preview.rc" hidden>
+        <div id="phone-interactive-topbar" class="phone-topbar" hidden></div>
         <div id="phone-interactive-host" class="phone-interactive-host"></div>
+        <div id="phone-interactive-tabs" class="phone-tabs" hidden></div>
       </div>
       <div id="phone-interactive-status" class="phone-interactive-status muted" hidden></div>
       <p id="phone-static-help" class="muted help">Drawn by the app's own player from the saved draft. Updates on every save. Click a component on the phone to select it (click again to select its container).
@@ -812,6 +814,14 @@
     const topbar = document.getElementById("phone-topbar");
     const tabs = document.getElementById("phone-tabs");
     if (!topbar || !tabs) return;
+    // The static frame and the interactive (Wasm) frame both draw the bars.
+    const topbars = [...document.querySelectorAll(".phone-stage .phone-topbar")];
+    const tabBars = [...document.querySelectorAll(".phone-stage .phone-tabs")];
+    const stages = [...document.querySelectorAll(".phone-stage")];
+    function applyTheme(theme) { stages.forEach((stage) => { stage.dataset.chromeTheme = theme; }); }
+    const themeImg = document.getElementById("screen-phone-img");
+    applyTheme(window.composeCastPreviewTheme && themeImg ? window.composeCastPreviewTheme(themeImg) : "light");
+    document.addEventListener("composecast:preview-theme", (e) => { if (e.detail && e.detail.theme) applyTheme(e.detail.theme); });
     const svgNs = "http://www.w3.org/2000/svg";
     function icon(item, cls) {
       const box = document.createElement("span");
@@ -830,19 +840,20 @@
       }
       return box;
     }
-    function render(chrome) {
-      topbar.replaceChildren();
-      topbar.hidden = !chrome.toolbar;
-      if (chrome.toolbar) {
-        if (chrome.navigation) topbar.appendChild(icon(chrome.navigation, "phone-chrome-icon"));
-        const title = document.createElement("span");
-        title.className = "phone-topbar-title";
-        title.textContent = chrome.title;
-        topbar.appendChild(title);
-        chrome.actions.forEach((action) => topbar.appendChild(icon(action, "phone-chrome-icon")));
-      }
-      tabs.replaceChildren();
-      tabs.hidden = chrome.tabs.length === 0;
+    function renderTopbar(bar, chrome) {
+      bar.replaceChildren();
+      bar.hidden = !chrome.toolbar;
+      if (!chrome.toolbar) return;
+      if (chrome.navigation) bar.appendChild(icon(chrome.navigation, "phone-chrome-icon"));
+      const title = document.createElement("span");
+      title.className = "phone-topbar-title";
+      title.textContent = chrome.title;
+      bar.appendChild(title);
+      chrome.actions.forEach((action) => bar.appendChild(icon(action, "phone-chrome-icon")));
+    }
+    function renderTabs(bar, chrome) {
+      bar.replaceChildren();
+      bar.hidden = chrome.tabs.length === 0;
       chrome.tabs.forEach((tab) => {
         const item = document.createElement("span");
         item.className = "phone-tab" + (tab.selected ? " selected" : "");
@@ -851,8 +862,13 @@
         label.className = "phone-tab-label";
         label.textContent = tab.label;
         item.appendChild(label);
-        tabs.appendChild(item);
+        bar.appendChild(item);
       });
+    }
+    function render(chrome) {
+      topbars.forEach((bar) => renderTopbar(bar, chrome));
+      tabBars.forEach((bar) => renderTabs(bar, chrome));
+      document.dispatchEvent(new CustomEvent("composecast:phone-chrome"));
     }
     window.composeCastReloadPhoneChrome = async function () {
       try {
@@ -1084,7 +1100,7 @@
         await ensureRcCmpScript();
         if (!interactiveActive) return;
         const w = Math.max(240, Math.round(interactiveHost.clientWidth || 280));
-        const h = Math.round((w * 914) / 411);
+        const h = interactivePlayerHeight(w);
         const density = Number((w / 411).toFixed(4));
         if (!interactivePlayer) {
           interactivePlayer = window.RcCmp.createPlayer(interactiveHost, {
@@ -1109,6 +1125,14 @@
       }
     }
 
+    // T-087/T-088: the toolbar and tabs take their place on the phone, as in the app: the player gets
+    // the phone's height (411×914 dp) minus the bars drawn around it.
+    function interactivePlayerHeight(w) {
+      const bars = [...interactiveStage.querySelectorAll(".phone-topbar, .phone-tabs")]
+        .filter((bar) => !bar.hidden).reduce((sum, bar) => sum + bar.offsetHeight, 0);
+      return Math.max(200, Math.round((w * 914) / 411) - bars);
+    }
+
     function stopInteractive() {
       interactiveActive = false;
       interactiveBtn.setAttribute("aria-pressed", "false");
@@ -1130,6 +1154,19 @@
       window.composeCastReloadInteractive = function () {
         if (interactiveActive && interactivePlayer) loadInteractiveDoc();
       };
+      // A save that shows or hides a bar changes the room left for the screen: start the player again.
+      let lastBars = null;
+      document.addEventListener("composecast:phone-chrome", function () {
+        const bars = [...interactiveStage.querySelectorAll(".phone-topbar, .phone-tabs")].map((b) => b.hidden).join();
+        const changed = lastBars !== null && bars !== lastBars;
+        lastBars = bars;
+        if (changed && interactiveActive && interactivePlayer) {
+          if (interactivePlayer.destroy) interactivePlayer.destroy();
+          interactivePlayer = null;
+          interactiveHost.replaceChildren();
+          startInteractive();
+        }
+      });
     }
   })();
 </script>

@@ -66,7 +66,8 @@ What already existed:
   the RC document alone: `phone-chrome.json` (draft else live; back arrow unless the screen is a
   tab's first screen or, without tabs, the home screen) with the SDK's own vectors as SVG paths
   (`chrome-icons.json`, checked by sdk-android's `ChromeIconsSvgTest`).
-- Not yet: the interactive (Wasm) preview has no chrome;
+- The interactive (Wasm) preview draws the same bars; its player gets the phone's height minus them.
+- Not yet:
   per-screen overflow menus; badges on tabs; a navigation rail for tablets.
 
 ## How to verify it still holds

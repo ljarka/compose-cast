@@ -1183,3 +1183,7 @@ README roadmap's "Etap" numbers.
      editor's phone frame shows the screen's top app bar and the app's tabs in HTML around the
      rendered PNG (`phone-chrome.json`), with the SDK's icon vectors as SVG paths (`chrome-icons.json`,
      kept equal by `ChromeIconsSvgTest`).
+208. **Toolbar and bottom navigation in the interactive preview** (2026-12-20, owner; T-088): the
+     Wasm player's frame draws the same bars as the static phone image; the player gets the phone's
+     height minus the bars (restarted when a save shows or hides one), and both frames follow
+     Light/Dark (`data-chrome-theme`).

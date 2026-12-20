@@ -175,7 +175,7 @@
     .phone-canvas { position: relative; width: 100%; }
     /* T-087: the app's native chrome around the rendered screen, pinned while the screen scrolls. */
     .phone-stage { --chrome-bg: #f3f0f7; --chrome-fg: #1d1b20; --chrome-muted: #49454f; --chrome-indicator: #e2dcf0; }
-    .phone-stage:has(img[data-preview-theme="dark"]) { --chrome-bg: #211f26; --chrome-fg: #e6e0e9; --chrome-muted: #cac4d0; --chrome-indicator: #4a4458; }
+    .phone-stage:has(img[data-preview-theme="dark"]), .phone-stage[data-chrome-theme="dark"] { --chrome-bg: #211f26; --chrome-fg: #e6e0e9; --chrome-muted: #cac4d0; --chrome-indicator: #4a4458; }
     .phone-topbar { position: sticky; top: 0; z-index: 3; display: flex; align-items: center; gap: 4px; height: 44px; padding: 0 6px 0 10px;
       background: var(--chrome-bg); color: var(--chrome-fg); box-shadow: 0 1px 0 rgba(0, 0, 0, .06); }
     .phone-topbar[hidden], .phone-tabs[hidden] { display: none; }

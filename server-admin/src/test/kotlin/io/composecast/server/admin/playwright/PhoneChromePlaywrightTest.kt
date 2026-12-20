@@ -4,6 +4,8 @@ import com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat
 import io.composecast.server.admin.AdminTestHost
 import io.composecast.server.admin.PhoneRenderer
 import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 /**
  * T-087: the visual editor's phone frame draws the app's toolbar and bottom navigation (ADR 0061)
@@ -53,6 +55,65 @@ class PhoneChromePlaywrightTest {
                 page.navigate("/admin/screens/detail/visual?node=")
                 assertThat(page.locator("#phone-topbar [title='Back'] svg")).hasCount(1)
                 assertThat(page.locator("#phone-tabs")).isHidden()
+            }
+        }
+    }
+
+    @Test
+    fun `the interactive preview has the bars too and the player keeps the room between them`() {
+        val host = AdminTestHost()
+        host.screens.publish("contacts", """{"id":"contacts","title":"Contacts","components":[]}""", by = "import")
+        host.screens.publish("about", """{"id":"about","title":"About"}""", by = "import")
+        host.publishing.publishNavigation(
+            """{"items":[{"id":"contacts","label":"Contacts","icon":"person","screen":"contacts"},
+               {"id":"about","label":"About","icon":"info","screen":"about"}]}""",
+        )
+        AdminPlaywrightHarness(host, phoneRenderer = PhoneRenderer { PNG_1X1 }).use { env ->
+            env.newContext().use { context ->
+                val page = context.newPage()
+                // The Wasm player comes from unpkg: a stub records the size it is created with.
+                page.route("**/rc-cmp-player.js") { route ->
+                    route.fulfill(
+                        com.microsoft.playwright.Route.FulfillOptions()
+                            .setStatus(200)
+                            .setContentType("application/javascript")
+                            .setBody(
+                                """
+                                window.__rcSizes = [];
+                                window.RcCmp = { createPlayer: function (container, opts) {
+                                  window.__rcSizes.push([opts.width, opts.height]);
+                                  const box = document.createElement('div');
+                                  box.id = 'stub-rc-player';
+                                  box.style.height = opts.height + 'px';
+                                  container.appendChild(box);
+                                  return { loadFromUrl: function () { return Promise.resolve(); },
+                                           setTheme: function () { return Promise.resolve(); } };
+                                } };
+                                """.trimIndent(),
+                            ),
+                    )
+                }
+                env.loginAsAdmin(page)
+                page.navigate("/admin/screens/contacts/visual?node=")
+                assertThat(page.locator("#phone-topbar .phone-topbar-title")).hasText("Contacts")
+
+                page.click("#preview-interactive-btn")
+                assertThat(page.locator("#stub-rc-player")).isVisible()
+                assertThat(page.locator("#phone-interactive-topbar .phone-topbar-title")).hasText("Contacts")
+                assertThat(page.locator("#phone-interactive-tabs .phone-tab.selected")).hasText("Contacts")
+                val size = (page.evaluate("() => window.__rcSizes[0]") as List<*>).map { (it as Number).toInt() }
+                val bars = (
+                    page.evaluate(
+                        "() => ['phone-interactive-topbar', 'phone-interactive-tabs']" +
+                            ".reduce((s, id) => s + document.getElementById(id).offsetHeight, 0)",
+                    ) as Number
+                    ).toInt()
+                assertTrue(bars > 0, "bars drawn")
+                assertEquals(Math.round(size[0] * 914.0 / 411).toInt() - bars, size[1])
+
+                // Dark mode reaches the bars of the interactive frame.
+                page.click(".preview-theme button[data-preview-toggle]")
+                assertThat(page.locator("#phone-interactive-stage")).hasAttribute("data-chrome-theme", "dark")
             }
         }
     }
