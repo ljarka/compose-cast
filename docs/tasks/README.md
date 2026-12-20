@@ -6,7 +6,7 @@ is exactly `ready` (there is at most one), read its file and do exactly that.** 
 
 | Task | Roadmap | Status |
 |---|---|---|
-| [T-095 AI chat observability: per-turn traces and a provider probe](T-095-ai-chat-observability.md) | quality (T-079/T-080 follow-up) | in progress (owner request 2026-12-20) |
+| [T-095 AI chat observability: per-turn traces and a provider probe](T-095-ai-chat-observability.md) | quality (T-079/T-080 follow-up) | done (`93497e0`) |
 | [T-061 Android SDK consumer sample, CI verification & developer guide](T-061-sdk-consumer-sample-and-docs.md) | Roadmap I1 | done (`a247155`) |
 | [T-072 Player version header carries the built-with RC version](T-072-player-version-header.md) | quality (T-021 prerequisite) | done (`3ff0d35`) |
 | [T-073 Unified pointer input PoC + global flag (reverted)](T-073-unified-pointer-input.md) | quality | done (`606dc98`) |

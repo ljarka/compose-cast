@@ -11,6 +11,7 @@ history — do not edit by hand (`check-docs.sh` fails when it is stale). Detail
 
 | Task | Roadmap | Status |
 |---|---|---|
+| [T-095 AI chat observability: per-turn traces and a provider probe](tasks/T-095-ai-chat-observability.md) | quality (T-079/T-080 follow-up) | done (`93497e0`) |
 | [T-061 Android SDK consumer sample, CI verification & developer guide](tasks/T-061-sdk-consumer-sample-and-docs.md) | Roadmap I1 | done (`a247155`) |
 | [T-072 Player version header carries the built-with RC version](tasks/T-072-player-version-header.md) | quality (T-021 prerequisite) | done (`3ff0d35`) |
 | [T-073 Unified pointer input PoC + global flag (reverted)](tasks/T-073-unified-pointer-input.md) | quality | done (`606dc98`) |
@@ -120,7 +121,7 @@ history — do not edit by hand (`check-docs.sh` fails when it is stale). Detail
 | Etap 5 — Components for real apps | 27/30 |
 | Etap 6 — Distribution: server on a VPS, apps in their own repositories | 6/7 |
 | Etap 7 — App shells & SDKs | 8/12 |
-| Etap 8 — Admin panel MVP | 22/26 |
+| Etap 8 — Admin panel MVP | 23/27 |
 | Etap 9 — White-label app export + TV shows milestone (deferred / dropped by ADR 0040) | 1/6 |
 | Etap 10 — Interactivity (DivKit core) | 5/10 |
 | Etap 11 — Release 0.1.0-alpha | 0/2 |
@@ -133,9 +134,9 @@ history — do not edit by hand (`check-docs.sh` fails when it is stale). Detail
 
 ## Recent work (docs/history.md)
 
+- T-095 AI chat observability: per-turn traces & provider probe
 - Copyable chat messages in `app-authoring`
 - Authoring chat history trim & provider PII redaction warning
 - Demo app chrome + README
 - ios-preview draws the native chrome
 - MCP `delete_screen`
-- Deleting in one app deleted in every app

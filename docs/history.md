@@ -1317,3 +1317,13 @@ README roadmap's "Etap" numbers.
      `LocalClipboardManager`: a quiet copy icon button next to each user bubble and a small "Copy"
      text button under each agent turn that copies the turn's prose, with brief "Copied" feedback
      (`ic_copy.xml`).
+227. **T-095 AI chat observability: per-turn traces & provider probe** ([task](tasks/T-095-ai-chat-observability.md),
+     2026-12-20; owner): migration v10 (`MigrationV10.kt`, `SCHEMA_VERSION = 10`) adds
+     `ai_turn_traces` (`AiTraceStore`: `append`, `attachTurn`, `list(appId?, limit)`), keeping v9
+     apps, chat turns, lessons and tokens intact. `ComponentAiClient.chatMeasured` measures exact
+     request bytes, message count and latency; `screenAiTurn` records a trace for both visual editor
+     and phone chat turns (never storing user message bodies or raw provider payloads). Redaction
+     detection (`PROVIDER_REDACTION_TOKENS`, `providerRedactionWarning` from `6c147fc`) moved to
+     shared `AiTraces.kt`, keeping the phone chat event note and marking traces `redacted`. Added
+     the `#traces` section + "Test provider" canary probe (`POST /admin/agents/probe` → `__probe__`
+     row) on `/admin/agents`, and MCP tools `get_ai_traces` (viewer) and `ai_probe` (editor).

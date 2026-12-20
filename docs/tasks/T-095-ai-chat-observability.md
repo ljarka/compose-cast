@@ -1,6 +1,6 @@
 # T-095 — AI chat observability: per-turn traces and a provider probe
 
-Status: in progress (owner request 2026-12-20) · Roadmap: quality (T-079/T-080 follow-up) ·
+Status: done (`93497e0`) · Roadmap: quality (T-079/T-080 follow-up) ·
 Depends on: T-079, T-080 · Module: server-store, server-admin, server-mcp
 
 ## Goal
@@ -58,13 +58,13 @@ this covers the chat/pipeline class of errors. Owner, 2026-12-20: "musimy znale�
 
 ## Acceptance criteria
 
-- [ ] Every AI turn (editor chat and phone chat) writes a trace with the right status; a reply that
+- [x] Every AI turn (editor chat and phone chat) writes a trace with the right status; a reply that
   quotes a redaction token the user never sent yields `redacted`.
-- [ ] `/admin/agents` shows the traces section; Playwright covers it.
-- [ ] `ai_probe` against a fake provider that redacts reports the alteration; against a healthy
+- [x] `/admin/agents` shows the traces section; Playwright covers it.
+- [x] `ai_probe` against a fake provider that redacts reports the alteration; against a healthy
   fake it reports ok. MCP `get_ai_traces` returns recent traces.
-- [ ] Migration v9 → v10 on an existing database keeps chat turns and lessons.
-- [ ] `./scripts/verify.sh` green; `:server-admin:playwrightTest` green.
+- [x] Migration v9 → v10 on an existing database keeps chat turns and lessons.
+- [x] `./scripts/verify.sh` green; `:server-admin:playwrightTest` green.
 
 ## Verification
 
