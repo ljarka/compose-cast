@@ -131,6 +131,12 @@ How the screen-building parts of the admin panel (`server-admin`) work and why. 
   the renderer is configured (on by default in Docker since ADR 0059; `COMPOSECAST_PREVIEW_RENDERER=0`
   turns it off). Errors (data source down, renderer down: the message names both fixes) are an SVG
   message in the frame. Measured: edit saved → new image 0.14 s.
+- **App chrome in the phone frame (T-088, ADR 0061):** the toolbar and bottom navigation the app
+  draws natively are not in the RC document, so the PNG never has them; `#phone-topbar` and
+  `#phone-tabs` draw them in HTML, pinned to the top and bottom of the scrolling frame, from
+  `…/phone-chrome.json` (title, back arrow or X unless the screen is a tab's first screen or the home
+  screen, the screen's actions, the tabs with this screen's tab selected) after every save. Icons are
+  the SDK's vectors (`chrome-icons.json`).
 - **Selection frame on the phone:** with a component selected, the image is
   `phone.png?node=<path>` and `PreviewHighlight` frames that component with a 3 dp `#FF2D9B` border
   in the JSON rendered for this image only (never saved). RC paints a border under the content

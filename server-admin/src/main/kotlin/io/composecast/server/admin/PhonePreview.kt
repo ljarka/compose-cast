@@ -63,6 +63,9 @@ internal fun Route.phonePreview(screens: ScreenStore, publishing: ScreenPublishi
     get("/screens/{id}/phone-layout.json") {
         call.respondScreenLayout(screens, publishing, renderer)
     }
+    get("/screens/{id}/phone-chrome.json") {
+        call.respondPhoneChrome(screens, publishing)
+    }
     get("/screens/{id}/preview.rc") {
         call.respondScreenRc(screens, publishing)
     }

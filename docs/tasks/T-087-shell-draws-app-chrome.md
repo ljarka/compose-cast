@@ -32,4 +32,4 @@ navigation (unchanged frame).
 
 ## Follow-ups
 
-- The admin phone preview draws the chrome (T-086 follow-up).
+- The admin phone preview draws the chrome: [T-088](T-088-admin-phone-preview-chrome.md).

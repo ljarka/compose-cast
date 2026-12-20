@@ -1178,3 +1178,8 @@ README roadmap's "Etap" numbers.
      each screen's toolbar (navigation icon, actions; the shell's icons in a ⋮ menu next to them) and
      the bottom navigation with one back stack per tab; a screen may hide its toolbar
      (`"toolbar": {"hidden": true}`), the Preview app then keeps its controls behind a floating ⋮.
+207. **The admin phone preview draws the toolbar and bottom navigation** (2026-12-20, owner; T-088,
+     [ADR 0061](decisions/0061-native-app-chrome-toolbar-and-bottom-navigation.md)): the visual
+     editor's phone frame shows the screen's top app bar and the app's tabs in HTML around the
+     rendered PNG (`phone-chrome.json`), with the SDK's icon vectors as SVG paths (`chrome-icons.json`,
+     kept equal by `ChromeIconsSvgTest`).

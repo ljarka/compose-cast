@@ -62,7 +62,11 @@ What already existed:
 - `app-shell` (no-code apps and the Preview app, T-087) draws the chrome too: the screen's actions,
   then the shell's icons (a ⋮ menu when the screen has actions); a hidden toolbar keeps the Preview
   app's controls behind a floating ⋮ button and turns the status bar icons dark on light screens.
-- Not yet: the admin phone preview does not draw the chrome;
+- The admin phone preview (T-088) draws the chrome in HTML around the rendered PNG, which stays
+  the RC document alone: `phone-chrome.json` (draft else live; back arrow unless the screen is a
+  tab's first screen or, without tabs, the home screen) with the SDK's own vectors as SVG paths
+  (`chrome-icons.json`, checked by sdk-android's `ChromeIconsSvgTest`).
+- Not yet: the interactive (Wasm) preview has no chrome;
   per-screen overflow menus; badges on tabs; a navigation rail for tablets.
 
 ## How to verify it still holds

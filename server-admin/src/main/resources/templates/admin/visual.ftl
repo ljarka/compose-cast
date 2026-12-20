@@ -280,6 +280,8 @@
         <@layout.uid "admin:visual.phone"/>
       </div>
       <div id="phone-static-stage" class="phone-stage">
+        <#-- T-087: the app's native toolbar and bottom navigation (not in the RC document), drawn here. -->
+        <div id="phone-topbar" class="phone-topbar" data-chrome-url="/admin/screens/${id?url}/phone-chrome.json" hidden></div>
         <div class="phone-canvas">
           <img id="screen-phone-img" src="/admin/screens/${id?url}/phone.png"
             alt="The saved screen as the app draws it on a phone">
@@ -293,6 +295,7 @@
             <div id="phone-tip" class="phone-tip" hidden></div>
           </div>
         </div>
+        <div id="phone-tabs" class="phone-tabs" hidden></div>
       </div>
       <div id="phone-interactive-stage" class="phone-stage phone-interactive-stage"
         data-rc-url="/admin/screens/${id?url}/preview.rc" hidden>
@@ -666,6 +669,7 @@
             phoneImg.src = base + "?theme=" + theme + extra + "&t=" + Date.now();
           }
           if (window.composeCastReloadInteractive) window.composeCastReloadInteractive();
+          if (window.composeCastReloadPhoneChrome) window.composeCastReloadPhoneChrome();
           return true;
         })();
         savingPromise = run;
@@ -801,6 +805,64 @@
   })();
 </script>
 <#if phone>
+<script>
+  // T-087: the toolbar and bottom navigation the app draws around the screen (ADR 0061), from
+  // phone-chrome.json (saved draft, else live); reloaded after every save like the phone image.
+  (function () {
+    const topbar = document.getElementById("phone-topbar");
+    const tabs = document.getElementById("phone-tabs");
+    if (!topbar || !tabs) return;
+    const svgNs = "http://www.w3.org/2000/svg";
+    function icon(item, cls) {
+      const box = document.createElement("span");
+      box.className = cls;
+      box.title = item.label;
+      if (item.path || item.icon) {
+        const svg = document.createElementNS(svgNs, "svg");
+        svg.setAttribute("viewBox", "0 0 24 24");
+        svg.setAttribute("aria-label", item.label);
+        const path = document.createElementNS(svgNs, "path");
+        path.setAttribute("d", item.path || item.icon);
+        svg.appendChild(path);
+        box.appendChild(svg);
+      } else {
+        box.textContent = item.label; // an icon this server's catalog does not know
+      }
+      return box;
+    }
+    function render(chrome) {
+      topbar.replaceChildren();
+      topbar.hidden = !chrome.toolbar;
+      if (chrome.toolbar) {
+        if (chrome.navigation) topbar.appendChild(icon(chrome.navigation, "phone-chrome-icon"));
+        const title = document.createElement("span");
+        title.className = "phone-topbar-title";
+        title.textContent = chrome.title;
+        topbar.appendChild(title);
+        chrome.actions.forEach((action) => topbar.appendChild(icon(action, "phone-chrome-icon")));
+      }
+      tabs.replaceChildren();
+      tabs.hidden = chrome.tabs.length === 0;
+      chrome.tabs.forEach((tab) => {
+        const item = document.createElement("span");
+        item.className = "phone-tab" + (tab.selected ? " selected" : "");
+        item.appendChild(icon({ label: tab.label, path: tab.icon }, "phone-tab-icon"));
+        const label = document.createElement("span");
+        label.className = "phone-tab-label";
+        label.textContent = tab.label;
+        item.appendChild(label);
+        tabs.appendChild(item);
+      });
+    }
+    window.composeCastReloadPhoneChrome = async function () {
+      try {
+        const res = await fetch(topbar.dataset.chromeUrl + "?t=" + Date.now(), { credentials: "same-origin" });
+        if (res.ok) render(await res.json()); // an invalid draft keeps the last chrome
+      } catch (e) { /* offline: keep the last chrome */ }
+    };
+    window.composeCastReloadPhoneChrome();
+  })();
+</script>
 <script>
   // T-069: click-to-select & hover overlay on the phone preview (works for editors and viewers).
   (function () {

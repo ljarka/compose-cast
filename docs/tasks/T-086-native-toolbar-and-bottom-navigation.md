@@ -40,6 +40,6 @@ one bottom navigation for the whole app; icons from a catalog.
 
 ## Follow-ups (not specified yet)
 
-- The admin phone preview draws the chrome too. (The Preview app and no-code apps: done in
-  [T-087](T-087-shell-draws-app-chrome.md).)
+- Done: the Preview app and no-code apps ([T-087](T-087-shell-draws-app-chrome.md)), the admin phone
+  preview ([T-088](T-088-admin-phone-preview-chrome.md)).
 - Tab badges (a host variable?), overflow menu for more than 3 actions, navigation rail on tablets.

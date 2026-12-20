@@ -173,6 +173,23 @@
     .phone-interactive-host iframe { display: block; border: 0; width: 100%; }
     .phone-interactive-status { margin-top: 6px; font-size: 12px; min-height: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .phone-canvas { position: relative; width: 100%; }
+    /* T-087: the app's native chrome around the rendered screen, pinned while the screen scrolls. */
+    .phone-stage { --chrome-bg: #f3f0f7; --chrome-fg: #1d1b20; --chrome-muted: #49454f; --chrome-indicator: #e2dcf0; }
+    .phone-stage:has(img[data-preview-theme="dark"]) { --chrome-bg: #211f26; --chrome-fg: #e6e0e9; --chrome-muted: #cac4d0; --chrome-indicator: #4a4458; }
+    .phone-topbar { position: sticky; top: 0; z-index: 3; display: flex; align-items: center; gap: 4px; height: 44px; padding: 0 6px 0 10px;
+      background: var(--chrome-bg); color: var(--chrome-fg); box-shadow: 0 1px 0 rgba(0, 0, 0, .06); }
+    .phone-topbar[hidden], .phone-tabs[hidden] { display: none; }
+    .phone-topbar-title { flex: 1; min-width: 0; padding-left: 4px; font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .phone-chrome-icon { display: inline-flex; align-items: center; justify-content: center; min-width: 32px; height: 32px; font-size: 11px; }
+    .phone-chrome-icon svg { width: 20px; height: 20px; fill: currentColor; }
+    .phone-tabs { position: sticky; bottom: 0; z-index: 3; display: flex; justify-content: space-around; padding: 6px 4px 8px;
+      background: var(--chrome-bg); color: var(--chrome-muted); box-shadow: 0 -1px 0 rgba(0, 0, 0, .06); }
+    .phone-tab { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; flex: 1; font-size: 11px; }
+    .phone-tab-icon { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 24px; border-radius: 12px; }
+    .phone-tab-icon svg { width: 18px; height: 18px; fill: currentColor; }
+    .phone-tab.selected { color: var(--chrome-fg); font-weight: 600; }
+    .phone-tab.selected .phone-tab-icon { background: var(--chrome-indicator); }
+    .phone-tab-label { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .phone .phone-stage img { border: 0; border-radius: 0; }
     .phone img[data-preview-theme="dark"], .phone-stage:has(img[data-preview-theme="dark"]) { --phone-bg: #141218; }
     .phone img[data-preview-theme="light"], .phone-stage:has(img[data-preview-theme="light"]) { --phone-bg: #fff; }
