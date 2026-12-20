@@ -7,11 +7,16 @@ appId: io.composecast.preview
 ---
 - launchApp:
     clearState: true
+    permissions:
+      all: allow
 - openLink:
     link: composecast://connect?url=${SERVER}/${APP2}
 - extendedWaitUntil:
     visible: ${APP2_TEXT}
     timeout: 20000
+- swipe:
+    start: 50%, 1%
+    end: 50%, 60%
 - tapOn: "Settings"
 - assertVisible: "App"
 - tapOn: ${APP1_NAME}

@@ -2,6 +2,7 @@ package io.composecast.shell
 
 import io.composecast.android.ComposeCastError
 import io.composecast.protocol.PreviewIds
+import io.composecast.protocol.PublicApp
 import io.composecast.protocol.ToolbarNavigation
 import org.junit.Test
 import java.io.IOException
@@ -109,15 +110,24 @@ class ShellStateTest {
     }
 
     @Test
-    fun `the shell's icons move to an overflow menu next to the screen's actions`() {
-        assertFalse(frameActionsInOverflow(screenActions = 0))
-        assertTrue(frameActionsInOverflow(screenActions = 1))
+    fun `preview notification actions parse known wire names and increment sequence numbers`() {
+        assertEquals(PreviewControlAction.Refresh, PreviewControlAction.parse("refresh"))
+        assertEquals(PreviewControlAction.Extension, PreviewControlAction.parse("extension"))
+        assertEquals(PreviewControlAction.Settings, PreviewControlAction.parse("settings"))
+        assertNull(PreviewControlAction.parse("unknown"))
+        assertNull(PreviewControlAction.parse(null))
+
+        val first = PreviewControlRequest.next(null, PreviewControlAction.Refresh)
+        val second = PreviewControlRequest.next(first, PreviewControlAction.Refresh)
+        assertEquals(1, first.seq)
+        assertEquals(2, second.seq)
     }
 
     @Test
-    fun `without a toolbar only the Preview app keeps a floating button for its controls`() {
-        assertTrue(showsFloatingControls(toolbarHidden = true, preview = true))
-        assertFalse(showsFloatingControls(toolbarHidden = true, preview = false))
-        assertFalse(showsFloatingControls(toolbarHidden = false, preview = true))
+    fun `preview notification subtitle shows active app name when available and server root`() {
+        val apps = listOf(PublicApp(slug = "allegro", name = "Allegro", default = false, url = "/allegro"))
+        assertEquals("Allegro · https://cast.example", previewNotificationText("https://cast.example", "allegro", apps))
+        assertEquals("other · https://cast.example", previewNotificationText("https://cast.example", "other", apps))
+        assertEquals("https://cast.example", previewNotificationText("https://cast.example", null, apps))
     }
 }

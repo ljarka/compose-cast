@@ -2,6 +2,7 @@ package io.composecast.shell
 
 import io.composecast.android.ComposeCastError
 import io.composecast.protocol.PreviewIds
+import io.composecast.protocol.PublicApp
 import io.composecast.protocol.ToolbarNavigation
 
 /**
@@ -96,14 +97,28 @@ internal fun navigationIconName(canGoBack: Boolean, navigation: ToolbarNavigatio
     else -> "arrow_back"
 }
 
-/**
- * The shell's own icons (Refresh, the Preview extension, Settings) go into an overflow menu when the
- * screen brings toolbar actions of its own, so the bar never holds more than four icons.
- */
-internal fun frameActionsInOverflow(screenActions: Int): Boolean = screenActions > 0
+/** A Preview control triggered from the sticky notification (ADR 0064), never drawn in the toolbar. */
+internal enum class PreviewControlAction(val wire: String) {
+    Refresh(PreviewControls.CONTROL_REFRESH),
+    Extension(PreviewControls.CONTROL_EXTENSION),
+    Settings(PreviewControls.CONTROL_SETTINGS),
+    ;
 
-/**
- * A screen without a toolbar hides the shell's icons too; the Preview app then keeps them reachable
- * through a small floating button (Change server, the authoring chat). Plain apps show nothing.
- */
-internal fun showsFloatingControls(toolbarHidden: Boolean, preview: Boolean): Boolean = toolbarHidden && preview
+    companion object {
+        fun parse(raw: String?): PreviewControlAction? = entries.firstOrNull { it.wire == raw }
+    }
+}
+
+/** One Preview control trigger from the notification; [seq] makes repeated taps (e.g. Refresh) count. */
+internal data class PreviewControlRequest(val action: PreviewControlAction, val seq: Int) {
+    companion object {
+        fun next(previous: PreviewControlRequest?, action: PreviewControlAction) =
+            PreviewControlRequest(action, (previous?.seq ?: 0) + 1)
+    }
+}
+
+/** Subtitle of the Preview controls notification: active app (when multi-app) + server root URL. */
+internal fun previewNotificationText(serverRootUrl: String, appSlug: String?, apps: List<PublicApp>): String {
+    val appName = appSlug?.let { slug -> apps.firstOrNull { it.slug == slug }?.name ?: slug }
+    return listOfNotNull(appName, serverRootUrl).joinToString(" · ")
+}

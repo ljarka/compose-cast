@@ -66,6 +66,10 @@ class ComposeCastActivity : ComponentActivity() {
      * [OpenRequest.seq] makes each link count. */
     private var openRequest by mutableStateOf<OpenRequest?>(null)
 
+    /** Preview app (ADR 0064): a control tapped in the sticky notification (cleared once handled). */
+    private var controlRequest by mutableStateOf<PreviewControlRequest?>(null)
+    private var controlSeq = 0
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val launch = ShellLaunch.of(
@@ -77,6 +81,11 @@ class ComposeCastActivity : ComponentActivity() {
         )
         launch.rememberServer?.let { previewStore.serverUrl = it }
         openRequest = launch.openRequest
+        if (preview && savedInstanceState == null) {
+            PreviewNotification.parseAction(intent)?.let {
+                controlRequest = PreviewControlRequest(it, ++controlSeq)
+            }
+        }
         serverUrl = launch.serverUrl
         lastServerUrl = serverUrl
         // Status bar sits on the top app bar: dark surface in dark mode, framePrimary in light mode.
@@ -102,6 +111,9 @@ class ComposeCastActivity : ComponentActivity() {
                         false
                     }
                 }
+                LaunchedEffect(url) {
+                    if (preview && url == null) extension?.cancelControlsNotification(this@ComposeCastActivity)
+                }
                 when {
                     url == null -> ConnectScreen(initialAddress = lastServerUrl.orEmpty(), onConnect = ::connect)
                     preview -> PreviewServerHost(
@@ -110,6 +122,11 @@ class ComposeCastActivity : ComponentActivity() {
                         isDebuggable = isDebuggable,
                         extension = extension,
                         openRequest = openRequest,
+                        controlRequest = controlRequest,
+                        onConsumeControl = { controlRequest = null },
+                        onOpenNotificationSettings = {
+                            runCatching { startActivity(PreviewNotification.settingsIntent(this@ComposeCastActivity)) }
+                        },
                         onChangeServer = { connect(null) },
                         onServerRoot = ::rememberServerRoot,
                         onOpenUrl = openExternal,
@@ -128,10 +145,19 @@ class ComposeCastActivity : ComponentActivity() {
         }
     }
 
-    /** A connect link while running (the activity is `singleTop`): switch to that server (and screen). */
+    override fun onDestroy() {
+        if (preview && isFinishing) extension?.cancelControlsNotification(this)
+        super.onDestroy()
+    }
+
+    /** A connect link or Preview notification action while running (the activity is `singleTop`). */
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         if (!preview) return
+        PreviewNotification.parseAction(intent)?.let { action ->
+            controlRequest = PreviewControlRequest(action, ++controlSeq)
+            return
+        }
         val link = PreviewLink.parse(intent.viewData()) ?: return
         connect(link.serverUrl)
         link.screen?.let { openRequest = OpenRequest.next(openRequest, it) }
@@ -170,6 +196,9 @@ private fun PreviewServerHost(
     isDebuggable: Boolean,
     extension: ShellExtension?,
     openRequest: OpenRequest?,
+    controlRequest: PreviewControlRequest?,
+    onConsumeControl: () -> Unit,
+    onOpenNotificationSettings: () -> Unit,
     onChangeServer: () -> Unit,
     onServerRoot: (String) -> Unit,
     onOpenUrl: (String) -> Boolean,
@@ -208,11 +237,9 @@ private fun PreviewServerHost(
             },
             onChangeServer = onChangeServer,
         )
-        else -> ActiveAppHost(
-            clientUrl = current.clientUrl,
-            isDebuggable = isDebuggable,
-            unreachableHint = unreachableHint(preview = true),
-            previewControls = PreviewAppControls(
+        else -> {
+            var notificationsBlocked by remember { mutableStateOf(false) }
+            val controls = PreviewAppControls(
                 serverRootUrl = current.serverRootUrl,
                 appSlug = current.appSlug,
                 apps = current.apps,
@@ -221,11 +248,24 @@ private fun PreviewServerHost(
                     resolved = current.copy(appSlug = slug)
                 },
                 onChangeServer = onChangeServer,
-            ),
-            extension = extension,
-            openRequest = openRequest,
-            onOpenUrl = onOpenUrl,
-        )
+            )
+            PreviewNotificationEffect(controls, extension) { notificationsBlocked = it }
+            ActiveAppHost(
+                clientUrl = current.clientUrl,
+                isDebuggable = isDebuggable,
+                unreachableHint = unreachableHint(preview = true),
+                previewControls = controls,
+                extension = extension,
+                openRequest = openRequest,
+                notification = PreviewNotificationState(
+                    controlRequest = controlRequest,
+                    onConsumeControl = onConsumeControl,
+                    blocked = notificationsBlocked,
+                    onOpenSettings = onOpenNotificationSettings,
+                ),
+                onOpenUrl = onOpenUrl,
+            )
+        }
     }
 }
 
@@ -241,6 +281,7 @@ private fun ActiveAppHost(
     previewControls: PreviewAppControls?,
     extension: ShellExtension?,
     openRequest: OpenRequest?,
+    notification: PreviewNotificationState = PreviewNotificationState(),
     onOpenUrl: (String) -> Boolean,
 ) {
     // A new server or chosen app starts over: new client, fresh brand/navigation, empty back stack.
@@ -256,6 +297,7 @@ private fun ActiveAppHost(
             previewControls = previewControls,
             extension = extension,
             openRequest = openRequest,
+            notification = notification,
             onOpenUrl = onOpenUrl,
         )
     }

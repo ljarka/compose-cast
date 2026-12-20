@@ -7,11 +7,17 @@ appId: io.composecast.preview
 ---
 - launchApp:
     clearState: true
+    permissions:
+      all: allow
 - assertVisible: "Connect to your server"
 - tapOn: "Server address"
 - inputText: ${SERVER}
 - hideKeyboard
 - tapOn: "Connect"
+- waitForAnimationToEnd
+- swipe:
+    start: 50%, 1%
+    end: 50%, 60%
 - extendedWaitUntil:
     visible: "Settings"
     timeout: 20000

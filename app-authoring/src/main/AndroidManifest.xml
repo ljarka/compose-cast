@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- T-079: app-shell finds the authoring chat through this meta-data (ShellExtensions.load). -->
+<!-- T-079 / ADR 0064: Preview-only module. Declares POST_NOTIFICATIONS for the sticky Preview
+     controls notification and the meta-data app-shell uses to load AuthoringExtension. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <application>
         <meta-data
             android:name="io.composecast.shell.EXTENSION"

@@ -7,23 +7,45 @@ import androidx.annotation.DrawableRes
 import androidx.compose.runtime.Composable
 import io.composecast.android.ComposeCastClient
 
+/** Intent contract between the Preview sticky notification and [ComposeCastActivity] (ADR 0064). */
+object PreviewControls {
+    const val ACTION_CONTROL = "io.composecast.shell.PREVIEW_CONTROL"
+    const val EXTRA_ACTION = "io.composecast.shell.EXTRA_PREVIEW_ACTION"
+    const val CONTROL_REFRESH = "refresh"
+    const val CONTROL_EXTENSION = "extension"
+    const val CONTROL_SETTINGS = "settings"
+}
+
 /**
- * An optional feature a library adds to the shell (T-079): an icon in the top app bar that opens
- * the extension's own full-screen [Content]. The Preview app's authoring chat (`app-authoring`) is
- * one; the `io.composecast.app` plugin adds that library only when `app.preview=true`, so branded
- * apps have no extension. The shell knows no extension by name: it finds one through the manifest.
+ * An optional feature a library adds to the shell (T-079): an action in the Preview app's sticky
+ * notification (ADR 0064) that opens the extension's own full-screen [Content]. The Preview app's
+ * authoring chat (`app-authoring`) is one; the `io.composecast.app` plugin adds that library only
+ * when `app.preview=true`, so branded apps have no extension and never declare or post
+ * notifications. The shell knows no extension by name: it finds one through the manifest.
  *
  * An implementation declares itself in its library manifest
  * (`<meta-data android:name="io.composecast.shell.EXTENSION" android:value="<class name>"/>`),
  * has a public no-arg constructor and keeps it from R8 (consumer rules).
  */
 interface ShellExtension {
-    /** The top app bar icon (24 dp vector). */
+    /** The extension's icon (24 dp vector). */
     @get:DrawableRes
     val icon: Int
 
-    /** The icon's content description. */
+    /** The extension's full label. */
     val label: String
+
+    /** Short label for compact controls (e.g. a notification action button); defaults to [label]. */
+    val shortLabel: String get() = label
+
+    /** Whether the app currently has permission to show the Preview controls notification. */
+    fun hasNotificationPermission(context: Context): Boolean = false
+
+    /** Shows or updates the sticky Preview controls notification; returns false when blocked. */
+    fun showControlsNotification(context: Context, subtitle: String): Boolean = false
+
+    /** Cancels the sticky Preview controls notification. */
+    fun cancelControlsNotification(context: Context) = Unit
 
     /**
      * The extension's screen, shown instead of the app until [onClose] (it handles system Back).

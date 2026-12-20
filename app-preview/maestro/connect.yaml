@@ -4,11 +4,16 @@
 # (SERVER is required: Maestro 2.12.1 lets a flow's own env: block win over -e, so no default here.)
 appId: io.composecast.preview
 ---
-- launchApp
+- launchApp:
+    permissions:
+      all: allow
 - runFlow:
     when:
-      visible: "Settings"
+      notVisible: "Connect to your server"
     commands:
+      - swipe:
+          start: 50%, 1%
+          end: 50%, 60%
       - tapOn: "Settings"
       - tapOn: "Change server"
 - assertVisible: "Connect to your server"
@@ -53,4 +58,7 @@ appId: io.composecast.preview
 - extendedWaitUntil:
     visible: "Get started"
     timeout: 20000
+- swipe:
+    start: 50%, 1%
+    end: 50%, 60%
 - assertVisible: "Settings"

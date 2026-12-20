@@ -116,6 +116,16 @@ internal fun frameTopAppBarColors() = if (isSystemInDarkTheme()) {
     )
 }
 
+private enum class PreviewOverlay { None, Extension, Settings }
+
+/** Sticky Preview notification state passed from [ComposeCastActivity] into [ComposeCastApp]. */
+internal data class PreviewNotificationState(
+    val controlRequest: PreviewControlRequest? = null,
+    val onConsumeControl: () -> Unit = {},
+    val blocked: Boolean = false,
+    val onOpenSettings: () -> Unit = {},
+)
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun ComposeCastApp(
@@ -126,6 +136,7 @@ internal fun ComposeCastApp(
     openRequest: OpenRequest?,
     onOpenUrl: (String) -> Boolean,
     extension: ShellExtension? = null,
+    notification: PreviewNotificationState = PreviewNotificationState(),
 ) {
     // The back stack, its saving, system Back, fetching, live screens and action defaults live in
     // sdk-android's public API (T-060, ADR 0035); the shell adds the frame around it.
@@ -151,16 +162,15 @@ internal fun ComposeCastApp(
     OpenRequestEffect(openRequest, homeScreen, tabs, single)
     val snackbar = remember { SnackbarHostState() }
 
-    var showExtension by rememberSaveable { mutableStateOf(false) }
-    if (showExtension && extension != null) {
-        val root = previewControls?.serverRootUrl ?: serverUrl
-        extension.Content(root, previewControls?.appSlug, client) { showExtension = false.also { syncHome(false) } }
-        return
+    var overlay by rememberSaveable { mutableStateOf(PreviewOverlay.None) }
+    PreviewControlEffect(notification, extension != null, previewControls != null, onOverlay = { overlay = it }) {
+        syncHome(true)
     }
-
-    var showSettings by rememberSaveable { mutableStateOf(false) }
-    if (showSettings && previewControls != null) {
-        PreviewSettingsScreen(preview = previewControls, onBack = { showSettings = false })
+    if (showPreviewOverlay(overlay, previewControls, extension, serverUrl, client) { sync ->
+            overlay = PreviewOverlay.None
+            if (sync) syncHome(false)
+        }
+    ) {
         return
     }
     var state by remember { mutableStateOf<ComposeCastUiState>(ComposeCastUiState.Loading) }
@@ -178,36 +188,34 @@ internal fun ComposeCastApp(
     val message: (String) -> Unit = { text -> scope.launch { snackbar.showSnackbar(text) } }
     val handleAction: (Action) -> Boolean = { action -> shellAction(action, onReload = { syncHome(true) }, message) }
     val openUrl: (String) -> Unit = { url -> if (!onOpenUrl(url)) message("No app can open $url") }
-    val frame = FrameControls(
-        // Live screens update themselves (T-047): no refresh button.
-        onRefresh = if (ready?.liveEveryMs == null) ({ syncHome(true) }) else null,
-        extension = extension,
-        onOpenExtension = { showExtension = true },
-        onOpenSettings = if (previewControls != null) ({ showSettings = true }) else null,
+    val title = frameTitle(
+        readyTitle = ready?.title,
+        isError = state is ComposeCastUiState.Error,
+        lastTitle = lastTitle,
+        appName = stringResource(R.string.app_name),
+        currentScreen = navigator.current?.screen,
     )
-
     Scaffold(
         topBar = {
             if (!chrome.toolbar.hidden) {
                 FrameTopBar(
-                    title = frameTitle(
-                        readyTitle = ready?.title,
-                        isError = state is ComposeCastUiState.Error,
-                        lastTitle = lastTitle,
-                        appName = stringResource(R.string.app_name),
-                        currentScreen = navigator.current?.screen,
-                    ),
+                    title = title,
                     chrome = chrome,
                     navigator = navigator,
-                    frame = frame,
                     onToolbarAction = { action -> if (!handleAction(action)) navigator.perform(action, openUrl) },
                 )
             }
         },
         bottomBar = { if (tabbed && chrome.bottomBar) FrameNavigationBar(tabs) },
         floatingActionButton = {
-            if (showsFloatingControls(chrome.toolbar.hidden, preview = previewControls != null)) {
-                FrameMenu(frame, floating = true) { ChromeIcon("more_vert", "Preview controls") }
+            if (previewControls != null && notification.blocked) {
+                PreviewFallbackMenu(
+                    onRefresh = { syncHome(true) },
+                    extension = extension,
+                    onOpenExtension = { overlay = PreviewOverlay.Extension },
+                    onOpenSettings = { overlay = PreviewOverlay.Settings },
+                    onEnableNotifications = notification.onOpenSettings,
+                )
             }
         },
         snackbarHost = { SnackbarHost(snackbar) },
@@ -227,10 +235,58 @@ internal fun ComposeCastApp(
                 onStateChanged = { state = it },
                 loading = { CircularProgressIndicator() },
                 error = { error, _ ->
-                    val text = errorText(error, navigator.current?.screen, serverUrl, unreachableHint)
-                    ErrorState(text) { syncHome(true) }
+                    ErrorState(errorText(error, navigator.current?.screen, serverUrl, unreachableHint)) {
+                        syncHome(true)
+                    }
                 },
             )
+        }
+    }
+}
+
+@Composable
+private fun showPreviewOverlay(
+    overlay: PreviewOverlay,
+    previewControls: PreviewAppControls?,
+    extension: ShellExtension?,
+    serverUrl: String,
+    client: ComposeCastClient,
+    onClose: (syncHome: Boolean) -> Unit,
+): Boolean = when {
+    overlay == PreviewOverlay.Extension && extension != null -> {
+        val root = previewControls?.serverRootUrl ?: serverUrl
+        extension.Content(root, previewControls?.appSlug, client) { onClose(true) }
+        true
+    }
+    overlay == PreviewOverlay.Settings && previewControls != null -> {
+        PreviewSettingsScreen(preview = previewControls, onBack = { onClose(false) })
+        true
+    }
+    else -> false
+}
+
+/**
+ * Handles Preview notification actions before the full-screen early returns so Refresh / AI /
+ * Settings can switch directly even while another Preview screen is open (ADR 0064).
+ */
+@Composable
+private fun PreviewControlEffect(
+    notification: PreviewNotificationState,
+    hasExtension: Boolean,
+    hasSettings: Boolean,
+    onOverlay: (PreviewOverlay) -> Unit,
+    onRefresh: () -> Unit,
+) {
+    LaunchedEffect(notification.controlRequest) {
+        val request = notification.controlRequest ?: return@LaunchedEffect
+        notification.onConsumeControl()
+        when (request.action) {
+            PreviewControlAction.Refresh -> {
+                onOverlay(PreviewOverlay.None)
+                onRefresh()
+            }
+            PreviewControlAction.Extension -> if (hasExtension) onOverlay(PreviewOverlay.Extension)
+            PreviewControlAction.Settings -> if (hasSettings) onOverlay(PreviewOverlay.Settings)
         }
     }
 }
@@ -285,7 +341,7 @@ private fun OpenRequestEffect(
 
 /** Runs [onResume] whenever the host lifecycle enters `ON_RESUME`. */
 @Composable
-private fun OnResumeEffect(onResume: () -> Unit) {
+internal fun OnResumeEffect(onResume: () -> Unit) {
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->

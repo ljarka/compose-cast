@@ -11,7 +11,8 @@ Server side: [docs/mobile-api.md](../docs/mobile-api.md). A2UI facts: [docs/a2ui
 The `io.composecast.app` plugin adds this library **only when `app.preview=true`** (and then sets
 `compileSdkMinor = 1`, see below). It declares itself to app-shell in its manifest
 (`<meta-data android:name="io.composecast.shell.EXTENSION" android:value="…AuthoringExtension"/>`);
-the shell shows its icon in the top app bar ([app-shell](../app-shell/AGENTS.md), `ShellExtension`).
+the shell exposes it as an action (`Create with AI`) in the Preview app's sticky notification
+([app-shell](../app-shell/AGENTS.md), `ShellExtension`, ADR 0064).
 Branded apps never contain it: `scripts/verify-app-repository.sh` fails if their dex has
 `androidx/a2ui` or `io/composecast/authoring` classes.
 
@@ -19,7 +20,8 @@ Branded apps never contain it: `scripts/verify-app-repository.sh` fails if their
 
 | File | Purpose |
 |---|---|
-| `AuthoringExtension.kt` | `ShellExtension` (icon, label, `Content(serverRootUrl, appSlug, client, onClose)` → `AuthoringScreen`); public no-arg constructor, kept by `consumer-rules.pro` |
+| `AuthoringExtension.kt` | `ShellExtension` (icon, label, `shortLabel = "Create with AI"`, sticky notification hooks via `PreviewControlsNotification`, `Content(serverRootUrl, appSlug, client, onClose)` → `AuthoringScreen`); public no-arg constructor, kept by `consumer-rules.pro` |
+| `PreviewControlsNotification.kt` | ADR 0064: posts/cancels the Preview app's ongoing silent notification (`Refresh`, `Create with AI`, `Settings`) using `POST_NOTIFICATIONS` declared in this module's manifest (so branded apps never include notification permission or posting bytecode) |
 | `AuthoringScreen.kt` | Login form (at `serverRootUrl`, session shared across apps) → screen list (+ "New screen" dialog when `canEditApp`, else read-only banner; empty unpublished `isNew` screens pinned at top with a "New" badge) → chat; top bar title + subtitle (`screenId · status`), the rounded message field with the send button inside, `FullPreview` (a turn's document or the current draft on the whole screen); `statusText` |
 | `ChatTranscript.kt` | The conversation like a coding-agent chat (owner: "like opencode"): user messages (and in-flight `PendingUserMessage` with its image) in quiet bubbles on the right, each agent turn full width as its **A2UI surface**, publish notes, "Working…"; `TurnPreview` (fetches a turn's RC bytes, `ScreenDocument.fromBytes`, `ComposeCastScreen`), `PreviewFrame` (rounded outlined frame + "Open"), `PreviewTarget` |
 | `ChatControls.kt` | The chat catalog `urn:composecast:a2ui:chat:v1` = Material basic catalog components/functions + `ScreenPreviewComponent` (`A2uiComponent`, property `turn`); `rememberChatSurfaces`: a fresh `A2uiMessageProcessor` per chat state fed every turn's messages, events → `ChatEvent` |

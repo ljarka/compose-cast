@@ -8,8 +8,13 @@ appId: io.composecast.preview
 ---
 - launchApp:
     clearState: true
+    permissions:
+      all: allow
 - openLink: composecast://connect?url=${SERVER}
-- tapOn: "Create screens with AI"
+- swipe:
+    start: 50%, 1%
+    end: 50%, 60%
+- tapOn: "Create with AI"
 - tapOn: "E-mail"
 - inputText: ${EMAIL}
 - tapOn: "Password"

@@ -1,25 +1,29 @@
 package io.composecast.shell
 
 /*
- * The native chrome around the screens (T-086, ADR 0061): the screen's top app bar (navigation
- * icon, title, the screen's actions, then the shell's controls), the server's bottom navigation, the
- * Preview app's floating controls for screens without a toolbar, and the status bar icons.
+ * The native chrome around the screens (T-086, ADR 0061, ADR 0064): the screen's top app bar
+ * (100% controlled by the server/admin panel: navigation icon, title and toolbar actions), the
+ * server's bottom navigation, and the status bar icons.
  */
 
 import android.app.Activity
 import android.util.Log
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
-import androidx.compose.material3.SmallFloatingActionButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -29,10 +33,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
 import io.composecast.android.ComposeCastClient
 import io.composecast.android.ComposeCastIcons
@@ -44,8 +51,8 @@ import io.composecast.protocol.ScreenChrome
 import kotlinx.coroutines.CancellationException
 
 /**
- * The screen's top app bar (T-086, ADR 0061): its navigation icon, title and actions, then the
- * shell's own controls (as icons, or in an overflow menu next to the screen's actions).
+ * The screen's top app bar (T-086, ADR 0061, ADR 0064): navigation icon, title and toolbar actions
+ * driven entirely by the server/admin panel (Preview controls live in [PreviewNotification]).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -53,7 +60,6 @@ internal fun FrameTopBar(
     title: String,
     chrome: ScreenChrome,
     navigator: ComposeCastNavigator,
-    frame: FrameControls,
     onToolbarAction: (Action) -> Unit,
 ) {
     TopAppBar(
@@ -69,11 +75,6 @@ internal fun FrameTopBar(
         actions = {
             chrome.toolbar.actions.forEach { item ->
                 IconButton(onClick = { onToolbarAction(item.action) }) { ChromeIcon(item.icon, item.label) }
-            }
-            if (frameActionsInOverflow(chrome.toolbar.actions.size)) {
-                FrameMenu(frame) { ChromeIcon("more_vert", "More") }
-            } else {
-                FrameActions(frame)
             }
         },
     )
@@ -138,68 +139,6 @@ internal fun StatusBarIcons(under: Color, default: Color) {
     }
 }
 
-/** The shell's own controls: Refresh, the Preview app's extension (T-079), Settings; null = not shown. */
-internal class FrameControls(
-    val onRefresh: (() -> Unit)?,
-    val extension: ShellExtension?,
-    val onOpenExtension: () -> Unit,
-    val onOpenSettings: (() -> Unit)?,
-)
-
-/** The shell's controls as top app bar icons. */
-@Composable
-internal fun FrameActions(frame: FrameControls) {
-    frame.onRefresh?.let { onRefresh ->
-        IconButton(onClick = onRefresh) {
-            Icon(painterResource(R.drawable.ic_refresh), contentDescription = "Refresh")
-        }
-    }
-    frame.extension?.let { extension ->
-        IconButton(onClick = frame.onOpenExtension) {
-            Icon(painterResource(extension.icon), contentDescription = extension.label)
-        }
-    }
-    frame.onOpenSettings?.let { onOpenSettings ->
-        IconButton(onClick = onOpenSettings) {
-            Icon(painterResource(R.drawable.ic_settings), contentDescription = "Settings")
-        }
-    }
-}
-
-/**
- * The shell's controls in a menu behind [icon]: the toolbar's overflow next to the screen's own
- * actions, or (Preview app, screen without a toolbar) a small floating button. Nothing to show = nothing.
- */
-@Composable
-internal fun FrameMenu(frame: FrameControls, floating: Boolean = false, icon: @Composable () -> Unit) {
-    val entries = buildList {
-        frame.onRefresh?.let { add("Refresh" to it) }
-        frame.extension?.let { add(it.label to frame.onOpenExtension) }
-        frame.onOpenSettings?.let { add("Settings" to it) }
-    }
-    if (entries.isEmpty()) return
-    var open by remember { mutableStateOf(false) }
-    Box {
-        if (floating) {
-            SmallFloatingActionButton(
-                onClick = { open = true },
-                containerColor = MaterialTheme.colorScheme.primary,
-                contentColor = MaterialTheme.colorScheme.onPrimary,
-            ) { icon() }
-        } else {
-            IconButton(onClick = { open = true }) { icon() }
-        }
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            entries.forEach { (label, onClick) ->
-                DropdownMenuItem(text = { Text(label) }, onClick = {
-                    open = false
-                    onClick()
-                })
-            }
-        }
-    }
-}
-
 /** [StatusBarIcons] for [chrome]: over the top app bar, or over the screen when it hides its toolbar. */
 @Composable
 internal fun ChromeStatusBar(chrome: ScreenChrome) {
@@ -210,3 +149,74 @@ internal fun ChromeStatusBar(chrome: ScreenChrome) {
         default = toolbarColor,
     )
 }
+
+/**
+ * Translucent floating fallback menu shown only in the Preview app when notification permission is
+ * denied/disabled (ADR 0064), keeping the server-controlled toolbar completely untouched.
+ */
+@Composable
+internal fun PreviewFallbackMenu(
+    onRefresh: () -> Unit,
+    extension: ShellExtension?,
+    onOpenExtension: () -> Unit,
+    onOpenSettings: () -> Unit,
+    onEnableNotifications: () -> Unit,
+) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        Surface(
+            onClick = { open = true },
+            shape = RoundedCornerShape(16.dp),
+            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = FALLBACK_SURFACE_ALPHA),
+            contentColor = MaterialTheme.colorScheme.onSurface.copy(alpha = FALLBACK_CONTENT_ALPHA),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = FALLBACK_BORDER_ALPHA)),
+            shadowElevation = 2.dp,
+            modifier = Modifier.size(44.dp),
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                ChromeIcon("more_vert", "Preview controls")
+            }
+        }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            DropdownMenuItem(
+                text = { Text("Refresh") },
+                leadingIcon = { Icon(painterResource(R.drawable.ic_refresh), contentDescription = null) },
+                onClick = {
+                    open = false
+                    onRefresh()
+                },
+            )
+            if (extension != null) {
+                DropdownMenuItem(
+                    text = { Text(extension.label) },
+                    leadingIcon = { Icon(painterResource(extension.icon), contentDescription = null) },
+                    onClick = {
+                        open = false
+                        onOpenExtension()
+                    },
+                )
+            }
+            DropdownMenuItem(
+                text = { Text("Settings") },
+                leadingIcon = { Icon(painterResource(R.drawable.ic_settings), contentDescription = null) },
+                onClick = {
+                    open = false
+                    onOpenSettings()
+                },
+            )
+            HorizontalDivider()
+            DropdownMenuItem(
+                text = { Text("Enable notification") },
+                leadingIcon = { ChromeIcon("notifications", "") },
+                onClick = {
+                    open = false
+                    onEnableNotifications()
+                },
+            )
+        }
+    }
+}
+
+private const val FALLBACK_SURFACE_ALPHA = 0.72f
+private const val FALLBACK_CONTENT_ALPHA = 0.85f
+private const val FALLBACK_BORDER_ALPHA = 0.55f

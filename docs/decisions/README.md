@@ -66,9 +66,10 @@ one (never silently contradict an accepted ADR).
 | [0058](0058-app-template-is-a-plain-android-app.md) | The app template is a plain Android app with the SDK (amends 0017/0018) | Accepted |
 | [0059](0059-phone-preview-on-by-default.md) | The admin's phone preview is on by default (amends 0032) | Accepted |
 | [0060](0060-mcp-tools-for-agents.md) | MCP tools for agents: `server-mcp`, personal agent tokens, stateless HTTP | Accepted |
-| [0061](0061-native-app-chrome-toolbar-and-bottom-navigation.md) | Native app chrome from the server: toolbar per screen, one bottom navigation (refines 0035 R13) | Accepted |
+| [0061](0061-native-app-chrome-toolbar-and-bottom-navigation.md) | Native app chrome from the server: toolbar per screen, one bottom navigation (refines 0035 R13; shell controls amended by 0064) | Accepted |
 | [0062](0062-several-apps-per-server.md) | Several apps on one server under `/{slug}`, roles per app (supersedes mission principle 4) | Accepted |
 | [0063](0063-mcp-builds-whole-apps.md) | MCP agents build whole apps: create_app (server admin), brand, home screen, components, media | Accepted |
+| [0064](0064-preview-controls-in-sticky-notification.md) | Toolbar controlled entirely by the admin panel; Preview controls in a sticky notification (amends 0061) | Accepted |
 
 ## Template
 
