@@ -34,7 +34,7 @@ history — do not edit by hand (`check-docs.sh` fails when it is stale). Detail
 | [T-084 MCP tools for agents: edit screens from Claude Code, see them on the phone](tasks/T-084-mcp-tools-for-agents.md) | Roadmap S2c (owner 2026-12-19) | done (`dbced51`) |
 | [T-086 Native toolbar and bottom navigation driven by the server](tasks/T-086-native-toolbar-and-bottom-navigation.md) | I2 follow-up (owner 2026-12-19) | done (`c0d7cb1`) |
 | [T-087 The Preview app and no-code apps draw the toolbar and bottom navigation](tasks/T-087-shell-draws-app-chrome.md) | I2 follow-up (owner 2026-12-20) | done (`1d20434`) |
-| [T-088 The admin phone preview draws the toolbar and bottom navigation](tasks/T-088-admin-phone-preview-chrome.md) | I2 follow-up (owner 2026-12-20) | done (`55daf99`) |
+| [T-088 The admin phone preview draws the toolbar and bottom navigation](tasks/T-088-admin-phone-preview-chrome.md) | I2 follow-up (owner 2026-12-20) | done (`55daf99`, `b7c7b24`) |
 | [T-022 Advanced RC features (templates/nested docs, drag, sensors, 3D)](tasks/T-022-advanced-rc-features.md) | Roadmap S8 | ready |
 | [T-045 Generic Preview app + draft preview](tasks/T-045-preview-app.md) | Roadmap B | waiting for the owner — B1 Preview app + `/connect`, B2 draft preview done; B3 needs a fresh VPS + signing secrets (T-029 goes on meanwhile) |
 | [T-075 Admin screenshots with the renderer on the host](tasks/T-075-admin-screenshots-host-renderer.md) | quality (split from T-074) | later (re-records `data-binding.png`; no arm64 image upstream) |
