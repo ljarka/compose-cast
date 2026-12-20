@@ -49,4 +49,17 @@ class MediaStoreTest {
         assertEquals(listOf("img-b.png", "img-a.jpg"), store.list().map { it.id })
         assertEquals(listOf("img-c.png"), store.forApp("shop").list().map { it.id })
     }
+
+    @Test
+    fun `deleting media touches only its own app`() {
+        val db = StoreDatabase.open(Files.createTempDirectory("composecast-media").resolve("compose-cast.db"))
+        AppStore(db).create("shop", "Shop")
+        val store = MediaStore(db)
+        store.save("img-a.png", "image/png", byteArrayOf(1))
+        store.forApp("shop").save("img-a.png", "image/png", byteArrayOf(2))
+
+        assertTrue(store.delete("img-a.png"))
+        assertNull(store.get("img-a.png"))
+        assertNotNull(store.forApp("shop").get("img-a.png"))
+    }
 }

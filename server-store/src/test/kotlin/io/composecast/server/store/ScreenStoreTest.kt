@@ -107,4 +107,26 @@ class ScreenStoreTest {
         assertNull(after.draftJson)
         assertEquals("{\"v\":1}", after.liveJson)
     }
+
+    @Test
+    fun `deleting a screen or a revision touches only its own app`() {
+        val db = StoreDatabase.open(Files.createTempDirectory("composecast-store").resolve("compose-cast.db"))
+        AppStore(db).create("inpost", "InPost")
+        val default = ScreenStore(db, clock)
+        val inpost = default.forApp("inpost")
+        default.publish("inpost", "v1", by = "a")
+        inpost.publish("inpost", "copy-v1", by = "a")
+        inpost.publish("inpost", "copy-v2", by = "a")
+
+        assertTrue(default.delete("inpost"))
+
+        assertNull(default.get("inpost"))
+        assertEquals("copy-v2", inpost.get("inpost")!!.liveJson, "the other app's screen stays")
+        assertEquals(listOf("copy-v2", "copy-v1"), inpost.history("inpost").map { it.json }, "and its history")
+
+        default.publish("inpost", "again", by = "a")
+        val revision = default.history("inpost").single().id
+        assertTrue(default.deleteRevision("inpost", revision))
+        assertEquals(2, inpost.history("inpost").size)
+    }
 }

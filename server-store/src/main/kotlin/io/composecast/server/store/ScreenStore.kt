@@ -69,17 +69,23 @@ open class ScreenStore internal constructor(
             .singleOrNull()?.let(::screen)
     }
 
-    /** Removes [id], its history and (screens) its chat turns; returns true when a row was deleted. */
+    /**
+     * Removes [id], its history and (screens) its chat turns in this app only; returns true when a row
+     * was deleted. Inside `deleteWhere { }` the table is the receiver, so a bare `appId` would be the
+     * table's own column (always equal to itself: every app's rows). Hence the local [app].
+     */
     fun delete(id: String): Boolean = database.tx {
-        history.deleteWhere { (history.appId eq appId) and (history.screenId eq id) }
-        chatTurns?.let { turns -> turns.deleteWhere { (turns.appId eq appId) and (turns.screenId eq id) } }
-        documents.deleteWhere { (documents.appId eq appId) and (documents.id eq id) } > 0
+        val app = appId
+        history.deleteWhere { (history.appId eq app) and (history.screenId eq id) }
+        chatTurns?.let { turns -> turns.deleteWhere { (turns.appId eq app) and (turns.screenId eq id) } }
+        documents.deleteWhere { (documents.appId eq app) and (documents.id eq id) } > 0
     }
 
     /** Removes a single past revision [revisionId] of [screenId]; returns true when a row was deleted. */
     fun deleteRevision(screenId: String, revisionId: Int): Boolean = database.tx {
+        val app = appId // not the table's column: see [delete]
         history.deleteWhere {
-            (history.appId eq appId) and (history.screenId eq screenId) and (history.id eq revisionId)
+            (history.appId eq app) and (history.screenId eq screenId) and (history.id eq revisionId)
         } > 0
     }
 

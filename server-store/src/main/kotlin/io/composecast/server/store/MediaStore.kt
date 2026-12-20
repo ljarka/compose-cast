@@ -71,7 +71,9 @@ class MediaStore(
             }
     }
 
+    /** Removes [id] from this app only (a bare `appId` inside `deleteWhere` would be the column). */
     fun delete(id: String): Boolean = db.tx {
-        MediaAssets.deleteWhere { (MediaAssets.appId eq appId) and (MediaAssets.id eq id) } > 0
+        val app = appId
+        MediaAssets.deleteWhere { (MediaAssets.appId eq app) and (MediaAssets.id eq id) } > 0
     }
 }

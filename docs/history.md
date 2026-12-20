@@ -1272,3 +1272,9 @@ README roadmap's "Etap" numbers.
      through the panel's own checks and publishing; `MediaStore.list()`. Deleting apps and data
      sources stay panel-only. Prompted by moving InPost and the Address book into their own apps,
      which earlier had to go straight into the database.
+221. **Deleting in one app deleted in every app** (2026-12-20; fix after T-089): inside Exposed's
+     `deleteWhere { }` the table is the receiver, so `ScreenStore.delete` / `deleteRevision` and
+     `MediaStore.delete` compared the table's `app_id` column with itself and removed the row (and
+     history, chat turns) with that id from **all** apps. Found when deleting the InPost screen from
+     the default app also removed it from the `inpost` app (restored from a backup). They now
+     compare with a local `app`; `ScreenStoreTest` / `MediaStoreTest` cover two apps sharing an id.
