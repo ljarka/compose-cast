@@ -35,6 +35,7 @@ class FormSchemaTest {
             "modifier.gradient.colors",
             "tabs",
             "options",
+            "segments",
         )
 
     private fun FormSchema.Field.all(): List<FormSchema.Field> = listOf(this) + when (val kind = kind) {
@@ -48,7 +49,7 @@ class FormSchemaTest {
         val types = FormSchema.componentTypes.keys
         val known = setOf("text", "image", "icon", "divider", "card", "button", "spacer", "column", "row") +
             setOf("box", "fitBox", "flow", "grid", "repeat", "expandable", "tabs", "buttonGroup") +
-            setOf("gauge", "progress", "chart", "rating", "sparkline", "kpi", "slider") +
+            setOf("gauge", "donut", "progress", "chart", "rating", "sparkline", "kpi", "slider") +
             setOf("switch", "checkbox", "radioGroup", "segmented", "stepper", "textField") + setOf("custom")
         assertEquals(
             known,

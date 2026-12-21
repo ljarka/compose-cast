@@ -118,6 +118,21 @@ Drawn on a Remote Compose canvas; meant for (live) dashboards. Values are **stri
   (`"3, 5, 2, 8"`) or binds a JSON array of numbers (`"{{m.history}}"`); a literal needs ≥ 2
   numbers. Vertical range `min`..`max`, or the values' own range when not given.
 - `kpi`: small `label`, big bold `value`, small `caption` (empty ones are not shown); full width.
+- `donut` (T-096): a ring of 1..12 `segments` (`{value, color}`), each an arc sized by its share, from
+  12 o'clock clockwise with a gap between neighbors. With `total` an arc is `value / total` of the
+  ring (a sum above `total` shares the whole ring); without it `value / sum`. Values are numbers or
+  bindings; `{{values.x}}`/`{{host.x}}` are evaluated **on the device**, so the ring follows a
+  `slider`/`stepper` with no round trip. Middle: the rounded sum + `unit` when `showTotal`, else
+  `label`; `caption` below; both in `labelColor` (default brand text). `frameColor` adds thin rings
+  outside and inside the arcs (then `trackColor`, under the arcs, is drawn only when set; without
+  a frame the track defaults to the outline color). `size` (dp, default 160), `thickness` (dp,
+  default 12, < `size / 2`).
+  ```json
+  { "type": "donut", "total": 100, "showTotal": true, "unit": "%", "caption": "Alokacji",
+    "labelColor": "#1E9E4A", "frameColor": "#F2F4F7", "size": 236, "thickness": 9,
+    "segments": [ { "value": "{{values.etf1}}", "color": "#FFB800" },
+                  { "value": "{{values.etf2}}", "color": "#EB6E00" } ] }
+  ```
 
 ### Charts and indicators (T-018)
 

@@ -10,6 +10,7 @@ import io.composecast.protocol.ChartKind
 import io.composecast.protocol.Component
 import io.composecast.protocol.ContentScale
 import io.composecast.protocol.DataSource
+import io.composecast.protocol.DonutSegment
 import io.composecast.protocol.FontWeight
 import io.composecast.protocol.HostLists
 import io.composecast.protocol.HostType
@@ -105,6 +106,28 @@ public open class ComponentsBuilder internal constructor(private val context: St
         modifier: Modifier = Modifier.NONE,
     ) {
         components += Component.Gauge(value, min, max, label, color, trackColor, size, thickness, segments, modifier)
+    }
+
+    /** Ring split into [segments] sized by their share of [total] (or of their sum) (T-096). */
+    @Suppress("LongParameterList") // mirrors Component.Donut's fields, like the other component builders
+    public fun donut(
+        segments: List<DonutSegment>,
+        total: Float? = null,
+        showTotal: Boolean = false,
+        unit: String = "",
+        label: String = "",
+        caption: String = "",
+        labelColor: String? = null,
+        trackColor: String? = null,
+        frameColor: String? = null,
+        size: Int = 160,
+        thickness: Int = 12,
+        modifier: Modifier = Modifier.NONE,
+    ) {
+        components += Component.Donut(
+            segments, total, showTotal, unit, label, caption, labelColor, trackColor, frameColor, size, thickness,
+            modifier,
+        )
     }
 
     /** Bar filled to [value] (a number or a `{{binding}}`) between [min] and [max] (T-018). */

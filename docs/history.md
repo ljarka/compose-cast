@@ -1355,3 +1355,7 @@ README roadmap's "Etap" numbers.
      squeezing a `weight` sibling to nothing. `box`/`fitBox` children now wrap like in Compose
      (`Slot.wrapWidth`); the renderer's own wrappers (gradient, button group) still fill. All demo
      and template screenshots are unchanged; `BoxChildWidthTest` covers both cases.
+233. **T-096 `donut` component** (2026-12-21; owner): a ring of colored arcs sized by their share of
+     `total` (or of their sum), with the total and a caption in the middle and optional thin frame
+     rings. Segments bound to screen values follow sliders on the device, so an allocation chart
+     (XTB "Edytuj plan") moves with its sliders instead of being a static drawing.

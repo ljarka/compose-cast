@@ -223,6 +223,7 @@ internal class BoundScreen(val definition: ScreenDefinition, private val fetcher
                 modifier = bindModifier(c.modifier, roots),
             ),
         )
+        is Component.Donut -> listOf(c.bound({ render(it, roots) }, bindModifier(c.modifier, roots)))
         is Component.Progress -> listOf(
             c.copy(value = render(c.value, roots), modifier = bindModifier(c.modifier, roots)),
         )
@@ -620,3 +621,12 @@ internal class BoundScreen(val definition: ScreenDefinition, private val fetcher
         }
     }
 }
+
+/** [this] with every text field passed through [render] and the already bound [modifier]. */
+private fun Component.Donut.bound(render: (String) -> String, modifier: Modifier): Component.Donut = copy(
+    segments = segments.map { it.copy(value = render(it.value)) },
+    unit = render(unit),
+    label = render(label),
+    caption = render(caption),
+    modifier = modifier,
+)

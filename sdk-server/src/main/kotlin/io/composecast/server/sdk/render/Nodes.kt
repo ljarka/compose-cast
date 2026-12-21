@@ -87,6 +87,7 @@ internal fun RcScope.renderNode(env: RenderEnv, node: Component, slot: Slot) {
         is Component.Flow -> renderFlow(env, node, slot)
         is Component.Grid -> renderGrid(env, node, slot)
         is Component.Gauge -> renderGauge(env, node, slot)
+        is Component.Donut -> renderDonut(env, node, slot)
         is Component.Sparkline -> renderSparkline(env, node, slot)
         is Component.Progress -> renderProgress(env, node, slot)
         is Component.Chart -> renderChart(env, node, slot)

@@ -289,6 +289,35 @@ public sealed interface Component {
     ) : Component
 
     /**
+     * A ring split into [segments], each an arc sized by its share (T-096): `value / total` of the
+     * ring when [total] is set (sums above it share the whole ring), else `value / sum`. Values
+     * are numbers or bindings; `{{values.x}}`/`{{host.x}}` ones are evaluated on the device, so the
+     * ring follows a slider or stepper without a round trip. In the middle: the sum of the values
+     * with [unit] when [showTotal], else [label]; [caption] below, both in [labelColor].
+     * [frameColor] draws thin rings outside and inside the arcs; then [trackColor] (under the arcs)
+     * is drawn only when set.
+     */
+    @Serializable
+    @SerialName("donut")
+    public data class Donut(
+        val segments: List<DonutSegment>,
+        val total: Float? = null,
+        val showTotal: Boolean = false,
+        val unit: String = "",
+        val label: String = "",
+        val caption: String = "",
+        @Serializable(with = ColorSerializer::class)
+        val labelColor: String? = null,
+        @Serializable(with = ColorSerializer::class)
+        val trackColor: String? = null,
+        @Serializable(with = ColorSerializer::class)
+        val frameColor: String? = null,
+        val size: Int = 160,
+        val thickness: Int = 12,
+        override val modifier: Modifier = Modifier.NONE,
+    ) : Component
+
+    /**
      * A line through [values], full width and [height] dp high (T-047). [values] holds the numbers
      * (`"3, 5, 2, 8"`) or binds a JSON array (`"{{metrics.history}}"`); [NumberList] reads them.
      * The vertical range is [min]..[max], or the values' own range when not set.
@@ -460,6 +489,8 @@ public sealed interface Component {
         is RadioGroup -> options.mapIndexed { i, o -> "options[$i]" to o }
         is Segmented -> options.mapIndexed { i, o -> "options[$i]" to o }
         is Gauge -> listOf("value" to value, "label" to label)
+        is Donut -> segments.mapIndexed { i, seg -> "segments[$i].value" to seg.value } +
+            listOf("unit" to unit, "label" to label, "caption" to caption)
         is Sparkline -> listOf("values" to values)
         is Progress -> listOf("value" to value)
         is Chart -> listOf("values" to values) + labels.mapIndexed { i, label -> "labels[$i]" to label }
@@ -494,7 +525,7 @@ public sealed interface Component {
         is Expandable -> listOf("content" to content)
         is Tabs -> tabs.mapIndexed { i, t -> "tabs[$i].children" to t.children }
         is Repeat -> listOf("template" to template, "empty" to empty)
-        is Text, is Image, is Icon, is Divider, is Button, is Spacer, is Gauge, is Sparkline, is Kpi,
+        is Text, is Image, is Icon, is Divider, is Button, is Spacer, is Gauge, is Donut, is Sparkline, is Kpi,
         is Progress, is Chart, is Rating, is Switch, is Checkbox, is RadioGroup, is Segmented, is Slider, is Stepper,
         is TextField, is Custom,
         -> emptyList()
@@ -587,6 +618,7 @@ public fun Component.withModifier(m: Modifier): Component = when (this) {
     is Component.RadioGroup -> copy(modifier = m)
     is Component.Segmented -> copy(modifier = m)
     is Component.Gauge -> copy(modifier = m)
+    is Component.Donut -> copy(modifier = m)
     is Component.Sparkline -> copy(modifier = m)
     is Component.Progress -> copy(modifier = m)
     is Component.Chart -> copy(modifier = m)
@@ -598,3 +630,11 @@ public fun Component.withModifier(m: Modifier): Component = when (this) {
     is Component.Custom -> copy(modifier = m)
     is Component.Repeat -> this
 }
+
+/** One part of a [Component.Donut]: its [value] (a number or a binding) and [color]. */
+@Serializable
+public data class DonutSegment(
+    val value: String,
+    @Serializable(with = ColorSerializer::class)
+    val color: String,
+)

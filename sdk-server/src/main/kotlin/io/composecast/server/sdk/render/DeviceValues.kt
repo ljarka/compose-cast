@@ -304,3 +304,7 @@ internal class ShowIfStates private constructor(private val entries: Map<ShowIf,
         }
     }
 }
+
+/** [value] rounded to a whole number, as on-device text. */
+internal fun RcScope.roundedText(value: RcFloat): RcText =
+    createTextFromFloat(value, FLOAT_WHOLE_DIGITS, 0, ROUNDED_NUMBER)

@@ -175,6 +175,7 @@ internal class Editing(
             }
             "icon" -> "${intProp("size", 24)} dp" to "${intProp("size", 24)} dp"
             "gauge" -> "${intProp("size", 120)} dp" to "${intProp("size", 120)} dp"
+            "donut" -> "${intProp("size", 160)} dp" to "${intProp("size", 160)} dp"
             "sparkline" -> "fill" to "${intProp("height", 64)} dp"
             "progress" -> "fill" to "${intProp("height", 8)} dp"
             "chart" -> "fill" to "${intProp("height", 160)} dp"

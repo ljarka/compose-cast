@@ -224,6 +224,25 @@ private fun componentProblems(
                 component.color?.let { screenColorProblem(it)?.let { problem -> add("$at.color: $problem") } }
                 component.trackColor?.let { screenColorProblem(it)?.let { problem -> add("$at.trackColor: $problem") } }
             }
+            is Component.Donut -> {
+                if (component.segments.size !in 1..MAX_DONUT_SEGMENTS) {
+                    add("$at.segments: expected 1 to $MAX_DONUT_SEGMENTS segments, was ${component.segments.size}")
+                }
+                component.segments.forEachIndexed { i, seg ->
+                    if (!Template.hasBindings(seg.value) && NumberList.single(seg.value) == null) {
+                        add("$at.segments[$i].value: expected a number or a {{binding}}, was '${seg.value}'")
+                    }
+                    screenColorProblem(seg.color)?.let { add("$at.segments[$i].color: $it") }
+                }
+                component.total?.let { if (!(it > 0f)) add("$at.total: must be > 0, was $it") }
+                if (component.size <= 0) add("$at.size: must be > 0, was ${component.size}")
+                if (component.thickness <= 0 || component.thickness * 2 >= component.size) {
+                    add("$at.thickness: must be > 0 and less than half of size, was ${component.thickness}")
+                }
+                component.labelColor?.let { screenColorProblem(it)?.let { problem -> add("$at.labelColor: $problem") } }
+                component.trackColor?.let { screenColorProblem(it)?.let { problem -> add("$at.trackColor: $problem") } }
+                component.frameColor?.let { screenColorProblem(it)?.let { problem -> add("$at.frameColor: $problem") } }
+            }
             is Component.Progress -> {
                 if (!Template.hasBindings(component.value) && NumberList.single(component.value) == null) {
                     add("$at.value: expected a number or a {{binding}}, was '${component.value}'")
@@ -962,6 +981,7 @@ private fun controlsProblem(name: String, at: String, values: Map<String, Screen
 
 private const val MAX_DEPTH = 32
 private const val MAX_RATING_STARS = 10
+private const val MAX_DONUT_SEGMENTS = 12
 private const val MAX_SEGMENTS = 24
 private const val MIN_GROUP_BUTTONS = 2
 private const val MAX_GROUP_BUTTONS = 5

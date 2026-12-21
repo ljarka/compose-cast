@@ -45,6 +45,8 @@ internal object Palette {
         "segmented" to """{"options": ["Day", "Week", "Month"]}""",
         "repeat" to """{"items": "items", "template": [{"type": "text", "text": "{{item}}"}]}""",
         "gauge" to """{"value": "42", "label": "42%"}""",
+        "donut" to """{"segments": [{"value": "60", "color": "#FFB800"}, {"value": "40", "color": "#1E96FC"}], """ +
+            """"total": 100, "showTotal": true, "unit": "%"}""",
         "progress" to """{"value": "62"}""",
         "chart" to
             """{"kind": "bar", "values": "4, 7, 5, 9, 6, 8", "labels": ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]}""",
@@ -64,7 +66,7 @@ internal object Palette {
         "Content" to listOf("text", "image", "icon", "button", "buttonGroup", "divider", "spacer"),
         "Layout" to listOf("column", "row", "box", "card", "grid", "flow", "fitBox", "expandable", "tabs"),
         "Data" to listOf("repeat"),
-        "Dashboard" to listOf("gauge", "progress", "chart", "rating", "sparkline", "kpi", "slider"),
+        "Dashboard" to listOf("gauge", "donut", "progress", "chart", "rating", "sparkline", "kpi", "slider"),
         "Controls" to listOf("textField", "switch", "checkbox", "radioGroup", "segmented", "stepper"),
     )
 
