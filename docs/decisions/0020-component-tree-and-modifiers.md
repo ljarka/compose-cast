@@ -30,7 +30,7 @@ Decorators (clip, background, border) are painted in order, each inset by the pa
    padding. Rendered as the RC chain weight → width → height → clip → background → border → click →
    component styling → padding (`boxModel` in `sdk-server/.../render/Modifiers.kt`).
 3. **Defaults keep existing screens identical:** children of a column (and the screen) fill the
-   width, children of a row wrap; heights wrap. A `spacer` is space along its parent's direction.
+   width, children of a row wrap (and, since 2026-12-21, children of a `box`/`fitBox`, like Compose); heights wrap. A `spacer` is space along its parent's direction.
 4. **Validation at load** with JSON paths: `weight` only for direct children of a row/column (a
    repeat's template counts as its parent's children), max nesting depth 32, colors, negative sizes,
    `cornerRadius` + `shape` together, actions like buttons' (`components[0].children[1].modifier.weight: …`).

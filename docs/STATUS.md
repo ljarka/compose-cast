@@ -134,9 +134,9 @@ history — do not edit by hand (`check-docs.sh` fails when it is stale). Detail
 
 ## Recent work (docs/history.md)
 
+- Children of a `box` wrap their width
 - Preview controls notification really on top, and back after a swipe
 - Preview controls notification sorts to the top of the shade
 - First published screen becomes home automatically
 - Vertically centered single-line `TextField`
 - T-095 AI chat observability: per-turn traces & provider probe
-- Copyable chat messages in `app-authoring`

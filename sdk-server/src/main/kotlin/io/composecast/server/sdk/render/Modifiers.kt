@@ -53,7 +53,17 @@ import io.composecast.protocol.Modifier as CcModifier
 /** Direction of the list a node is rendered in; [Slot.weigh] applies `weight` (rows/columns only). */
 internal enum class Axis { Vertical, Horizontal, Stack }
 
-internal class Slot(val axis: Axis, val weigh: ((Modifier, Float) -> Modifier)? = null)
+/**
+ * [wrapWidth]: children wrap their width by default instead of filling it. True in rows and in a
+ * `box`/`fitBox` (like Compose: otherwise the box's horizontal alignment cannot move a child, and a
+ * wrap-width box in a row grows to the row's end around its filling text); false in columns and in
+ * the renderer's own wrappers, which must fill the node they wrap.
+ */
+internal class Slot(
+    val axis: Axis,
+    val wrapWidth: Boolean = axis == Axis.Horizontal,
+    val weigh: ((Modifier, Float) -> Modifier)? = null,
+)
 
 /**
  * The box model of ADR 0020 as a fixed RC modifier chain: weight → width → height → clip →
@@ -342,8 +352,8 @@ private fun Modifier.dimension(d: Dimension?, horizontal: Boolean): Modifier = w
     is Dimension.Dp -> if (horizontal) width(d.value.toFloat()) else height(d.value.toFloat())
 }
 
-/** Children of columns (and the screen) fill the width by default, children of rows wrap. */
-internal fun defaultWidth(slot: Slot): Dimension = if (slot.axis == Axis.Horizontal) Dimension.Wrap else Dimension.Fill
+/** Children of columns (and the screen) fill the width by default; children of rows and boxes wrap. */
+internal fun defaultWidth(slot: Slot): Dimension = if (slot.wrapWidth) Dimension.Wrap else Dimension.Fill
 
 /*
  * Units (alpha23). With DENSITY_BEHAVIOR_DP the player multiplies padding, borders, clip radii

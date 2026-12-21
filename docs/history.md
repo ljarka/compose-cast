@@ -1349,3 +1349,9 @@ README roadmap's "Etap" numbers.
      no sound) and the old one is deleted. Android 14+ lets users swipe away ongoing notifications,
      so the delete intent (`PreviewControlsNotification.Reposter`) re-posts it while Preview is in
      the foreground.
+232. **Children of a `box` wrap their width** (2026-12-21; owner): they filled it, so a box's
+     `horizontalAlignment: center` could not move a text (logo labels like "iShares" sat at the
+     left), and a wrap-width box in a row (a chip) grew to the row's end around its filling text,
+     squeezing a `weight` sibling to nothing. `box`/`fitBox` children now wrap like in Compose
+     (`Slot.wrapWidth`); the renderer's own wrappers (gradient, button group) still fill. All demo
+     and template screenshots are unchanged; `BoxChildWidthTest` covers both cases.

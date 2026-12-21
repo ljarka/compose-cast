@@ -56,7 +56,8 @@ bundled demo screens and templates now say `"padding": 16` to keep their look.
   center), `translate {x, y}` and `offset {x, y}` (dp, they add up), `zIndex` (paint order among
   siblings, whole numbers). Alpha/rotation/scale/translate need Android 10+.
   Unordered box model: size includes padding; background/gradient/border/clip cover the whole size; no margin.
-- Defaults: children of a column/the screen fill the width, children of a row wrap; `spacer.height`
+- Defaults: children of a column/the screen fill the width, children of a row or a `box`/`fitBox` wrap
+  (so a box's `horizontalAlignment` moves them; until 2026-12-21 box children filled the width); `spacer.height`
   is space along the parent's direction. Max nesting depth 32. Cases: `LayoutTest`.
 - Styling & composite components (T-013):
   - `text`: optional `color`, `fontWeight` (`thin`…`black`), `fontSize` (sp), `textAlign` (`start|center|end|left|right|justify`), `maxLines`, `overflow` (`clip|visible|ellipsis|startEllipsis|middleEllipsis`), `marquee` (`false`).

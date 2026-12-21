@@ -117,7 +117,7 @@ internal fun RcScope.renderBox(env: RenderEnv, node: Component.Box, slot: Slot) 
     horizontal = node.horizontalAlignment.horizontal(),
     vertical = node.verticalAlignment.vertical(),
 ) {
-    renderChildren(env, node.children, Slot(Axis.Stack))
+    renderChildren(env, node.children, Slot(Axis.Stack, wrapWidth = true))
 }
 
 internal fun RcScope.renderFitBox(env: RenderEnv, node: Component.FitBox, slot: Slot) = FitBox(
@@ -125,7 +125,7 @@ internal fun RcScope.renderFitBox(env: RenderEnv, node: Component.FitBox, slot: 
     horizontal = node.horizontalAlignment.horizontal(),
     vertical = node.verticalAlignment.vertical(),
 ) {
-    renderChildren(env, node.children, Slot(Axis.Stack))
+    renderChildren(env, node.children, Slot(Axis.Stack, wrapWidth = true))
 }
 
 internal fun RcScope.renderFlow(env: RenderEnv, node: Component.Flow, slot: Slot) = Flow(
