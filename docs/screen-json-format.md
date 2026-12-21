@@ -235,6 +235,8 @@ network refetch (`ComposeCastHostState` in `sdk-android`):
   `{{host.<name>}}` (optional `| round[:0..4]` for `"float"`) in `text.text`, `gauge.value`/`label`,
   and `kpi` fields; unknown `host.<name>` is rejected at validation time with the JSON path.
 - `event` action: `{ "type": "event", "name": "<name>", "args": { "k": "v" }, "value": "{{host.x}}" }`.
+  Apps without native code for it (Preview, no-code apps, `/play`) send it to the app's webhook, which may
+  answer with the next action (T-099, [ADR 0067](decisions/0067-app-events-to-a-webhook.md)).
   Wire form `event:<name>?k=v` (ignored by older apps). Optional `value` binds a single `{{host.x}}`
   or `{{values.x}}` expression and delivers its current on-device value to `onActionValue`.
   Full example: `examples/demo/screens/host.json`.

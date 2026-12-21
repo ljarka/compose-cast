@@ -42,6 +42,9 @@ class StoreDatabase private constructor(private val database: Database, private 
     internal val appsVersion = AtomicLong()
     internal val appsCache = AtomicReference<Pair<Long, List<AppStore.App>>?>(null)
 
+    /** The same cache for live links, invalidated by the same [appsVersion]. */
+    internal val aliasesCache = AtomicReference<Pair<Long, List<AppStore.Alias>>?>(null)
+
     /** Lightweight readiness probe for `/health` (T-054). */
     fun ping(): Boolean = tx {
         exec("SELECT 1", explicitStatementType = StatementType.SELECT) { rs -> rs.next() } ?: false
@@ -71,9 +74,10 @@ class StoreDatabase private constructor(private val database: Database, private 
             }
             val alreadyV9 = hasColumn("screens", "app_id") && hasColumn("screen_chat_turns", "app_id")
             if (alreadyV9) {
-                // Covers both v9 → v10 upgrades and pre-versioned (user_version = 0) test databases.
+                // Covers v9/v10 → v11 upgrades and pre-versioned (user_version = 0) test databases.
                 ensureV9Tables()
                 MigrationV10.run(this)
+                MigrationV11.run(this)
                 return@tx MigrationState.UP_TO_DATE
             }
             migratePreV9(current)
@@ -82,13 +86,16 @@ class StoreDatabase private constructor(private val database: Database, private 
         createdFresh = state == MigrationState.CREATED
         if (state == MigrationState.NEEDS_V9_REBUILD) {
             MigrationV9.run(file)
-            tx { MigrationV10.run(this) }
+            tx {
+                MigrationV10.run(this)
+                MigrationV11.run(this)
+            }
         }
     }
 
     private fun JdbcTransaction.createFresh() {
         ensureV9Tables()
-        SchemaUtils.create(AiTurnTraces)
+        SchemaUtils.create(AiTurnTraces, AppAliases)
         if (Apps.selectAll().empty()) {
             Apps.insert {
                 it[id] = AppSlug.DEFAULT
@@ -214,7 +221,7 @@ class StoreDatabase private constructor(private val database: Database, private 
     private enum class MigrationState { UP_TO_DATE, CREATED, NEEDS_V9_REBUILD }
 
     companion object {
-        const val SCHEMA_VERSION: Int = 10
+        const val SCHEMA_VERSION: Int = 11
 
         fun open(file: Path): StoreDatabase {
             file.toAbsolutePath().parent?.createDirectories()

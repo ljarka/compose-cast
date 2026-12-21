@@ -318,6 +318,13 @@ class AgentTokensTest {
             assertTrue(client.tool(token, "create_app", """{"slug":"inpost","name":"Again"}""").isError())
             assertTrue(client.tool(token, "create_app", """{"slug":"admin","name":"Admin"}""").isError())
 
+            // set_app_alias: a live link to an existing app and a published screen.
+            assertFalse(client.tool(token, "set_app_alias", """{"alias":"live","app":"inpost"}""").isError())
+            assertEquals("inpost", host.apps.alias("live")?.app)
+            assertTrue(client.tool(token, "set_app_alias", """{"alias":"live","app":"nope"}""").isError())
+            val noScreen = client.tool(token, "set_app_alias", """{"alias":"live","app":"inpost","screen":"x"}""")
+            assertContains(noScreen.text(), "no published screen 'x'")
+
             // set_brand: checked, live, renames the app; get_brand full shows it back.
             val badBrand = client.tool(
                 token,

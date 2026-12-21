@@ -11,6 +11,9 @@ history — do not edit by hand (`check-docs.sh` fails when it is stale). Detail
 
 | Task | Roadmap | Status |
 |---|---|---|
+| [T-097 Live links and `/updates`: change the app on every connected device](tasks/T-097-live-links-and-updates.md) | components (owner request) | done |
+| [T-098 `/play`: an app in the browser](tasks/T-098-play-page.md) | components (owner request) | done |
+| [T-099 App events to a webhook](tasks/T-099-app-events-webhook.md) | components (owner request) | done |
 | [T-096 `donut`: a ring of shares that follows on-device values](tasks/T-096-donut-component.md) | components (owner request) | done |
 | [T-095 AI chat observability: per-turn traces and a provider probe](tasks/T-095-ai-chat-observability.md) | quality (T-079/T-080 follow-up) | done (`93497e0`) |
 | [T-061 Android SDK consumer sample, CI verification & developer guide](tasks/T-061-sdk-consumer-sample-and-docs.md) | Roadmap I1 | done (`a247155`) |
@@ -122,7 +125,7 @@ history — do not edit by hand (`check-docs.sh` fails when it is stale). Detail
 | Etap 5 — Components for real apps | 27/30 |
 | Etap 6 — Distribution: server on a VPS, apps in their own repositories | 6/7 |
 | Etap 7 — App shells & SDKs | 8/12 |
-| Etap 8 — Admin panel MVP | 23/27 |
+| Etap 8 — Admin panel MVP | 26/30 |
 | Etap 9 — White-label app export + TV shows milestone (deferred / dropped by ADR 0040) | 1/6 |
 | Etap 10 — Interactivity (DivKit core) | 5/10 |
 | Etap 11 — Release 0.1.0-alpha | 0/2 |
@@ -135,9 +138,9 @@ history — do not edit by hand (`check-docs.sh` fails when it is stale). Detail
 
 ## Recent work (docs/history.md)
 
+- T-099 App events to a webhook
+- T-098 `/play`
+- T-097 Live links and `/updates`
 - T-096 `donut` component
 - Children of a `box` wrap their width
 - Preview controls notification really on top, and back after a swipe
-- Preview controls notification sorts to the top of the shade
-- First published screen becomes home automatically
-- Vertically centered single-line `TextField`

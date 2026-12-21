@@ -458,5 +458,7 @@ class MultiAppPublishing(
         live.evict(slug)
     }
 
+    override fun onAliasesChanged() = live.notifyChanged()
+
     override fun stopAllPreviews(owner: String) = live.previews.revoke(owner)
 }

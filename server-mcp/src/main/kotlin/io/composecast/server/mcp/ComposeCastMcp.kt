@@ -485,6 +485,22 @@ object ComposeCastMcp {
                 "App created: pass app=\"${args.string("slug")}\" to the other tools.",
             )
         }
+        tool(
+            "set_app_alias",
+            "Points a live link (/<alias>) at an app, creating the link when it does not exist. Every phone " +
+                "and browser connected to the link switches to that app at once.",
+            schema(required = listOf("alias", "app")) {
+                put("alias", prop("string", "Link name: 2–32 chars, a–z, 0–9, '-'; not an app's slug"))
+                put("app", prop("string", "Slug of the app to show"))
+                put("screen", prop("string", "Published screen to open first (optional: the app's home screen)"))
+            },
+            ToolAnnotations(readOnlyHint = false, destructiveHint = false, idempotentHint = true),
+        ) { args ->
+            checkResult(
+                authoring.building().setAlias(args.string("alias"), args.string("app"), args.stringOrNull("screen")),
+                "Live link set: connected apps switch now.",
+            )
+        }
     }
 
     private fun mediaResult(result: MediaResult): CallToolResult =

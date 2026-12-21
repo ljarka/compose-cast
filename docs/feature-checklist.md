@@ -139,6 +139,9 @@ Android only ([ADR 0022](decisions/0022-android-only.md), owner 2026-11-16).
 - [x] An inspiration photo in the phone chat (T-083, ADR 0052): system photo picker, shrunk to 1280 px, kept with its message (shown above the bubble), only the newest image sent to the model
 - [x] MCP tools for agents (T-084, ADR 0060): Admin → **Agents** creates personal tokens (role ≤ own, expiry, shown once with `claude mcp add`, revoke); `/admin/api/mcp` offers `get_format`, `list_screens`, `get_screen`, `list_components`, `get_brand`, `validate_screen`, `render_preview` (phone PNG), `save_draft`, `phone_preview_link`, `publish`, `get_navigation`, `set_navigation`; data sources stay on the server ([guide](guides/mcp-agents.md))
 - [x] MCP builds whole apps (T-094, ADR 0063): `create_app` (server admin token), `set_brand`, `set_home_screen`, `delete_screen`, `get_component` / `save_component` / `publish_component`, `list_media` / `add_media` / `copy_media`
+- [x] Live links: `/{alias}` shows an app a server admin can switch at any time; `/updates` tells open apps about switches and publishes (T-097, ADR 0065)
+- [x] `/play`: an app in the browser on the community Wasm player (T-098, ADR 0066)
+- [x] `event` actions go to a webhook per app, which may answer with the next action (T-099, ADR 0067)
 - [x] Phone authoring API (server side of T-079): `/admin/api/mobile` login with a bearer token (editors), screens, AI chat with server-side history, A2UI controls (suggestions, Undo, Publish), guarded undo, explicit publish — the Preview app's chat UI is T-079 step 3
 - [ ] AI suggestions to restyle the app brand and propose a `BrandConfig` palette — remaining T-033
 - [x] Preview on a device: temporary `__preview-…` screen + QR code ([ADR 0013](decisions/0013-admin-preview.md), [0027](decisions/0027-draft-preview-ids.md)) in the generic Preview app (T-045);

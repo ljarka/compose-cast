@@ -1,6 +1,7 @@
 package io.composecast.shell
 
 import io.composecast.android.ComposeCastError
+import io.composecast.protocol.AppUpdate
 import io.composecast.protocol.PreviewIds
 import io.composecast.protocol.PublicApp
 import io.composecast.protocol.ScreenChrome
@@ -143,5 +144,27 @@ class ShellStateTest {
         assertEquals("Allegro · https://cast.example", previewNotificationText("https://cast.example", "allegro", apps))
         assertEquals("other · https://cast.example", previewNotificationText("https://cast.example", "other", apps))
         assertEquals("https://cast.example", previewNotificationText("https://cast.example", null, apps))
+    }
+
+    @Test
+    fun `the app starts over only when a live link shows another app or screen`() {
+        val start = ShownTarget()
+        assertEquals(start, start.next(null))
+        val first = start.next(AppUpdate("xtb", 1))
+        assertEquals(ShownTarget(AppUpdate("xtb", 1), 0), first) // the first message is not a change
+        assertEquals(0, first.next(AppUpdate("xtb", 2)).generation)
+        assertEquals(1, first.next(AppUpdate("inpost", 2)).generation)
+        assertEquals(1, first.next(AppUpdate("xtb", 1, "offers")).generation)
+        assertEquals(first, first.next(null))
+    }
+
+    @Test
+    fun `the chat edits the app behind a live link`() {
+        val apps = listOf(PublicApp("xtb", "XTB", true, "u"), PublicApp("live", "live", false, "u", aliasOf = "xtb"))
+        val controls = PreviewAppControls("http://s", "live", apps, onSelectApp = {}, onChangeServer = {})
+        assertEquals("xtb", controls.editedApp)
+        assertEquals("inpost", controls.copy(shownApp = "inpost").editedApp)
+        assertEquals("xtb", controls.copy(appSlug = "xtb").editedApp)
+        assertEquals("live link · now xtb", appSubtitle(apps[1]))
     }
 }

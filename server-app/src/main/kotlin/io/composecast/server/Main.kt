@@ -8,10 +8,12 @@ import io.composecast.server.admin.AuthoringStores
 import io.composecast.server.admin.CachingPhoneRenderer
 import io.composecast.server.admin.HttpPhoneRenderer
 import io.composecast.server.admin.PhoneRenderer
+import io.composecast.server.admin.RcPlayerAssets
 import io.composecast.server.admin.adminPanel
 import io.composecast.server.sdk.DataSourceException
 import io.composecast.server.sdk.HttpDataLoader
 import io.composecast.server.sdk.HttpImageLoader
+import io.composecast.server.sdk.HttpWebhook
 import io.composecast.server.sdk.ScreenParameterException
 import io.composecast.server.sdk.UnsupportedClientVersionException
 import io.composecast.server.store.AgentTokenStore
@@ -109,6 +111,7 @@ fun main() {
                     "'sudo chown -R 1000:1000 <data dir>'"
             }
             val database = AdminScreens.openDatabase(dataDir)
+            RcPlayerAssets.cacheRoot = dataDir.resolve("cache")
             healthCheck = database::ping
             val appStore = AppStore(database)
             val serverSettings = ServerSettingsStore(database)
@@ -175,7 +178,8 @@ fun main() {
         else -> error("COMPOSECAST_MODE must be 'files' or 'admin', was '$mode'")
     }
     embeddedServer(Netty, port = port, host = "0.0.0.0") {
-        module(screens, admin, healthCheck = healthCheck, onStop = onStop)
+        val events = EventForwarder(HttpWebhook(allowPrivateHosts = allowPrivateImageHosts))
+        module(screens, admin, healthCheck = healthCheck, onStop = onStop, events = events)
     }.start(wait = true)
 }
 
@@ -200,6 +204,7 @@ fun Application.module(
     admin: AdminPanelConfig? = null,
     healthCheck: () -> Boolean = { true },
     onStop: () -> Unit = {},
+    events: EventForwarder = EventForwarder(),
 ) {
     monitor.subscribe(ApplicationStopping) { onStop() }
     install(CallLogging)
@@ -228,7 +233,7 @@ fun Application.module(
             call.respond(HttpStatusCode.InternalServerError, mapOf("error" to "internal error"))
         }
     }
-    configureRouting(screens, healthCheck)
+    configureRouting(screens, healthCheck, events)
     admin?.let {
         adminPanel(
             it.auth,
@@ -284,5 +289,6 @@ private fun loadAppSlot(
             apps = appStore,
         )
     }
-    return LiveScreens.AppSlot(slug, appAdmin.load(), appAdmin.homeScreen(), appMedia)
+    val settings = SettingsStore(database).forApp(slug)
+    return LiveScreens.AppSlot(slug, appAdmin.load(), appAdmin.homeScreen(), appMedia) { EventTarget.of(settings) }
 }

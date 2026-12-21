@@ -61,6 +61,7 @@ import io.composecast.android.perform
 import io.composecast.android.rememberComposeCastNavigator
 import io.composecast.android.rememberComposeCastTabs
 import io.composecast.protocol.Action
+import io.composecast.protocol.AppUpdate
 import kotlinx.coroutines.launch
 
 /**
@@ -137,6 +138,7 @@ internal fun ComposeCastApp(
     onOpenUrl: (String) -> Boolean,
     extension: ShellExtension? = null,
     notification: PreviewNotificationState = PreviewNotificationState(),
+    update: AppUpdate? = null,
 ) {
     // The back stack, its saving, system Back, fetching, live screens and action defaults live in
     // sdk-android's public API (T-060, ADR 0035); the shell adds the frame around it.
@@ -158,8 +160,8 @@ internal fun ComposeCastApp(
     }
     LaunchedEffect(Unit) { syncHome(false) }
     OnResumeEffect { if (single.current != null) syncHome(false) }
-
-    OpenRequestEffect(openRequest, homeScreen, tabs, single)
+    PublishedEffect(update?.revision) { homeScreen = syncPublished(client, tabs, single, homeScreen) }
+    OpenRequestEffect(openRequest, update?.screen, homeScreen, tabs, single)
     val snackbar = remember { SnackbarHostState() }
 
     var overlay by rememberSaveable { mutableStateOf(PreviewOverlay.None) }
@@ -193,6 +195,8 @@ internal fun ComposeCastApp(
     val message: (String) -> Unit = { text -> scope.launch { snackbar.showSnackbar(text) } }
     val handleAction: (Action) -> Boolean = { action -> shellAction(action, onReload = { syncHome(true) }, message) }
     val openUrl: (String) -> Unit = { url -> if (!onOpenUrl(url)) message("No app can open $url") }
+    val perform: (Action) -> Unit = { action -> if (!handleAction(action)) navigator.perform(action, openUrl) }
+    val sendEvent = rememberEventSender(client, navigator, message, onReply = perform)
     Scaffold(
         topBar = {
             if (!chrome.toolbar.hidden) {
@@ -200,7 +204,7 @@ internal fun ComposeCastApp(
                     title = title,
                     chrome = chrome,
                     navigator = navigator,
-                    onToolbarAction = { action -> if (!handleAction(action)) navigator.perform(action, openUrl) },
+                    onToolbarAction = { if (it is Action.Event) sendEvent(it, null) else perform(it) },
                 )
             }
         },
@@ -231,6 +235,7 @@ internal fun ComposeCastApp(
                 onAction = handleAction,
                 onOpenUrl = openUrl,
                 onStateChanged = { state = it },
+                onActionValue = { action, value -> if (action is Action.Event) sendEvent(action, value) },
                 loading = { CircularProgressIndicator() },
                 error = { error, _ ->
                     ErrorState(errorText(error, navigator.current?.screen, serverUrl, unreachableHint)) {
@@ -253,7 +258,7 @@ private fun showPreviewOverlay(
 ): Boolean = when {
     overlay == PreviewOverlay.Extension && extension != null -> {
         val root = previewControls?.serverRootUrl ?: serverUrl
-        extension.Content(root, previewControls?.appSlug, client) { onClose(true) }
+        extension.Content(root, previewControls?.editedApp, client) { onClose(true) }
         true
     }
     overlay == PreviewOverlay.Settings && previewControls != null -> {
@@ -307,7 +312,8 @@ private fun FrameBody(loaded: Boolean, flowKey: String?, modifier: Modifier, flo
 
 /**
  * The shell's handling of a screen's or a toolbar's action: Reload re-reads the home screen, Custom
- * shows a snackbar, Track is the analytics hook. False = the flow's defaults (Navigate, OpenUrl);
+ * shows a snackbar, Track is the analytics hook, an Event goes to the server ([sendEvent]).
+ * False = the flow's defaults (Navigate, OpenUrl);
  * Toggle/Show/Hide run on the device and never get here.
  */
 private fun shellAction(action: Action, onReload: () -> Unit, message: (String) -> Unit): Boolean = when (action) {
@@ -319,15 +325,17 @@ private fun shellAction(action: Action, onReload: () -> Unit, message: (String) 
 
 /**
  * Opens a linked screen (draft preview) on top, once the home screen and the tabs are known, in the
- * selected tab; rememberSaveable: not again after a rotation.
+ * selected tab; rememberSaveable: not again after a rotation. [linkScreen] = a live link's first screen.
  */
 @Composable
 private fun OpenRequestEffect(
     openRequest: OpenRequest?,
+    linkScreen: String?,
     homeScreen: String?,
     tabs: ComposeCastTabs,
     single: ComposeCastNavigator,
 ) {
+    StartScreenEffect(linkScreen, tabs)
     var handledRequest by rememberSaveable { mutableIntStateOf(-1) }
     LaunchedEffect(openRequest, homeScreen, tabs.loaded) {
         val request = openRequest
@@ -375,6 +383,19 @@ private suspend fun syncHomeScreen(
     }
     if (reloadIfSame) navigator.reload()
     return homeScreen
+}
+
+/** Reads the navigation and the home screen again and updates the shown screen in place. */
+private suspend fun syncPublished(
+    client: ComposeCastClient,
+    tabs: ComposeCastTabs,
+    single: ComposeCastNavigator,
+    homeScreen: String?,
+): String? {
+    if (tabs.loaded) refreshNavigation(client, tabs)
+    val home = syncHomeScreen(client, single, homeScreen, reloadIfSame = false)
+    (if (tabs.items.isNotEmpty()) tabs.navigator else single).refresh()
+    return home
 }
 
 private suspend fun fetchHome(client: ComposeCastClient): String? = runCatching {
@@ -460,7 +481,7 @@ private fun PreviewSettingsScreen(preview: PreviewAppControls, extension: ShellE
                     val selected = app.slug == preview.appSlug
                     ListItem(
                         headlineContent = { Text(app.name) },
-                        supportingContent = { Text(if (app.default) "${app.slug} · default" else app.slug) },
+                        supportingContent = { Text(appSubtitle(app)) },
                         trailingContent = {
                             RadioButton(
                                 selected = selected,

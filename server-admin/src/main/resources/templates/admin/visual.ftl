@@ -1047,7 +1047,7 @@
     const interactiveStage = document.getElementById("phone-interactive-stage");
     const interactiveHost = document.getElementById("phone-interactive-host");
     const interactiveStatus = document.getElementById("phone-interactive-status");
-    const RC_CMP_SCRIPT = "/admin/rc-player/rc-cmp-player.js";
+    const RC_CMP_SCRIPT = "/admin/rc-player/${rcPlayerVersion}/rc-cmp-player.js";
     let interactiveActive = false;
     let interactivePlayer = null;
     let scriptPromise = null;
@@ -1104,7 +1104,7 @@
         const density = Number((w / 411).toFixed(4));
         if (!interactivePlayer) {
           interactivePlayer = window.RcCmp.createPlayer(interactiveHost, {
-            playerUrl: "/admin/rc-player/index.html?v=3",
+            playerUrl: "/admin/rc-player/${rcPlayerVersion}/index.html",
             width: w,
             height: h,
             density: density,

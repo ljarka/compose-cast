@@ -167,7 +167,7 @@ class McpEndpointTest {
         assertFalse("ai_probe" in viewer, "ai_probe is for editors only")
         assertFalse("create_app" in editor, "create_app is for server admins only")
         val admin = names(rpc("admin", "tools/list").result())
-        assertEquals(editor + "create_app", admin)
+        assertEquals(editor + setOf("create_app", "set_app_alias"), admin)
         assertTrue("get_navigation" in viewer)
     }
 

@@ -1,8 +1,12 @@
 package io.composecast.android
 
+import io.composecast.protocol.Action
+import io.composecast.protocol.AppEvent
+import io.composecast.protocol.AppUpdate
 import io.composecast.protocol.Headers
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
+import io.ktor.client.engine.mock.toByteArray
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
@@ -311,6 +315,54 @@ class ComposeCastClientTest {
             assertEquals("1.2.3", headers[Headers.PLAYER_VERSION])
             assertEquals(1, headers.getAll(Headers.RC_API_LEVEL)?.size)
             assertTrue(headers[Headers.RC_API_LEVEL] != "0")
+            c.close()
+        } finally {
+            server.stop(0, 0)
+        }
+    }
+
+    @Test
+    fun `sendEvent posts the event and returns the action, an app without a webhook is a 404`() = runBlocking {
+        var body = ""
+        val engine = MockEngine { request ->
+            body = request.body.toByteArray().decodeToString()
+            if (request.url.encodedPath != "/live/events") return@MockEngine respond("{}", HttpStatusCode.NotFound)
+            respond(
+                """{"action":{"type":"navigate","screen":"thanks"}}""",
+                headers = headersOf(HttpHeaders.ContentType, "application/json"),
+            )
+        }
+        val event = AppEvent("vote", mapOf("a" to "tak"), screen = "vote", clientId = "12345678")
+        val c = ComposeCastClient(ComposeCastConfig("http://s/live"), engine, ::fakeDecode)
+        assertEquals(Action.Navigate("thanks"), c.sendEvent(event))
+        assertEquals("""{"name":"vote","args":{"a":"tak"},"screen":"vote","clientId":"12345678"}""", body)
+        val other = ComposeCastClient(ComposeCastConfig("http://s/other"), engine, ::fakeDecode)
+        assertEquals(
+            404,
+            runCatching {
+                other.sendEvent(event)
+            }.exceptionOrNull().let { (it as ComposeCastHttpException).status },
+        )
+    }
+
+    @Test
+    fun `updates emits the server's messages and completes when the address serves no app`() = runBlocking {
+        val server = embeddedServer(Netty, port = 0) {
+            install(io.ktor.server.websocket.WebSockets)
+            routing {
+                webSocket("/live/updates") {
+                    send(Frame.Text(AppUpdate("xtb", 1).encode()))
+                    send(Frame.Text("from the future"))
+                    send(Frame.Text(AppUpdate("inpost", 2, "main").encode()))
+                    close(CloseReason(CloseReason.Codes.CANNOT_ACCEPT, "unknown app"))
+                }
+            }
+        }.start(wait = false)
+        try {
+            val port = server.engine.resolvedConnectors().first().port
+            val c = ComposeCastClient(ComposeCastConfig("http://127.0.0.1:$port/live"), null, ::fakeDecode)
+            val updates = withTimeout(10_000) { c.updates().toList() }
+            assertEquals(listOf(AppUpdate("xtb", 1), AppUpdate("inpost", 2, "main")), updates)
             c.close()
         } finally {
             server.stop(0, 0)

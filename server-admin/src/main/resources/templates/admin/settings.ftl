@@ -51,6 +51,15 @@
     </div>
     <p class="muted">Optional dark-mode overrides. Empty fields use built-in dark defaults automatically when the phone is in dark mode.</p>
 
+    <#if isAppAdmin>
+    <h2>App events<@layout.uid "admin:settings.events"/></h2>
+    <div class="row">
+      <div><label for="webhookUrl">Webhook URL <span class="muted">(optional)</span></label><input id="webhookUrl" name="webhookUrl" value="${webhookUrl}" placeholder="https://api.example.com/app-events"></div>
+      <div><label for="webhookHeader">Header <span class="muted">(optional)</span></label><input id="webhookHeader" name="webhookHeader" value="${webhookHeader}" placeholder="Authorization: Bearer {{secret.WEBHOOK}}"></div>
+    </div>
+    <p class="muted">Buttons with an <code>event</code> action send <code>{app, name, args, screen, clientId}</code> here. The answer may be <code>{"action": {"type": "navigate", "screen": "thanks"}}</code>. <code>{{secret.NAME}}</code> reads <code>COMPOSECAST_SECRET_NAME</code>.</p>
+    </#if>
+
     <p class="muted">Server-wide AI providers, AI lessons and Debug mode live under <a href="/admin/server">Server settings</a>. Agent tokens are server-wide: <a href="/admin/agents">Agents</a>.</p>
 
     <#if isAppAdmin>

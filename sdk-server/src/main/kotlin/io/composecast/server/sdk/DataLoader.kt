@@ -70,14 +70,7 @@ public class HttpDataLoader internal constructor(
         error("more than $MAX_REDIRECTS redirects")
     }
 
-    private fun checkTarget(uri: URI) {
-        require(uri.scheme == "http" || uri.scheme == "https") { "only http/https data sources are allowed" }
-        val host = requireNotNull(uri.host) { "data source URL has no host" }
-        if (allowPrivateHosts) return
-        val addresses = resolve(host.removeSurrounding("[", "]"))
-        val blocked = addresses.firstOrNull { !isAllowed(it) }
-        require(blocked == null) { "private or local data source host is not allowed" }
-    }
+    private fun checkTarget(uri: URI) = checkTargetHost(uri, "data source", allowPrivateHosts, resolve, isAllowed)
 
     public companion object : DataLoader by HttpDataLoader() {
         public const val MAX_BYTES: Int = 2 * 1024 * 1024

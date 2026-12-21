@@ -61,13 +61,13 @@ class MigrationV10Test {
     }
 
     @Test
-    fun `migrates v9 database to v10 keeping apps, chat turns, lessons, and tokens intact`() {
+    fun `migrates v9 database to the current one keeping apps, chat turns, lessons, and tokens intact`() {
         val file = Files.createTempDirectory("composecast-v9").resolve("compose-cast.db")
         createV9Database(file)
 
         val db = StoreDatabase.open(file)
         assertEquals(StoreDatabase.SCHEMA_VERSION, db.schemaVersion())
-        assertEquals(10, db.schemaVersion())
+        assertEquals(11, db.schemaVersion())
 
         val apps = AppStore(db)
         assertEquals(listOf("default", "shop"), apps.list().map { it.slug })
@@ -103,9 +103,13 @@ class MigrationV10Test {
         )
         assertEquals(listOf(recorded.id), traces.list().map { it.id })
 
+        // So is app_aliases (v11).
+        apps.setAlias("live", "shop")
+        assertEquals("shop", apps.alias("live")?.app)
+
         // Reopening is idempotent.
         val reopened = StoreDatabase.open(file)
-        assertEquals(10, reopened.schemaVersion())
+        assertEquals(11, reopened.schemaVersion())
         assertEquals(1, AiTraceStore(reopened).list().size)
     }
 

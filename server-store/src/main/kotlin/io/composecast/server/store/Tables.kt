@@ -15,6 +15,19 @@ internal object Apps : Table("apps") {
     override val primaryKey = PrimaryKey(id)
 }
 
+/**
+ * Live links (ADR 0065): `/{alias}` serves app [appId], opening [screenId] (null = its home screen).
+ * Shares the namespace of [Apps.id]; [AppStore] keeps the two apart.
+ */
+internal object AppAliases : Table("app_aliases") {
+    val alias = varchar("alias", 32)
+    val appId = varchar("app_id", 32).references(Apps.id)
+    val screenId = varchar("screen_id", 128).nullable()
+    val updatedAt = varchar("updated_at", 40)
+    val updatedBy = varchar("updated_by", 255).nullable()
+    override val primaryKey = PrimaryKey(alias)
+}
+
 /** Per-app edit/admin permissions for non-server-admin accounts (ADR 0062 §8). */
 internal object AppMembers : Table("app_members") {
     val appId = varchar("app_id", 32).references(Apps.id)

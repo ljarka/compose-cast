@@ -15,49 +15,50 @@ import java.nio.file.Path
 import java.nio.file.StandardCopyOption
 import java.time.Duration
 
-private const val RC_PLAYER_VERSION = "4.16.0"
-private const val RC_PLAYER_UPSTREAM =
-    "https://unpkg.com/@yschimke/remote-compose-player-cmp@$RC_PLAYER_VERSION/dist/"
-private val RC_PLAYER_PATH = Regex("[a-zA-Z0-9._/-]+")
-private val rcPlayerCacheDir = Path.of(
-    System.getProperty("java.io.tmpdir"),
-    "composecast-rc-player-$RC_PLAYER_VERSION",
-)
-private val rcPlayerHttp = HttpClient.newBuilder()
-    .connectTimeout(Duration.ofSeconds(15))
-    .followRedirects(HttpClient.Redirect.NORMAL)
-    .build()
-
 /**
- * Same-origin caching proxy for `@yschimke/remote-compose-player-cmp`'s `dist/` assets so the
- * interactive Wasm preview iframe runs on the same origin as `/admin` without third-party framing
- * issues or bundling 23 MB of Wasm in the server image.
+ * Same-origin caching proxy for the `dist/` files of `@yschimke/remote-compose-player-cmp`, the
+ * Wasm player of the editor's interactive preview and of the public `/play` page (ADR 0066): no
+ * third-party framing, and no 23 MB of Wasm in the server image. Every file is downloaded once.
  */
-internal suspend fun ApplicationCall.respondRcPlayerAsset() {
-    val parts = parameters.getAll("path").orEmpty()
-    val rel = parts.joinToString("/")
-    if (rel.isEmpty() || !RC_PLAYER_PATH.matches(rel) || ".." in parts || rel.startsWith("/")) {
-        return respondBytes(ByteArray(0), ContentType.Text.Plain, HttpStatusCode.NotFound)
+object RcPlayerAssets {
+    /** 4.18.2 is the first version that decodes RC text input (op 60); older ones refuse the screen. */
+    const val VERSION = "4.19.0"
+    private const val UPSTREAM = "https://unpkg.com/@yschimke/remote-compose-player-cmp@$VERSION/dist/"
+    private val PATH = Regex("[a-zA-Z0-9._/-]+")
+
+    /** Where downloaded files are kept; `Main` points it into the data directory in admin mode. */
+    @Volatile
+    var cacheRoot: Path = Path.of(System.getProperty("java.io.tmpdir"))
+
+    private val http = HttpClient.newBuilder()
+        .connectTimeout(Duration.ofSeconds(15))
+        .followRedirects(HttpClient.Redirect.NORMAL)
+        .build()
+
+    /** Answers with the player file at the route's `{path...}`; a leading version segment is ignored. */
+    suspend fun respond(call: ApplicationCall) {
+        val parts = call.parameters.getAll("path").orEmpty().let { if (it.firstOrNull() == VERSION) it.drop(1) else it }
+        val rel = parts.joinToString("/")
+        val bytes = if (rel.isEmpty() || !PATH.matches(rel) || ".." in parts || rel.startsWith("/")) null else load(rel)
+        if (bytes == null) return call.respondBytes(ByteArray(0), ContentType.Text.Plain, HttpStatusCode.NotFound)
+        call.respondBytes(if (rel == "index.html") injectDragToScroll(bytes) else bytes, rcPlayerContentType(rel))
     }
-    val bytes = withContext(Dispatchers.IO) {
-        val cached = rcPlayerCacheDir.resolve(rel).normalize()
-        if (!cached.startsWith(rcPlayerCacheDir)) return@withContext null
+
+    private suspend fun load(rel: String): ByteArray? = withContext(Dispatchers.IO) {
+        val dir = cacheRoot.resolve("composecast-rc-player-$VERSION")
+        val cached = dir.resolve(rel).normalize()
+        if (!cached.startsWith(dir)) return@withContext null
         if (Files.isRegularFile(cached)) return@withContext Files.readAllBytes(cached)
-        val req = HttpRequest.newBuilder(URI.create(RC_PLAYER_UPSTREAM + rel))
-            .timeout(Duration.ofSeconds(60))
-            .GET()
-            .build()
-        val res = rcPlayerHttp.send(req, HttpResponse.BodyHandlers.ofByteArray())
-        if (res.statusCode() != 200) return@withContext null
-        val data = res.body()
+        val request = HttpRequest.newBuilder(URI.create(UPSTREAM + rel)).timeout(Duration.ofSeconds(60)).GET().build()
+        val response = http.send(request, HttpResponse.BodyHandlers.ofByteArray())
+        if (response.statusCode() != 200) return@withContext null
+        val data = response.body()
         Files.createDirectories(cached.parent)
         val tmp = cached.resolveSibling("${cached.fileName}.${System.nanoTime()}.tmp")
         Files.write(tmp, data)
         Files.move(tmp, cached, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE)
         data
-    } ?: return respondBytes(ByteArray(0), ContentType.Text.Plain, HttpStatusCode.NotFound)
-    val payload = if (rel == "index.html") injectDragToScroll(bytes) else bytes
-    respondBytes(payload, rcPlayerContentType(rel))
+    }
 }
 
 /**

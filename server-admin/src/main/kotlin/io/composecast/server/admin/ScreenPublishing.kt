@@ -88,6 +88,9 @@ interface AppPublishing {
     /** Called after [slug] is deleted from the store; evicts any cached live state and previews. */
     fun onAppDeleted(slug: String) {}
 
+    /** Called after a live link was changed or removed: open apps on it switch at once (ADR 0065). */
+    fun onAliasesChanged() {}
+
     /** Stops every draft preview of [owner] across all apps (logout). */
     fun stopAllPreviews(owner: String) {}
 

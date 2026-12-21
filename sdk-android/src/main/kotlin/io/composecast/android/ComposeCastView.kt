@@ -1,5 +1,6 @@
 package io.composecast.android
 
+import android.util.Log
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -10,10 +11,13 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import io.composecast.protocol.Action
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.dropWhile
 
 /**
  * One server-driven screen, fetched and played (T-059): shows [loading] while [client] fetches
@@ -28,6 +32,8 @@ import kotlinx.coroutines.CancellationException
  * @param modifier size of the screen and of the loading/error slots (centered in it)
  * @param params query parameters of the screen (e.g. from [Action.Navigate.params])
  * @param reloadKey change it (e.g. a counter) to fetch the screen again
+ * @param refreshKey change it to update the shown screen in place: no loading state, and the shown
+ *   screen stays when nothing changed or fetching fails
  * @param darkTheme which colors of themed documents and default slots to use
  * @param onAction host actions of the screen, e.g. [Action.Navigate]; nothing is handled here
  * @param onStateChanged called with every new state (e.g. to show [ComposeCastUiState.Ready]'s title)
@@ -44,6 +50,7 @@ public fun ComposeCastView(
     modifier: Modifier = Modifier,
     params: Map<String, String> = emptyMap(),
     reloadKey: Any = 0,
+    refreshKey: Any = 0,
     darkTheme: Boolean = isSystemInDarkTheme(),
     onAction: (Action) -> Unit = {},
     onStateChanged: ((ComposeCastUiState) -> Unit)? = null,
@@ -56,6 +63,7 @@ public fun ComposeCastView(
 ) {
     var retries by remember { mutableIntStateOf(0) }
     val currentOnStateChanged by rememberUpdatedState(onStateChanged)
+    val currentRefreshKey by rememberUpdatedState(refreshKey)
     val state by produceState<ComposeCastUiState>(
         ComposeCastUiState.Loading,
         client,
@@ -70,6 +78,7 @@ public fun ComposeCastView(
             // updates on the exact frame ComposeCastScreen mounts instead of resizing it a frame later.
             currentOnStateChanged?.invoke(next)
         }
+        val loadedWith = currentRefreshKey
         emit(ComposeCastUiState.Loading)
         emit(
             try {
@@ -80,6 +89,21 @@ public fun ComposeCastView(
                 ComposeCastUiState.Error(e.toComposeCastError())
             },
         )
+        snapshotFlow { currentRefreshKey }.dropWhile { it == loadedWith }.collectLatest {
+            val fresh = try {
+                client.getScreen(screenId, params)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (
+                @Suppress("TooGenericExceptionCaught") e: Exception, // offline: keep the shown screen
+            ) {
+                Log.w("ComposeCast", "Refresh of '$screenId' failed: ${e.message}")
+                null
+            }
+            if (fresh != null && !fresh.sameAs((value as? ComposeCastUiState.Ready)?.screen)) {
+                emit(ComposeCastUiState.Ready(fresh))
+            }
+        }
     }
 
     Box(modifier, contentAlignment = Alignment.Center) {

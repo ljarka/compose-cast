@@ -28,6 +28,10 @@ import kotlinx.serialization.json.putJsonArray
  * (including the last remaining app, with slug confirmation).
  */
 internal fun Route.appsPages(stores: AdminStores, publishing: AppPublishing) {
+    liveLinkRoutes(stores, publishing) { call, problem ->
+        call.response.status(HttpStatusCode.UnprocessableEntity)
+        call.appsPage(stores, publishing, linkError = problem)
+    }
     route("/apps") {
         get {
             val notice = APP_NOTICES.entries.firstOrNull { it.key in call.request.queryParameters }?.value.orEmpty()
@@ -144,6 +148,7 @@ internal suspend fun ApplicationCall.createMobileApp(deps: MobileApi) {
 internal fun validateNewApp(slug: String, name: String, templateId: String, apps: AppStore): String? = when {
     AppSlug.validate(slug) != null -> "Slug ${AppSlug.validate(slug)}."
     name.isEmpty() -> "App name is required."
+    apps.alias(slug) != null -> "'$slug' is already a live link."
     apps.get(slug) != null -> "An app with slug '$slug' already exists."
     templateId.isNotEmpty() && AppTemplates[templateId] == null -> "Unknown template '$templateId'."
     else -> null
@@ -174,6 +179,7 @@ private suspend fun ApplicationCall.appsPage(
     notice: String = "",
     createError: String = "",
     deleteError: String = "",
+    linkError: String = "",
     newSlug: String = "",
     newName: String = "",
     newTemplate: String = "",
@@ -211,6 +217,7 @@ private suspend fun ApplicationCall.appsPage(
                 ),
             "thumbChrome" to (chrome ?: false),
             "canDelete" to (!app.isDefault || allApps.size == 1),
+            "playUrl" to "$serverUrl/${app.slug}/play",
         )
     }
     respondTemplate(
@@ -224,6 +231,8 @@ private suspend fun ApplicationCall.appsPage(
             "notice" to notice,
             "createError" to createError,
             "deleteError" to deleteError,
+            "linkError" to linkError,
+            "liveLinks" to liveLinkRows(stores.apps, serverUrl),
             "newSlug" to newSlug,
             "newName" to newName,
             "newTemplate" to newTemplate,
@@ -234,4 +243,6 @@ private suspend fun ApplicationCall.appsPage(
 private val APP_NOTICES = mapOf(
     "defaultChanged" to "Default app updated.",
     "deleted" to "App deleted.",
+    "linkSaved" to "Live link saved: open apps switch now.",
+    "linkDeleted" to "Live link removed.",
 )

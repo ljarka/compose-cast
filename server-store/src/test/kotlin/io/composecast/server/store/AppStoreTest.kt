@@ -199,4 +199,26 @@ class AppStoreTest {
         assertTrue(users.delete(alice.id))
         assertTrue(apps.members("allegro").isEmpty())
     }
+
+    @Test
+    fun `a live link points at an app, moves, and shares the namespace with apps`() {
+        val db = openDb()
+        val apps = AppStore(db, clock)
+        apps.create("xtb", "XTB")
+
+        apps.setAlias("live", AppSlug.DEFAULT, by = "a@b.c")
+        assertEquals(AppStore.Alias("live", "xtb", "offers", now, "x"), apps.setAlias("live", "xtb", "offers", "x"))
+        assertEquals(listOf("live" to "xtb"), AppStore(db, clock).aliases().map { it.alias to it.app })
+
+        listOf("xtb" to "xtb", "admin" to "xtb", "play" to "xtb", "Live" to "xtb", "other" to "missing").forEach {
+            assertFailsWith<IllegalArgumentException>("$it") { apps.setAlias(it.first, it.second) }
+        }
+        assertFailsWith<IllegalArgumentException> { apps.create("live", "Taken") }
+        assertFailsWith<IllegalStateException> { apps.delete("xtb") }
+
+        assertTrue(apps.deleteAlias("live"))
+        assertFalse(apps.deleteAlias("live"))
+        assertTrue(apps.delete("xtb"))
+        assertNull(apps.alias("live"))
+    }
 }

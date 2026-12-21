@@ -1,4 +1,16 @@
 <#import "_layout.ftl" as layout>
+<#macro linkForm alias app screen>
+  <form method="post" action="/admin/live-links" class="row live-link-form" style="margin-top:8px">
+    <#if alias?has_content><input type="hidden" name="alias" value="${alias}"><#else>
+    <div><label>Link name (URL path)<input name="alias" placeholder="live" pattern="[a-z][a-z0-9-]{1,31}" maxlength="32" required></label></div></#if>
+    <div><label>App
+      <select name="app" style="width:100%;padding:8px 10px;font:14px var(--mono);background:var(--bg);color:inherit;border:1px solid var(--line-strong);border-radius:4px">
+        <#list apps as a><option value="${a.slug}"<#if a.slug == app> selected</#if>>${a.name} (${a.slug})</option></#list>
+      </select></label></div>
+    <div><label>First screen <span class="muted">(optional)</span><input name="screen" value="${screen}" placeholder="home screen"></label></div>
+    <div style="flex:0 0 auto"><button type="submit"><#if alias?has_content>Switch<#else>Create link</#if></button></div>
+  </form>
+</#macro>
 <@layout.page title="Apps" user=user role=role>
 <main class="wide">
   <div class="editor-head">
@@ -81,6 +93,7 @@
               <summary class="muted" style="cursor:pointer;font:12px var(--mono)">Preview QR</summary>
               <div class="app-qr">${a.qrSvg?no_esc}</div>
               <div class="muted" style="font:11px var(--mono);margin-top:4px;word-break:break-all"><a href="${a.connectUrl}">${a.connectUrl}</a></div>
+              <div class="muted" style="font:11px var(--mono);margin-top:4px"><a href="${a.playUrl}">Open in the browser</a></div>
             </details>
             <#if isAdmin!false>
               <div style="position:relative;z-index:2;display:flex;gap:8px;flex-wrap:wrap;margin-top:auto;padding-top:8px">
@@ -113,6 +126,31 @@
         </article>
       </#list>
     </div>
+  </#if>
+
+  <#if apps?size != 0 && ((isAdmin!false) || liveLinks?size != 0)>
+  <section class="card" id="live-links" style="margin-top: 24px">
+    <h2 style="margin-top: 0">Live links <@layout.uid "admin:apps.liveLinks"/></h2>
+    <p class="muted" style="margin-top: 0">An address whose app you can change at any time: phones and browsers connected to it switch at once.</p>
+    <#if linkError?has_content><p class="error" role="alert">${linkError}</p></#if>
+    <#list liveLinks as l>
+      <div class="live-link" style="display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap;padding:12px 0;border-top:1px solid var(--line)">
+        <div class="app-qr" style="margin:0">${l.qrSvg?no_esc}</div>
+        <div style="flex:1;min-width:240px">
+          <div style="font:13px var(--mono);word-break:break-all"><a href="${l.connectUrl}">${l.publicUrl}</a> · <a href="${l.playUrl}">in the browser</a></div>
+          <#if isAdmin!false>
+            <@linkForm l.alias l.app l.screen/>
+            <form method="post" action="/admin/live-links/${l.alias}/delete" style="margin:8px 0 0">
+              <button type="submit" class="chip" style="margin:0">Remove link</button>
+            </form>
+          <#else>
+            <p class="muted">Shows ${l.app}<#if l.screen?has_content> / ${l.screen}</#if></p>
+          </#if>
+        </div>
+      </div>
+    </#list>
+    <#if isAdmin!false><h3>New live link</h3><@linkForm "" "" ""/></#if>
+  </section>
   </#if>
 </main>
 <style>

@@ -216,7 +216,7 @@ internal fun Route.adminRoutes(
             serverPages(serverSettings)
             usersPages(auth, apps)
             phoneRenderer?.let {
-                get("/rc-player/{path...}") { call.respondRcPlayerAsset() }
+                get("/rc-player/{path...}") { RcPlayerAssets.respond(call) }
             }
             legacyRedirects(apps)
             inApp(stores, publishing) {
@@ -319,6 +319,7 @@ internal fun ApplicationCall.page(title: String): Map<String, Any> {
         put("isAdmin", user.role == Role.ADMIN)
         put("isAppAdmin", effectiveRole == Role.ADMIN)
         put("phone", hasPhonePreview)
+        put("rcPlayerVersion", RcPlayerAssets.VERSION)
         put("hasComponents", application.attributes.contains(ComponentStoreKey))
         put("debugMode", isDebugMode)
         put("section", section(request.path()))

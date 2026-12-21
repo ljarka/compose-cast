@@ -25,13 +25,18 @@ import io.ktor.server.response.respondText
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.RoutingCall
 import io.ktor.server.routing.get
+import io.ktor.server.routing.post
 import io.ktor.server.routing.route
 import io.ktor.server.routing.routing
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.net.URLEncoder
 
-fun Application.configureRouting(screens: LiveScreens, healthCheck: () -> Boolean = { true }) {
+fun Application.configureRouting(
+    screens: LiveScreens,
+    healthCheck: () -> Boolean = { true },
+    events: EventForwarder = EventForwarder(),
+) {
     val hub = LiveScreenHub.of(this, screens)
     routing {
         get("/health") {
@@ -51,15 +56,16 @@ fun Application.configureRouting(screens: LiveScreens, healthCheck: () -> Boolea
             call.response.header(HttpHeaders.CacheControl, "no-cache")
             call.respond(
                 screens.apps().map { app ->
-                    PublicApp(app.slug, app.name, app.isDefault, "$base/${app.slug}")
+                    PublicApp(app.slug, app.name, app.isDefault, "$base/${app.slug}", app.aliasOf)
                 },
             )
         }
+        playAssets()
         // Root serves the default app (backwards compatibility for installed apps on root URLs).
-        appRoutes(screens, hub) { screens.defaultSlug() }
+        appRoutes(screens, hub, events) { screens.defaultSlug() }
         // Every app is served under /{slug} (static routes above always take precedence in Ktor).
         route("/{slug}") {
-            appRoutes(screens, hub) { call ->
+            appRoutes(screens, hub, events) { call ->
                 (call as? RoutingCall)?.pathParameters?.get("slug")?.takeIf(AppSlug::isValid)
             }
         }
@@ -67,7 +73,12 @@ fun Application.configureRouting(screens: LiveScreens, healthCheck: () -> Boolea
 }
 
 /** Public routes of a single app, mounted at both `/` (default app) and `/{slug}` so they cannot drift. */
-private fun Route.appRoutes(screens: LiveScreens, hub: LiveScreenHub, resolveSlug: (ApplicationCall) -> String?) {
+private fun Route.appRoutes(
+    screens: LiveScreens,
+    hub: LiveScreenHub,
+    events: EventForwarder,
+    resolveSlug: (ApplicationCall) -> String?,
+) {
     // Where the admin's QR code points: hands this app's /{slug} URL to the Preview app (T-045, ADR 0062 §4).
     get("/connect") {
         val serverUrl = ConnectPage.serverUrl(call) ?: return@get call.respond(HttpStatusCode.BadRequest)
@@ -75,15 +86,16 @@ private fun Route.appRoutes(screens: LiveScreens, hub: LiveScreenHub, resolveSlu
         if (screen != null && !ConnectPage.SCREEN.matches(screen)) {
             return@get call.respond(HttpStatusCode.BadRequest)
         }
-        val (slug, _) = call.resolveApp(screens, resolveSlug) ?: return@get
+        val (target, _) = call.resolveApp(screens, resolveSlug) ?: return@get
         call.response.header(HttpHeaders.CacheControl, "no-store")
-        call.respondText(ConnectPage.html("$serverUrl/$slug", screen), ContentType.Text.Html)
+        // The address as linked: a live link stays a live link in the app.
+        call.respondText(ConnectPage.html("$serverUrl/${target.name}", screen), ContentType.Text.Html)
     }
     // Remote Compose binary document, rendered by the RC player in sdk-android.
     // Query parameters are the screen's RenderContext.params (dynamic screens use them).
     get("/screens/{id}") {
-        val (slug, _) = call.resolveApp(screens, resolveSlug) ?: return@get
-        val screen = call.renderScreen(screens, slug) ?: return@get
+        val (target, _) = call.resolveApp(screens, resolveSlug) ?: return@get
+        val screen = call.renderScreen(screens, target.slug) ?: return@get
         val etag = "\"${screen.etag}\""
         call.response.header(HttpHeaders.ETag, etag)
         // Clients may keep the document but must revalidate (cheap 304) before using it.
@@ -103,10 +115,21 @@ private fun Route.appRoutes(screens: LiveScreens, hub: LiveScreenHub, resolveSlu
         call.respondBytes(screen.document, ContentType.Application.OctetStream)
     }
     liveScreens(screens, hub, resolveSlug)
+    appUpdates(screens, resolveSlug)
+    // Events the app does not handle itself, forwarded to the app's webhook (T-099, ADR 0067).
+    post("/events") {
+        val (target, slot) = call.resolveApp(screens, resolveSlug) ?: return@post
+        events.handle(call, target.slug, withContext(Dispatchers.IO) { slot.eventTarget() })
+    }
+    // This app in a browser, on the community Wasm player (T-098, ADR 0066).
+    get("/play") {
+        call.resolveApp(screens, resolveSlug) ?: return@get
+        call.respondPlayPage()
+    }
     // Human-readable dump of the decoded document, for debugging in a browser or curl.
     get("/screens/{id}/debug") {
-        val (slug, _) = call.resolveApp(screens, resolveSlug) ?: return@get
-        val screen = call.renderScreen(screens, slug) ?: return@get
+        val (target, _) = call.resolveApp(screens, resolveSlug) ?: return@get
+        val screen = call.renderScreen(screens, target.slug) ?: return@get
         val warnings = screen.definition.warnings()
         val warningBlock = if (warnings.isEmpty()) {
             ""
@@ -119,10 +142,10 @@ private fun Route.appRoutes(screens: LiveScreens, hub: LiveScreenHub, resolveSlu
         )
     }
     get("/brand") {
-        val (slug, slot) = call.resolveApp(screens, resolveSlug) ?: return@get
+        val (target, slot) = call.resolveApp(screens, resolveSlug) ?: return@get
         val brand = slot.current.brand
-        val home = slot.homeScreen
-        val appName = screens.appInfo(slug)?.name?.takeIf { it.isNotBlank() }
+        val home = target.screen ?: slot.homeScreen
+        val appName = screens.appInfo(target.slug)?.name?.takeIf { it.isNotBlank() }
         val response = when {
             brand != null -> brand.copy(
                 name = appName ?: brand.name,
@@ -166,14 +189,14 @@ private fun Route.appRoutes(screens: LiveScreens, hub: LiveScreenHub, resolveSlu
 private suspend fun ApplicationCall.resolveApp(
     screens: LiveScreens,
     resolveSlug: (ApplicationCall) -> String?,
-): Pair<String, LiveScreens.AppSlot>? {
-    val slug = resolveSlug(this)
-    val slot = slug?.let(screens::app)
-    if (slug == null || slot == null) {
+): Pair<LiveScreens.Target, LiveScreens.AppSlot>? {
+    val target = resolveSlug(this)?.let(screens::target)
+    val slot = target?.let { screens.app(it.slug) }
+    if (target == null || slot == null) {
         respond(HttpStatusCode.NotFound, ErrorResponse("unknown_app", "Unknown app"))
         return null
     }
-    return slug to slot
+    return target to slot
 }
 
 /** Renders `{id}` of [slug] with the query parameters; responds 404 itself and returns null when unknown. */

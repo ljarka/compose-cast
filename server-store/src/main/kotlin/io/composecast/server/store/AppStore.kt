@@ -35,6 +35,9 @@ object AppSlug {
         "api",
         "static",
         "assets",
+        "play",
+        "events",
+        "updates",
     )
 
     /** Returns a human-readable problem message, or `null` when [slug] is valid. */
@@ -62,6 +65,15 @@ class AppStore(private val database: StoreDatabase, private val clock: Clock = C
         val isDefault: Boolean,
         val createdAt: Instant,
         val createdBy: String?,
+    )
+
+    /** A live link (ADR 0065): `/{alias}` serves [app], opening [screen] (null = the app's home screen). */
+    data class Alias(
+        val alias: String,
+        val app: String,
+        val screen: String?,
+        val updatedAt: Instant,
+        val updatedBy: String?,
     )
 
     data class Member(val appId: String, val userId: Int, val role: String)
@@ -105,6 +117,9 @@ class AppStore(private val database: StoreDatabase, private val clock: Clock = C
             require(Apps.selectAll().where { Apps.id eq slug }.empty()) {
                 "App '$slug' already exists"
             }
+            require(AppAliases.selectAll().where { AppAliases.alias eq slug }.empty()) {
+                "'$slug' is already a live link"
+            }
             val first = Apps.selectAll().empty()
             Apps.insert {
                 it[id] = slug
@@ -143,6 +158,12 @@ class AppStore(private val database: StoreDatabase, private val clock: Clock = C
         check(!(target[Apps.isDefault] && Apps.selectAll().count() > 1)) {
             "Cannot delete the default app '$slug' while other apps exist; make another app default first."
         }
+        val links = AppAliases.selectAll().where { AppAliases.appId eq slug }.map { it[AppAliases.alias] }
+        check(links.isEmpty()) {
+            "Cannot delete '$slug': live link ${links.joinToString {
+                "'$it'"
+            }} points to it; change or remove it first."
+        }
         AppMembers.deleteWhere { AppMembers.appId eq slug }
         MediaAssets.deleteWhere { MediaAssets.appId eq slug }
         AiTurnTraces.deleteWhere { AiTurnTraces.appId eq slug }
@@ -154,6 +175,44 @@ class AppStore(private val database: StoreDatabase, private val clock: Clock = C
         Screens.deleteWhere { Screens.appId eq slug }
         Apps.deleteWhere { Apps.id eq slug } > 0
     }
+
+    /** All live links by name (cached like [list]). */
+    fun aliases(): List<Alias> {
+        val version = database.appsVersion.get()
+        database.aliasesCache.get()?.takeIf { it.first == version }?.let { return it.second }
+        val aliases = database.tx {
+            AppAliases.selectAll().orderBy(AppAliases.alias to SortOrder.ASC).map(::alias)
+        }
+        if (database.appsVersion.get() == version) database.aliasesCache.set(version to aliases)
+        return aliases
+    }
+
+    fun alias(name: String): Alias? = aliases().firstOrNull { it.alias == name }
+
+    /**
+     * Points live link [name] at [app] (created when missing), opening [screen] (null = the app's
+     * home screen). The caller checks that the screen is published. Throws [IllegalArgumentException].
+     */
+    fun setAlias(name: String, app: String, screen: String? = null, by: String? = null): Alias {
+        AppSlug.validate(name)?.let { throw IllegalArgumentException("Invalid live link '$name': $it") }
+        val now = Instant.now(clock)
+        return change {
+            require(!Apps.selectAll().where { Apps.id eq app }.empty()) { "Unknown app '$app'" }
+            require(Apps.selectAll().where { Apps.id eq name }.empty()) { "'$name' is already an app" }
+            AppAliases.deleteWhere { AppAliases.alias eq name }
+            AppAliases.insert {
+                it[AppAliases.alias] = name
+                it[appId] = app
+                it[screenId] = screen
+                it[updatedAt] = now.toString()
+                it[updatedBy] = by
+            }
+            Alias(name, app, screen, now, by)
+        }
+    }
+
+    /** Removes live link [name]; false when there is none. */
+    fun deleteAlias(name: String): Boolean = change { AppAliases.deleteWhere { AppAliases.alias eq name } > 0 }
 
     /** Explicit per-app edit/admin memberships of [slug]. */
     fun members(slug: String): List<Member> = database.tx {
@@ -218,3 +277,11 @@ class AppStore(private val database: StoreDatabase, private val clock: Clock = C
         val ALLOWED_MEMBER_ROLES: Set<String> = setOf("editor", "admin")
     }
 }
+
+private fun alias(row: ResultRow) = AppStore.Alias(
+    alias = row[AppAliases.alias],
+    app = row[AppAliases.appId],
+    screen = row[AppAliases.screenId],
+    updatedAt = Instant.parse(row[AppAliases.updatedAt]),
+    updatedBy = row[AppAliases.updatedBy],
+)

@@ -9,4 +9,6 @@ public data class PublicApp(
     public val name: String,
     public val default: Boolean,
     public val url: String,
+    /** Set for a live link (ADR 0065): the slug of the app it shows right now. */
+    public val aliasOf: String? = null,
 )

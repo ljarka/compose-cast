@@ -50,6 +50,14 @@ internal class AgentAppBuilding(
         )
     }
 
+    override fun setAlias(alias: String, app: String, screen: String?): CheckResult {
+        if (identity.role != Role.ADMIN || identity.user.role != Role.ADMIN) {
+            return CheckResult(listOf("Only an admin token of a server admin can change live links."))
+        }
+        val problem = setLiveLink(alias.trim().lowercase(), app, screen, identity.label, stores, allPublishing)
+        return CheckResult(listOfNotNull(problem))
+    }
+
     override fun brandConfig(): String =
         Json.encodeToString(BrandConfig.serializer(), currentBrand(settings, stores.apps))
 

@@ -5,6 +5,9 @@ import androidx.compose.remote.core.CoreDocument
 import androidx.compose.remote.core.RcProfiles
 import io.composecast.protocol.Action
 import io.composecast.protocol.ActionCodec
+import io.composecast.protocol.AppEvent
+import io.composecast.protocol.AppEventReply
+import io.composecast.protocol.AppUpdate
 import io.composecast.protocol.BrandConfig
 import io.composecast.protocol.ChromeJson
 import io.composecast.protocol.Headers
@@ -30,19 +33,25 @@ import io.ktor.client.plugins.websocket.webSocket
 import io.ktor.client.request.HttpRequestBuilder
 import io.ktor.client.request.get
 import io.ktor.client.request.header
+import io.ktor.client.request.post
+import io.ktor.client.request.setBody
 import io.ktor.client.request.url
 import io.ktor.client.statement.bodyAsText
 import io.ktor.client.statement.readRawBytes
+import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.appendPathSegments
+import io.ktor.http.contentType
 import io.ktor.http.isSuccess
 import io.ktor.serialization.kotlinx.json.json
 import io.ktor.websocket.CloseReason
 import io.ktor.websocket.Frame
 import io.ktor.websocket.readBytes
+import io.ktor.websocket.readText
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.channels.ProducerScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.channelFlow
@@ -204,7 +213,57 @@ public class ComposeCastClient internal constructor(
      * collected; completes when the server refuses the screen (not live, unknown). Collect it
      * only while the screen is visible: [ComposeCastScreen] does that.
      */
-    public fun liveScreen(id: String, params: Map<String, String> = emptyMap()): Flow<ScreenDocument> = channelFlow {
+    public fun liveScreen(id: String, params: Map<String, String> = emptyMap()): Flow<ScreenDocument> =
+        socket("live '$id'", listOf("screens", id, "live"), params) { frame ->
+            if (frame is Frame.Binary) {
+                val bytes = frame.readBytes()
+                send(withContext(Dispatchers.Default) { decode(id, id, bytes, null) })
+            }
+        }
+
+    /**
+     * What this address shows (ADR 0065): the current [AppUpdate] after connecting and a new one after
+     * every publish or change of a live link. Another [AppUpdate.sameTarget] = start over from the home
+     * screen; only another revision = [ComposeCastNavigator.refresh]. Reconnects with backoff while
+     * collected (after a reconnect the first value tells whether something was missed); completes when
+     * the address no longer serves an app. A server older than this feature never emits. Collect it
+     * only while the app is visible.
+     */
+    public fun updates(): Flow<AppUpdate> {
+        var last: AppUpdate? = null
+        return socket("updates", listOf("updates"), emptyMap()) { frame ->
+            val update = (frame as? Frame.Text)?.let { AppUpdate.decode(it.readText()) }
+            if (update != null) {
+                // Titles and chrome are not part of a document's ETag: do not keep the old ones.
+                if (last != null && last != update) synchronized(cache) { cache.clear() }
+                last = update
+                send(update)
+            }
+        }
+    }
+
+    /**
+     * Sends an [Action.Event] the app does not handle itself (`POST /events`, ADR 0067) and returns
+     * what the server wants next (navigate, reload, open a URL) or null.
+     * @throws ComposeCastHttpException 404 = the app has no webhook, 429 = too many events, 502 = the
+     *   webhook failed; other exceptions mean the server was not reached.
+     */
+    public suspend fun sendEvent(event: AppEvent): Action? = httpErrors("event '${event.name}'") {
+        val extra = extraHeaders()
+        http.post("${config.serverUrl}/events") {
+            protocolHeaders(extra)
+            contentType(ContentType.Application.Json)
+            setBody(event)
+        }.body<AppEventReply>().action
+    }
+
+    /** A WebSocket reconnecting with backoff while collected; completes when the server refuses it. */
+    private fun <T> socket(
+        what: String,
+        path: List<String>,
+        params: Map<String, String>,
+        onFrame: suspend ProducerScope<T>.(Frame) -> Unit,
+    ): Flow<T> = channelFlow {
         var attempt = 0
         while (true) {
             var refused = false
@@ -214,7 +273,7 @@ public class ComposeCastClient internal constructor(
                     request = {
                         url(config.serverUrl.replaceFirst("http", "ws"))
                         url {
-                            appendPathSegments("screens", id, "live")
+                            appendPathSegments(path)
                             params.forEach { (name, value) -> parameters.append(name, value) }
                         }
                         timeout {
@@ -225,19 +284,15 @@ public class ComposeCastClient internal constructor(
                     },
                 ) {
                     attempt = 0
-                    for (frame in incoming) {
-                        if (frame !is Frame.Binary) continue
-                        val bytes = frame.readBytes()
-                        send(withContext(Dispatchers.Default) { decode(id, id, bytes, null) })
-                    }
+                    for (frame in incoming) onFrame(frame)
                     val reason = closeReason.await()
                     refused = reason?.code == CloseReason.Codes.CANNOT_ACCEPT.code
-                    if (config.logEnabled) Log.d("ComposeCast", "live '$id' closed: $reason")
+                    if (config.logEnabled) Log.d("ComposeCast", "$what closed: $reason")
                 }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                if (config.logEnabled) Log.d("ComposeCast", "live '$id' failed: ${e.message}")
+                if (config.logEnabled) Log.d("ComposeCast", "$what failed: ${e.message}")
             }
             if (refused) return@channelFlow
             delay((LIVE_RETRY_MS shl attempt.coerceAtMost(LIVE_MAX_SHIFT)).coerceAtMost(LIVE_MAX_RETRY_MS))

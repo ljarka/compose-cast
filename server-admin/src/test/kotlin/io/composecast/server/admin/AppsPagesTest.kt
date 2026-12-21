@@ -203,4 +203,52 @@ class AppsPagesTest {
         assertEquals("b0", history.undo("main", DraftUndoHistory.Snapshot("b1"), appId = "inpost")?.json)
         assertFalse(history.canUndo("main", appId = "allegro"))
     }
+
+    @Test
+    fun `a server admin creates, switches and removes a live link, others cannot`() = host.run { client ->
+        val admin = with(host) { client.loginAs(Role.ADMIN) }
+        val editor = with(host) { client.loginAs(Role.EDITOR) }
+        host.apps.create("xtb", "XTB")
+        host.screens.forApp("xtb").publish("offers", """{"id":"offers","title":"Offers"}""", "a")
+
+        assertEquals(
+            HttpStatusCode.SeeOther,
+            client.form(admin, "/admin/live-links", "alias" to "live", "app" to "default", "screen" to "").status,
+        )
+        assertEquals(1, host.aliasChanges)
+        client.form(admin, "/admin/live-links", "alias" to "live", "app" to "xtb", "screen" to "offers")
+        assertEquals("xtb" to "offers", host.apps.alias("live")?.let { it.app to it.screen })
+        assertContains(client.get("/admin/apps") { header(HttpHeaders.Cookie, admin) }.bodyAsText(), "/live/connect")
+
+        // A draft or unknown screen, an app's slug, and other roles are refused.
+        listOf(Triple("live", "xtb", "missing"), Triple("xtb", "default", ""), Triple("live", "nope", "")).forEach {
+            val refused = client.form(
+                admin,
+                "/admin/live-links",
+                "alias" to it.first,
+                "app" to it.second,
+                "screen" to it.third,
+            )
+            assertEquals(HttpStatusCode.UnprocessableEntity, refused.status, "$it")
+        }
+        assertEquals(
+            HttpStatusCode.Forbidden,
+            client.form(editor, "/admin/live-links", "alias" to "live", "app" to "default").status,
+        )
+        assertEquals(HttpStatusCode.Forbidden, client.form(editor, "/admin/live-links/live/delete").status)
+
+        // The linked app cannot be deleted, and the link's name is taken.
+        assertEquals(
+            HttpStatusCode.UnprocessableEntity,
+            client.form(admin, "/admin/apps/xtb/delete", "confirm" to "xtb").status,
+        )
+        assertEquals(
+            HttpStatusCode.UnprocessableEntity,
+            client.form(admin, "/admin/apps", "slug" to "live", "name" to "Live").status,
+        )
+
+        assertEquals(HttpStatusCode.SeeOther, client.form(admin, "/admin/live-links/live/delete").status)
+        assertNull(host.apps.alias("live"))
+        assertEquals(3, host.aliasChanges)
+    }
 }

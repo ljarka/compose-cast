@@ -70,6 +70,9 @@ one (never silently contradict an accepted ADR).
 | [0062](0062-several-apps-per-server.md) | Several apps on one server under `/{slug}`, roles per app (supersedes mission principle 4) | Accepted |
 | [0063](0063-mcp-builds-whole-apps.md) | MCP agents build whole apps: create_app (server admin), brand, home screen, components, media | Accepted |
 | [0064](0064-preview-controls-in-sticky-notification.md) | Toolbar controlled entirely by the admin panel; Preview controls in a sticky notification (amends 0061) | Accepted |
+| [0065](0065-live-links-and-updates.md) | Live links (`/{alias}` → app, changeable) and the `/updates` channel | Accepted |
+| [0066](0066-public-play-page.md) | `/play`: an app in the browser on the community Wasm player (a preview, not a client) | Accepted |
+| [0067](0067-app-events-to-a-webhook.md) | `event` actions go to a webhook per app, which may answer with the next action | Accepted |
 
 ## Template
 

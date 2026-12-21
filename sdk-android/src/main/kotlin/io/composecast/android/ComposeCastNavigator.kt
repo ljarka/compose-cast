@@ -63,6 +63,18 @@ public class ComposeCastNavigator(initialBackStack: List<Action.Navigate> = empt
         reloadCount++
     }
 
+    /** Increased by [refresh]; [ComposeCastFlow] updates the current screen in place when it changes. */
+    public var refreshCount: Int by mutableIntStateOf(0)
+        private set
+
+    /**
+     * Fetches the current screen again without a loading state: it stays on screen until a changed
+     * document arrives, also when fetching fails (e.g. after [ComposeCastClient.updates] reported a publish).
+     */
+    public fun refresh() {
+        refreshCount++
+    }
+
     internal companion object {
         /** Entries as their action wire form ([ActionCodec]): Bundle-friendly strings. */
         val Saver: Saver<ComposeCastNavigator, ArrayList<String>> = Saver(

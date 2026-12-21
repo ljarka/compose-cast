@@ -8,7 +8,7 @@ mode** (`COMPOSECAST_MODE=admin`, wired in `server-app`); files mode never opens
 
 | File | Purpose |
 |---|---|
-| `StoreDatabase.kt` | `StoreDatabase.open(file)`: connects (WAL, `busy_timeout` 5 s, `foreign_keys = ON`), runs `PRAGMA user_version` migrations (T-053; v9 via `MigrationV9.kt`, T-089; v10 via `MigrationV10.kt`, T-095); `tx {}`, `createTables()`, `ping()`, `schemaVersion()`; `createdFresh` (this `open` created the database: the only time `server-app` seeds files into it); the `AppStore` cache (`appsVersion`, `appsCache`) |
+| `StoreDatabase.kt` | `StoreDatabase.open(file)`: connects (WAL, `busy_timeout` 5 s, `foreign_keys = ON`), runs `PRAGMA user_version` migrations (T-053; v9 via `MigrationV9.kt`, T-089; v10 via `MigrationV10.kt`, T-095; v11 `app_aliases` via `MigrationV11.kt`, T-097); `tx {}`, `createTables()`, `ping()`, `schemaVersion()`; `createdFresh` (this `open` created the database: the only time `server-app` seeds files into it); the `AppStore` cache (`appsVersion`, `appsCache`) |
 | `MigrationV9.kt`, `MigrationV10.kt` | T-089 (ADR 0062): v8 → v9 table rebuild (`PRAGMA foreign_keys = OFF` outside tx + `foreign_key_check` inside it, before the commit, so a violation rolls back); the default app's name = the brand's top-level `name` (parsed as JSON); creates `apps`/`app_members`/`server_settings`, migrates existing rows into `default`, moves `ai.*`/`admin.debugMode` to `server_settings`, drops `app.name`, grants `editor` users `editor` on `default`. T-095: `MigrationV10` adds `ai_turn_traces` without touching v9 tables |
 | `Tables.kt` | `Apps` (`id` = slug, `name`, `is_default`, timestamps), `AppMembers` (`app_id`, `user_id`, `role` `editor`/`admin`), `ServerSettings` (`key`/`value`), `Documents`/`DocumentHistory` (`screens` + `screen_history`, `components` + `component_history`, PK `(app_id, id)`), `AppSettings` (PK `(app_id, key)`), `Users`, `Sessions`, `AgentTokens` (server-wide; databases migrated by the first v9 keep an unused `app_id` with default `'default'`), `MediaAssets` (PK `(app_id, id)`), `ScreenChatTurns` (per app, `app_id`), `AiLessons` (server-wide), `AiTurnTraces` (T-095: per-app `app_id` nullable for server-wide probes, metadata only) |
 | `AppStore.kt` | T-089 (ADR 0062): `AppSlug` (pattern + reserved words + `DEFAULT = "default"`); `AppStore`: `list`, `get`, `default` (nullable at 0 apps; all three served from a per-database cache, invalidated by every `create`/`rename`/`setDefault`/`delete`), `create` (first app becomes default), `rename` (`apps.name` = single source of truth), `setDefault`, `delete` (cascades all per-app tables incl. `ai_turn_traces`; refuses default while other apps exist, allows deleting the last app), `members`, `membershipsFor`, `roleFor`, `setMember`, `removeMember` |
@@ -33,7 +33,7 @@ mode** (`COMPOSECAST_MODE=admin`, wired in `server-app`); files mode never opens
 - Exposed 1.x packages are `org.jetbrains.exposed.v1.core` / `.v1.jdbc` (`eq`, `and` are top-level
   functions; `SchemaUtils.create` = `CREATE TABLE IF NOT EXISTS`). Verified in the 1.6.1 sources
   jar, 2026-11-23. SQLite does not enforce `varchar` lengths; Exposed checks them before writing.
-- Schema changes (T-053): tracked via `PRAGMA user_version` (`SCHEMA_VERSION = 10`; v2 adds `users.last_login_at`, v3 adds `media_assets`, v4 adds `screen_chat_turns`, v5 its `screen_json`, v6 adds `ai_lessons`, v7 the chat turns' `image`/`image_mime`, v8 adds `agent_tokens`, v9 adds `apps`/`app_members`/`server_settings` and `app_id` on every per-app table, T-089; v10 adds `ai_turn_traces`, T-095). Opening a DB
+- Schema changes (T-053): tracked via `PRAGMA user_version` (`SCHEMA_VERSION = 11`; v2 adds `users.last_login_at`, v3 adds `media_assets`, v4 adds `screen_chat_turns`, v5 its `screen_json`, v6 adds `ai_lessons`, v7 the chat turns' `image`/`image_mime`, v8 adds `agent_tokens`, v9 adds `apps`/`app_members`/`server_settings` and `app_id` on every per-app table, T-089; v10 adds `ai_turn_traces`, T-095). Opening a DB
   with a newer version fails fast; pre-versioned (`0`) DBs migrate cleanly in one transaction.
 - Feature modules (forms, analytics, …) define their own Exposed `Table`s and call
   `createTables()` / `tx {}` (Exposed is an `api` dependency for that).
@@ -41,7 +41,7 @@ mode** (`COMPOSECAST_MODE=admin`, wired in `server-app`); files mode never opens
 ## Tests
 
 `AppStoreTest`, `MigrationV9Test`, `MigrationV10Test`, `ScreenStoreTest`, `UserStoreTest`, `ScreenChatStoreTest`, `AiLessonStoreTest`, `AiTraceStoreTest`, `AgentTokenStoreTest`, `MediaStoreTest`, `StoreDatabaseTest` (temp file per test: drafts vs. live, publish/history, `publishAll` atomicity,
-rollback, multi-app isolation, v8 → v9 → v10 migrations, reopen). `server-app`'s `AdminScreensTest` covers the import + byte-identical serving.
+rollback, multi-app isolation, v8 → v11 migrations, reopen). `server-app`'s `AdminScreensTest` covers the import + byte-identical serving.
 
 ```bash
 ./gradlew :server-store:test

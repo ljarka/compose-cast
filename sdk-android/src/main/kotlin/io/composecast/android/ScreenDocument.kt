@@ -42,6 +42,10 @@ public class ScreenDocument internal constructor(
     internal val document: RemoteDocument
         get() = checkNotNull(rawDocument) { "ScreenDocument '$id' has no decoded RemoteDocument" }
 
+    /** Whether [other] shows the same: document, title and chrome. */
+    internal fun sameAs(other: ScreenDocument?): Boolean =
+        other != null && contentHash == other.contentHash && title == other.title && chrome == other.chrome
+
     /** A data-update document (live screens): replaces only the values of the shown screen. */
     internal val isDataUpdate: Boolean get() = document.isUpdateDoc
 

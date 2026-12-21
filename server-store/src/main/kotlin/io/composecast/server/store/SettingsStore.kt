@@ -45,6 +45,12 @@ class SettingsStore(private val database: StoreDatabase, val appId: String = App
         /** The app's bottom navigation bar: `NavigationConfig` JSON (T-086, ADR 0061); absent = none. */
         const val NAVIGATION = "navigation"
 
+        /** Where unhandled app events are posted (T-099, ADR 0067); absent or blank = nowhere. */
+        const val EVENT_WEBHOOK_URL = "events.webhookUrl"
+
+        /** One `Name: value` header sent with them; the value may contain `{{secret.NAME}}`. */
+        const val EVENT_WEBHOOK_HEADER = "events.webhookHeader"
+
         /** The admin's order of the Screens list: screen ids, one per line (admin display only). */
         const val SCREEN_ORDER = "screen_order"
     }

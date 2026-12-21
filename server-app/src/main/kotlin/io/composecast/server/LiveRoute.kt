@@ -35,7 +35,7 @@ internal fun Application.installLiveScreens() {
  */
 internal fun Route.liveScreens(screens: LiveScreens, hub: LiveScreenHub, resolveSlug: (ApplicationCall) -> String?) {
     webSocket("/screens/{id}/live") {
-        val slug = resolveSlug(call)
+        val slug = resolveSlug(call)?.let(screens::target)?.slug
         if (slug == null || screens.app(slug) == null) {
             return@webSocket refuse("unknown app")
         }

@@ -67,6 +67,7 @@ public fun ComposeCastFlow(
             modifier = modifier,
             params = entry.params,
             reloadKey = navigator.reloadCount,
+            refreshKey = navigator.refreshCount,
             darkTheme = darkTheme,
             onAction = { action ->
                 if (!onAction(action)) navigator.perform(action, onOpenUrl)

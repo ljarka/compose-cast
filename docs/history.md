@@ -1359,3 +1359,14 @@ README roadmap's "Etap" numbers.
      `total` (or of their sum), with the total and a caption in the middle and optional thin frame
      rings. Segments bound to screen values follow sliders on the device, so an allocation chart
      (XTB "Edytuj plan") moves with its sliders instead of being a static drawing.
+234. **T-097 Live links and `/updates`** (2026-12-21; owner, [ADR 0065](decisions/0065-live-links-and-updates.md)):
+     an address like `/live` shows an app that a server admin (Apps page or MCP `set_app_alias`) can switch
+     at any time; open apps follow through a WebSocket. The same channel tells them about publishes, so an
+     open screen is replaced in place, without a spinner (`ComposeCastNavigator.refresh`). Schema v11.
+235. **T-098 `/play`** (2026-12-21; owner, [ADR 0066](decisions/0066-public-play-page.md)): every app also
+     runs in a browser, without the panel. rc-players 4.16.0 → 4.19.0: 4.16.0 refused every document with a
+     text field ("Unsupported operation … opcode=60"), also in the editor's interactive preview. 4.19.0 draws
+     the field but does not edit it, so the page and the iOS sample ask for the text when it is used.
+236. **T-099 App events to a webhook** (2026-12-21; owner, [ADR 0067](decisions/0067-app-events-to-a-webhook.md)):
+     `event` actions of `app-shell` apps were dropped; they now go to `POST /events` and on to the app's
+     webhook, which may answer with the next action. First user: a live survey during a presentation.

@@ -95,6 +95,26 @@ class SettingsPagesTest {
     }
 
     @Test
+    fun `an admin sets the event webhook, others never see it`() = host.run { client ->
+        val admin = with(host) { client.loginAs(Role.ADMIN) }
+        val header = "Authorization: Bearer {{secret.HOOK}}"
+        val hook = mapOf("webhookUrl" to "https://api.acme.com/events?token=t0ken", "webhookHeader" to header)
+        assertEquals(HttpStatusCode.SeeOther, client.save(admin, valid + hook).status)
+        assertEquals("https://api.acme.com/events?token=t0ken", settings[SettingsStore.EVENT_WEBHOOK_URL])
+        assertEquals(header, settings[SettingsStore.EVENT_WEBHOOK_HEADER])
+
+        listOf("webhookUrl" to "ftp://x", "webhookHeader" to "no colon", "webhookHeader" to "Host: x").forEach {
+            val refused = client.save(admin, valid + hook + it)
+            assertEquals(HttpStatusCode.UnprocessableEntity, refused.status, "$it")
+            assertContains(refused.bodyAsText(), "${it.first}:")
+        }
+
+        val editor = with(host) { client.loginAs(Role.EDITOR) }
+        val page = client.get("/admin/apps/default/settings") { header(HttpHeaders.Cookie, editor) }.bodyAsText()
+        assertFalse("t0ken" in page)
+    }
+
+    @Test
     fun `a failed rebuild changes nothing`() = host.run { client ->
         val cookie = with(host) { client.loginAs(Role.ADMIN) }
         host.failWith = "screen 'main': something"

@@ -30,6 +30,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -310,16 +311,25 @@ private fun ActiveAppHost(
             ComposeCastClient(ComposeCastConfig(serverUrl = clientUrl, logEnabled = isDebuggable))
         }
         DisposableEffect(client) { onDispose { client.close() } }
-        ComposeCastApp(
-            client = client,
-            serverUrl = clientUrl,
-            unreachableHint = unreachableHint,
-            previewControls = previewControls,
-            extension = extension,
-            openRequest = openRequest,
-            notification = notification,
-            onOpenUrl = onOpenUrl,
-        )
+        val update = rememberAppUpdate(client)
+        var target by rememberSaveable(stateSaver = ShownTargetSaver) { mutableStateOf(ShownTarget()) }
+        val next = target.next(update)
+        if (next != target) target = next
+        // A live link now shows another app: start over from its home screen (ADR 0065).
+        key(next.generation) {
+            ComposeCastApp(
+                client = client,
+                serverUrl = clientUrl,
+                unreachableHint = unreachableHint,
+                // The chat edits the app a live link shows, not the link.
+                previewControls = previewControls?.let { it.copy(shownApp = next.shown?.app) },
+                extension = extension,
+                openRequest = openRequest,
+                notification = notification,
+                onOpenUrl = onOpenUrl,
+                update = next.shown,
+            )
+        }
     }
 }
 

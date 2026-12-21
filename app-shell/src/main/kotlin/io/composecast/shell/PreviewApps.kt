@@ -16,7 +16,13 @@ internal data class PreviewAppControls(
     val onSelectApp: (String) -> Unit,
     val onAppCreated: (slug: String, apps: List<PublicApp>) -> Unit = { _, _ -> },
     val onChangeServer: () -> Unit,
-)
+    /** The app shown now, when the server said so (`/updates`). */
+    val shownApp: String? = null,
+) {
+    /** The app the chat edits: behind a live link the app it shows, never the link itself. */
+    val editedApp: String?
+        get() = shownApp ?: apps.firstOrNull { it.slug == appSlug }?.aliasOf ?: appSlug
+}
 
 /** Fetches `GET <rootUrl>/apps` for the Preview app; returns null on 404 (older server) or failure. */
 internal fun interface AppsProbe {

@@ -131,12 +131,28 @@ private const val MAX_FORM_FIELD_BYTES = 64L * 1024
 /** Same rule as the `io.composecast.app` Gradle plugin (`ComposeCastAppConfig`). */
 private val APPLICATION_ID = Regex("[a-zA-Z][a-zA-Z0-9_]*(\\.[a-zA-Z][a-zA-Z0-9_]*)+")
 
+/** `Name: value` of one HTTP header the server does not set itself. */
+private val WEBHOOK_HEADER =
+    Regex(
+        "(?i)(?!(host|content-length|content-type|connection|accept)\\s*:)" +
+            "[A-Za-z0-9-]{1,64}\\s*:\\s*[\\x20-\\x7E]{1,1024}",
+    )
+
 /** The settings form: the brand plus the app's build settings. */
-private data class SettingsForm(val brand: BrandConfig, val applicationId: String, val serverUrl: String) {
+private data class SettingsForm(
+    val brand: BrandConfig,
+    val applicationId: String,
+    val serverUrl: String,
+    /** Where app events go (T-099, ADR 0067) and one header sent with them. */
+    val webhookUrl: String,
+    val webhookHeader: String,
+) {
     fun saveAppSettings(settings: SettingsStore, apps: AppStore) {
         apps.rename(settings.appId, brand.name)
         settings[AppKeys.APPLICATION_ID] = applicationId
         settings[AppKeys.SERVER_URL] = serverUrl
+        settings[SettingsStore.EVENT_WEBHOOK_URL] = webhookUrl
+        settings[SettingsStore.EVENT_WEBHOOK_HEADER] = webhookHeader
     }
 
     companion object {
@@ -145,6 +161,8 @@ private data class SettingsForm(val brand: BrandConfig, val applicationId: Strin
             brand = currentBrand(settings, apps),
             applicationId = settings[AppKeys.APPLICATION_ID].orEmpty(),
             serverUrl = settings[AppKeys.SERVER_URL].orEmpty(),
+            webhookUrl = settings[SettingsStore.EVENT_WEBHOOK_URL].orEmpty(),
+            webhookHeader = settings[SettingsStore.EVENT_WEBHOOK_HEADER].orEmpty(),
         )
 
         /** Reads the multipart form; returns it with every problem, each starting with the field name. */
@@ -177,10 +195,18 @@ private data class SettingsForm(val brand: BrandConfig, val applicationId: Strin
             }
             val serverUrl = fields["serverUrl"].orEmpty().trimEnd('/')
             urlProblem(serverUrl)?.let { problems += "serverUrl: $it" }
+            val webhookUrl = fields["webhookUrl"].orEmpty()
+            urlProblem(webhookUrl)?.let { problems += "webhookUrl: $it" }
+            val webhookHeader = fields["webhookHeader"].orEmpty()
+            if (webhookHeader.isNotEmpty() && !WEBHOOK_HEADER.matches(webhookHeader)) {
+                problems += "webhookHeader: expected 'Name: value', e.g. Authorization: Bearer {{secret.WEBHOOK}}"
+            }
             return SettingsForm(
                 brand = brand,
                 applicationId = applicationId,
                 serverUrl = serverUrl,
+                webhookUrl = webhookUrl,
+                webhookHeader = webhookHeader,
             ) to problems
         }
     }
@@ -210,6 +236,9 @@ private suspend fun ApplicationCall.settingsPage(
             "brand" to form.brand,
             "applicationId" to form.applicationId,
             "serverUrl" to form.serverUrl,
+            // Read-only viewers do not see where events go: the URL may carry a token.
+            "webhookUrl" to if (ctx.effectiveRole == Role.ADMIN) form.webhookUrl else "",
+            "webhookHeader" to if (ctx.effectiveRole == Role.ADMIN) form.webhookHeader else "",
             "problems" to problems,
             "saved" to saved,
             "accessUpdated" to accessUpdated,

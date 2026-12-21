@@ -86,6 +86,9 @@ interface AppBuilding {
     /** Creates app [slug] named [name] (optionally from a bundled template); server admins only. */
     fun createApp(slug: String, name: String, template: String?): CheckResult = unsupported()
 
+    /** Points live link [alias] at [app] (created when missing), opening [screen]; server admins only. */
+    fun setAlias(alias: String, app: String, screen: String?): CheckResult = unsupported()
+
     /** The whole brand (`BrandConfig` JSON: name and colors) as stored. */
     fun brandConfig(): String
 

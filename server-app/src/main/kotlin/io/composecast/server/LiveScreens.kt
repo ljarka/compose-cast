@@ -1,10 +1,15 @@
 package io.composecast.server
 
+import io.composecast.protocol.AppUpdate
 import io.composecast.server.sdk.ScreenRegistry
 import io.composecast.server.store.AppSlug
 import io.composecast.server.store.AppStore
 import io.composecast.server.store.MediaStore
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.update
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicLong
 import java.util.concurrent.atomic.AtomicReference
 
 /**
@@ -20,7 +25,10 @@ class LiveScreens private constructor(
     private val loadSlot: ((String) -> AppSlot)?,
 ) {
     /** Public metadata of one served app (for `GET /apps` and `/brand`). */
-    data class AppInfo(val slug: String, val name: String, val isDefault: Boolean)
+    data class AppInfo(val slug: String, val name: String, val isDefault: Boolean, val aliasOf: String? = null)
+
+    /** What an address `/{name}` serves: app [slug], opening [screen] (a live link's; null = its home). */
+    data class Target(val name: String, val slug: String, val screen: String? = null)
 
     /** Live state of a single app: its registry, home screen id, and optional media store. */
     class AppSlot(
@@ -28,18 +36,53 @@ class LiveScreens private constructor(
         initial: ScreenRegistry,
         initialHome: String? = null,
         val media: MediaStore? = null,
+        /** Where this app's events are forwarded (ADR 0067), read per event; null = nowhere. */
+        val eventTarget: () -> EventTarget? = { null },
     ) {
         private val ref = AtomicReference(initial)
         private val homeRef = AtomicReference(initialHome)
 
+        // Starts at the clock, so a restarted server never repeats a revision a client has seen.
+        private val revisionRef = AtomicLong(System.currentTimeMillis())
+
         val current: ScreenRegistry get() = ref.get()
         val homeScreen: String? get() = homeRef.get()
 
-        fun replace(registry: ScreenRegistry) = ref.set(registry)
-        fun replaceHome(screenId: String?) = homeRef.set(screenId)
+        /** Changes with every publish of this app (ADR 0065). */
+        val revision: Long get() = revisionRef.get()
+
+        fun replace(registry: ScreenRegistry) {
+            ref.set(registry)
+            revisionRef.incrementAndGet()
+        }
+
+        fun replaceHome(screenId: String?) {
+            if (homeRef.getAndSet(screenId) != screenId) revisionRef.incrementAndGet()
+        }
     }
 
     private val slots = ConcurrentHashMap<String, AppSlot>()
+
+    private val changeCount = MutableStateFlow(0L)
+
+    /** A new value after every publish, live link change or app removal: check [update] again. */
+    val changes: StateFlow<Long> get() = changeCount
+
+    /** Tells open apps to look again (`/updates`); called after a live link changed. */
+    fun notifyChanged() = changeCount.update { it + 1 }
+
+    /** What `/{name}` serves: an app or the app behind a live link; null when unknown. */
+    fun target(name: String): Target? {
+        if (appInfo(name) != null) return Target(name, name)
+        return appStore?.alias(name)?.let { Target(name, it.app, it.screen) }
+    }
+
+    /** The message for an app connected to `/{name}`; null when the address serves nothing. */
+    fun update(name: String): AppUpdate? {
+        val target = target(name) ?: return null
+        val slot = app(target.slug) ?: return null
+        return AppUpdate(target.slug, slot.revision, target.screen)
+    }
 
     /** Single-app / files-mode constructor (one `default` app). */
     constructor(
@@ -51,8 +94,12 @@ class LiveScreens private constructor(
         slots[AppSlug.DEFAULT] = AppSlot(AppSlug.DEFAULT, initial, initialHome, media)
     }
 
-    /** Lists every app hosted by this server (default first). */
-    fun apps(): List<AppInfo> = appStore?.list()?.map { AppInfo(it.slug, it.name, it.isDefault) }
+    /** Lists every app hosted by this server (default first), then its live links. */
+    fun apps(): List<AppInfo> = appStore
+        ?.let { store ->
+            store.list().map { AppInfo(it.slug, it.name, it.isDefault) } +
+                store.aliases().map { AppInfo(it.alias, it.alias, isDefault = false, aliasOf = it.app) }
+        }
         ?: listOf(AppInfo(AppSlug.DEFAULT, slots[AppSlug.DEFAULT]?.current?.brand?.name ?: "App", isDefault = true))
 
     /** The default app's slug, or `null` when the server has 0 apps. */
@@ -98,6 +145,7 @@ class LiveScreens private constructor(
     /** Atomically serves [registry] for [slug] from the next request on. */
     fun replace(slug: String, registry: ScreenRegistry) {
         app(slug)?.replace(registry)
+        notifyChanged()
     }
 
     /** Atomically serves [registry] for the default app. */
@@ -108,6 +156,7 @@ class LiveScreens private constructor(
     /** Atomically switches which screen id is served for `main` in [slug]. */
     fun replaceHome(slug: String, screenId: String?) {
         app(slug)?.replaceHome(screenId)
+        notifyChanged()
     }
 
     /** Atomically switches which screen id is served for `main` in the default app. */
@@ -119,6 +168,7 @@ class LiveScreens private constructor(
     fun evict(slug: String) {
         slots.remove(slug)
         previews.revokeApp(slug)
+        notifyChanged()
     }
 
     companion object {

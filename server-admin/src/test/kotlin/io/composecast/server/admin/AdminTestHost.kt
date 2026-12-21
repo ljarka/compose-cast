@@ -153,6 +153,7 @@ internal class AdminTestHost {
     }
 
     val deletedApps = mutableListOf<String>()
+    var aliasChanges = 0
 
     /** Per-app publishing factory for T-091: uses [publishing] for `default` and a scoped fake for other apps. */
     val appPublishing = object : AppPublishing {
@@ -169,6 +170,10 @@ internal class AdminTestHost {
         override fun onAppDeleted(slug: String) {
             deletedApps += slug
             others.remove(slug)
+        }
+
+        override fun onAliasesChanged() {
+            aliasChanges++
         }
 
         override fun stopAllPreviews(owner: String) = publishing.stopPreviews(owner)
