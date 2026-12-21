@@ -40,7 +40,7 @@ Select an iPhone Simulator and press **Run (⌘R)**.
     `COMPOSECAST_SCREEN` that is not a tab's screen = one stack, no bar.
   - `X-Composecast-Screen-Title` is the navigation title; `X-Composecast-Screen-Chrome` gives the
     toolbar: `navigation` (`auto` back chevron, `close` X, `none`), up to 3 icon actions
-    (`navigate`, `reload`, `open_url`; `event`/`track`/`custom` show up as the last event),
+    (`navigate`, `reload`, `open_url`, `event`; `track`/`custom` show up as the last event),
     `hidden` (no navigation bar; the Preview controls move to a floating ⋮) and `bottomBar: false`
     (tab bar hidden on that screen).
   - Catalog icons (`ChromeIcons.NAMES`) map to SF Symbols in `Sources/Chrome.swift`; an unknown name
@@ -48,6 +48,12 @@ Select an iPhone Simulator and press **Run (⌘R)**.
     move to a ⋮ menu next to them.
 - Live screens (such as `live` or admin draft previews advertising `X-Composecast-Live`) connect to
   `/screens/<id>/live` over WebSocket and update automatically while the app is active.
+- **Live links and publishes** (`/updates`, [ADR 0065](../../docs/decisions/0065-live-links-and-updates.md)): the
+  app starts over when the link shows another app and reloads in place after a publish.
+- **Events** go to `POST /events` ([ADR 0067](../../docs/decisions/0067-app-events-to-a-webhook.md)); a text input is
+  asked for in an alert, because the player does not report typed text.
+- **Show preview controls** off (Server settings, or the iOS Settings app) hides everything but the server's
+  screens, for a phone on a stand. On a real iPhone set your team in Xcode and `CODE_SIGNING_ALLOWED` to `YES`.
 - Optional scheme environment variables (override the saved URL/screen):
   - `COMPOSECAST_URL` (default `http://127.0.0.1:8080`)
   - `COMPOSECAST_SCREEN` (default `main`)

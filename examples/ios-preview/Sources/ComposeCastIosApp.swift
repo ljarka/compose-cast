@@ -45,6 +45,11 @@ struct PreviewRootView: View {
   /// Per tab: incremented when the selected tab is tapped again (back to its first screen).
   @State private var resetTokens: [String: Int] = [:]
   @State private var showServerSheet: Bool = false
+  /// Incremented when something was published: stacks reload the shown screen in place.
+  @State private var refreshToken: Int = 0
+  /// The last `/updates` message (ADR 0065).
+  @State private var update: AppUpdate?
+  @Environment(\.scenePhase) private var scenePhase
 
   var body: some View {
     Group {
@@ -83,6 +88,32 @@ struct PreviewRootView: View {
     .task {
       await connect(overrideScreen: ProcessInfo.processInfo.environment["COMPOSECAST_SCREEN"])
     }
+    // Only while the app is visible; after a reconnect the first message shows what was missed.
+    .task(id: UpdatesKey(serverUrl: serverUrl, isActive: scenePhase == .active)) {
+      guard scenePhase == .active else { return }
+      await listenForUpdates(serverUrl: baseUrl) { await apply($0) }
+    }
+  }
+
+  private struct UpdatesKey: Equatable {
+    let serverUrl: String
+    let isActive: Bool
+  }
+
+  private func apply(_ next: AppUpdate) async {
+    let previous = update
+    update = next
+    guard let previous else { return }
+    if !previous.sameTarget(next) {
+      await connect(overrideScreen: nil)  // a live link shows another app: start over
+    } else {
+      let tabs = await fetchNavigation()
+      if let connection, connection.tabs != (tabs.count >= 2 ? tabs : []) {
+        await connect(overrideScreen: nil)
+      } else {
+        refreshToken += 1
+      }
+    }
   }
 
   private func stackView(root: String, tab: String, inTabs: Bool) -> some View {
@@ -90,6 +121,7 @@ struct PreviewRootView: View {
       serverUrl: serverUrl,
       rootPath: root,
       resetToken: resetTokens[tab, default: 0],
+      refreshToken: refreshToken,
       inTabs: inTabs,
       availableScreens: availableScreens,
       onShowServerSettings: { showServerSheet = true }
@@ -115,6 +147,7 @@ struct PreviewRootView: View {
     serverUrl = normalized
     UserDefaults.standard.set(normalized, forKey: savedServerUrlKey)
     connection = nil
+    update = nil
     Task { await connect(overrideScreen: nil) }
   }
 
@@ -123,7 +156,8 @@ struct PreviewRootView: View {
     async let home = fetchHomeScreen()
     async let navigation = fetchNavigation()
     let (screenList, homeScreen, tabs) = await (screens, home, navigation)
-    if let screenList, !screenList.isEmpty { availableScreens = screenList }
+    // Also when empty: the list of the app shown before must not decide this app's first screen.
+    if let screenList { availableScreens = screenList }
 
     let override = overrideScreen?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
     let startScreen: String
@@ -192,6 +226,7 @@ struct PreviewRootView: View {
 private struct ServerSettingsSheet: View {
   @Environment(\.dismiss) private var dismiss
   @State private var urlText: String
+  @AppStorage("composecast.showControls") private var showControls = true
   let onConnect: (String) -> Void
 
   init(initialUrl: String, onConnect: @escaping (String) -> Void) {
@@ -213,6 +248,13 @@ private struct ServerSettingsSheet: View {
         Section {
           Button("Connect") { onConnect(urlText) }
             .frame(maxWidth: .infinity)
+        }
+        Section {
+          Toggle("Show preview controls", isOn: $showControls)
+        } footer: {
+          Text("Off: only the server's screens. Turn it on again in the iOS Settings app.")
+        }
+        Section {
           Button("Reset to default", role: .destructive) {
             onConnect(defaultServerUrl)
           }

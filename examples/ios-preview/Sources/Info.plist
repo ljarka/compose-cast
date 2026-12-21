@@ -23,6 +23,8 @@
     <key>UIApplicationSupportsMultipleScenes</key>
     <false/>
   </dict>
+  <key>NSLocalNetworkUsageDescription</key>
+  <string>Connects to a compose-cast server on this network.</string>
   <key>UILaunchScreen</key>
   <dict/>
   <key>NSAppTransportSecurity</key>

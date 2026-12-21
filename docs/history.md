@@ -1370,3 +1370,5 @@ README roadmap's "Etap" numbers.
 236. **T-099 App events to a webhook** (2026-12-21; owner, [ADR 0067](decisions/0067-app-events-to-a-webhook.md)):
      `event` actions of `app-shell` apps were dropped; they now go to `POST /events` and on to the app's
      webhook, which may answer with the next action. First user: a live survey during a presentation.
+     The iOS sample supports all three, uses the player's `compatible` mode (strict refuses a text field with
+     a hint) and can hide its preview controls.

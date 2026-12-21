@@ -17,6 +17,8 @@ struct ScreenStackView: View {
   let rootPath: String
   /// Incremented by the tab bar when the selected tab is tapped again: back to [rootPath].
   let resetToken: Int
+  /// Incremented when the server published something: reload in place.
+  let refreshToken: Int
   /// Whether this stack is a tab of a bottom navigation bar.
   let inTabs: Bool
   let availableScreens: [String]
@@ -31,6 +33,10 @@ struct ScreenStackView: View {
   @State private var chrome: ScreenChrome = .default
   @State private var errorMessage: String?
   @State private var lastEvent: String?
+  @AppStorage("composecast.showControls") private var showControls = true
+  /// An action waiting for the text of its `{{inputs.x}}`.
+  @State private var pendingInput: ChromeAction?
+  @State private var inputText = ""
   @State private var isLive: Bool = false
   @State private var isLiveConnected: Bool = false
 
@@ -47,7 +53,7 @@ struct ScreenStackView: View {
         .toolbar(toolbar.hidden ? .hidden : .visible, for: .navigationBar)
         .toolbar(chrome.bottomBar ? .visible : .hidden, for: .tabBar)
         .overlay(alignment: .topTrailing) {
-          if toolbar.hidden {
+          if toolbar.hidden && showControls {
             // No top bar on this screen: the Preview app's controls stay behind a floating ⋮.
             previewMenu(includeBack: canGoBack)
               .padding(8)
@@ -62,6 +68,12 @@ struct ScreenStackView: View {
         await load(rootPath)
       }
     }
+    .alert("Text", isPresented: askingForText, presenting: pendingInput) { action in
+      TextField("", text: $inputText)
+      Button("OK") { run(action, input: inputText) }
+      Button("Cancel", role: .cancel) {}
+    }
+    .onChange(of: refreshToken) { _ in Task { await load(screenPath) } }
     .onChange(of: resetToken) { _ in
       if stack != [rootPath] { replaceStack(with: [rootPath]) }
     }
@@ -80,7 +92,9 @@ struct ScreenStackView: View {
     if let data = documentData {
       RemoteComposePlayerView(
         data: data,
-        configuration: .init(theme: colorScheme == .dark ? .dark : .light),
+        // Compatible: draw a document with a text input (its hint is skipped) instead of refusing it.
+        configuration: .init(
+          theme: colorScheme == .dark ? .dark : .light, compatibility: .compatible),
         onEvent: handleEvent,
         onError: { err in
           errorMessage = "Player error: \(err)"
@@ -109,7 +123,7 @@ struct ScreenStackView: View {
         .accessibilityLabel(toolbar.navigation == "close" ? "Close" : "Back")
       }
     }
-    if isLive {
+    if isLive && showControls {
       ToolbarItem(placement: .navigationBarTrailing) {
         HStack(spacing: 4) {
           Circle()
@@ -135,7 +149,9 @@ struct ScreenStackView: View {
         }
         .accessibilityLabel(item.label)
       }
-      if toolbar.actions.isEmpty {
+      if !showControls {
+        EmptyView()
+      } else if toolbar.actions.isEmpty {
         screensMenu
         Button(action: onShowServerSettings) {
           Image(systemName: "gearshape")
@@ -145,7 +161,7 @@ struct ScreenStackView: View {
         previewMenu(includeBack: false)
       }
     }
-    if let lastEvent, !inTabs {
+    if let lastEvent, !inTabs, showControls {
       ToolbarItem(placement: .bottomBar) {
         Text(lastEvent).font(.caption).lineLimit(1)
       }
@@ -208,6 +224,12 @@ struct ScreenStackView: View {
 
   /// A toolbar action, handled like the same action inside the document.
   private func perform(_ action: ChromeAction) {
+    // The player does not report typed text: ask for it when an action uses it.
+    if needsInput(action.params ?? [:]) || needsInput(action.args ?? [:]) {
+      inputText = ""
+      pendingInput = action
+      return
+    }
     switch action.type {
     case "navigate":
       guard let screen = action.screen else { return }
@@ -217,7 +239,16 @@ struct ScreenStackView: View {
     case "open_url":
       if let raw = action.url, let url = URL(string: raw) { openURL(url) }
     case "event":
-      lastEvent = "Event: \(action.name ?? "")"
+      guard let name = action.name else { return }
+      lastEvent = "Event: \(name)"
+      let path = screenPath
+      Task {
+        let reply = await sendEvent(
+          serverUrl: serverUrl.hasSuffix("/") ? String(serverUrl.dropLast()) : serverUrl,
+          name: name, args: action.args ?? [:], screen: screenId(of: path))
+        // The user moved on meanwhile: a late answer must not navigate another screen.
+        if let reply, screenPath == path { perform(reply) }
+      }
     case "track":
       lastEvent = "Track: \(action.event ?? "")"
     case "custom":
@@ -227,12 +258,32 @@ struct ScreenStackView: View {
     }
   }
 
+  private var askingForText: Binding<Bool> {
+    Binding(get: { pendingInput != nil }, set: { if !$0 { pendingInput = nil } })
+  }
+
+  private func run(_ action: ChromeAction, input: String) {
+    var filled = action
+    filled.params = action.params.map { fillInputs($0, with: input) }
+    filled.args = action.args.map { fillInputs($0, with: input) }
+    perform(filled)
+  }
+
   private func handleEvent(_ event: RemoteComposePlayerEvent) {
     switch event {
     case .namedAction(let name, _):
       lastEvent = "Action: \(name)"
       if name.hasPrefix("navigate:") {
-        push(String(name.dropFirst("navigate:".count)))
+        let raw = String(name.dropFirst("navigate:".count))
+        let target = parseWireAction(raw)
+        if needsInput(target.params) {
+          perform(ChromeAction(type: "navigate", screen: target.name, params: target.params))
+        } else {
+          push(raw)
+        }
+      } else if name.hasPrefix("event:") {
+        let event = parseWireAction(String(name.dropFirst("event:".count)))
+        perform(ChromeAction(type: "event", name: event.name, args: event.params))
       } else if name == "back" {
         goBack()
       } else if name == "reload" || name == "reload:" {
