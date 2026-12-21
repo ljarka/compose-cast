@@ -134,9 +134,9 @@ history — do not edit by hand (`check-docs.sh` fails when it is stale). Detail
 
 ## Recent work (docs/history.md)
 
+- Preview controls notification sorts to the top of the shade
 - First published screen becomes home automatically
 - Vertically centered single-line `TextField`
 - T-095 AI chat observability: per-turn traces & provider probe
 - Copyable chat messages in `app-authoring`
 - Authoring chat history trim & provider PII redaction warning
-- Demo app chrome + README
