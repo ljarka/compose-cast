@@ -1342,3 +1342,10 @@ README roadmap's "Etap" numbers.
      channel). Its channel is now `IMPORTANCE_HIGH` but silent (no vibration, no badge); a channel
      created before the change is deleted and replaced (`ensureChannel`), since importance is fixed
      at creation, and `show()` re-posts right after.
+231. **Preview controls notification really on top, and back after a swipe** (2026-12-21; owner):
+     230 did not take effect on phones that had the old channel: Android restores a deleted
+     channel's settings when one with the same id is created again, so it stayed `IMPORTANCE_LOW`
+     (shown as silent). The channel has a new id (`composecast_preview_controls_high`, explicitly
+     no sound) and the old one is deleted. Android 14+ lets users swipe away ongoing notifications,
+     so the delete intent (`PreviewControlsNotification.Reposter`) re-posts it while Preview is in
+     the foreground.

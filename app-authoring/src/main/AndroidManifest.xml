@@ -7,5 +7,9 @@
         <meta-data
             android:name="io.composecast.shell.EXTENSION"
             android:value="io.composecast.authoring.AuthoringExtension" />
+        <!-- Re-posts the Preview controls notification after a swipe (Android 14+ allows it). -->
+        <receiver
+            android:name="io.composecast.authoring.PreviewControlsNotification$Reposter"
+            android:exported="false" />
     </application>
 </manifest>

@@ -24,12 +24,14 @@ float a button over screens that hide their toolbar. Instead, `compose-cast Prev
    action in the admin panel.
 2. **Sticky Preview notification (`PreviewNotification`):** when `@bool/composecast_preview` is true,
    connected to a server, and in the foreground (`ON_START`–`ON_STOP`), `ComposeCastActivity` posts an
-   ongoing, silent (`IMPORTANCE_LOW`) notification with three actions (`PendingIntent.getActivity` →
+   ongoing, silent notification on an `IMPORTANCE_HIGH` channel (`composecast_preview_controls_high`,
+   no sound, vibration or badge, so it sorts to the top of the shade) with three actions (`PendingIntent.getActivity` →
    `singleTop` `onNewIntent`): `Refresh`, the extension's `shortLabel` (`Create with AI`), and
    `Settings`.
    - Shown only while `compose-cast Preview` is in the foreground: cancelled on `ON_STOP` and on
-     disconnect (`ConnectScreen`), re-posted on `ON_START`/`ON_RESUME` (also restoring it if swiped
-     away on Android 14+).
+     disconnect (`ConnectScreen`), re-posted on `ON_START`/`ON_RESUME`. Android 14+ lets the user
+     swipe away any ongoing notification, so its delete intent re-posts it at once while Preview
+     is in the foreground (`PreviewControlsNotification.Reposter`).
    - Switching directly between `Refresh`, `Create with AI`, and `Settings` works even while one of
      the Preview screens is already open.
 3. **Permission & posting scoped strictly to Preview:** `POST_NOTIFICATIONS` and
