@@ -9,7 +9,9 @@ import androidx.compose.remote.creation.dsl.width
 import io.composecast.protocol.Alignment
 import io.composecast.protocol.Arrangement
 import io.composecast.protocol.Component
+import io.composecast.protocol.Dimension
 import io.composecast.protocol.Padding
+import io.composecast.protocol.Modifier as CcModifier
 
 // Layout containers (T-012), adaptive containers (T-015), Flow and Grid (T-014), Card (T-013).
 // `weight` is a member of the Row/Column scope in RC, so each Slot captures it in that scope.
@@ -33,7 +35,8 @@ internal fun RcScope.renderColumn(env: RenderEnv, node: Component.Column, slot: 
         horizontal = node.horizontalAlignment.horizontal(),
         vertical = node.verticalArrangement.vertical(),
     ) {
-        renderChildren(env, node.children, Slot(Axis.Vertical) { m, w -> m.weight(w) }, node.spacing)
+        val children = childSlot(node.modifier, node.children, slot) { m, w -> m.weight(w) }
+        renderChildren(env, node.children, children, node.spacing)
     }
 } else if (usesSpacedBy(node.spacing, node.verticalArrangement, node.children)) {
     env.writer.startColumn(
@@ -41,7 +44,7 @@ internal fun RcScope.renderColumn(env: RenderEnv, node: Component.Column, slot: 
         node.horizontalAlignment.code(vertical = false),
         node.verticalArrangement.code(vertical = true),
     )
-    renderChildren(env, node.children, Slot(Axis.Vertical))
+    renderChildren(env, node.children, childSlot(node.modifier, node.children, slot))
     env.writer.endColumn()
 } else {
     Column(
@@ -49,8 +52,34 @@ internal fun RcScope.renderColumn(env: RenderEnv, node: Component.Column, slot: 
         horizontal = node.horizontalAlignment.horizontal(),
         vertical = node.verticalArrangement.vertical(),
     ) {
-        renderChildren(env, node.children, Slot(Axis.Vertical) { m, w -> m.weight(w) }, node.spacing)
+        val children = childSlot(node.modifier, node.children, slot) { m, w -> m.weight(w) }
+        renderChildren(env, node.children, children, node.spacing)
     }
+}
+
+/**
+ * The slot of a column's children. In a row, a column without a width is as wide as its content, so its
+ * content-sized children wrap too: "fill" inside "wrap" has no answer there, and players disagree (AndroidX
+ * leaves room for a `weight` sibling, rc-players gives the column all of the row). Other children (divider,
+ * image, slider, …) need "fill". In a `box`/`fitBox` such a column still fills, as cards there expect.
+ */
+private fun childSlot(
+    m: CcModifier,
+    children: List<Component>,
+    slot: Slot,
+    weigh: ((Modifier, Float) -> Modifier)? = null,
+): Slot {
+    val weighted = m.weight != null && slot.axis == Axis.Horizontal
+    val wraps = when (m.width) {
+        null -> slot.wrapWidth && slot.axis != Axis.Stack && !weighted && m.fillFraction == null
+        else -> m.width == Dimension.Wrap
+    }
+    return Slot(Axis.Vertical, wrapWidth = wraps && children.all(::isContentSized), weigh = weigh)
+}
+
+private fun isContentSized(node: Component): Boolean = when (node) {
+    is Component.Text, is Component.Column, is Component.Row, is Component.Box, is Component.Spacer -> true
+    else -> false
 }
 
 internal fun RcScope.renderRow(env: RenderEnv, node: Component.Row, slot: Slot) = if (node.collapsible) {

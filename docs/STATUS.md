@@ -140,9 +140,9 @@ history — do not edit by hand (`check-docs.sh` fails when it is stale). Detail
 
 ## Recent work (docs/history.md)
 
+- Texts of a content-wide `column` in a row wrap
 - T-101 One password for the whole server
 - T-100 A password for `/play`
 - T-099 App events to a webhook
 - T-098 `/play`
 - T-097 Live links and `/updates`
-- T-096 `donut` component

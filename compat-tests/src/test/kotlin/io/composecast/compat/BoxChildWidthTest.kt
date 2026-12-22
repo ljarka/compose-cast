@@ -24,7 +24,7 @@ import android.graphics.Color as AndroidColor
 /**
  * Children of a `box` wrap their width by default (owner, 2026-12-21): a text in a box with
  * `horizontalAlignment: center` is centered, and a wrap-width box in a row (a chip) does not grow
- * to the row's end and push its siblings out.
+ * to the row's end and push its siblings out. The same for the texts of a `column` as wide as its content.
  */
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -64,6 +64,26 @@ class BoxChildWidthTest {
             AndroidColor.red(p) > 200 && AndroidColor.green(p) < 80
         }
         assertTrue("the weighted text next to the chip is not drawn", red > 0)
+    }
+
+    @Test
+    fun `texts of a column in a row wrap and follow its alignment`() {
+        val bitmap = render(
+            """{"id":"s","components":[{"type":"row","modifier":{"width":"fill","height":60},"children":[
+               {"type":"column","modifier":{"weight":1},"children":[{"type":"text","text":"WWWW","fontSize":20,"color":"#FF0000"}]},
+               {"type":"column","horizontalAlignment":"end","children":[
+                {"type":"text","text":"MMMMMM","fontSize":20,"color":"#0000FF"},
+                {"type":"text","text":"M","fontSize":20,"color":"#00AA00"}]}]}]}""",
+        )
+        fun span(match: (Int) -> Boolean) = (0 until bitmap.width)
+            .filter { x -> (0 until dp(60)).any { match(bitmap.getPixel(x, it)) } }
+            .let { it.first()..it.last() }
+        val red = span { AndroidColor.red(it) > 200 && AndroidColor.green(it) < 80 && AndroidColor.blue(it) < 80 }
+        val blue = span { AndroidColor.blue(it) > 200 && AndroidColor.red(it) < 80 && AndroidColor.green(it) < 80 }
+        val green =
+            span { AndroidColor.green(it) in 130..200 && AndroidColor.red(it) < 60 && AndroidColor.blue(it) < 60 }
+        assertTrue("red $red overlaps blue $blue", red.last < blue.first)
+        assertTrue("green $green is not at the end of blue $blue", kotlin.math.abs(green.last - blue.last) <= dp(3))
     }
 
     private fun render(json: String): Bitmap {

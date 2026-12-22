@@ -1378,3 +1378,7 @@ README roadmap's "Etap" numbers.
 238. **T-101 One password for the whole server** (2026-12-22; owner, [ADR 0069](decisions/0069-server-password.md)):
      the password now locks screens, data, events and the app list too. The Preview app asks for it when it
      connects, or gets it from a `/connect#password=…` QR code. Older Preview apps cannot open a locked server.
+239. **Texts of a content-wide `column` in a row wrap** (2026-12-22; owner): they were told to fill a column that
+     is as wide as its content. AndroidX still left room for a `weight` sibling, but rc-players (`/play`, iOS)
+     gave the column the whole row, so the sibling (InPost "NADAWCA") got one letter per line. All demo and
+     template screenshots are unchanged; `BoxChildWidthTest` covers it.

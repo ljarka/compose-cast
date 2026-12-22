@@ -1002,6 +1002,10 @@ tag `4.19.0` = `6740e3d`; the `v4.19.0` tag carries the `v0.0.0` placeholder XCF
 `loadFromUrl`, `setTheme`) are unchanged; the iOS sample builds (`xcodebuild`, simulator). `v4.17.0`
 (2026-12-19) had no bare SwiftPM tag and no npm package yet: take the newest release that has both.
 
+**`FILL` children in a wrap-width column next to a `weight` sibling** (4.19.0, checked in `/play` 2026-12-22):
+the column takes the whole row and the sibling gets no width; the AndroidX player leaves it room. The renderer
+therefore wraps the content-sized children of such a column (`childSlot` in `Containers.kt`).
+
 | Player | Repo & commit | Date | Target tested | Result on 13 demo screens |
 |---|---|---|---|---|
 | **yschimke/rc-players (CMP)** | [yschimke/rc-players](https://github.com/yschimke/rc-players) `92a7cb8` (`v4.6.0`) | 2026-12-06 | JVM Desktop (`renderRcPng`, same CMP code as iOS XCFramework / Wasm) | **13/13 parse & render pixel-faithfully** (images, icons, `ColorTheme`, `CoreText`, `Canvas` gauges/sparklines/SVG/gradients, `FitBox`, `CollapsibleRow`, `Flow`, `StateLayout`, sliders) |
