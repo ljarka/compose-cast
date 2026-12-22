@@ -68,8 +68,19 @@ internal object ConnectPage {
                 <a href="${escape(
             PREVIEW_APK,
         )}">compose-cast-preview.apk</a> (Android; allow installing from your browser).</p>
-              <p class="muted">Not opening? <a href="${escape(direct)}">Try this link</a>, or open the Preview app
+              <p class="muted">Not opening? <a id="direct" href="${escape(
+            direct,
+        )}">Try this link</a>, or open the Preview app
                 and type <code>${escape(serverUrl)}</code>.</p>
+              <script>
+                // `#password=…` (ADR 0069): the QR code of a locked server hands it to the app. A fragment is
+                // never sent to a server.
+                const password = new URLSearchParams(location.hash.slice(1)).get("password");
+                if (password) for (const link of document.querySelectorAll("#open, #direct")) {
+                  const [url, rest] = link.getAttribute("href").split("#");
+                  link.href = url + "&password=" + encodeURIComponent(password) + (rest ? "#" + rest : "");
+                }
+              </script>
             </body>
             </html>
         """.trimIndent() + "\n"

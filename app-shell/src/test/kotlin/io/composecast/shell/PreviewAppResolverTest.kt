@@ -4,6 +4,7 @@ import io.composecast.protocol.PublicApp
 import kotlinx.coroutines.runBlocking
 import org.junit.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -110,5 +111,21 @@ class PreviewAppResolverTest {
         assertEquals("https://empty.example.com", resolved.serverRootUrl)
         assertNull(resolved.appSlug)
         assertTrue(resolved.emptyServer)
+    }
+
+    @Test
+    fun `a locked server is reported, not taken for an old or unreachable one`() {
+        val probe = AppsProbe {
+            if (it ==
+                "https://cast.example.com"
+            ) {
+                throw ServerPasswordRequiredException()
+            } else {
+                null
+            }
+        }
+        assertFailsWith<ServerPasswordRequiredException> {
+            runBlocking { PreviewAppResolver.resolve("https://cast.example.com/live", { null }, probe) }
+        }
     }
 }

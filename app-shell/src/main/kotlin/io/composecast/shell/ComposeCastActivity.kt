@@ -71,6 +71,9 @@ class ComposeCastActivity : ComponentActivity() {
     private var controlRequest by mutableStateOf<PreviewControlRequest?>(null)
     private var controlSeq = 0
 
+    /** Counts scanned links: the same server with a new password connects again. */
+    private var passwordSeq by mutableIntStateOf(0)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val launch = ShellLaunch.of(
@@ -81,6 +84,7 @@ class ComposeCastActivity : ComponentActivity() {
             configuredServer = getString(R.string.composecast_server_url),
         )
         launch.rememberServer?.let { previewStore.serverUrl = it }
+        if (preview) rememberPassword(PreviewLink.parse(intent.viewData()))
         openRequest = launch.openRequest
         if (preview && savedInstanceState == null) {
             PreviewNotification.parseAction(intent)?.let {
@@ -117,21 +121,24 @@ class ComposeCastActivity : ComponentActivity() {
                 }
                 when {
                     url == null -> ConnectScreen(initialAddress = lastServerUrl.orEmpty(), onConnect = ::connect)
-                    preview -> PreviewServerHost(
-                        url = url,
-                        store = previewStore,
-                        isDebuggable = isDebuggable,
-                        extension = extension,
-                        openRequest = openRequest,
-                        controlRequest = controlRequest,
-                        onConsumeControl = { controlRequest = null },
-                        onOpenNotificationSettings = {
-                            runCatching { startActivity(PreviewNotification.settingsIntent(this@ComposeCastActivity)) }
-                        },
-                        onChangeServer = { connect(null) },
-                        onServerRoot = ::rememberServerRoot,
-                        onOpenUrl = openExternal,
-                    )
+                    preview -> key(passwordSeq) {
+                        PreviewServerHost(
+                            url = url,
+                            store = previewStore,
+                            isDebuggable = isDebuggable,
+                            extension = extension,
+                            openRequest = openRequest,
+                            controlRequest = controlRequest,
+                            onConsumeControl = { controlRequest = null },
+                            onOpenNotificationSettings = {
+                                val settings = PreviewNotification.settingsIntent(this@ComposeCastActivity)
+                                runCatching { startActivity(settings) }
+                            },
+                            onChangeServer = { connect(null) },
+                            onServerRoot = ::rememberServerRoot,
+                            onOpenUrl = openExternal,
+                        )
+                    }
                     else -> ActiveAppHost(
                         clientUrl = url,
                         isDebuggable = isDebuggable,
@@ -160,8 +167,15 @@ class ComposeCastActivity : ComponentActivity() {
             return
         }
         val link = PreviewLink.parse(intent.viewData()) ?: return
+        rememberPassword(link)
         connect(link.serverUrl)
         link.screen?.let { openRequest = OpenRequest.next(openRequest, it) }
+    }
+
+    /** T-101: a scanned link of a locked server carries its password. */
+    private fun rememberPassword(link: PreviewLink.Link?) {
+        link?.password?.let { previewStore.setPassword(link.serverUrl, it) }
+        passwordSeq++
     }
 
     /** Preview app: remember [url] (null = forget it and show the connect screen). */
@@ -205,14 +219,26 @@ private fun PreviewServerHost(
     onOpenUrl: (String) -> Boolean,
 ) {
     var resolved by remember(url) { mutableStateOf<ResolvedConnection?>(null) }
+    // Read when connecting; a changed password makes a new client.
+    var password by remember(url) { mutableStateOf(store.password(url)) }
+    var locked by remember(url) { mutableStateOf(false) }
     var retrySeq by remember { mutableIntStateOf(0) }
     fun accept(next: ResolvedConnection) {
         if (next.verified && next.appSlug != null) store.setAppSlug(next.serverRootUrl, next.appSlug)
         if (next.verified && next.serverRootUrl != url.trimEnd('/')) onServerRoot(next.serverRootUrl)
         resolved = next
     }
+
+    // Null = the server is locked: the password field is shown.
+    suspend fun resolve(): ResolvedConnection? = try {
+        PreviewAppResolver.resolve(url, store::appSlug, HttpAppsProbe(password))
+    } catch (_: ServerPasswordRequiredException) {
+        null
+    }
     LaunchedEffect(url, retrySeq) {
-        accept(PreviewAppResolver.resolve(url, store::appSlug))
+        val next = resolve()
+        locked = next == null
+        next?.let(::accept)
     }
     val current = resolved
     // Not verified (offline, or an older server): try again with backoff, keeping what is shown.
@@ -221,12 +247,28 @@ private fun PreviewServerHost(
         var wait = RESOLVE_RETRY_START_MS
         repeat(RESOLVE_RETRIES) {
             delay(wait)
-            val next = PreviewAppResolver.resolve(url, store::appSlug)
+            val next = resolve()
+            if (next == null) {
+                locked = true
+                return@LaunchedEffect
+            }
             if (next.verified) return@LaunchedEffect accept(next)
             wait = (wait * 2).coerceAtMost(RESOLVE_RETRY_MAX_MS)
         }
     }
     when {
+        locked -> ServerPasswordScreen(
+            serverUrl = PreviewLink.origin(url) ?: url,
+            wrong = password != null,
+            onSubmit = {
+                store.setPassword(url, it)
+                password = it
+                locked = false
+                resolved = null
+                retrySeq++
+            },
+            onChangeServer = onChangeServer,
+        )
         current == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             CircularProgressIndicator()
         }
@@ -273,6 +315,7 @@ private fun PreviewServerHost(
             PreviewNotificationEffect(controls, extension) { notificationsBlocked = it }
             ActiveAppHost(
                 clientUrl = current.clientUrl,
+                password = password,
                 isDebuggable = isDebuggable,
                 unreachableHint = unreachableHint(preview = true),
                 previewControls = controls,
@@ -298,6 +341,7 @@ private const val RESOLVE_RETRY_MAX_MS = 60_000L
 private fun ActiveAppHost(
     clientUrl: String,
     isDebuggable: Boolean,
+    password: String? = null,
     unreachableHint: String,
     previewControls: PreviewAppControls?,
     extension: ShellExtension?,
@@ -306,9 +350,15 @@ private fun ActiveAppHost(
     onOpenUrl: (String) -> Boolean,
 ) {
     // A new server or chosen app starts over: new client, fresh brand/navigation, empty back stack.
-    key(clientUrl) {
+    key(clientUrl, password) {
         val client = remember {
-            ComposeCastClient(ComposeCastConfig(serverUrl = clientUrl, logEnabled = isDebuggable))
+            ComposeCastClient(
+                ComposeCastConfig(
+                    serverUrl = clientUrl,
+                    headers = { passwordHeaders(password) },
+                    logEnabled = isDebuggable,
+                ),
+            )
         }
         DisposableEffect(client) { onDispose { client.close() } }
         val update = rememberAppUpdate(client)

@@ -190,7 +190,7 @@ struct PreviewRootView: View {
   private func fetchJSON<T: Decodable>(_ path: String, as type: T.Type) async -> T? {
     guard let url = URL(string: "\(baseUrl)\(path)") else { return nil }
     do {
-      let (data, response) = try await URLSession.shared.data(from: url)
+      let (data, response) = try await URLSession.shared.data(for: serverRequest(url))
       guard (response as? HTTPURLResponse)?.statusCode == 200 else { return nil }
       return try JSONDecoder().decode(T.self, from: data)
     } catch {
@@ -226,6 +226,7 @@ struct PreviewRootView: View {
 private struct ServerSettingsSheet: View {
   @Environment(\.dismiss) private var dismiss
   @State private var urlText: String
+  @AppStorage(savedPasswordKey) private var password = ""
   @AppStorage("composecast.showControls") private var showControls = true
   let onConnect: (String) -> Void
 
@@ -242,6 +243,11 @@ private struct ServerSettingsSheet: View {
             .textInputAutocapitalization(.never)
             .autocorrectionDisabled()
             .keyboardType(.URL)
+            .submitLabel(.go)
+            .onSubmit { onConnect(urlText) }
+        }
+        Section("Server password") {
+          SecureField("Only for a locked server", text: $password)
             .submitLabel(.go)
             .onSubmit { onConnect(urlText) }
         }

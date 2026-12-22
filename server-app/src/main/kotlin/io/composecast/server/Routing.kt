@@ -7,7 +7,7 @@ import io.composecast.protocol.Headers
 import io.composecast.protocol.PublicApp
 import io.composecast.protocol.ScreenChrome
 import io.composecast.protocol.VersionInfo
-import io.composecast.server.admin.PlayPassword
+import io.composecast.server.admin.ServerPassword
 import io.composecast.server.sdk.ImageMode
 import io.composecast.server.sdk.RemoteScreen
 import io.composecast.server.sdk.RenderContext
@@ -37,7 +37,7 @@ fun Application.configureRouting(
     screens: LiveScreens,
     healthCheck: () -> Boolean = { true },
     events: EventForwarder = EventForwarder(),
-    playPassword: PlayPassword? = null,
+    serverPassword: ServerPassword? = null,
 ) {
     val hub = LiveScreenHub.of(this, screens)
     routing {
@@ -52,34 +52,40 @@ fun Application.configureRouting(
         get("/version") {
             call.respond(VersionInfo(serverVersion = "1.0.0", protocolVersion = "1.0"))
         }
-        // Public list of apps hosted by this server (ADR 0062 §6, T-090).
-        get("/apps") {
-            val base = ConnectPage.serverUrl(call) ?: return@get call.respond(HttpStatusCode.BadRequest)
-            call.response.header(HttpHeaders.CacheControl, "no-cache")
-            call.respond(
-                screens.apps().map { app ->
-                    PublicApp(app.slug, app.name, app.isDefault, "$base/${app.slug}", app.aliasOf)
-                },
-            )
+        passwordProtected(serverPassword) {
+            // Public list of apps hosted by this server (ADR 0062 §6, T-090).
+            get("/apps") {
+                val base = ConnectPage.serverUrl(call) ?: return@get call.respond(HttpStatusCode.BadRequest)
+                call.response.header(HttpHeaders.CacheControl, "no-cache")
+                call.respond(
+                    screens.apps().map { app ->
+                        PublicApp(app.slug, app.name, app.isDefault, "$base/${app.slug}", app.aliasOf)
+                    },
+                )
+            }
         }
         playAssets()
         // Root serves the default app (backwards compatibility for installed apps on root URLs).
-        appRoutes(screens, hub, events, playPassword) { screens.defaultSlug() }
+        appRoutes(screens, hub, events, serverPassword) { screens.defaultSlug() }
         // Every app is served under /{slug} (static routes above always take precedence in Ktor).
         route("/{slug}") {
-            appRoutes(screens, hub, events, playPassword) { call ->
+            appRoutes(screens, hub, events, serverPassword) { call ->
                 (call as? RoutingCall)?.pathParameters?.get("slug")?.takeIf(AppSlug::isValid)
             }
         }
     }
 }
 
-/** Public routes of a single app, mounted at both `/` (default app) and `/{slug}` so they cannot drift. */
+/**
+ * Routes of a single app, mounted at both `/` (default app) and `/{slug}` so they cannot drift. Everything
+ * needs the server password, if one is set (ADR 0069), except the ways to it (`/connect`, `/play`) and
+ * `/media`, whose random ids only a screen reveals and which image loaders fetch without headers.
+ */
 private fun Route.appRoutes(
     screens: LiveScreens,
     hub: LiveScreenHub,
     events: EventForwarder,
-    playPassword: PlayPassword?,
+    serverPassword: ServerPassword?,
     resolveSlug: (ApplicationCall) -> String?,
 ) {
     // Where the admin's QR code points: hands this app's /{slug} URL to the Preview app (T-045, ADR 0062 §4).
@@ -94,6 +100,27 @@ private fun Route.appRoutes(
         // The address as linked: a live link stays a live link in the app.
         call.respondText(ConnectPage.html("$serverUrl/${target.name}", screen), ContentType.Text.Html)
     }
+    playRoutes(screens, serverPassword, resolveSlug)
+    get("/media/{id}") {
+        val (_, slot) = call.resolveApp(screens, resolveSlug) ?: return@get
+        val id = call.pathParameters["id"].orEmpty()
+        val stored = slot.media?.get(id) ?: return@get call.respond(HttpStatusCode.NotFound)
+        call.response.header(
+            HttpHeaders.CacheControl,
+            CacheControl.MaxAge(maxAgeSeconds = 31_536_000).toString(),
+        )
+        call.respondBytes(stored.bytes, ContentType.parse(stored.contentType))
+    }
+    passwordProtected(serverPassword) { contentRoutes(screens, hub, events, resolveSlug) }
+}
+
+/** What an app shows and does: screens, live updates, events, brand and navigation. */
+private fun Route.contentRoutes(
+    screens: LiveScreens,
+    hub: LiveScreenHub,
+    events: EventForwarder,
+    resolveSlug: (ApplicationCall) -> String?,
+) {
     // Remote Compose binary document, rendered by the RC player in sdk-android.
     // Query parameters are the screen's RenderContext.params (dynamic screens use them).
     get("/screens/{id}") {
@@ -124,7 +151,6 @@ private fun Route.appRoutes(
         val (target, slot) = call.resolveApp(screens, resolveSlug) ?: return@post
         events.handle(call, target.slug, withContext(Dispatchers.IO) { slot.eventTarget() })
     }
-    playRoutes(screens, playPassword, resolveSlug)
     // Human-readable dump of the decoded document, for debugging in a browser or curl.
     get("/screens/{id}/debug") {
         val (target, _) = call.resolveApp(screens, resolveSlug) ?: return@get
@@ -173,22 +199,12 @@ private fun Route.appRoutes(
         val (_, slot) = call.resolveApp(screens, resolveSlug) ?: return@get
         call.respond(slot.current.ids())
     }
-    get("/media/{id}") {
-        val (_, slot) = call.resolveApp(screens, resolveSlug) ?: return@get
-        val id = call.pathParameters["id"].orEmpty()
-        val stored = slot.media?.get(id) ?: return@get call.respond(HttpStatusCode.NotFound)
-        call.response.header(
-            HttpHeaders.CacheControl,
-            CacheControl.MaxAge(maxAgeSeconds = 31_536_000).toString(),
-        )
-        call.respondBytes(stored.bytes, ContentType.parse(stored.contentType))
-    }
 }
 
-/** This app in a browser, on the community Wasm player (T-098, ADR 0066), maybe locked (T-100, ADR 0068). */
+/** This app in a browser, on the community Wasm player (T-098, ADR 0066), maybe locked (T-100, ADR 0069). */
 private fun Route.playRoutes(
     screens: LiveScreens,
-    password: PlayPassword?,
+    password: ServerPassword?,
     resolveSlug: (ApplicationCall) -> String?,
 ) {
     get("/play") {
@@ -230,7 +246,9 @@ private suspend fun ApplicationCall.renderScreen(screens: LiveScreens, slug: Str
 
 /** Query parameters and the client's RC version headers (T-004) of a request for screen [id]. */
 internal fun ApplicationCall.renderContext(id: String, slug: String = AppSlug.DEFAULT): RenderContext {
-    val params = request.queryParameters.entries().associate { (name, values) -> name to values.first() }
+    val params = request.queryParameters.entries()
+        .filter { it.key != PASS_QUERY }
+        .associate { (name, values) -> name to values.first() }
     val rawApiLevel = request.headers[Headers.RC_API_LEVEL]
     val rcApiLevel = rawApiLevel?.toIntOrNull()
     if (rawApiLevel == null) {

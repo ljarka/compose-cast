@@ -258,7 +258,7 @@ class AppsPagesTest {
         val admin = with(host) { client.loginAs(Role.ADMIN) }
         val editor = with(host) { client.loginAs(Role.EDITOR) }
         val path = "/admin/live-links/password"
-        fun hash() = host.serverSettings[ServerSettingsStore.PLAY_PASSWORD_HASH]
+        fun hash() = host.serverSettings[ServerSettingsStore.SERVER_PASSWORD_HASH]
 
         assertEquals(HttpStatusCode.Forbidden, client.form(editor, path, "password" to "correct horse").status)
         assertEquals(HttpStatusCode.UnprocessableEntity, client.form(admin, path, "password" to "short").status)

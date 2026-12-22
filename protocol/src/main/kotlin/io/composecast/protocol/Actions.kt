@@ -76,4 +76,10 @@ public object Headers {
      * Absent: server embeds image bytes in the document (default for `preview-renderer` and older clients).
      */
     public const val CLIENT_IMAGES: String = "X-Composecast-Client-Images"
+
+    /**
+     * The server's password (T-101, ADR 0069), UTF-8, percent-encoded (URL encoding), on every request.
+     * A locked server answers 401 without it.
+     */
+    public const val PASSWORD: String = "X-Composecast-Password"
 }

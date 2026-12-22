@@ -106,7 +106,7 @@ headings in `server-admin`.
 |---|---|---|---|
 | `admin:apps.header` | `apps.ftl` | `AppsPages.kt` | Apps list header |
 | `admin:apps.new` | `apps.ftl` | `AppsPages.kt` | Create app form (slug with live validation, name, optional bundled template) |
-| `admin:apps.liveLinks` | `apps.ftl` | `LiveLinks.kt` | Live links (create, switch, remove) and the browser password of `/play` (`POST /admin/live-links/password`) |
+| `admin:apps.liveLinks` | `apps.ftl` | `LiveLinks.kt` | Live links (create, switch, remove) and the server password (`POST /admin/live-links/password`) |
 
 ## Server settings (`/admin/server`; T-091)
 

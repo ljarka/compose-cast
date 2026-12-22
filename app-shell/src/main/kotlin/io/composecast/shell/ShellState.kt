@@ -79,12 +79,19 @@ internal fun frameTitle(
     return if (isPreview) listOf("Preview", title).filter { it.isNotBlank() }.joinToString(" · ") else title
 }
 
+private const val HTTP_UNAUTHORIZED = 401
+
 /** The error state's text for [error] while showing [screen] from [serverUrl]. */
 internal fun errorText(error: ComposeCastError, screen: String?, serverUrl: String, unreachableHint: String): String =
     when (error) {
         is ComposeCastError.UpgradeRequired -> "Please update the app to continue."
+        // T-101: the password changed while the app was open; connecting again asks for the new one.
         // The server answered (e.g. 404 unknown screen): not a connectivity problem.
-        is ComposeCastError.Http -> "Server error ${error.statusCode} for screen '$screen'."
+        is ComposeCastError.Http -> if (error.statusCode == HTTP_UNAUTHORIZED) {
+            "$serverUrl needs a new password. Connect to the server again."
+        } else {
+            "Server error ${error.statusCode} for screen '$screen'."
+        }
         is ComposeCastError.Network -> "Cannot reach $serverUrl.\n$unreachableHint\n\n${error.message}"
     }
 

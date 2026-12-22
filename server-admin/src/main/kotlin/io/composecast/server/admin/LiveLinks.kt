@@ -41,7 +41,7 @@ internal fun setLiveLink(
 
 /**
  * `POST /admin/live-links` (create or change), `POST /admin/live-links/{alias}/delete` and
- * `POST /admin/live-links/password` (the password of `/play`, blank = none); server admins only.
+ * `POST /admin/live-links/password` (the server password, blank = none); server admins only.
  */
 internal fun Route.liveLinkRoutes(stores: AdminStores, publishing: AppPublishing, showProblem: LiveLinkProblem) {
     route("/live-links") {
@@ -57,13 +57,13 @@ internal fun Route.liveLinkRoutes(stores: AdminStores, publishing: AppPublishing
         post("/password") {
             if (call.adminUser.role != Role.ADMIN) return@post call.respond(HttpStatusCode.Forbidden)
             val password = call.receiveParameters()["password"].orEmpty()
-            val playPassword = PlayPassword(stores.serverSettings)
+            val serverPassword = ServerPassword(stores.serverSettings)
             if (password.isEmpty()) {
-                playPassword.clear()
+                serverPassword.clear()
                 return@post call.seeOther("/admin/apps?playOpen#live-links")
             }
             val problem = withContext(Dispatchers.Default) {
-                runCatching { playPassword.set(password) }.exceptionOrNull()
+                runCatching { serverPassword.set(password) }.exceptionOrNull()
             }
             if (problem is IllegalArgumentException) return@post showProblem(call, problem.message.orEmpty())
             problem?.let { throw it }

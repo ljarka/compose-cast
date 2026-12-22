@@ -36,6 +36,19 @@ class PreviewLinkTest {
     }
 
     @Test
+    fun `a link of a locked server carries its password, which is not printed`() {
+        val link = PreviewLink.parse(
+            "composecast://connect?url=http%3A%2F%2F10.0.2.2%2Flive&password=tajne%20has%C5%82o%261%2B",
+        )
+        assertEquals("tajne hasło&1+", link?.password)
+        assertEquals(false, "tajne" in link.toString())
+        assertNull(PreviewLink.parse("composecast://connect?url=http%3A%2F%2F10.0.2.2")?.password)
+        assertEquals("http://10.0.2.2:8080", PreviewLink.origin("http://10.0.2.2:8080/live"))
+        assertEquals(mapOf("X-Composecast-Password" to "has%C5%82o%2B"), passwordHeaders("hasło+"))
+        assertEquals(emptyMap(), passwordHeaders(null))
+    }
+
+    @Test
     fun `typed addresses default to https and must be a plain server address`() {
         assertEquals("https://app.example.com", PreviewLink.normalize(" app.example.com/ "))
         assertEquals("http://192.168.1.10:8080", PreviewLink.normalize("http://192.168.1.10:8080"))

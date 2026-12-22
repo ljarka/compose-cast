@@ -1375,3 +1375,6 @@ README roadmap's "Etap" numbers.
 237. **T-100 A password for `/play`** (2026-12-22; owner, [ADR 0068](decisions/0068-play-password.md)): one
      optional password per server, set in "Live links" on the Apps page. It locks the page in the browser, not
      the app's public endpoints. A framing page on another site gets no cookie, so it passes `#password=…`.
+238. **T-101 One password for the whole server** (2026-12-22; owner, [ADR 0069](decisions/0069-server-password.md)):
+     the password now locks screens, data, events and the app list too. The Preview app asks for it when it
+     connects, or gets it from a `/connect#password=…` QR code. Older Preview apps cannot open a locked server.

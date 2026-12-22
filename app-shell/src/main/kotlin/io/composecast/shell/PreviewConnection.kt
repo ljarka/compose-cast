@@ -10,13 +10,17 @@ import java.net.URLDecoder
  * runtime instead of `app.serverUrl`. It arrives as a link `composecast://connect?url=<encoded>`
  * (opened from the server's `/connect` page, which the admin's QR code points to) or is typed in.
  * B2: `&screen=<id>` (a draft preview `__preview-…`) is opened on top of `main`.
+ * T-101: `&password=<encoded>` is the password of a locked server (ADR 0069).
  */
 internal object PreviewLink {
     const val SCHEME = "composecast"
     const val HOST = "connect"
     private val SCREEN = Regex("[A-Za-z0-9_-]{1,128}")
 
-    data class Link(val serverUrl: String, val screen: String?)
+    data class Link(val serverUrl: String, val screen: String?, val password: String? = null) {
+        /** Without the password: links must not leak it into logs. */
+        override fun toString() = "Link($serverUrl, $screen)"
+    }
 
     /** A `composecast://connect?url=…[&screen=…]` link, or null for anything else or a bad URL. */
     fun parse(link: String?): Link? {
@@ -27,8 +31,13 @@ internal object PreviewLink {
                 it.substringBefore('=') to URLDecoder.decode(it.substringAfter('=', ""), Charsets.UTF_8.name())
             }
         val url = query["url"]?.let(::normalize) ?: return null
-        return Link(url, query["screen"]?.takeIf { SCREEN.matches(it) })
+        return Link(url, query["screen"]?.takeIf { SCREEN.matches(it) }, query["password"]?.takeIf { it.isNotEmpty() })
     }
+
+    /** `scheme://host[:port]` of a server address: one server, one password. */
+    fun origin(url: String): String? = runCatching { URI(url) }.getOrNull()
+        ?.takeIf { it.scheme != null && it.rawAuthority != null }
+        ?.let { "${it.scheme}://${it.rawAuthority}".lowercase() }
 
     /** The server URL of a connect link (see [parse]). */
     fun serverUrl(link: String?): String? = parse(link)?.serverUrl
@@ -70,14 +79,25 @@ internal class PreviewServerStore(context: Context) {
         }
     }
 
-    private fun appKey(serverRootUrl: String): String {
-        val digest = java.security.MessageDigest.getInstance("SHA-256")
-            .digest(serverRootUrl.trimEnd('/').toByteArray(Charsets.UTF_8))
-        return APP_KEY_PREFIX + digest.joinToString("") { "%02x".format(it) }
+    /** The password of the server at [url] (any address on it), sent to that server only (T-101). */
+    fun password(url: String): String? = PreviewLink.origin(url)?.let { prefs.getString(passwordKey(it), null) }
+
+    fun setPassword(url: String, password: String) {
+        val origin = PreviewLink.origin(url) ?: return
+        prefs.edit { putString(passwordKey(origin), password) }
     }
+
+    private fun appKey(serverRootUrl: String): String = APP_KEY_PREFIX + sha256(serverRootUrl.trimEnd('/'))
+
+    private fun passwordKey(origin: String): String = PASSWORD_KEY_PREFIX + sha256(origin)
+
+    private fun sha256(text: String): String = java.security.MessageDigest.getInstance("SHA-256")
+        .digest(text.toByteArray(Charsets.UTF_8))
+        .joinToString("") { "%02x".format(it) }
 
     private companion object {
         const val KEY = "server_url"
         const val APP_KEY_PREFIX = "app_"
+        const val PASSWORD_KEY_PREFIX = "password_"
     }
 }

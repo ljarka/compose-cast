@@ -83,6 +83,9 @@ val config = remember {
 val client = rememberComposeCastClient(config)
 ```
 
+A server locked with a password ([ADR 0069](../decisions/0069-server-password.md)) needs it on every request:
+`headers = { mapOf(Headers.PASSWORD to URLEncoder.encode(password, "UTF-8")) }`; without it calls fail with 401.
+
 `rememberComposeCastClient` closes the client when the composition goes away. With DI or several
 screens, create one `ComposeCastClient(config)` yourself (it is `Closeable`) and share it — clients
 hold a connection pool and an ETag cache.

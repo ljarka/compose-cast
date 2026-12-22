@@ -1,5 +1,6 @@
 package io.composecast.shell
 
+import io.composecast.protocol.Headers
 import io.composecast.protocol.PublicApp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -7,6 +8,7 @@ import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
 import java.net.HttpURLConnection
 import java.net.URI
+import java.net.URLEncoder
 
 /** Preview-only server & app switching controls (null in branded apps; T-093, ADR 0062). */
 internal data class PreviewAppControls(
@@ -24,7 +26,13 @@ internal data class PreviewAppControls(
         get() = shownApp ?: apps.firstOrNull { it.slug == appSlug }?.aliasOf ?: appSlug
 }
 
-/** Fetches `GET <rootUrl>/apps` for the Preview app; returns null on 404 (older server) or failure. */
+/** The server is locked and the password is missing or wrong (T-101, ADR 0069). */
+internal class ServerPasswordRequiredException : Exception("Server password required")
+
+/**
+ * Fetches `GET <rootUrl>/apps` for the Preview app; returns null on 404 (older server) or failure.
+ * Throws [ServerPasswordRequiredException] on 401.
+ */
 internal fun interface AppsProbe {
     suspend fun fetch(rootUrl: String): List<PublicApp>?
 }
@@ -56,7 +64,7 @@ internal object PreviewAppResolver {
     suspend fun resolve(
         url: String,
         rememberedSlug: (serverRootUrl: String) -> String?,
-        probe: AppsProbe = HttpAppsProbe,
+        probe: AppsProbe = HttpAppsProbe(),
     ): ResolvedConnection {
         val clean = url.trimEnd('/')
         // 1. Try the given URL as the server root.
@@ -103,25 +111,36 @@ internal object PreviewAppResolver {
 }
 
 /** Default [AppsProbe] backed by [HttpURLConnection] (no extra dependency in `app-shell`). */
-internal object HttpAppsProbe : AppsProbe {
-    private const val TIMEOUT_MS = 10_000
+internal class HttpAppsProbe(private val password: String? = null) : AppsProbe {
     private val json = Json { ignoreUnknownKeys = true }
 
     override suspend fun fetch(rootUrl: String): List<PublicApp>? = withContext(Dispatchers.IO) {
-        runCatching {
+        val result = runCatching {
             val conn = (URI("${rootUrl.trimEnd('/')}/apps").toURL().openConnection() as HttpURLConnection).apply {
                 requestMethod = "GET"
                 connectTimeout = TIMEOUT_MS
                 readTimeout = TIMEOUT_MS
                 setRequestProperty("Accept", "application/json")
+                passwordHeaders(password).forEach { (name, value) -> setRequestProperty(name, value) }
             }
             try {
+                if (conn.responseCode == HttpURLConnection.HTTP_UNAUTHORIZED) throw ServerPasswordRequiredException()
                 if (conn.responseCode != HttpURLConnection.HTTP_OK) return@runCatching null
                 val body = conn.inputStream.bufferedReader().use { it.readText() }
                 json.decodeFromString(ListSerializer(PublicApp.serializer()), body)
             } finally {
                 conn.disconnect()
             }
-        }.getOrNull()
+        }
+        result.exceptionOrNull()?.let { if (it is ServerPasswordRequiredException) throw it }
+        result.getOrNull()
+    }
+
+    private companion object {
+        const val TIMEOUT_MS = 10_000
     }
 }
+
+/** The header that opens a locked server; none without a password. */
+internal fun passwordHeaders(password: String?): Map<String, String> =
+    if (password == null) emptyMap() else mapOf(Headers.PASSWORD to URLEncoder.encode(password, "UTF-8"))

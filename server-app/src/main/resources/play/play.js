@@ -1,10 +1,18 @@
-// compose-cast in a browser (ADR 0066): the shell of app-shell, small. Uses the app's public endpoints
+// compose-cast in a browser (ADR 0066): the shell of app-shell, small. Uses the app's endpoints
 // (/brand, /navigation, /screens, /updates, /events) and plays documents with the community Wasm player.
 const base = location.pathname.replace(/\/play\/?$/, "");
 const query = new URLSearchParams(location.search);
 // The page may answer the password form's POST (ADR 0068): make a reload a plain GET. A frame keeps its
 // `#password=…`, which it needs again; a tab has the cookie, so the password leaves the address bar.
 history.replaceState(null, "", location.pathname + location.search + (window.top === window ? "" : location.hash));
+// The pass of a locked server (ADR 0069), sent with every request: a frame on another site has no cookies.
+const pass = document.body.dataset.pass;
+const request = (path, options = {}) => fetch(base + path, {
+  ...options, headers: { ...options.headers, ...(pass && { "X-Composecast-Pass": pass }) },
+}).then((response) => {
+  if (response.status === 401) location.reload(); // the password changed or the pass expired
+  return response;
+});
 const $ = (id) => document.getElementById(id);
 const dark = query.get("theme") ? query.get("theme") === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
 const framed = query.get("frame") !== "0" && innerWidth > 600;
@@ -108,7 +116,7 @@ function status(text, retry) {
 // ---- loading ----
 
 const json = async (path) => {
-  const response = await fetch(base + path, { cache: "no-cache" });
+  const response = await request(path, { cache: "no-cache" });
   if (!response.ok) throw new Error(`HTTP ${response.status}`);
   return response.json();
 };
@@ -167,7 +175,7 @@ async function show(quiet = false) {
   liveSocket?.close();
   if (!quiet && shown?.path !== current) status("");
   try {
-    const response = await fetch(`${base}/screens/${current}`, { cache: "no-cache" });
+    const response = await request(`/screens/${current}`, { cache: "no-cache" });
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     const bytes = new Uint8Array(await response.arrayBuffer());
     if (seq !== loadSeq) return;
@@ -213,7 +221,9 @@ function connect(path, onMessage, closed = () => false) {
   let stopped = false;
   const open = () => {
     if (stopped || closed()) return;
-    socket = new WebSocket(`${location.origin.replace(/^http/, "ws")}${base}${path}`);
+    const url = new URL(location.origin.replace(/^http/, "ws") + base + path);
+    if (pass) url.searchParams.set("composecast_pass", pass);
+    socket = new WebSocket(url);
     socket.binaryType = "arraybuffer";
     socket.onmessage = (event) => { wait = 1000; onMessage(event.data); };
     socket.onclose = () => { setTimeout(open, wait); wait = Math.min(wait * 2, 15000); };
@@ -234,7 +244,7 @@ function openLive(current, everyMs) {
     }
     timer ??= setTimeout(async () => {
       timer = null;
-      const response = await fetch(`${base}/screens/${current}`, { cache: "no-cache" }).catch(() => null);
+      const response = await request(`/screens/${current}`, { cache: "no-cache" }).catch(() => null);
       if (!response?.ok || shown?.path !== current || tabs[selected].stack.at(-1) !== current) return;
       const bytes = new Uint8Array(await response.arrayBuffer());
       if (shown.path !== current || equal(shown.bytes, bytes)) return;
@@ -307,7 +317,7 @@ async function perform(action, value = null) {
 
 async function sendEvent(event) {
   const seq = loadSeq;
-  const response = await fetch(`${base}/events`, {
+  const response = await request("/events", {
     method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(event),
   }).catch(() => null);
   if (!response?.ok) return; // no webhook, too many events or not delivered: nothing to do next

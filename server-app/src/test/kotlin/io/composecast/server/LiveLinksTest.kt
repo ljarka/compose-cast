@@ -7,7 +7,7 @@ import io.composecast.protocol.BrandConfig
 import io.composecast.protocol.ErrorResponse
 import io.composecast.protocol.Headers
 import io.composecast.protocol.PublicApp
-import io.composecast.server.admin.PlayPassword
+import io.composecast.server.admin.ServerPassword
 import io.composecast.server.sdk.ImageLoader
 import io.composecast.server.sdk.Webhook
 import io.composecast.server.store.AppSlug
@@ -40,6 +40,7 @@ import java.nio.file.Files
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
+import kotlin.test.assertFails
 import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
@@ -143,9 +144,9 @@ class LiveLinksTest {
     }
 
     @Test
-    fun `a password locks every play page but not the app, and a new one ends old passes`() = testApplication {
-        val password = PlayPassword(ServerSettingsStore(db), bcryptCost = 4)
-        application { module(live, playPassword = password) }
+    fun `a password locks every play page, and a new one ends old passes`() = testApplication {
+        val password = ServerPassword(ServerSettingsStore(db), bcryptCost = 4)
+        application { module(live, serverPassword = password) }
         password.set("correct horse")
         suspend fun unlock(typed: String) = client.submitForm("/inpost/play?frame=0", parametersOf("password", typed))
         suspend fun open(cookie: String) = client.get("/inpost/play") { header(HttpHeaders.Cookie, cookie) }
@@ -154,7 +155,6 @@ class LiveLinksTest {
         assertEquals(HttpStatusCode.Unauthorized, locked.status)
         assertFalse("/play/play.js" in locked.bodyAsText())
         assertEquals(HttpStatusCode.Unauthorized, client.get("/play").status)
-        assertEquals(HttpStatusCode.OK, client.get("/inpost/screens/main").status)
         assertEquals(HttpStatusCode.NotFound, client.get("/missing/play").status)
         val wrong = unlock("wrong")
         assertEquals(HttpStatusCode.Unauthorized, wrong.status)
@@ -173,10 +173,59 @@ class LiveLinksTest {
 
         password.set("another password")
         assertEquals(HttpStatusCode.Unauthorized, open(pass).status)
-        repeat(10) { unlock("wrong") }
+        repeat(10) { unlock("wrong $it") }
         assertEquals(HttpStatusCode.TooManyRequests, unlock("another password").status)
         password.clear()
         assertEquals(HttpStatusCode.OK, client.get("/inpost/play").status)
+    }
+
+    @Test
+    fun `a password locks everything an app shows, for phones and browsers`() = testApplication {
+        val password = ServerPassword(ServerSettingsStore(db), bcryptCost = 4)
+        application { module(live, serverPassword = password) }
+        val paths = listOf("", "/inpost").flatMap { app ->
+            listOf("brand", "navigation", "screens", "screens/main", "screens/main/debug").map { "$app/$it" }
+        } + "/apps"
+        suspend fun status(path: String, vararg headers: Pair<String, String>) =
+            client.get(path) { headers.forEach { (name, value) -> header(name, value) } }.status
+        val open = paths.associateWith { status(it) } // `/brand` is 404 here: the test apps have none
+        assertEquals(setOf(HttpStatusCode.OK, HttpStatusCode.NotFound), open.values.toSet())
+
+        password.set("tajne hasło&1")
+        val right = Headers.PASSWORD to "tajne%20has%C5%82o%261"
+        paths.forEach {
+            assertEquals(HttpStatusCode.Unauthorized, status(it), "locked $it")
+            assertEquals(open[it], status(it, right), "unlocked $it")
+        }
+        assertEquals(HttpStatusCode.Unauthorized, client.post("/inpost/events") { setBody("{}") }.status)
+        // Needed to get in, or fetched by image loaders without headers.
+        listOf("/health", "/inpost/connect", "/play/play.js").forEach {
+            assertEquals(HttpStatusCode.OK, status(it), it)
+        }
+        assertEquals(HttpStatusCode.NotFound, status("/inpost/media/none"))
+
+        // One phone retrying an old password, behind the same address as all others, locks nobody out.
+        repeat(30) { assertEquals(HttpStatusCode.Unauthorized, status("/apps", Headers.PASSWORD to "old")) }
+        repeat(12) { status("/apps", Headers.PASSWORD to "guess$it") }
+        assertEquals(HttpStatusCode.TooManyRequests, status("/apps", Headers.PASSWORD to "one-more"))
+        assertEquals(HttpStatusCode.OK, status("/apps", right))
+    }
+
+    @Test
+    fun `a locked page carries a pass that also opens its sockets`() = testApplication {
+        val password = ServerPassword(ServerSettingsStore(db), bcryptCost = 4)
+        application { module(live, serverPassword = password) }
+        password.set("correct horse")
+        val page = client.submitForm("/inpost/play", parametersOf("password", "correct horse")).bodyAsText()
+        val pass = assertNotNull(Regex("data-pass=\"([0-9.a-f]+)\"").find(page)).groupValues[1]
+        assertEquals(HttpStatusCode.OK, client.get("/inpost/screens") { header("X-Composecast-Pass", pass) }.status)
+
+        val sockets = createClient { install(WebSockets) }
+        sockets.webSocket("/inpost/updates?composecast_pass=$pass") { assertEquals("inpost", update().app) }
+        sockets.webSocket("/inpost/updates", { header(Headers.PASSWORD, "correct%20horse") }) {
+            assertEquals("inpost", update().app)
+        }
+        assertFails { sockets.webSocket("/inpost/updates") { update() } }
     }
 
     // ---- events ----

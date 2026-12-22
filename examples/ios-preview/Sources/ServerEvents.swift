@@ -2,6 +2,20 @@ import Foundation
 
 // Live links (`WS /updates`, ADR 0065) and app events (`POST /events`, ADR 0067).
 
+let savedPasswordKey = "composecast.password"
+
+/// A request with the password of a locked server (ADR 0069), typed in Server settings.
+func serverRequest(_ url: URL) -> URLRequest {
+  var request = URLRequest(url: url)
+  let password = UserDefaults.standard.string(forKey: savedPasswordKey) ?? ""
+  if !password.isEmpty {
+    request.setValue(
+      password.addingPercentEncoding(withAllowedCharacters: .alphanumerics),
+      forHTTPHeaderField: "X-Composecast-Password")
+  }
+  return request
+}
+
 /// What the server's address shows right now. Wire JSON of `io.composecast.protocol.AppUpdate`.
 struct AppUpdate: Decodable, Equatable {
   let app: String
@@ -18,7 +32,7 @@ func listenForUpdates(serverUrl: String, onUpdate: (AppUpdate) async -> Void) as
   else { return }
   var attempt = 0
   while !Task.isCancelled {
-    let socket = URLSession.shared.webSocketTask(with: url)
+    let socket = URLSession.shared.webSocketTask(with: serverRequest(url))
     socket.resume()
     await withTaskCancellationHandler {
       while !Task.isCancelled, let message = try? await socket.receive() {
@@ -61,7 +75,7 @@ func sendEvent(serverUrl: String, name: String, args: [String: String], screen: 
   -> ChromeAction?
 {
   guard let url = URL(string: "\(serverUrl)/events") else { return nil }
-  var request = URLRequest(url: url)
+  var request = serverRequest(url)
   request.httpMethod = "POST"
   request.setValue("application/json", forHTTPHeaderField: "Content-Type")
   request.httpBody = try? JSONEncoder().encode(

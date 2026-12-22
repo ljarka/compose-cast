@@ -330,7 +330,7 @@ struct ScreenStackView: View {
     guard let url = screenURL(for: path) else {
       throw URLError(.badURL)
     }
-    var request = URLRequest(url: url)
+    var request = serverRequest(url)
     // rc-players loads 1x1 URL bitmaps asynchronously via Coil 3 + Darwin (ADR 0049).
     request.setValue("url", forHTTPHeaderField: "X-Composecast-Client-Images")
     let (data, response) = try await URLSession.shared.data(for: request)
@@ -371,6 +371,8 @@ struct ScreenStackView: View {
       title = nil
       chrome = .default
       switch error {
+      case ScreenFetchError.httpStatus(401):
+        errorMessage = "This server needs its password. Type it in Change server."
       case ScreenFetchError.httpStatus(let code): errorMessage = "HTTP \(code) for \(path)"
       case URLError.badURL: errorMessage = "Invalid URL for \(path)"
       default: errorMessage = "Could not reach \(serverUrl): \(error.localizedDescription)"
@@ -382,7 +384,7 @@ struct ScreenStackView: View {
     guard let wsUrl = liveWebSocketURL(for: path) else { return }
     var attempt = 0
     while !Task.isCancelled && screenPath == path && isLive {
-      var wsRequest = URLRequest(url: wsUrl)
+      var wsRequest = serverRequest(wsUrl)
       wsRequest.setValue("url", forHTTPHeaderField: "X-Composecast-Client-Images")
       let wsTask = URLSession.shared.webSocketTask(with: wsRequest)
       // Default URLSessionWebSocketTask maximumMessageSize is 1 MiB, which truncates/fails

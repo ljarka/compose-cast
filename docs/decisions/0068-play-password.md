@@ -1,6 +1,6 @@
 # 0068 — One optional password for `/play`
 
-- Status: Accepted (2026-12-22, owner)
+- Status: Superseded by [0069](0069-server-password.md) (§3 and §4 still describe `/play`)
 - Date: 2026-12-22
 - Amends: [0066](0066-public-play-page.md) §2 (no login, no cookies)
 
