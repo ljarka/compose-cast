@@ -5,12 +5,17 @@ history — do not edit by hand (`check-docs.sh` fails when it is stale). Detail
 
 ## Next
 
-- **[T-022 Advanced RC features (templates/nested docs, drag, sensors, 3D)](tasks/T-022-advanced-rc-features.md)** (Roadmap S8) — the `ready` task.
+- **[T-102 Compress screen documents on the wire](tasks/T-102-compress-screen-documents.md)** (I3 gap (T-065)) — the `ready` task.
 
 ## Task queue (priority order)
 
 | Task | Roadmap | Status |
 |---|---|---|
+| [T-065 First real integration: the Address-book app](tasks/T-065-first-real-integration.md) | Roadmap I3 | in progress (waiting for the owner: release key, distribution) |
+| [T-102 Compress screen documents on the wire](tasks/T-102-compress-screen-documents.md) | I3 gap (T-065) | ready |
+| [T-104 `GET /version` reports the real release](tasks/T-104-version-endpoint.md) | I3 gap (T-065) | queued (after T-102) |
+| [T-103 Plural forms for on-device counts](tasks/T-103-plural-forms.md) | I3 gap (T-065) | needs design detail |
+| [T-022 Advanced RC features (templates/nested docs, drag, sensors, 3D)](tasks/T-022-advanced-rc-features.md) | Roadmap S8 | queued (after T-104) |
 | [T-101 One password for the whole server](tasks/T-101-server-password.md) | components (owner request) | done |
 | [T-100 A password for `/play`](tasks/T-100-play-password.md) | components (owner request) | done |
 | [T-097 Live links and `/updates`: change the app on every connected device](tasks/T-097-live-links-and-updates.md) | components (owner request) | done |
@@ -24,7 +29,6 @@ history — do not edit by hand (`check-docs.sh` fails when it is stale). Detail
 | [T-068 Mixed apps: a two-way bridge between native code and server-driven screens](tasks/T-068-mixed-apps-native-bridge.md) | Roadmap I2 | done (`2969929`) |
 | [T-066 Remote Compose showcase: gallery + capability matrix](tasks/T-066-remote-compose-showcase.md) | Roadmap S1 | done (`d0f4486`) |
 | [T-074 Admin visual language „granat + piasek" (owner-driven)](tasks/T-074-admin-granat-redesign.md) | owner request 2026-12-08 | done (`c404fd7`; `data-binding.png` → T-075) |
-| [T-065 First real integration: an existing Android app embeds `sdk-android`](tasks/T-065-first-real-integration.md) | Roadmap I3 | needs design detail (owner: which app and which screen) |
 | [T-056 Live screen fan-out and refactoring of largest files](tasks/T-056-live-fanout-and-refactoring.md) | quality | done (`d62e6cc`) |
 | [T-064 Gradle 10 readiness: detekt 2.x and no deprecated Kotlin DSL](tasks/T-064-gradle-10-readiness.md) | quality | blocked: detekt 2.x stable for Kotlin 2.4 (checked 2026-12-11; DSL part done `2e07fcc`) |
 | [T-079 Create and publish screens from the phone: AI chat in the Preview app (A2UI for the chat)](tasks/T-079-phone-authoring-chat.md) | showcase (owner idea 2026-12-12) | done (`7160b7f`) |
@@ -48,7 +52,6 @@ history — do not edit by hand (`check-docs.sh` fails when it is stale). Detail
 | [T-092 Several apps per server: multi-app MCP and phone authoring chat](tasks/T-092-agents-per-app.md) | Roadmap M4 | done (`95a1360`) |
 | [T-093 Several apps per server: choose the app in the Preview app](tasks/T-093-preview-app-picker.md) | Roadmap M5 | done (`62e48d1`) |
 | [T-094 MCP: create apps, brand, home screen, custom components and media](tasks/T-094-mcp-builds-whole-apps.md) | M4 follow-up (owner 2026-12-20, ADR 0063) | done (`8d7be20`) |
-| [T-022 Advanced RC features (templates/nested docs, drag, sensors, 3D)](tasks/T-022-advanced-rc-features.md) | Roadmap S8 | ready |
 | [T-045 Generic Preview app + draft preview](tasks/T-045-preview-app.md) | Roadmap B | waiting for the owner — B1 Preview app + `/connect`, B2 draft preview done; B3 needs a fresh VPS + signing secrets (T-029 goes on meanwhile) |
 | [T-075 Admin screenshots with the renderer on the host](tasks/T-075-admin-screenshots-host-renderer.md) | quality (split from T-074) | later (re-records `data-binding.png`; no arm64 image upstream) |
 | [T-078 Admin: inline JS/CSS into files, CSP without `unsafe-inline` for scripts](tasks/T-078-admin-inline-js-strict-csp.md) | quality (split from T-063) | later (when outside teams use the panel or a security review asks) |
@@ -135,14 +138,14 @@ history — do not edit by hand (`check-docs.sh` fails when it is stale). Detail
 
 ## Waiting for a decision or design
 
-- [T-065 First real integration: an existing Android app embeds `sdk-android`](tasks/T-065-first-real-integration.md): needs design detail (owner: which app and which screen)
+- [T-103 Plural forms for on-device counts](tasks/T-103-plural-forms.md): needs design detail
 - [T-064 Gradle 10 readiness: detekt 2.x and no deprecated Kotlin DSL](tasks/T-064-gradle-10-readiness.md): blocked: detekt 2.x stable for Kotlin 2.4 (checked 2026-12-11; DSL part done `2e07fcc`)
 
 ## Recent work (docs/history.md)
 
+- T-065 started: the Address-book app
 - Texts of a content-wide `column` in a row wrap
 - T-101 One password for the whole server
 - T-100 A password for `/play`
 - T-099 App events to a webhook
 - T-098 `/play`
-- T-097 Live links and `/updates`

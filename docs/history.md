@@ -1382,3 +1382,7 @@ README roadmap's "Etap" numbers.
      is as wide as its content. AndroidX still left room for a `weight` sibling, but rc-players (`/play`, iOS)
      gave the column the whole row, so the sibling (InPost "NADAWCA") got one letter per line. All demo and
      template screenshots are unchanged; `BoxChildWidthTest` covers it.
+240. **T-065 started: the Address-book app** (2026-12-22; owner): SDK 0.23.0, the server's release; the
+     R8 release works on the emulator. First content 1.33 s (median of 5 cold starts), the SDK adds
+     about 0.9 MB to the APK, the list document is 136 KB and goes uncompressed. Gaps: T-102, T-103,
+     T-104. Open: signing, distribution, a real device.
