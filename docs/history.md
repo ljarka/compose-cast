@@ -1386,3 +1386,5 @@ README roadmap's "Etap" numbers.
      R8 release works on the emulator. First content 1.33 s (median of 5 cold starts), the SDK adds
      about 0.9 MB to the APK, the list document is 136 KB and goes uncompressed. Gaps: T-102, T-103,
      T-104. Open: signing, distribution, a real device.
+241. **rc-players 4.19.0 → 4.21.0** (2026-12-22; owner): the admin's interactive preview, `/play` and the iOS
+     sample. No code change; checked as described in [remote-compose.md](remote-compose.md#community-players).

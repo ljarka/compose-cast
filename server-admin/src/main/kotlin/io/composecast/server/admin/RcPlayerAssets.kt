@@ -22,7 +22,7 @@ import java.time.Duration
  */
 object RcPlayerAssets {
     /** 4.18.2 is the first version that decodes RC text input (op 60); older ones refuse the screen. */
-    const val VERSION = "4.19.0"
+    const val VERSION = "4.21.0"
     private const val UPSTREAM = "https://unpkg.com/@yschimke/remote-compose-player-cmp@$VERSION/dist/"
     private val PATH = Regex("[a-zA-Z0-9._/-]+")
 
