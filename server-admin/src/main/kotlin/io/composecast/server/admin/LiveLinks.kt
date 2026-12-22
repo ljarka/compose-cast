@@ -8,6 +8,8 @@ import io.ktor.server.response.respond
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.post
 import io.ktor.server.routing.route
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /*
  * Live links (T-097, ADR 0065): an address `/{alias}` whose app a server admin can change at any
@@ -37,7 +39,10 @@ internal fun setLiveLink(
     return null
 }
 
-/** `POST /admin/live-links` (create or change) and `POST /admin/live-links/{alias}/delete`; server admins only. */
+/**
+ * `POST /admin/live-links` (create or change), `POST /admin/live-links/{alias}/delete` and
+ * `POST /admin/live-links/password` (the password of `/play`, blank = none); server admins only.
+ */
 internal fun Route.liveLinkRoutes(stores: AdminStores, publishing: AppPublishing, showProblem: LiveLinkProblem) {
     route("/live-links") {
         post {
@@ -48,6 +53,21 @@ internal fun Route.liveLinkRoutes(stores: AdminStores, publishing: AppPublishing
                 setLiveLink(alias, form["app"].orEmpty(), form["screen"], call.adminUser.email, stores, publishing)
             if (problem != null) return@post showProblem(call, problem)
             call.seeOther("/admin/apps?linkSaved#live-links")
+        }
+        post("/password") {
+            if (call.adminUser.role != Role.ADMIN) return@post call.respond(HttpStatusCode.Forbidden)
+            val password = call.receiveParameters()["password"].orEmpty()
+            val playPassword = PlayPassword(stores.serverSettings)
+            if (password.isEmpty()) {
+                playPassword.clear()
+                return@post call.seeOther("/admin/apps?playOpen#live-links")
+            }
+            val problem = withContext(Dispatchers.Default) {
+                runCatching { playPassword.set(password) }.exceptionOrNull()
+            }
+            if (problem is IllegalArgumentException) return@post showProblem(call, problem.message.orEmpty())
+            problem?.let { throw it }
+            call.seeOther("/admin/apps?playLocked#live-links")
         }
         post("/{alias}/delete") {
             if (call.adminUser.role != Role.ADMIN) return@post call.respond(HttpStatusCode.Forbidden)

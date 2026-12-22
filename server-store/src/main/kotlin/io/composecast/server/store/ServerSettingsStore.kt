@@ -34,6 +34,9 @@ class ServerSettingsStore(private val database: StoreDatabase) {
     companion object {
         const val DEBUG_MODE = "admin.debugMode"
 
+        /** bcrypt hash of the password of every `/play` page (T-100, ADR 0068); absent = open. */
+        const val PLAY_PASSWORD_HASH = "play.passwordHash"
+
         const val AI_PROVIDER = "ai.provider"
         const val AI_BASE_URL = "ai.baseUrl"
         const val AI_MODEL = "ai.model"

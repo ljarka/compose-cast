@@ -11,6 +11,7 @@ history — do not edit by hand (`check-docs.sh` fails when it is stale). Detail
 
 | Task | Roadmap | Status |
 |---|---|---|
+| [T-100 A password for `/play`](tasks/T-100-play-password.md) | components (owner request) | done |
 | [T-097 Live links and `/updates`: change the app on every connected device](tasks/T-097-live-links-and-updates.md) | components (owner request) | done |
 | [T-098 `/play`: an app in the browser](tasks/T-098-play-page.md) | components (owner request) | done |
 | [T-099 App events to a webhook](tasks/T-099-app-events-webhook.md) | components (owner request) | done |
@@ -125,7 +126,7 @@ history — do not edit by hand (`check-docs.sh` fails when it is stale). Detail
 | Etap 5 — Components for real apps | 27/30 |
 | Etap 6 — Distribution: server on a VPS, apps in their own repositories | 6/7 |
 | Etap 7 — App shells & SDKs | 8/12 |
-| Etap 8 — Admin panel MVP | 26/30 |
+| Etap 8 — Admin panel MVP | 27/31 |
 | Etap 9 — White-label app export + TV shows milestone (deferred / dropped by ADR 0040) | 1/6 |
 | Etap 10 — Interactivity (DivKit core) | 5/10 |
 | Etap 11 — Release 0.1.0-alpha | 0/2 |
@@ -138,9 +139,9 @@ history — do not edit by hand (`check-docs.sh` fails when it is stale). Detail
 
 ## Recent work (docs/history.md)
 
+- T-100 A password for `/play`
 - T-099 App events to a webhook
 - T-098 `/play`
 - T-097 Live links and `/updates`
 - T-096 `donut` component
 - Children of a `box` wrap their width
-- Preview controls notification really on top, and back after a swipe

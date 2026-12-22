@@ -2,6 +2,9 @@
 // (/brand, /navigation, /screens, /updates, /events) and plays documents with the community Wasm player.
 const base = location.pathname.replace(/\/play\/?$/, "");
 const query = new URLSearchParams(location.search);
+// The page may answer the password form's POST (ADR 0068): make a reload a plain GET. A frame keeps its
+// `#password=…`, which it needs again; a tab has the cookie, so the password leaves the address bar.
+history.replaceState(null, "", location.pathname + location.search + (window.top === window ? "" : location.hash));
 const $ = (id) => document.getElementById(id);
 const dark = query.get("theme") ? query.get("theme") === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
 const framed = query.get("frame") !== "0" && innerWidth > 600;

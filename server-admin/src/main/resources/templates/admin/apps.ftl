@@ -149,7 +149,23 @@
         </div>
       </div>
     </#list>
-    <#if isAdmin!false><h3>New live link</h3><@linkForm "" "" ""/></#if>
+    <#if isAdmin!false>
+      <h3>New live link</h3><@linkForm "" "" ""/>
+      <h3>Browser password</h3>
+      <p class="muted" style="margin-top: 0"><#if playLocked>Set: every <code>/play</code> page on this server asks for it.<#else>Not set: anyone with the address can open every <code>/play</code> page on this server.</#if>
+        It locks only the page in the browser. Phones, and anyone who calls the app's addresses directly, still get the screens.</p>
+      <div style="display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap">
+        <form method="post" action="/admin/live-links/password" id="play-password-form" style="display:flex;gap:8px;align-items:flex-end;margin:0">
+          <label>New password<input type="password" name="password" minlength="8" maxlength="71" autocomplete="new-password" required></label>
+          <button type="submit"><#if playLocked>Change<#else>Set password</#if></button>
+        </form>
+        <#if playLocked>
+          <form method="post" action="/admin/live-links/password" id="play-password-remove" style="margin:0">
+            <button type="submit" class="chip" style="margin:0">Remove password</button>
+          </form>
+        </#if>
+      </div>
+    </#if>
   </section>
   </#if>
 </main>

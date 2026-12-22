@@ -8,6 +8,7 @@ import io.composecast.server.admin.AuthoringStores
 import io.composecast.server.admin.CachingPhoneRenderer
 import io.composecast.server.admin.HttpPhoneRenderer
 import io.composecast.server.admin.PhoneRenderer
+import io.composecast.server.admin.PlayPassword
 import io.composecast.server.admin.RcPlayerAssets
 import io.composecast.server.admin.adminPanel
 import io.composecast.server.sdk.DataSourceException
@@ -205,6 +206,7 @@ fun Application.module(
     healthCheck: () -> Boolean = { true },
     onStop: () -> Unit = {},
     events: EventForwarder = EventForwarder(),
+    playPassword: PlayPassword? = admin?.let { PlayPassword(it.stores.serverSettings, it.trustedProxyCidrs) },
 ) {
     monitor.subscribe(ApplicationStopping) { onStop() }
     install(CallLogging)
@@ -233,7 +235,7 @@ fun Application.module(
             call.respond(HttpStatusCode.InternalServerError, mapOf("error" to "internal error"))
         }
     }
-    configureRouting(screens, healthCheck, events)
+    configureRouting(screens, healthCheck, events, playPassword)
     admin?.let {
         adminPanel(
             it.auth,

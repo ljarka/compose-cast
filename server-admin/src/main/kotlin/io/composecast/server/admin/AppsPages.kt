@@ -233,6 +233,7 @@ private suspend fun ApplicationCall.appsPage(
             "deleteError" to deleteError,
             "linkError" to linkError,
             "liveLinks" to liveLinkRows(stores.apps, serverUrl),
+            "playLocked" to PlayPassword(stores.serverSettings).isSet,
             "newSlug" to newSlug,
             "newName" to newName,
             "newTemplate" to newTemplate,
@@ -245,4 +246,6 @@ private val APP_NOTICES = mapOf(
     "deleted" to "App deleted.",
     "linkSaved" to "Live link saved: open apps switch now.",
     "linkDeleted" to "Live link removed.",
+    "playLocked" to "Browser password saved.",
+    "playOpen" to "Browser password removed.",
 )

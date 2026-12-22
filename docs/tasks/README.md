@@ -6,6 +6,7 @@ is exactly `ready` (there is at most one), read its file and do exactly that.** 
 
 | Task | Roadmap | Status |
 |---|---|---|
+| [T-100 A password for `/play`](T-100-play-password.md) | components (owner request) | done |
 | [T-097 Live links and `/updates`: change the app on every connected device](T-097-live-links-and-updates.md) | components (owner request) | done |
 | [T-098 `/play`: an app in the browser](T-098-play-page.md) | components (owner request) | done |
 | [T-099 App events to a webhook](T-099-app-events-webhook.md) | components (owner request) | done |

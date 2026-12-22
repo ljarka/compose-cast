@@ -1,6 +1,7 @@
 package io.composecast.server.admin
 
 import io.composecast.server.store.AppSlug
+import io.composecast.server.store.ServerSettingsStore
 import io.ktor.client.HttpClient
 import io.ktor.client.request.forms.submitForm
 import io.ktor.client.request.get
@@ -250,5 +251,26 @@ class AppsPagesTest {
         assertEquals(HttpStatusCode.SeeOther, client.form(admin, "/admin/live-links/live/delete").status)
         assertNull(host.apps.alias("live"))
         assertEquals(3, host.aliasChanges)
+    }
+
+    @Test
+    fun `a server admin sets, changes and removes the play password, others cannot`() = host.run { client ->
+        val admin = with(host) { client.loginAs(Role.ADMIN) }
+        val editor = with(host) { client.loginAs(Role.EDITOR) }
+        val path = "/admin/live-links/password"
+        fun hash() = host.serverSettings[ServerSettingsStore.PLAY_PASSWORD_HASH]
+
+        assertEquals(HttpStatusCode.Forbidden, client.form(editor, path, "password" to "correct horse").status)
+        assertEquals(HttpStatusCode.UnprocessableEntity, client.form(admin, path, "password" to "short").status)
+        assertNull(hash())
+
+        assertEquals(HttpStatusCode.SeeOther, client.form(admin, path, "password" to "correct horse").status)
+        assertFalse("correct horse" in hash().orEmpty())
+        val page = client.get("/admin/apps") { header(HttpHeaders.Cookie, admin) }.bodyAsText()
+        assertContains(page, "play-password-remove")
+        assertFalse("correct horse" in page || hash().orEmpty() in page)
+
+        assertEquals(HttpStatusCode.SeeOther, client.form(admin, path).status)
+        assertNull(hash())
     }
 }

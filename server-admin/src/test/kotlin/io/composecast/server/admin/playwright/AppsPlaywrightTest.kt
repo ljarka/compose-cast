@@ -109,4 +109,21 @@ class AppsPlaywrightTest {
             }
         }
     }
+
+    @Test
+    fun `an admin sets and removes the browser password in Live links`() {
+        AdminPlaywrightHarness().use { env ->
+            env.newContext().use { context ->
+                val page = context.newPage()
+                env.loginAsAdmin(page)
+                assertEquals(0, page.locator("#play-password-remove").count())
+                page.fill("#play-password-form input[name=password]", "correct horse")
+                page.click("#play-password-form button[type=submit]")
+                page.waitForURL("**/admin/apps?playLocked#live-links")
+                page.click("#play-password-remove button")
+                page.waitForURL("**/admin/apps?playOpen#live-links")
+                assertEquals(0, page.locator("#play-password-remove").count())
+            }
+        }
+    }
 }

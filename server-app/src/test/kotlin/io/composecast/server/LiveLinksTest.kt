@@ -7,17 +7,20 @@ import io.composecast.protocol.BrandConfig
 import io.composecast.protocol.ErrorResponse
 import io.composecast.protocol.Headers
 import io.composecast.protocol.PublicApp
+import io.composecast.server.admin.PlayPassword
 import io.composecast.server.sdk.ImageLoader
 import io.composecast.server.sdk.Webhook
 import io.composecast.server.store.AppSlug
 import io.composecast.server.store.AppStore
 import io.composecast.server.store.ScreenStore
+import io.composecast.server.store.ServerSettingsStore
 import io.composecast.server.store.SettingsStore
 import io.composecast.server.store.StoreDatabase
 import io.ktor.client.HttpClient
 import io.ktor.client.plugins.websocket.DefaultClientWebSocketSession
 import io.ktor.client.plugins.websocket.WebSockets
 import io.ktor.client.plugins.websocket.webSocket
+import io.ktor.client.request.forms.submitForm
 import io.ktor.client.request.get
 import io.ktor.client.request.header
 import io.ktor.client.request.post
@@ -25,6 +28,7 @@ import io.ktor.client.request.setBody
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
+import io.ktor.http.parametersOf
 import io.ktor.server.testing.testApplication
 import io.ktor.websocket.CloseReason
 import io.ktor.websocket.Frame
@@ -136,6 +140,43 @@ class LiveLinksTest {
         assertEquals(HttpStatusCode.OK, client.get("/play/icons.json").status)
         assertEquals(HttpStatusCode.NotFound, client.get("/missing/play").status)
         assertEquals(HttpStatusCode.NotFound, client.get("/play/player/../secret").status)
+    }
+
+    @Test
+    fun `a password locks every play page but not the app, and a new one ends old passes`() = testApplication {
+        val password = PlayPassword(ServerSettingsStore(db), bcryptCost = 4)
+        application { module(live, playPassword = password) }
+        password.set("correct horse")
+        suspend fun unlock(typed: String) = client.submitForm("/inpost/play?frame=0", parametersOf("password", typed))
+        suspend fun open(cookie: String) = client.get("/inpost/play") { header(HttpHeaders.Cookie, cookie) }
+
+        val locked = client.get("/inpost/play")
+        assertEquals(HttpStatusCode.Unauthorized, locked.status)
+        assertFalse("/play/play.js" in locked.bodyAsText())
+        assertEquals(HttpStatusCode.Unauthorized, client.get("/play").status)
+        assertEquals(HttpStatusCode.OK, client.get("/inpost/screens/main").status)
+        assertEquals(HttpStatusCode.NotFound, client.get("/missing/play").status)
+        val wrong = unlock("wrong")
+        assertEquals(HttpStatusCode.Unauthorized, wrong.status)
+        assertContains(wrong.bodyAsText(), "role=\"alert\"")
+        assertNull(wrong.headers[HttpHeaders.SetCookie])
+
+        // The answer is the page itself: a frame on another site gets no cookie.
+        val unlocked = unlock("correct horse")
+        assertEquals(HttpStatusCode.OK, unlocked.status)
+        assertContains(unlocked.bodyAsText(), "/play/play.js")
+        val cookie = assertNotNull(unlocked.headers[HttpHeaders.SetCookie])
+        assertContains(cookie, "HttpOnly")
+        val pass = cookie.substringBefore(';')
+        assertEquals(HttpStatusCode.OK, open(pass).status)
+        assertEquals(HttpStatusCode.Unauthorized, open(pass.dropLast(1) + "x").status)
+
+        password.set("another password")
+        assertEquals(HttpStatusCode.Unauthorized, open(pass).status)
+        repeat(10) { unlock("wrong") }
+        assertEquals(HttpStatusCode.TooManyRequests, unlock("another password").status)
+        password.clear()
+        assertEquals(HttpStatusCode.OK, client.get("/inpost/play").status)
     }
 
     // ---- events ----

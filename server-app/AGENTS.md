@@ -18,7 +18,7 @@ Do NOT load `sdk-android` or `app-template` unless cross-cutting.
 | `LiveScreenHub.kt` | T-056/T-090 fan-out: one render loop (`LiveFrames` via `LiveFramesSource`, `Dispatchers.IO`, registry looked up every tick) per `(appSlug, screen, RenderContext)` = params + `rcApiLevel` + `rcProfiles`, started by the first viewer, cancelled with the last |
 | `UpdatesRoute.kt` | T-097 (ADR 0065): `WS [/{slug}]/updates`, `AppUpdate` after connecting and after every publish or live link change (`LiveScreens.changes`) |
 | `EventsRoute.kt` | T-099 (ADR 0067): `EventForwarder` (limits, webhook call, allowed answers) and `EventTarget.of(settings)` |
-| `PlayPage.kt` | T-098 (ADR 0066): `/play`, its script and icons (`resources/play/`), the player files (`RcPlayerAssets`) |
+| `PlayPage.kt` | T-098 (ADR 0066): `/play`, its password form (T-100, ADR 0068), script and icons (`resources/play/`), the player files (`RcPlayerAssets`) |
 | `ConnectPage.kt` | `GET [/{slug}]/connect` (T-045, ADR 0026, T-090): page for the admin's QR code; always hands `https://host/{slug}` to the Preview app (`PREVIEW_PACKAGE`) with the APK as fallback |
 | `DataDirReloader.kt` | Polls `COMPOSECAST_DATA_DIR` and swaps reloaded screens into `LiveScreens` (T-042); `reloadIfChanged()` is the testable step |
 | `LiveScreens.kt` | Per-app `AppSlot` (`AtomicReference<ScreenRegistry>`, home screen, `MediaStore`) keyed by slug (T-090, ADR 0062): single-app constructor for files mode (`default`), `LiveScreens.fromStore(appStore, loadSlot)` for admin mode (lazy per app); `replace(slug, …)`, `replaceHome(slug, …)`, `evict(slug)`, `target(name)` (a slug or live link), `registryFor(slug, id)` |
@@ -67,7 +67,8 @@ copy of `demoScreens()`. `./gradlew :server-app:run` runs from the repo root, so
 | GET | `[/{slug}]/media/{id}` | Per-app stored media asset bytes (`Cache-Control: max-age=31536000`); 404 when missing |
 | WS | `[/{slug}]/updates` | `AppUpdate` JSON; closes 1003 when the address serves no app |
 | POST | `[/{slug}]/events` | `AppEvent` → webhook → `AppEventReply`; 400/404/413/429/502 |
-| GET | `[/{slug}]/play?frame=0&theme=&screen=` | HTML: the app in the browser |
+| GET | `[/{slug}]/play?frame=0&theme=&screen=` | HTML: the app in the browser; 401 + password form when locked (T-100, ADR 0068) |
+| POST | `[/{slug}]/play` | `password=…` → the page + a cookie; 401 wrong, 429 too many attempts |
 | GET | `[/{slug}]/connect?screen=` | HTML: open `https://host/{slug}` (and optionally a screen, e.g. a draft preview) in the compose-cast Preview app (T-045, T-090); 400 for a malformed `Host` or `screen` |
 | GET/POST | `/admin/**` | Admin mode only: the admin panel ([server-admin](../server-admin/AGENTS.md)) |
 

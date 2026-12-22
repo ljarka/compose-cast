@@ -1,6 +1,6 @@
 # 0066 — `/play`: an app in the browser
 
-- Status: Accepted (2026-12-21, owner)
+- Status: Accepted (2026-12-21, owner); §2 amended by [0068](0068-play-password.md)
 - Date: 2026-12-21
 - Amends: [0046](0046-vendored-admin-assets.md) (player assets now also served publicly); [0022](0022-android-only.md) stays
 

@@ -1372,3 +1372,6 @@ README roadmap's "Etap" numbers.
      webhook, which may answer with the next action. First user: a live survey during a presentation.
      The iOS sample supports all three, uses the player's `compatible` mode (strict refuses a text field with
      a hint) and can hide its preview controls.
+237. **T-100 A password for `/play`** (2026-12-22; owner, [ADR 0068](decisions/0068-play-password.md)): one
+     optional password per server, set in "Live links" on the Apps page. It locks the page in the browser, not
+     the app's public endpoints. A framing page on another site gets no cookie, so it passes `#password=…`.

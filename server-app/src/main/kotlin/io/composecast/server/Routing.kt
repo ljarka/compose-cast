@@ -7,6 +7,7 @@ import io.composecast.protocol.Headers
 import io.composecast.protocol.PublicApp
 import io.composecast.protocol.ScreenChrome
 import io.composecast.protocol.VersionInfo
+import io.composecast.server.admin.PlayPassword
 import io.composecast.server.sdk.ImageMode
 import io.composecast.server.sdk.RemoteScreen
 import io.composecast.server.sdk.RenderContext
@@ -36,6 +37,7 @@ fun Application.configureRouting(
     screens: LiveScreens,
     healthCheck: () -> Boolean = { true },
     events: EventForwarder = EventForwarder(),
+    playPassword: PlayPassword? = null,
 ) {
     val hub = LiveScreenHub.of(this, screens)
     routing {
@@ -62,10 +64,10 @@ fun Application.configureRouting(
         }
         playAssets()
         // Root serves the default app (backwards compatibility for installed apps on root URLs).
-        appRoutes(screens, hub, events) { screens.defaultSlug() }
+        appRoutes(screens, hub, events, playPassword) { screens.defaultSlug() }
         // Every app is served under /{slug} (static routes above always take precedence in Ktor).
         route("/{slug}") {
-            appRoutes(screens, hub, events) { call ->
+            appRoutes(screens, hub, events, playPassword) { call ->
                 (call as? RoutingCall)?.pathParameters?.get("slug")?.takeIf(AppSlug::isValid)
             }
         }
@@ -77,6 +79,7 @@ private fun Route.appRoutes(
     screens: LiveScreens,
     hub: LiveScreenHub,
     events: EventForwarder,
+    playPassword: PlayPassword?,
     resolveSlug: (ApplicationCall) -> String?,
 ) {
     // Where the admin's QR code points: hands this app's /{slug} URL to the Preview app (T-045, ADR 0062 §4).
@@ -121,11 +124,7 @@ private fun Route.appRoutes(
         val (target, slot) = call.resolveApp(screens, resolveSlug) ?: return@post
         events.handle(call, target.slug, withContext(Dispatchers.IO) { slot.eventTarget() })
     }
-    // This app in a browser, on the community Wasm player (T-098, ADR 0066).
-    get("/play") {
-        call.resolveApp(screens, resolveSlug) ?: return@get
-        call.respondPlayPage()
-    }
+    playRoutes(screens, playPassword, resolveSlug)
     // Human-readable dump of the decoded document, for debugging in a browser or curl.
     get("/screens/{id}/debug") {
         val (target, _) = call.resolveApp(screens, resolveSlug) ?: return@get
@@ -183,6 +182,23 @@ private fun Route.appRoutes(
             CacheControl.MaxAge(maxAgeSeconds = 31_536_000).toString(),
         )
         call.respondBytes(stored.bytes, ContentType.parse(stored.contentType))
+    }
+}
+
+/** This app in a browser, on the community Wasm player (T-098, ADR 0066), maybe locked (T-100, ADR 0068). */
+private fun Route.playRoutes(
+    screens: LiveScreens,
+    password: PlayPassword?,
+    resolveSlug: (ApplicationCall) -> String?,
+) {
+    get("/play") {
+        call.resolveApp(screens, resolveSlug) ?: return@get
+        call.respondPlay(password)
+    }
+    // The password form of a locked page.
+    post("/play") {
+        call.resolveApp(screens, resolveSlug) ?: return@post
+        call.unlockPlay(password)
     }
 }
 

@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>compose-cast</title>
+  <link rel="icon" href="data:,">
+  <style>
+    :root { color-scheme: light dark; }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; margin: 0; font: 16px/1.4 system-ui, sans-serif; }
+    body { background: Canvas; color: CanvasText; display: grid; place-items: center; padding: 24px; }
+    form { display: grid; gap: 12px; width: min(320px, 100%); }
+    input, button { width: 100%; padding: 12px; border-radius: 10px; font: inherit; }
+    input { border: 1px solid GrayText; }
+    button { border: 0; background: #3b5bdb; color: #fff; font-weight: 600; cursor: pointer; }
+    p { margin: 0; }
+  </style>
+</head>
+<body>
+  <form method="post">
+    <label for="password">Password</label>
+    <input id="password" name="password" type="password" autocomplete="current-password" required autofocus>
+    %ERROR%
+    <button>Open</button>
+  </form>
+  <script>
+    // A page that frames this one passes `#password=…`: its cookies are blocked, and a fragment is never
+    // sent to a server. Not after an error, or a wrong password would be sent again and again.
+    const password = new URLSearchParams(location.hash.slice(1)).get("password");
+    if (password && !document.querySelector("[role=alert]")) {
+      document.getElementById("password").value = password;
+      document.forms[0].style.visibility = "hidden"; // no flash of the form
+      document.forms[0].submit();
+    }
+  </script>
+</body>
+</html>

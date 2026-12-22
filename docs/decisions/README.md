@@ -73,6 +73,7 @@ one (never silently contradict an accepted ADR).
 | [0065](0065-live-links-and-updates.md) | Live links (`/{alias}` → app, changeable) and the `/updates` channel | Accepted |
 | [0066](0066-public-play-page.md) | `/play`: an app in the browser on the community Wasm player (a preview, not a client) | Accepted |
 | [0067](0067-app-events-to-a-webhook.md) | `event` actions go to a webhook per app, which may answer with the next action | Accepted |
+| [0068](0068-play-password.md) | One optional password for `/play` (amends 0066) | Accepted |
 
 ## Template
 
