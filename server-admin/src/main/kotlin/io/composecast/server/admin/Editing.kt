@@ -174,6 +174,7 @@ internal class Editing(
                 "wrap" to "${intProp("height", 8)} dp"
             }
             "icon" -> "${intProp("size", 24)} dp" to "${intProp("size", 24)} dp"
+            "model3d" -> "fill" to "240 dp"
             "gauge" -> "${intProp("size", 120)} dp" to "${intProp("size", 120)} dp"
             "donut" -> "${intProp("size", 160)} dp" to "${intProp("size", 160)} dp"
             "sparkline" -> "fill" to "${intProp("height", 64)} dp"

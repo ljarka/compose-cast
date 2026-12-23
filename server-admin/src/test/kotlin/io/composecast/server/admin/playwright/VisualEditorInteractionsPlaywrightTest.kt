@@ -11,6 +11,7 @@ import io.composecast.server.admin.PhoneRenderer
 import io.composecast.server.admin.PreviewLayoutTags
 import io.composecast.server.admin.RenderedLayoutNode
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
@@ -278,6 +279,57 @@ class VisualEditorInteractionsPlaywrightTest {
                 assertThat(btn).hasAttribute("aria-pressed", "false")
                 assertThat(page.locator("#phone-interactive-stage")).isHidden()
                 assertThat(page.locator("#phone-static-stage")).isVisible()
+            }
+        }
+    }
+
+    @Test
+    fun `a 3D model from the palette is set up in its form and the interactive preview draws 3D (T-105)`() {
+        val host = AdminTestHost()
+        host.screens.publish("cubes", """{"id":"cubes","title":"Cubes","components":[]}""", by = "import")
+        AdminPlaywrightHarness(host, phoneRenderer = PhoneRenderer { PNG_1X1 }).use { env ->
+            env.newContext().use { context ->
+                val page = context.newPage()
+                // A stub instead of the Wasm player records the page it is told to open.
+                page.route("**/rc-cmp-player.js") { route ->
+                    route.fulfill(
+                        com.microsoft.playwright.Route.FulfillOptions()
+                            .setStatus(200)
+                            .setContentType("application/javascript")
+                            .setBody(
+                                """
+                                window.RcCmp = { createPlayer: function (container, opts) {
+                                  const box = document.createElement('div');
+                                  box.id = 'stub-rc-player';
+                                  box.textContent = opts.playerUrl;
+                                  container.appendChild(box);
+                                  return { loadFromUrl: function () { return Promise.resolve(); },
+                                           setTheme: function () { return Promise.resolve(); } };
+                                } };
+                                """.trimIndent(),
+                            ),
+                    )
+                }
+                env.loginAsAdmin(page)
+                page.navigate("/admin/apps/default/screens/cubes/visual?node=")
+                page.selectOption("select[name='type']", "model3d")
+                page.click("button[name='op'][value='add-end']")
+                assertThat(page.locator(".tree-row[data-node='components.0']")).containsText("model3d")
+
+                fun saving(change: () -> Unit) = page.waitForResponse(
+                    { it.url().contains("/visual?node=components.0") && it.request().method() == "POST" },
+                    change,
+                )
+                saving { page.locator("[name='rotation']").fill("90") }
+                saving { page.selectOption("[name='dragToRotate']", "false") }
+                assertThat(page.locator("#autosave-status")).hasText("Saved")
+                val draft = ScreenJson.decode(assertNotNull(host.screens.get("cubes")?.draftJson), "cubes")
+                val model = draft.components.single() as Component.Model3d
+                assertTrue(model.url.endsWith(".glb"), model.url)
+                assertEquals("90" to false, model.rotation to model.dragToRotate)
+
+                page.click("#preview-interactive-btn")
+                assertThat(page.locator("#stub-rc-player")).containsText("/index.html?extensions=3d")
             }
         }
     }

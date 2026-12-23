@@ -37,7 +37,7 @@ public data class RcVersion(
     }
 
     public companion object {
-        /** First Remote Compose release with `LAYOUT_TEXT_INPUT` (op 60). */
+        /** First Remote Compose release with `LAYOUT_TEXT_INPUT` (op 60) and the 3D operations (110–120). */
         public val ALPHA_25: RcVersion = RcVersion(1, 0, 0, Stage.Alpha, 25)
 
         private val PATTERN = Regex("""^(\d+)\.(\d+)\.(\d+)(?:-(alpha|beta|rc)(\d+))?$""")
@@ -76,7 +76,7 @@ private fun requiredRcVersion(list: List<Component>): RcVersion? {
     var needed: RcVersion? = null
     for (component in list) {
         val own = when (component) {
-            is Component.TextField -> RcVersion.ALPHA_25
+            is Component.TextField, is Component.Model3d -> RcVersion.ALPHA_25
             else -> null
         }
         if (own != null && (needed == null || own > needed)) needed = own

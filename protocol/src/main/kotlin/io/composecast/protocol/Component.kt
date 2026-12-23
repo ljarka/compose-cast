@@ -62,6 +62,24 @@ public sealed interface Component {
         override val modifier: Modifier = Modifier.NONE,
     ) : Component
 
+    /**
+     * A 3D model from a binary glTF file (`.glb`) at [url], converted on the server and drawn on the
+     * device (T-105, ADR 0070). The whole model is always in view, turned by [rotation] degrees
+     * around its vertical axis: a number or a binding; `{{values.x}}`/`{{host.x}}` turn it on the
+     * device (a slider, an animated value). A sideways drag turns it too, unless [dragToRotate] is
+     * `false`. Fills the width and is 240 dp high unless the modifier sets them.
+     */
+    @Serializable
+    @SerialName("model3d")
+    public data class Model3d(
+        val url: String,
+        val alt: String = "",
+        @Serializable(with = NumberStringSerializer::class)
+        val rotation: String = "0",
+        val dragToRotate: Boolean? = null,
+        override val modifier: Modifier = Modifier.NONE,
+    ) : Component
+
     /** Horizontal rule of [thickness] dp (default 1). */
     @Serializable
     @SerialName("divider")
@@ -479,6 +497,7 @@ public sealed interface Component {
         is Text -> listOf("text" to text)
         is Image -> listOf("url" to url, "alt" to alt)
         is Icon -> listOf("url" to url, "alt" to alt)
+        is Model3d -> listOf("url" to url, "alt" to alt, "rotation" to rotation)
         is Button -> listOf("label" to label) +
             listOfNotNull(icon?.let { "icon" to it }) +
             action.strings().map { (field, value) -> "action.$field" to value }
@@ -525,9 +544,9 @@ public sealed interface Component {
         is Expandable -> listOf("content" to content)
         is Tabs -> tabs.mapIndexed { i, t -> "tabs[$i].children" to t.children }
         is Repeat -> listOf("template" to template, "empty" to empty)
-        is Text, is Image, is Icon, is Divider, is Button, is Spacer, is Gauge, is Donut, is Sparkline, is Kpi,
-        is Progress, is Chart, is Rating, is Switch, is Checkbox, is RadioGroup, is Segmented, is Slider, is Stepper,
-        is TextField, is Custom,
+        is Text, is Image, is Icon, is Model3d, is Divider, is Button, is Spacer, is Gauge, is Donut, is Sparkline,
+        is Kpi, is Progress, is Chart, is Rating, is Switch, is Checkbox, is RadioGroup, is Segmented, is Slider,
+        is Stepper, is TextField, is Custom,
         -> emptyList()
     }
 
@@ -581,6 +600,24 @@ internal object NumberListStringSerializer : KSerializer<String> {
     }
 }
 
+/**
+ * Decodes a field that takes a number or a binding ([Component.Model3d.rotation]) from a JSON number
+ * (`90`) or a string (`"90"`, `"{{values.turn}}"`), and always encodes back as a string.
+ */
+internal object NumberStringSerializer : KSerializer<String> {
+    override val descriptor: SerialDescriptor =
+        PrimitiveSerialDescriptor("io.composecast.protocol.NumberString", PrimitiveKind.STRING)
+
+    override fun serialize(encoder: Encoder, value: String) = encoder.encodeString(value)
+
+    override fun deserialize(decoder: Decoder): String {
+        val jsonDecoder = decoder as? JsonDecoder ?: return decoder.decodeString()
+        val element = jsonDecoder.decodeJsonElement()
+        if (element is JsonPrimitive && element !is JsonNull) return element.content
+        throw SerializationException("Expected a number or a string, got $element")
+    }
+}
+
 /** The bindable string fields of an action, by field path. */
 public fun Action.strings(): List<Pair<String, String>> = when (this) {
     is Action.Navigate -> listOf("screen" to screen) + params.map { (k, v) -> "params.$k" to v }
@@ -600,6 +637,7 @@ public fun Component.withModifier(m: Modifier): Component = when (this) {
     is Component.Text -> copy(modifier = m)
     is Component.Image -> copy(modifier = m)
     is Component.Icon -> copy(modifier = m)
+    is Component.Model3d -> copy(modifier = m)
     is Component.Divider -> copy(modifier = m)
     is Component.Card -> copy(modifier = m)
     is Component.Button -> copy(modifier = m)

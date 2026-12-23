@@ -7,6 +7,7 @@ import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertContentEquals
+import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
@@ -50,6 +51,13 @@ class ImageLoaderTest {
         createContext("/to-image") { redirect(it, "/image") }
         createContext("/to-private") { redirect(it, "http://10.255.255.1/secret") }
         createContext("/loop") { redirect(it, "/loop") }
+        createContext("/file") { exchange ->
+            // /file/<first bytes>/<size>
+            val (start, size) = exchange.requestURI.path.removePrefix("/file/").split("/")
+            exchange.sendResponseHeaders(200, 0)
+            // The loader hangs up as soon as a file is too large.
+            runCatching { exchange.responseBody.use { it.write(start.toByteArray().copyOf(size.toInt())) } }
+        }
         start()
     }
     private val base = "http://127.0.0.1:${server.address.port}"
@@ -67,6 +75,21 @@ class ImageLoaderTest {
 
     @AfterTest
     fun stop() = server.stop(0)
+
+    @Test
+    fun `a 3D model may be larger than an image`() {
+        val image = HttpImageLoader.MAX_BYTES
+        val model = HttpImageLoader.MAX_MODEL_BYTES
+        assertEquals(image, loopbackOnly.load("$base/file/PNG/$image").size)
+        assertEquals(model, loopbackOnly.load("$base/file/glTF/$model").size)
+        for ((url, limit) in listOf(
+            "$base/file/PNG/${image + 1}" to "5 MB",
+            "$base/file/glTF/${model + 1}" to "20 MB",
+        )) {
+            val e = assertFailsWith<IllegalStateException>(url) { loopbackOnly.load(url) }
+            assertContains(e.message.orEmpty(), "larger than $limit")
+        }
+    }
 
     @Test
     fun `allowed redirects are followed`() {

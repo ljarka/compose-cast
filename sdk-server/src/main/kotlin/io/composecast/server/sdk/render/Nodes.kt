@@ -43,6 +43,7 @@ internal fun RcScope.renderNode(env: RenderEnv, node: Component, slot: Slot) {
         is Component.Text -> renderText(env, node, slot)
         is Component.Image -> renderImage(env, node, slot)
         is Component.Icon -> renderIcon(env, node, slot)
+        is Component.Model3d -> renderModel3d(env, node, slot)
         is Component.Divider -> Box(
             modifier = boxModel(
                 env,

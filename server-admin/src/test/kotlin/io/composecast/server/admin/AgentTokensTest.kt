@@ -20,6 +20,8 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
 import java.time.Duration
 import kotlin.test.Test
 import kotlin.test.assertContains
@@ -367,6 +369,16 @@ class AgentTokensTest {
             assertFalse(copied.isError(), copied.text())
             assertEquals("logo", host.media.forApp("default").get(mediaId)?.prompt)
 
+            // A 3D model (T-105) is stored too, unless a screen could not show it: then the reason comes back.
+            val model = client.tool(token, "add_media", """{"app":"inpost","base64":"${glb(TRIANGLES)}"}""")
+            assertFalse(model.isError(), model.text())
+            val modelId = Regex("/media/(model-[0-9a-f]+\\.glb)").find(model.text())!!.groupValues[1]
+            assertEquals("model/gltf-binary", host.media.forApp("inpost").get(modelId)?.contentType)
+            val lines = client.tool(token, "add_media", """{"app":"inpost","base64":"${glb(LINES)}"}""")
+            assertTrue(lines.isError())
+            assertContains(lines.text(), "This 3D model cannot be shown: ")
+            assertContains(lines.text(), "triangles")
+
             // Home screen: only a published one.
             client.tool(token, "save_draft", """{"app":"inpost","id":"home","json":{"id":"home","title":"Home"}}""")
             val early = client.tool(token, "set_home_screen", """{"app":"inpost","id":"home"}""")
@@ -410,5 +422,28 @@ class AgentTokensTest {
         // An admin-role token stays no server admin while the account itself is not one.
         val capped = host.agentTokens.create(user.copy(role = Role.ADMIN), "cap", Role.ADMIN, null).token
         assertFalse("create_app" in client.toolNames(capped))
+    }
+
+    /** The smallest `.glb` file as base64: three points drawn in the glTF primitive [mode]. */
+    private fun glb(mode: Int): String {
+        fun little(size: Int, write: ByteBuffer.() -> Unit) =
+            ByteBuffer.allocate(size).order(ByteOrder.LITTLE_ENDIAN).apply(write).array()
+        val points = little(36) { listOf(0f, 0f, 0f, 1f, 0f, 0f, 0f, 1f, 0f).forEach(::putFloat) }
+        val json = """{"asset":{"version":"2.0"},"nodes":[{"mesh":0}],
+            "meshes":[{"primitives":[{"attributes":{"POSITION":0},"mode":$mode}]}],
+            "accessors":[{"bufferView":0,"componentType":5126,"type":"VEC3","count":3}],
+            "bufferViews":[{"buffer":0,"byteLength":36}],"buffers":[{"byteLength":36}]}"""
+        val text = json.padEnd((json.length + 3) / 4 * 4).toByteArray()
+        val file = little(28 + text.size + points.size) {
+            put("glTF".toByteArray()).putInt(2).putInt(capacity())
+            putInt(text.size).put("JSON".toByteArray()).put(text)
+            putInt(points.size).put("BIN\u0000".toByteArray()).put(points)
+        }
+        return java.util.Base64.getEncoder().encodeToString(file)
+    }
+
+    private companion object {
+        const val LINES = 1
+        const val TRIANGLES = 4
     }
 }

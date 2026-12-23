@@ -1,6 +1,9 @@
 package io.composecast.server.admin
 
-/** Short help by field name; the rest is self-explaining or in docs/screen-json-format.md. */
+/**
+ * Short help by field name, or by `<component type>.<field name>` where a field means something else
+ * in that component; the rest is self-explaining or in docs/screen-json-format.md.
+ */
 internal val FIELD_HELP = mapOf(
     "padding" to "dp on each side",
     "width" to "dp, fill or wrap",
@@ -38,4 +41,7 @@ internal val FIELD_HELP = mapOf(
     "capitalization" to "automatic capitalization (none, characters, words, sentences)",
     "autoCorrect" to "enable keyboard auto-correction",
     "commitOnDone" to "write to {{inputs.<name>}} only on done/blur instead of every keystroke",
+    "model3d.url" to "https://… of a .glb file (binary glTF); up to 20,000 triangles turn smoothly, 50,000 at most",
+    "model3d.rotation" to "degrees around the vertical axis: a number or a binding, e.g. {{values.turn}} of a slider",
+    "model3d.dragToRotate" to "false: a sideways drag does not turn the model",
 )

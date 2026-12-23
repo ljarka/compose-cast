@@ -12,6 +12,10 @@ import kotlinx.serialization.json.JsonPrimitive
  * by node path ([ScreenTree]); the caller checks the result like any edit and saves it as the draft.
  */
 internal object Palette {
+    /** The sample models Khronos publishes for glTF, at a fixed commit. */
+    private const val KHRONOS_MODELS = "https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/" +
+        "6927e3f720516e33929f0361d564a2c075f4b3d2/Models"
+
     /**
      * The smallest useful valid component of each type; `PaletteTest` checks one exists for every
      * type. `repeat` needs a data source: [starter] points it at the screen's first one.
@@ -20,6 +24,9 @@ internal object Palette {
         "text" to """{"text": "New text"}""",
         "image" to """{"url": "https://picsum.photos/seed/compose-cast/600/300"}""",
         "icon" to """{"url": "https://picsum.photos/seed/compose-cast/96/96"}""",
+        // 15 KB and public domain (CC0), so the first screen with a model owes nobody a credit line.
+        "model3d" to """{"url": "$KHRONOS_MODELS/AnimatedColorsCube/glTF-Binary/AnimatedColorsCube.glb", """ +
+            """"alt": "Colored cubes"}""",
         "button" to """{"label": "Button", "action": {"type": "navigate", "screen": "main"}}""",
         "buttonGroup" to (
             """{"children": [{"type": "button", "label": "One", "action": {"type": "navigate", "screen": "main"}}, """ +
@@ -63,7 +70,7 @@ internal object Palette {
 
     /** Palette sections for the page, in this order. */
     val groups: List<Pair<String, List<String>>> = listOf(
-        "Content" to listOf("text", "image", "icon", "button", "buttonGroup", "divider", "spacer"),
+        "Content" to listOf("text", "image", "icon", "model3d", "button", "buttonGroup", "divider", "spacer"),
         "Layout" to listOf("column", "row", "box", "card", "grid", "flow", "fitBox", "expandable", "tabs"),
         "Data" to listOf("repeat"),
         "Dashboard" to listOf("gauge", "donut", "progress", "chart", "rating", "sparkline", "kpi", "slider"),

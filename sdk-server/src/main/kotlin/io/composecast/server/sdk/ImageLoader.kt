@@ -1,5 +1,6 @@
 package io.composecast.server.sdk
 
+import java.io.InputStream
 import java.net.Inet6Address
 import java.net.InetAddress
 import java.net.URI
@@ -9,7 +10,7 @@ import java.net.http.HttpResponse
 import java.time.Duration
 
 /**
- * Fetches image bytes (PNG, JPEG, GIF, BMP) when screens are rendered.
+ * Fetches the bytes of images (PNG, JPEG, GIF, BMP) and 3D models (`.glb`) when screens are rendered.
  *
  * Images are embedded in the Remote Compose document instead of being referenced by URL:
  * in remote-compose 1.0.0-alpha20 the player rejects URL images by default, checks them against
@@ -23,7 +24,7 @@ public fun interface ImageLoader {
  * Default [ImageLoader]: HTTP(S) GET with timeouts. Image URLs may come from JSON files, the admin
  * panel, request parameters (`{{params.img}}` is bound unencoded) or external API responses, so:
  *
- * - only `http`/`https` URLs, at most [MAX_BYTES];
+ * - only `http`/`https` URLs, at most [MAX_BYTES], or [MAX_MODEL_BYTES] for a 3D model;
  * - **no private hosts** (T-026, SSRF): the host is resolved before connecting and the URL is
  *   rejected if *any* address is loopback, any-local, site-local, link-local (incl. cloud metadata
  *   `169.254.169.254`), multicast or IPv6 ULA `fc00::/7` — see [isPrivateAddress];
@@ -62,12 +63,18 @@ public class HttpImageLoader internal constructor(
                     return@repeat
                 }
                 check(status in 200..299) { "GET $uri returned HTTP $status" }
-                val bytes = body.readNBytes(MAX_BYTES + 1)
-                check(bytes.size <= MAX_BYTES) { "image $url is larger than ${MAX_BYTES / 1024 / 1024} MB" }
-                return bytes
+                return read(body, url)
             }
         }
         error("image $url: more than $MAX_REDIRECTS redirects")
+    }
+
+    private fun read(body: InputStream, url: String): ByteArray {
+        val head = body.readNBytes(ModelFiles.MAGIC.length)
+        val limit = if (ModelFiles.isGlb(head)) MAX_MODEL_BYTES else MAX_BYTES
+        val bytes = head + body.readNBytes(limit - head.size + 1)
+        check(bytes.size <= limit) { "$url is larger than ${limit / 1024 / 1024} MB" }
+        return bytes
     }
 
     private fun checkTarget(uri: URI, original: String) {
@@ -85,6 +92,9 @@ public class HttpImageLoader internal constructor(
 
     public companion object {
         public const val MAX_BYTES: Int = 5 * 1024 * 1024
+
+        /** Most of a large `.glb` is textures that never reach the phone. */
+        public const val MAX_MODEL_BYTES: Int = 20 * 1024 * 1024
         public const val MAX_REDIRECTS: Int = 3
         private val REDIRECT_CODES = setOf(301, 302, 303, 307, 308)
 

@@ -18,8 +18,9 @@ protocol disagreeing, not model mistakes ([ADR 0050](../decisions/0050-ai-lesson
 
 ## To decide (owner)
 
-1. A number-or-string serializer for `value` of `gauge`, `progress`, `rating`, `kpi` (like
-   `NumberListStringSerializer`: decode a JSON number, encode the canonical string), and
+1. A number-or-string serializer for `value` of `gauge`, `progress`, `rating`, `kpi`
+   (`NumberStringSerializer`, which `model3d.rotation` uses since T-105: decode a JSON number, encode the
+   canonical string), and
 2. either `{{brand.*}}` in custom `args` (resolved like screen colors) or a prompt rule against it.
 
 Then: protocol tests, `ScreenAi.kt` prompt, `docs/screen-json-format.md`, compat screenshots unchanged.

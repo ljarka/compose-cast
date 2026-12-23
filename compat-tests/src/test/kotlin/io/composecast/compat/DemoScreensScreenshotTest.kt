@@ -152,6 +152,10 @@ class DemoScreensScreenshotTest {
     @Test
     fun custom() = capture("custom")
 
+    /** A 3D model (T-105): textured body with an F that reads normally, glossy handle on its right side. */
+    @Test
+    fun model3d() = capture("model3d")
+
     /** Mixed-app bridge (T-068, ADR 0042): host-owned variables with defaults + typed app event. */
     @Test
     fun host() = capture("host")

@@ -47,9 +47,10 @@ behaviors 9/14/15/21 + goldens on upgrade (gap audit).
 3. **Sensors** — tilt/parallax effects (`accelerometer*`), compass (`magnetometer*`); check
    permissions/availability on the View player.
 4. **`wakeIn`** — periodic re-evaluation (countdowns) vs host-driven reload.
-5. **Particles, sound, meshes, 3D, bitmap fonts** — demo-only until a use case appears. Vectorized
-   particle loops; `remoteSound`/`remoteSoundExpression`; `scene3D` primitives/lights/cameras
-   (software rendering — measure frame cost on the emulator before showcasing).
+5. **Particles, sound, meshes, 3D primitives, bitmap fonts** — demo-only until a use case appears. Vectorized
+   particle loops; `remoteSound`/`remoteSoundExpression`; `scene3D` primitives, 3D particles and mesh expressions.
+   3D **models** are done (`model3d`, T-105); frame costs and the web player's limits are in
+   [remote-compose.md, "3D scenes"](../remote-compose.md#3d-scenes-verified-alpha26-2026-12-23-t-105).
 
 ## Acceptance criteria (per sub-task)
 

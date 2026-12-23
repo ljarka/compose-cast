@@ -1,9 +1,9 @@
 package io.composecast.server.sdk
 
 /**
- * Thread-safe LRU cache of loaded images, shared by all renders of one registry.
+ * Thread-safe LRU cache of loaded images (or 3D models), shared by all renders of one registry.
  *
- * - At most [maxEntries] images (least recently used evicted).
+ * - At most [maxEntries] of them (least recently used evicted).
  * - A failed load (`null`) is remembered only for [failureTtlMillis], so a transient network error
  *   does not leave a placeholder until the server restarts.
  * - Loading runs outside the lock: a slow fetch never blocks renders of other screens (two

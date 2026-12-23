@@ -36,6 +36,8 @@ import io.composecast.server.sdk.ImageCache
 import io.composecast.server.sdk.ImageLoader
 import io.composecast.server.sdk.ImageMode
 import io.composecast.server.sdk.UnsupportedClientVersionException
+import io.composecast.server.sdk.glb.GlbModel
+import io.composecast.server.sdk.glb.GlbReader
 import java.io.ByteArrayInputStream
 import java.security.MessageDigest
 import java.util.concurrent.ConcurrentHashMap
@@ -49,7 +51,8 @@ import javax.imageio.ImageIO
  * As of remote-compose 1.0.0-alpha20 the whole creation API is `@RestrictTo(LIBRARY_GROUP)`
  * and may change between alphas, so it is deliberately kept behind this internal package:
  * this file (document, profiles, images), `Modifiers.kt` (box model), `Nodes.kt` (dispatch, text),
- * `Containers.kt`, `Images.kt`, `Interactive.kt` (button, expandable), `Mappings.kt`, `Style.kt`.
+ * `Containers.kt`, `Images.kt`, `Model3d.kt`, `Interactive.kt` (button, expandable), `Mappings.kt`,
+ * `Style.kt`.
  */
 internal class RemoteComposeRenderer(
     brand: BrandConfig?,
@@ -71,6 +74,9 @@ internal class RemoteComposeRenderer(
 
     /** Images fetched so far, shared by all (concurrent) renders of one registry. */
     private val images = ImageCache<EncodedImage>()
+
+    /** 3D models read so far; few, because one can take a few MB. */
+    private val models = ImageCache<GlbModel>(maxEntries = 16)
     private val profiles = ConcurrentHashMap<Pair<Int, Int>, RcProfile>()
 
     private val env = RenderEnv(
@@ -189,11 +195,17 @@ internal class RemoteComposeRenderer(
                     }
                     val custom = CustomContext(components, brandColors, darkBrandColors, targetLevel, ::scratchWriter)
                     val pad = screen.padding ?: Padding(0)
+                    val documentModels = readModels(screen)
+                    // Textures of 3D models are always embedded; images only when the client does not load them.
+                    val textures = documentModels.textures
                     val documentImages = if (imageMode != ImageMode.Embedded) {
-                        { _: String -> null }
+                        prepareDocumentImages(textures.keys, fetch = textures::get)
                     } else {
-                        prepareDocumentImages(screen) { url -> images.get(url, ::fetch) }
+                        prepareDocumentImages(collectImageUrls(screen.components) + textures.keys) { url ->
+                            textures[url] ?: images.get(url, ::fetch)
+                        }
                     }
+                    val models = documentModels.write(this, writer, dataUpdate, documentImages)
                     val renderEnv = env.withRenderState(
                         writer,
                         theme,
@@ -201,6 +213,7 @@ internal class RemoteComposeRenderer(
                         custom = custom,
                         screenPaddingX = (pad.start + pad.end).toFloat(),
                         clientImageRefs = clientImageRefs,
+                        models = models,
                         loadImage = documentImages,
                     )
                     Column(
@@ -241,6 +254,26 @@ internal class RemoteComposeRenderer(
         EncodedImage(bytes, decoded.width, decoded.height)
     } catch (e: Exception) {
         log.warning("Image '$url' not embedded, showing placeholder: ${e.message}")
+        null
+    }
+
+    private fun readModels(screen: ScreenDefinition) = DocumentModels(
+        collectModelUrls(screen.components)
+            .mapNotNull { url -> models.get(url, ::fetchModel)?.let { url to it } }
+            .toMap(),
+    )
+
+    private fun fetchModel(url: String): GlbModel? = try {
+        GlbReader.read(imageLoader.load(url)).also {
+            if (it.triangles > GlbReader.SMOOTH_TRIANGLES) {
+                log.warning(
+                    "3D model '$url' has ${it.triangles} triangles: turning it or scrolling past it may stutter " +
+                        "on phones, up to ${GlbReader.SMOOTH_TRIANGLES} are smooth",
+                )
+            }
+        }
+    } catch (e: Exception) {
+        log.warning("3D model '$url' not embedded, showing placeholder: ${e.message}")
         null
     }
 
@@ -488,6 +521,9 @@ internal class RenderEnv(
     /** Pre-allocated `USER:image:<url>` refs when the client loads images itself (ADR 0049). */
     var clientImageRefs: ClientImageRefs = ClientImageRefs.EMPTY
 
+    /** The 3D models written into this document, by url; a failed one is missing (alt text). */
+    var models: Map<String, WrittenModel> = emptyMap()
+
     /** The active RC writer for the current render pass (used by `ScreenValues` / `Slider`). */
     val writer: RemoteComposeWriter
         get() = checkNotNull(activeWriter) { "RenderEnv has no active RemoteComposeWriter" }
@@ -500,6 +536,7 @@ internal class RenderEnv(
         custom: CustomContext = CustomContext.EMPTY,
         screenPaddingX: Float = 0f,
         clientImageRefs: ClientImageRefs = ClientImageRefs.EMPTY,
+        models: Map<String, WrittenModel> = emptyMap(),
         loadImage: (String) -> EncodedImage? = this.loadImage,
     ): RenderEnv {
         val renderEnv = RenderEnv(
@@ -516,6 +553,7 @@ internal class RenderEnv(
             loadImage,
         )
         renderEnv.clientImageRefs = clientImageRefs
+        renderEnv.models = models
         return renderEnv
     }
 

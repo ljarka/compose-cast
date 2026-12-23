@@ -105,15 +105,19 @@ private fun componentWarnings(list: List<Component>, path: String, visibilityIds
     buildList {
         list.forEachIndexed { i, component ->
             val at = "$path[$i]"
-            if ((component is Component.Image || component is Component.Icon) &&
+            val alt = when (component) {
+                is Component.Image -> component.alt
+                is Component.Icon -> component.alt
+                is Component.Model3d -> component.alt
+                else -> null
+            }
+            if (alt?.isBlank() == true &&
                 component.modifier.hasGestureAction &&
                 component.modifier.semantics?.hidden != true &&
                 component.modifier.semantics?.description.isNullOrBlank()
             ) {
-                val alt = if (component is Component.Image) component.alt else (component as Component.Icon).alt
-                if (alt.isBlank()) {
-                    add("$at: clickable image/icon has no alt or semantics.description")
-                }
+                val what = if (component is Component.Model3d) "3D model" else "image/icon"
+                add("$at: clickable $what has no alt or semantics.description")
             }
             fun checkTarget(action: Action?, field: String) {
                 val target = when (action) {
@@ -173,6 +177,12 @@ private fun componentProblems(
             is Component.Icon -> {
                 if (component.url.isBlank()) add("$at.url: must not be blank")
                 if (component.size <= 0) add("$at.size: must be > 0, was ${component.size}")
+            }
+            is Component.Model3d -> {
+                if (component.url.isBlank()) add("$at.url: must not be blank")
+                if (!Template.hasBindings(component.rotation) && NumberList.single(component.rotation) == null) {
+                    add("$at.rotation: expected degrees or a {{binding}}, was '${component.rotation}'")
+                }
             }
             is Component.Divider -> {
                 if (component.thickness <= 0) add("$at.thickness: must be > 0, was ${component.thickness}")

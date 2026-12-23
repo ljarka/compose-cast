@@ -1394,3 +1394,10 @@ README roadmap's "Etap" numbers.
      version of a screen waits until the user has stopped typing or touching it. Fixed on the way: a version that came
      under the finger lost the tap, and spaces in an event's arguments arrived as `+` from iOS. `/play` still asks for
      the text in a dialog and the admin preview only draws the fields.
+243. **T-105 3D models: `model3d`** (2026-12-23; owner, [ADR 0070](decisions/0070-3d-models-from-glb-files.md)): a
+     `.glb` file becomes a Remote Compose 3D scene on the server; a sideways drag, a slider or a value turns it. Up to
+     20,000 triangles draw in about 11 ms a frame on the emulator, more than 50,000 are refused. Works in `/play` and
+     the panel's interactive preview, not in the iOS sample. MCP `add_media` stores `.glb` files. Corrected on the way:
+     3D came with alpha25 (alpha24 has only its opcode numbers), and MCP requests were cut at 4 MB, so `add_media` took
+     files of 3 MB instead of 5. Found: the player slows every endless animation down to about 8 frames a second after
+     3 seconds ([remote-compose.md](remote-compose.md) #41).

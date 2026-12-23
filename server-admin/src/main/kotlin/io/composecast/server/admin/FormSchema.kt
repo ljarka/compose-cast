@@ -86,7 +86,9 @@ internal object FormSchema {
     }
 
     /** Fields of a component of [type] (null for an unknown type). */
-    fun componentFields(type: String): List<Field>? = componentTypes[type]?.let { fields(it, "") }
+    fun componentFields(type: String): List<Field>? = componentTypes[type]?.let { descriptor ->
+        fields(descriptor, "").map { it.copy(help = FIELD_HELP["$type.${it.key}"]) }
+    }
 
     /**
      * T-049: the form of a `custom` use of [definition]: `component` picks one of [componentIds] and

@@ -75,6 +75,7 @@ one (never silently contradict an accepted ADR).
 | [0067](0067-app-events-to-a-webhook.md) | `event` actions go to a webhook per app, which may answer with the next action | Accepted |
 | [0068](0068-play-password.md) | One optional password for `/play` (amends 0066) | Superseded by 0069 |
 | [0069](0069-server-password.md) | One optional password for the whole server (supersedes 0068) | Accepted |
+| [0070](0070-3d-models-from-glb-files.md) | 3D models from `.glb` files, read on the server | Accepted |
 
 ## Template
 

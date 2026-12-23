@@ -87,6 +87,21 @@ public open class ComponentsBuilder internal constructor(private val context: St
         components += Component.Icon(url, alt, size, modifier)
     }
 
+    /**
+     * A 3D model from a `.glb` file at [url] (T-105), turned by [rotation] degrees around its vertical
+     * axis (a number or a `{{binding}}`, e.g. `{{values.x}}` of a slider); [dragToRotate] lets a
+     * sideways drag turn it. 240 dp high unless [modifier] sets a height.
+     */
+    public fun model3d(
+        url: String,
+        alt: String = "",
+        rotation: String = "0",
+        dragToRotate: Boolean = true,
+        modifier: Modifier = Modifier.NONE,
+    ) {
+        components += Component.Model3d(url, alt, rotation, false.takeUnless { dragToRotate }, modifier)
+    }
+
     /** Horizontal rule of [thickness] dp (default 1). */
     public fun divider(thickness: Int = 1, color: String? = null, modifier: Modifier = Modifier.NONE) {
         components += Component.Divider(thickness, color, modifier)

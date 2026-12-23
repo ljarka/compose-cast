@@ -7,6 +7,7 @@ import io.composecast.server.mcp.CheckResult
 import io.composecast.server.mcp.ComponentSource
 import io.composecast.server.mcp.MediaResult
 import io.composecast.server.mcp.MediaSummary
+import io.composecast.server.sdk.ModelFiles
 import io.composecast.server.store.MediaStore
 import io.composecast.templates.AppTemplates
 import io.ktor.server.application.ApplicationCall
@@ -131,16 +132,21 @@ internal class AgentAppBuilding(
     override fun addMedia(bytes: ByteArray, description: String): MediaResult {
         val media = mediaStore() ?: return MediaResult(null, listOf("Media is not enabled on this server."))
         if (bytes.size > ImageAiClient.MAX_GENERATED_IMAGE_BYTES) {
-            return MediaResult(null, listOf("The image is over 5 MB."))
+            return MediaResult(null, listOf("The file is over 5 MB."))
         }
-        val type = ImageAiClient.detectMime(bytes)
-            ?: return MediaResult(null, listOf("Not a PNG, JPEG or WebP image."))
+        val isModel = ModelFiles.isGlb(bytes)
+        if (isModel) {
+            ModelFiles.problem(bytes)?.let { return MediaResult(null, listOf("This 3D model cannot be shown: $it.")) }
+        }
+        val type = (if (isModel) ModelFiles.CONTENT_TYPE else ImageAiClient.detectMime(bytes))
+            ?: return MediaResult(null, listOf("Not a PNG, JPEG or WebP image, nor a 3D model (.glb)."))
         val ext = when (type) {
+            ModelFiles.CONTENT_TYPE -> "glb"
             "image/jpeg" -> "jpg"
             "image/webp" -> "webp"
             else -> "png"
         }
-        val id = "img-${ImageAiClient.randomHex(12)}.$ext"
+        val id = "${if (isModel) "model" else "img"}-${ImageAiClient.randomHex(12)}.$ext"
         media.save(id, type, bytes, description.trim())
         return MediaResult("/media/$id")
     }

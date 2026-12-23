@@ -143,7 +143,7 @@ compose-cast tasks that expose each group: T-012…T-021 ([queue](tasks/README.m
 | Data maps & functions | `remoteDataMap`, `lookupText/Float/Int/Boolean`, `remoteFunction` | T-020 | T-020 |
 | Dispatched events | `Modifier.onEvent`, `MODIFIER_EVENT_HANDLER`, `EventManager` | T-022 | not used (T-019 needed none; with drag in T-022) |
 | Clip path (alpha25) | `MODIFIER_CLIP_PATH`, `RcScope.clipPath(RcPath)`, `PathShape` | T-018 | T-018 |
-| 3D scenes (alpha24) | `scene3D { }`, ops 110–120, `VECTOR_EXPRESSION`, `RcVec` | T-022 | T-022 |
+| 3D scenes (alpha25) | `scene3D { }`, ops 110–120, `VECTOR_EXPRESSION`, `RcVec` | T-105 (`.glb` models: `model3d`); primitives, vectors and mesh expressions: T-022 | `model3d` (model3d.png); [3D scenes](#3d-scenes-verified-alpha26-2026-12-23-t-105) |
 | Paths: relative/conic/AVD | `rMoveTo/rLineTo/rCubicTo/rQuadTo/rConicTo`, `conicTo`, `pathDash`, `parseAvdPathData` | T-018 | `custom` (SVG paths `M L H C S Q A a Z`); relative/conic/AVD: T-018 |
 | Particles / sound | `particlesLoopVec/particlesComparisonVec/particleIndex`, `remoteSound/remoteSoundExpression` | T-022 | T-022 |
 | CustomComponent | `CustomComponent(config, modifier, properties, content)` | T-021 | T-021 |
@@ -358,7 +358,7 @@ present in alpha25 / absent in alpha23, not attributed to a specific release.
 | **Data maps & functions** | a24/25† | DSL `remoteDataMap { }` → `RcDataMap`, `lookupText/Float/Int/Boolean(key: String \| RcText)`, `remoteFunction((RcFloat) -> RcFloat)` | Typed key-value maps with **dynamic keys** (`RcText`) and reusable single-variable float functions. |
 | **Event handler** | op alpha20, rename alpha24, DSL† | `EVENT_ACTION = 100` → `MODIFIER_EVENT_HANDLER = 100`; `Modifier.onEvent(type, filter, flags, dataIds, condition) { actions }`; `core/events/EventManager` | Dispatched events matched by type + metadata; payload indices mapped to float variables; optional RPN condition; nested actions. Who dispatches what needs a PoC. |
 | **Clip path** | alpha25 | `MODIFIER_CLIP_PATH = 109`; `RcScope.clipPath(RcPath)`, `writer.addClipPathModifier`, `PathShape` | Clip to an arbitrary path (beyond Rect/RoundedRect; the only procedural "New Feature" in the official alpha25 notes). |
-| **3D scenes** | alpha24 | ops 110–120 (`DEFINE_MESH_3D`, `SET_CAMERA_3D`, `MATRIX_3D_OP`, `DRAW_MESH_3D`, `PAINT_3D_STATE`, `SET_LIGHTS_3D`, `MESH_EXPRESSION_3D`, `SET_TEXTURE_3D`, `MESH_PRIMITIVE_3D`) + `VECTOR_EXPRESSION = 116`; DSL `scene3D { }` (`RcScene3DScope.kt`), `RcVec.kt` | Software 3D in `remote-core` (`operations/d3/*`, `Paint3DContext`): perspective/ortho cameras, ambient/directional/point lights, materials/textures, ~25 primitive builders (cube, sphere, torus, capsule, lathe, sweep, extruded path/arc/sector/…), mesh expressions (cylinder/sphere/surface/general). Composites onto the canvas; declared on `RcScope` (not only canvas scope) so it also works inside `particlesLoop`/`impulse` → **3D particle systems**. `@ExperimentalRemoteCreationApi`. |
+| **3D scenes** | opcodes alpha24, code alpha25 | ops 110–120 (`DEFINE_MESH_3D`, `SET_CAMERA_3D`, `MATRIX_3D_OP`, `DRAW_MESH_3D`, `PAINT_3D_STATE`, `SET_LIGHTS_3D`, `MESH_EXPRESSION_3D`, `SET_TEXTURE_3D`, `MESH_PRIMITIVE_3D`) + `VECTOR_EXPRESSION = 116`; DSL `scene3D { }` (`RcScene3DScope.kt`), `RcVec.kt` | Software 3D in `remote-core` (`operations/d3/*`, `Paint3DContext`): perspective/ortho cameras, ambient/directional/point lights, materials/textures, ~25 primitive builders (cube, sphere, torus, capsule, lathe, sweep, extruded path/arc/sector/…), mesh expressions (cylinder/sphere/surface/general). Composites onto the canvas; declared on `RcScope` (not only canvas scope) so it also works inside `particlesLoop`/`impulse` → **3D particle systems**. `@ExperimentalRemoteCreationApi`. |
 | **Paths** | a24/25† | DSL `rMoveTo/rLineTo/rCubicTo/rQuadTo/rConicTo`, `conicTo`, `pathDash`/`dash`/`clearPathEffect`, `parseAvdPathData(+ToBase)` | Relative + conic path commands, dash effects, and an **AVD path-data parser** in the procedural DSL. The RC JSON `PathParser` is separate and still limited (spike note 10 unchanged). |
 | **Particles / sound** | a24/25† | `addSound` → `remoteSound`, `soundExpression` → `remoteSoundExpression`; new `particleIndex`, `particlesLoopVec`, `particlesComparisonVec`, `particleValueArrays` | Vectorized particle loops/comparisons (T-022 group). |
 | **CustomComponent** | a24/25† | `Custom(config, properties)` → `CustomComponent(config, modifier, properties: List<RcCustomProperty>, content)` | Native-view hosting now takes a modifier and children; `@ExperimentalRemoteCreationApi`. |
@@ -843,6 +843,16 @@ our documents keep the legacy engine (see "alpha25 → alpha26").
     opens and `inputText` goes nowhere (use `"<label> field"`); Maestro `hideKeyboard` sends BACK
     (pops the screen), so commit an RC editor by tapping a label instead.
 
+41. **Every endless animation slows down to about 8 frames a second after 3 seconds** (verified alpha26,
+    2026-12-23, T-105: published `Limiter.java`, `Limits.java`, `RemoteComposeView.java` + emulator). The View
+    player draws at most 60 frames a second and at most 10 on average over 10 s
+    (`Limits.DEFAULT_MAX_AVG_FPS`): after 100 frames in that window every repaint waits 100 ms. A touch
+    empties the window (`touchBoost`). Measured with a screen value that `animate`s in a loop and turns a 3D
+    model, frames in consecutive seconds: 28, 30, 30, 13, 8, 8, 8, 7. It holds for every loop (`values` with
+    `animate`, T-020), not only for 3D. `RemoteComposePlayer.setMaxAvgFps` raises it, but every new document
+    sets it back to the default (`setDefaultMaxAvgFps`: a static field, so for all players of the app).
+    `sdk-android` changes neither.
+
 ## RC JSON (`RemoteComposeJsonParser`) — spike for custom components (verified alpha23, 2026-11-26)
 
 Spike code: branch `spike/rc-json-fragment` (`compat-tests/.../RcJsonFragmentSpikeTest.kt`), run on
@@ -960,6 +970,63 @@ and running animations stay.
 - Transport is ours (RC has none): the PoC used Ktor `webSocket` (server) and Ktor client with the
   **OkHttp** engine (the `Android` engine has no WebSocket support) →
   [ADR 0029](decisions/0029-live-screens-websocket-data-updates.md).
+
+---
+
+## 3D scenes (verified alpha26, 2026-12-23, T-105)
+
+Read in the published sources (`remote-core` `operations/d3/`, `Paint3DContext`; `remote-player-core`
+`JavaPaint3DContext`; `remote-creation-core` `RcScene3DScope.kt`) and run with the real player under Robolectric and
+on the emulator. The upstream specification is `remote-core/doc/PROTOCOL_3D.md` on androidx-main. We use it in
+`sdk-server` `render/Model3d.kt` ([ADR 0070](decisions/0070-3d-models-from-glb-files.md)).
+
+- **Since alpha25.** The published alpha24 jars have the opcode numbers and none of the classes: an alpha24 player
+  refuses the document ("Unknown operation encountered"). Only the experimental profiles allow them; ours (513) does.
+- **Triangle meshes, no model files:** there is no glTF or OBJ loader, no vertex colors, skins or animation. A mesh
+  is `int` indices, positions, optional normals (without them every triangle is flat) and optional texture
+  coordinates, all literal numbers: 32 bytes per vertex with both, 12 per triangle, at most a million of each.
+- **Conventions:** right-handed, +Y up, the camera looks along −Z, counter-clockwise triangles face the viewer,
+  matrices are column-major, angles are radians. A positive turn around +Y moves the front to the right.
+- **Order:** `clearDepth` starts a scene and setting the camera resets the model matrix. Lights gather in the
+  `scene3D` block and are written with the next `drawMesh`: call `clearLights()` before another set. Mesh ids are a
+  table of their own, apart from variable ids. Transparent meshes (`RcMeshMode.Transparent`) write no depth: draw
+  them last.
+- **The camera's `aspect`** is a plain `Float` in the DSL, but the player accepts a variable there:
+  `(w / h).flush().toFloat()` follows the size on the device.
+- **Light:** a set without an ambient light gets 0.2 of white. Ambient light 1.0 alone shows the plain colors. The
+  highlight is Blinn-Phong; strength 0 = matte. `color` multiplies the texture.
+- **Textures:** one at a time, the nearest pixel, v = 0 is the **bottom** row (glTF counts from the top), nothing
+  repeats outside 0..1 (clamped), alpha 0 is a hole. They count in the 20 MB of `MAX_BITMAP_MEMORY`.
+- **Data updates** (ADR 0029) cannot change a mesh or a texture; an angle that is a float constant with an id can
+  change. Every `remoteFloat(v)` gets an id of its own in alpha26, equal or not (only integers are shared).
+- **Drag:** `STOP_GENTLY` and `STOP_NOTCHES_EVEN` run on after a flick in the same way, the second to a whole notch.
+
+**It draws on the CPU, in every frame that repaints the document**, also while the page scrolls and when the model is
+scrolled off the screen (only invisible components are skipped). Drawing time per frame on the emulator (arm64 on
+Apple silicon, `-gpu host`), a model 1080 px wide and 320 dp high, median while dragging / scrolling; a mid-range
+phone is slower (not measured):
+
+| Triangles | Draw time | Document, raw / gzip |
+|---|---|---|
+| 5,000 | 6.6 / 5.9 ms | 128 / 64 KB |
+| 10,000 | 7.8 / 7.2 ms | |
+| 15,500 (DamagedHelmet, 1024 px texture) | 11.2 / 11.6 ms | 954 / 580 KB |
+| 20,000 | 11.2 / 10.3 ms | 682 / 298 KB (textured) |
+| 49,000 | 22.8 / 20.7 ms (39–44 fps) | 1,205 / 602 KB |
+
+A frame has 16.7 ms, so `sdk-server` warns above 20,000 triangles and refuses more than 50,000. A model that turns by
+itself hits the player's frame limit (behavior 41).
+
+**The web player** (rc-players 4.21.1, `/play` and the panel's interactive preview, checked in Chromium):
+
+- 3D is an extension: without `?extensions=3d` in the address of its page the document is refused.
+- It runs 3D operations only inside a canvas. A mesh defined at document level (`global { scene3D { … } }`), which
+  Android accepts, is left out without an error, and nothing is drawn.
+- It refuses the **whole document** when a `TouchExpression` outside a scroll stops with `STOP_GENTLY`; notches are
+  accepted, but there a drag ends without running on.
+- It knows neither ambient light, nor double-sided and transparent meshes (source): it always adds 0.2 of white, so a
+  scene lit only by an ambient light is dark there, and a surface has no back.
+- The Swift player of the iOS sample has no switch for extensions (source), so it cannot open a screen with a model.
 
 ---
 

@@ -47,8 +47,9 @@ object ComposeCastMcp {
         asks. Data sources (`data`) are configured in the admin panel: you see their names only, and
         the server keeps them unchanged on save.
         A whole app: create_app (server admin tokens), set_brand, save_component + publish_component
-        for custom components, add_media / copy_media for images (use the returned `/media/<id>`),
-        screens as above, set_home_screen and set_navigation once the screens are published.
+        for custom components, add_media / copy_media for images and 3D models (use the returned
+        `/media/<id>`), screens as above, set_home_screen and set_navigation once the screens are
+        published.
     """.trimIndent()
 
     fun server(authoring: ScreenAuthoring, caller: AgentCaller, version: String = "dev"): Server = Server(
@@ -344,7 +345,7 @@ object ComposeCastMcp {
         }
         tool(
             "list_media",
-            "The app's images: id, url to use in screens (`/media/<id>`), type, size, description.",
+            "The app's images and 3D models: id, url to use in screens (`/media/<id>`), type, size, description.",
             schema(required = emptyList()) { app() },
         ) { args ->
             json(
@@ -435,11 +436,11 @@ object ComposeCastMcp {
         ) { args -> checkResult(authoring.writable(args).building().publishComponent(args.string("id")), "Published.") }
         tool(
             "add_media",
-            "Stores an image (PNG, JPEG or WebP, at most 5 MB) in the app's media; returns the url to use " +
-                "in screens (`/media/<id>`).",
+            "Stores an image (PNG, JPEG or WebP) or a 3D model (.glb), at most 5 MB, in the app's media; " +
+                "returns the url to use in screens (`/media/<id>`).",
             schema(required = listOf("base64")) {
-                put("base64", prop("string", "The image file, base64-encoded"))
-                put("description", prop("string", "What the image shows (optional)"))
+                put("base64", prop("string", "The file, base64-encoded"))
+                put("description", prop("string", "What it shows (optional)"))
                 app()
             },
             changes,
@@ -453,9 +454,9 @@ object ComposeCastMcp {
         }
         tool(
             "copy_media",
-            "Copies an image from another app on this server into this app's media (same id and url).",
+            "Copies an image or 3D model from another app on this server into this app's media (same id and url).",
             schema(required = listOf("from_app", "id")) {
-                put("from_app", prop("string", "Slug of the app that has the image"))
+                put("from_app", prop("string", "Slug of the app that has it"))
                 put("id", prop("string", "Media id, e.g. `img-1a2b3c.jpg` (list_media)"))
                 app()
             },
@@ -504,7 +505,7 @@ object ComposeCastMcp {
     }
 
     private fun mediaResult(result: MediaResult): CallToolResult =
-        result.url?.let { text("Stored. Use \"$it\" as the image url in screens.") }
+        result.url?.let { text("Stored. Use \"$it\" as the url in screens.") }
             ?: error(result.problems.joinToString("\n").ifBlank { "Not stored." })
 
     private fun Server.tool(

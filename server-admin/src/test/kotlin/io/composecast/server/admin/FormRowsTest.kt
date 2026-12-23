@@ -74,4 +74,14 @@ class FormRowsTest {
         )
         assertEquals("marquee", rows[rowEnd + 1]["path"])
     }
+
+    @Test
+    fun `a 3D model's rotation has help of its own and its dragging can be switched off (T-105)`() {
+        val rows = formRows(FormSchema.componentFields("model3d")!!, { null })
+        fun row(path: String) = rows.first { it["path"] == path }
+        assertEquals(FIELD_HELP["model3d.rotation"], row("rotation")["help"])
+        assertEquals(FIELD_HELP["rotation"], row("modifier.rotation")["help"], "the modifier's stays")
+        assertEquals("choice", row("dragToRotate")["input"], "a checkbox could not save false")
+        assertEquals(listOf("true", "false"), row("dragToRotate")["options"])
+    }
 }

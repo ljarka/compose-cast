@@ -161,6 +161,34 @@ Drawn on a Remote Compose canvas, sized from the component's width, so they scal
   `"radial"` from center to farthest corner). Brand color tokens switch live in Light/Dark mode.
   Paints inside the component's clip shape under its children.
 
+### 3D models (T-105, [ADR 0070](decisions/0070-3d-models-from-glb-files.md))
+
+```json
+{ "type": "model3d", "url": "https://example.com/chair.glb", "alt": "Oak chair", "rotation": "{{values.turn}}",
+  "modifier": { "height": 320 } },
+{ "type": "slider", "controls": "turn" }
+```
+- `url`: a **`.glb`** file (binary glTF 2.0) of at most 20 MB, or `/media/<id>` of a stored one (5 MB). The server
+  reads it and puts its triangles and textures into the document; the app needs no 3D library.
+- `rotation`: degrees around the vertical axis, a number (`90` or `"90"`) or a binding. At 0, the default, the front
+  of the model faces the user; more turns it to the right. `{{values.x}}` and `{{host.x}}` turn it on the device.
+- `dragToRotate`: `false` = a sideways drag does not turn the model (it does by default). A vertical drag scrolls the
+  page and a tap still runs `modifier.action`.
+- `alt`: what screen readers say, and what is shown when the file cannot be (the server log has the reason).
+- The whole model is always in view, full width × 240 dp unless the modifier says otherwise, on a transparent
+  background.
+- **How big:** up to **20,000 triangles** turn smoothly. A model with more gets a warning in the server log, one with
+  more than 50,000 is not shown: simplify it, e.g. with Blender's Decimate modifier. Textures are scaled down to
+  1024 px and share the document's 18 MB of bitmaps with the images. The triangles are part of the document
+  (20,000 ≈ 0.7 MB), so keep models off screens that must open fast.
+- **Shown:** meshes in their default pose, base color and its texture, transparency, `KHR_materials_unlit`, a
+  highlight from the roughness. **Left out:** animations, morph targets, vertex colors, emissive, normal and metallic
+  maps, the file's cameras and lights. **Not readable:** Draco or meshopt compression, KTX2, WebP or AVIF textures,
+  data in separate files.
+- A model that turns by itself (a value with `animate`) runs at about 8 frames a second after 3 seconds: the player
+  slows down every endless animation.
+- Needs a player with RC `1.0.0-alpha25` or newer; older apps receive HTTP `426`, as with `textField`.
+
 ### On-device stateful controls (T-017)
 
 Switch locally on the device via `StateLayout` with zero server round-trips. Optional `controls`

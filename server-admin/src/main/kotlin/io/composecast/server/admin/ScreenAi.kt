@@ -100,6 +100,7 @@ internal object ScreenAi {
         - text: text, style (body|caption|h1|h2|h3), color, fontWeight, fontSize, textAlign, maxLines, overflow, marquee.
         - image: url, alt, contentScale (fit|crop|fillBounds|fillWidth|fillHeight|inside|none), alpha, aspectRatio.
         - icon: url, alt, size. divider: thickness, color. spacer: height.
+        - model3d: a 3D model the user can turn with a finger; url of a .glb file (only one the user gave or the screen already has, never an invented one), alt, optional rotation (degrees, or "{{values.name}}" of a slider), dragToRotate (default true).
         - button: label, action object (navigate with screen/params, open_url with url, reload, track with event/params), variant (filled|outlined|text|expressive: a pill that morphs while pressed), icon.
         - card: children, spacing. column: children, horizontalAlignment, verticalArrangement, spacing, collapsible.
         - row: children, horizontalArrangement, verticalAlignment, spacing, collapsible.

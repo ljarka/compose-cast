@@ -1104,7 +1104,8 @@
         const density = Number((w / 411).toFixed(4));
         if (!interactivePlayer) {
           interactivePlayer = window.RcCmp.createPlayer(interactiveHost, {
-            playerUrl: "/admin/rc-player/${rcPlayerVersion}/index.html",
+            // 3D operations are opt-in in this player (model3d, T-105).
+            playerUrl: "/admin/rc-player/${rcPlayerVersion}/index.html?extensions=3d",
             width: w,
             height: h,
             density: density,

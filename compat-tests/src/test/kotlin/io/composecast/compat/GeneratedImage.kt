@@ -8,9 +8,10 @@ import java.awt.image.BufferedImage
 import java.io.ByteArrayOutputStream
 import javax.imageio.ImageIO
 
-/** Deterministic stand-in for remote images: a gradient in the demo brand colors. */
+/** Deterministic stand-in for remote images: a gradient in the demo brand colors; a mug for 3D models. */
 internal object GeneratedImage : ImageLoader {
     override fun load(url: String): ByteArray {
+        if (url.endsWith(".glb")) return GeneratedModel.load()
         val image = BufferedImage(800, 400, BufferedImage.TYPE_INT_RGB)
         with(image.createGraphics()) {
             setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON)

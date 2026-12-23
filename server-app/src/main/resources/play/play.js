@@ -202,6 +202,8 @@ async function play(bytes) {
   const host = $("host");
   if (!player) {
     player = RcCmp.createPlayer(host, {
+      // 3D operations are opt-in in this player (model3d, T-105); its page lies next to its script.
+      playerUrl: new URL("index.html?extensions=3d", $("player").src).href,
       width: host.clientWidth, height: host.clientHeight, density: 1, theme: dark ? "dark" : "light",
       lenient: true, handoffDelayMs: 0, onEvent,
     });

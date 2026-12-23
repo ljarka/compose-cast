@@ -62,6 +62,9 @@ public object Documents {
     /** The decoded operation tree, as `/screens/{id}/debug` shows it. */
     public fun describe(document: ByteArray): String = RemoteComposeRenderer.describe(document)
 
-    /** What a data update cannot change; equal for a full document and its data updates (ADR 0029). */
+    /**
+     * What a data update cannot change; equal for a full document and its data updates (ADR 0029),
+     * except on a screen with a 3D model: its data updates leave the meshes and textures out.
+     */
     public fun structure(document: ByteArray): String = RemoteComposeRenderer.structure(document)
 }

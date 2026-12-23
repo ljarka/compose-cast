@@ -1,0 +1,71 @@
+{
+  "id": "model3d",
+  "title": "3D model",
+  "padding": 16,
+  "values": {
+    "turn": {
+      "default": "35",
+      "min": -180.0,
+      "max": 180.0
+    }
+  },
+  "components": [
+    {
+      "type": "text",
+      "text": "RC primitives: a mesh, camera and lights in a 3D scene the player draws; a TouchExpression turns it.",
+      "style": "caption"
+    },
+    {
+      "type": "spacer"
+    },
+    {
+      "type": "card",
+      "children": [
+        {
+          "type": "model3d",
+          "url": "https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/6927e3f720516e33929f0361d564a2c075f4b3d2/Models/Fox/glTF-Binary/Fox.glb",
+          "alt": "Low-poly fox",
+          "rotation": "{{values.turn}}",
+          "modifier": {
+            "height": 320
+          }
+        },
+        {
+          "type": "slider",
+          "controls": "turn"
+        },
+        {
+          "type": "text",
+          "text": "Drag the model sideways or move the slider: {{values.turn | round}}°",
+          "style": "caption",
+          "textAlign": "center",
+          "modifier": {
+            "width": "fill"
+          }
+        }
+      ],
+      "spacing": 12
+    },
+    {
+      "type": "spacer",
+      "height": 12
+    },
+    {
+      "type": "text",
+      "text": "One .glb file, read on the server",
+      "style": "h3"
+    },
+    {
+      "type": "text",
+      "text": "The app gets triangles and a texture in the document: no 3D library and no file to download."
+    },
+    {
+      "type": "spacer"
+    },
+    {
+      "type": "text",
+      "text": "Model: Fox by PixelMannen (CC0), rigged by tomkranis, converted by @AsoboStudio and @scurest (CC BY 4.0), from the Khronos glTF sample assets.",
+      "style": "caption"
+    }
+  ]
+}

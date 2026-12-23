@@ -113,13 +113,13 @@ interface AppBuilding {
     /** Publishes the draft of custom component [id]: screens can use it at once. */
     fun publishComponent(id: String): CheckResult = unsupported()
 
-    /** The app's media (images served at `/media/<id>`, relative to the app). */
+    /** The app's media (images and 3D models served at `/media/<id>`, relative to the app). */
     fun media(): List<MediaSummary> = emptyList()
 
-    /** Stores an image (PNG, JPEG or WebP bytes) in the app's media. */
+    /** Stores an image (PNG, JPEG or WebP bytes) or a 3D model (`.glb`) in the app's media. */
     fun addMedia(bytes: ByteArray, description: String): MediaResult = MediaResult(null, listOf("No media here."))
 
-    /** Copies image [id] from app [fromApp] into this app's media under the same id. */
+    /** Copies media [id] from app [fromApp] into this app's media under the same id. */
     fun copyMedia(fromApp: String, id: String): MediaResult = MediaResult(null, listOf("No media here."))
 
     /** A server without these features: every write is refused. */
@@ -140,7 +140,7 @@ data class MediaSummary(
     val description: String,
 )
 
-/** A stored image: [url] to use in screens (`/media/<id>`), or [problems]. */
+/** A stored image or 3D model: [url] to use in screens (`/media/<id>`), or [problems]. */
 data class MediaResult(val url: String?, val problems: List<String> = emptyList())
 
 data class AppSummary(val slug: String, val name: String, val isDefault: Boolean, val role: String)

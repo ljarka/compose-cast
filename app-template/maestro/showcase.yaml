@@ -49,6 +49,13 @@ appId: io.composecast.demo
 - assertVisible: ".*RC primitives: named USER: variables.*"
 - pressKey: back
 - scrollUntilVisible:
+    element: "3D model"
+    direction: DOWN
+- tapOn: "3D model"
+- assertVisible: ".*RC primitives: a mesh, camera and lights.*"
+- assertVisible: "Low-poly fox"
+- pressKey: back
+- scrollUntilVisible:
     element: "Live"
     direction: DOWN
 - tapOn: "Live"

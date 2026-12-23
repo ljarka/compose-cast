@@ -38,7 +38,7 @@ built: [specs/tech-stack.md](specs/tech-stack.md) · what comes next: [specs/roa
 
 | DivKit concept | Remote Compose primitive (alpha) | compose-cast |
 |---|---|---|
-| Element tree (containers, text, image) | `Column`/`Row`/`Box`/`Flow`, `Text`, `Image`, `Canvas` | Text, Image, Button, Icon, Divider, Card, Column/Row/Box, Flow, grids, galleries + modifiers ✅; Canvas: `gauge`, `sparkline`, `kpi` ✅; charts ⏳ |
+| Element tree (containers, text, image) | `Column`/`Row`/`Box`/`Flow`, `Text`, `Image`, `Canvas` | Text, Image, Button, Icon, Divider, Card, Column/Row/Box, Flow, grids, galleries + modifiers ✅; Canvas: `gauge`, `sparkline`, `kpi` ✅; 3D models (`.glb`) ✅; charts ⏳ |
 | Templates | Server-side Kotlin functions; RC macros (`defineMacro`/`inflate`) | Whole-app templates in the admin (News, Shop, Events, Weather, Blank) ✅; component templates ⏳ |
 | Variables & expressions | Named variables, on-device float/text expressions | Used internally for dp/sp; DSL ⏳ |
 | States | `StateLayout` + local value-change actions | `expandable` ✅; general states & tabs ⏳ |
@@ -179,7 +179,8 @@ What the demo screens demonstrate, per RC capability group (full matrix with gol
 | Canvas (gauges, charts, designer) | ✅ `dashboard`, `custom` |
 | Dynamic & host values | ✅ `dashboard`, `interactive`, `host` (clock/conditions ⏳ T-020) |
 | Text input / native views | ✅ `textField` (RC `TextInputLayout`, T-021); `CustomComponent` deferred |
-| Exotic (3D, particles, sound, macros) | ⏳ T-022 |
+| 3D models | ✅ `model3d` (`.glb` files, turned with a finger or by a value, T-105) |
+| Exotic (3D primitives, particles, sound, macros) | ⏳ T-022 |
 
 ### Performance
 
@@ -221,6 +222,7 @@ val registry = composeCast {
         title = "Home"
         text("Welcome to ComposeCast", style = "h1")   // h1 | h2 | h3 | body | caption
         image("https://picsum.photos/400/200", alt = "Hero image")
+        model3d("https://example.com/chair.glb", alt = "Oak chair")   // turned with a finger
         expandable("How it works") { text("Toggled locally on the device — no server request.") }
         button("Get started", action = "navigate:onboarding")
         row(spacing = 12) {                                // column | row | box (ADR 0020)

@@ -32,16 +32,16 @@ import kotlin.math.sqrt
 internal const val MAX_DOCUMENT_BITMAP_BYTES: Long = 18L * 1024 * 1024
 
 /**
- * Resolves all unique image URLs referenced by [screen] and downscales them uniformly if their
- * combined uncompressed RGBA footprint would exceed [maxBytes]. Returns the per-render image
- * lookup so repeated URLs still share one [EncodedImage] instance (deduplicated by RC writer).
+ * Resolves all the bitmaps of a document ([urls]: image URLs and the textures of 3D models) and
+ * downscales them uniformly if their combined uncompressed RGBA footprint would exceed [maxBytes].
+ * Returns the per-render image lookup so repeated URLs still share one [EncodedImage] instance
+ * (deduplicated by RC writer).
  */
 internal fun prepareDocumentImages(
-    screen: ScreenDefinition,
+    urls: Set<String>,
     maxBytes: Long = MAX_DOCUMENT_BITMAP_BYTES,
     fetch: (String) -> EncodedImage?,
 ): (String) -> EncodedImage? {
-    val urls = collectImageUrls(screen.components)
     if (urls.isEmpty()) return fetch
     val resolved = linkedMapOf<String, EncodedImage>()
     for (url in urls) {
@@ -111,7 +111,7 @@ private val PLACEHOLDER_PNG: ByteArray = ByteArrayOutputStream().also { out ->
 private const val DEFAULT_CLIENT_WRAP_WIDTH_DP = 160
 private const val DEFAULT_CLIENT_IMAGE_HEIGHT_RATIO = 9f / 16f
 
-private fun collectImageUrls(components: List<Component>): Set<String> {
+internal fun collectImageUrls(components: List<Component>): Set<String> {
     val urls = linkedSetOf<String>()
     fun walk(list: List<Component>) {
         for (c in list) {

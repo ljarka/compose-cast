@@ -184,6 +184,7 @@ private fun componentSummary(components: List<Component>): List<String> {
                 is Component.Repeat -> labels += "List"
                 is Component.Card -> labels += "Card"
                 is Component.Image -> labels += "Image"
+                is Component.Model3d -> labels += "3D model"
                 is Component.Button -> labels += "Button"
                 is Component.Kpi -> labels += "KPI"
                 is Component.Gauge -> labels += "Gauge"

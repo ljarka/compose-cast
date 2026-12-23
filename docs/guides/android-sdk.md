@@ -505,8 +505,9 @@ answers **426 Upgrade Required** when the screen needs a newer player
 only use older operations keep working on installed apps.
 
 Requests also carry `X-Composecast-Player-Version` — the RC release the SDK was built with
-(T-072). Gating individual newer document operations per client version (the API level alone
-cannot tell alpha23 from alpha25) arrives with T-021.
+(T-072), because the API level alone cannot tell alpha23 from alpha25. A screen with a `textField` or a
+`model3d` needs alpha25; an app with an older player gets the same **426** for it
+([ADR 0056](../decisions/0056-text-input-and-rc-version-gate.md)).
 
 ## Run the sample
 

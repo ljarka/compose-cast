@@ -202,8 +202,15 @@ internal class BoundScreen(val definition: ScreenDefinition, private val fetcher
 
     private fun bindComponent(c: Component, roots: Map<String, JsonElement>): List<Component> = when (c) {
         is Component.Text -> listOf(c.copy(text = render(c.text, roots), modifier = bindModifier(c.modifier, roots)))
-        is Component.Image -> bindImage(c, roots)
-        is Component.Icon -> bindIcon(c, roots)
+        is Component.Image -> withUrl("image", c.url, roots) {
+            c.copy(url = it, alt = render(c.alt, roots), modifier = bindModifier(c.modifier, roots))
+        }
+        is Component.Icon -> withUrl("icon", c.url, roots) {
+            c.copy(url = it, alt = render(c.alt, roots), modifier = bindModifier(c.modifier, roots))
+        }
+        is Component.Model3d -> withUrl("model3d", c.url, roots) { url ->
+            c.bound(url, { render(it, roots) }, bindModifier(c.modifier, roots))
+        }
         is Component.Divider -> listOf(c.copy(modifier = bindModifier(c.modifier, roots)))
         is Component.Card ->
             listOf(c.copy(children = bindComponents(c.children, roots), modifier = bindModifier(c.modifier, roots)))
@@ -325,22 +332,17 @@ internal class BoundScreen(val definition: ScreenDefinition, private val fetcher
         return rows + bindComponents(c.empty, roots).map { it.showIfHost(count, below = 1f) }
     }
 
-    private fun bindImage(c: Component.Image, roots: Map<String, JsonElement>): List<Component> {
-        val url = render(c.url, roots)
-        if (url.isBlank()) {
-            warnOnce("image:${c.url}") { "Screen '$id': image url '${c.url}' is empty after binding; skipped" }
-            return emptyList()
-        }
-        return listOf(c.copy(url = url, alt = render(c.alt, roots), modifier = bindModifier(c.modifier, roots)))
-    }
-
-    private fun bindIcon(c: Component.Icon, roots: Map<String, JsonElement>): List<Component> {
-        val url = render(c.url, roots)
-        if (url.isBlank()) {
-            warnOnce("icon:${c.url}") { "Screen '$id': icon url '${c.url}' is empty after binding; skipped" }
-            return emptyList()
-        }
-        return listOf(c.copy(url = url, alt = render(c.alt, roots), modifier = bindModifier(c.modifier, roots)))
+    /** The [component] with its bound url; without one it is left out (a list item may have no picture). */
+    private inline fun withUrl(
+        type: String,
+        template: String,
+        roots: Map<String, JsonElement>,
+        component: (url: String) -> Component,
+    ): List<Component> {
+        val url = render(template, roots)
+        if (url.isNotBlank()) return listOf(component(url))
+        warnOnce("$type:$template") { "Screen '$id': $type url '$template' is empty after binding; skipped" }
+        return emptyList()
     }
 
     private fun bindTextField(c: Component.TextField, roots: Map<String, JsonElement>): List<Component> = listOf(
@@ -630,3 +632,6 @@ private fun Component.Donut.bound(render: (String) -> String, modifier: Modifier
     caption = render(caption),
     modifier = modifier,
 )
+
+private fun Component.Model3d.bound(url: String, render: (String) -> String, modifier: Modifier): Component.Model3d =
+    copy(url = url, alt = render(alt), rotation = render(rotation), modifier = modifier)
