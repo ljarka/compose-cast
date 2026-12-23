@@ -21,6 +21,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import java.util.Base64
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -56,6 +57,13 @@ class McpEndpointTest {
             CheckResult(emptyList()).also { navigation = json }
         } else {
             CheckResult(listOf("items: missing"))
+        }
+
+        var mediaSize = 0
+
+        override fun building() = object : AppBuilding by AppBuilding.Unsupported {
+            override fun addMedia(bytes: ByteArray, description: String) =
+                MediaResult("/media/file").also { mediaSize = bytes.size }
         }
 
         val traces = mutableListOf(
@@ -199,6 +207,14 @@ class McpEndpointTest {
         assertEquals("Navigation published.", call("editor", "set_navigation", """{"json":$nav}""").text())
         assertTrue("\"icon\":\"home\"" in call("viewer", "get_navigation", "{}").text())
         assertEquals(listOf("news"), authoring.published)
+    }
+
+    @Test
+    fun `add_media takes a file of 5 MB, a third more in base64`() = mcpTest {
+        val file = ByteArray(5 * 1024 * 1024)
+        val base64 = Base64.getEncoder().encodeToString(file)
+        assertTrue("/media/file" in call("editor", "add_media", """{"base64":"$base64"}""").text())
+        assertEquals(file.size, authoring.mediaSize)
     }
 
     @Test

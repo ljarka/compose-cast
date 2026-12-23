@@ -38,7 +38,10 @@ fun Route.mcpEndpoint(path: String, version: String = "dev", authenticate: suspe
             val session = authenticate(call) ?: return@post
             val server = ComposeCastMcp.server(session.authoring, session.caller, version)
             val transport = StreamableHttpServerTransport(
-                StreamableHttpServerTransport.Configuration(enableJsonResponse = true),
+                StreamableHttpServerTransport.Configuration(
+                    enableJsonResponse = true,
+                    maxRequestBodySize = MAX_REQUEST_BYTES,
+                ),
             ).also { it.setSessionIdGenerator(null) }
             val serverSession = server.createSession(transport)
             try {
@@ -51,6 +54,9 @@ fun Route.mcpEndpoint(path: String, version: String = "dev", authenticate: suspe
         get { call.methodNotAllowed() }
         delete { call.methodNotAllowed() }
     }
+
+/** Room for the largest file of `add_media`: 5 MB, a third more in base64. The SDK's own limit is 4 MB. */
+private const val MAX_REQUEST_BYTES = 8L * 1024 * 1024
 
 private suspend fun ApplicationCall.methodNotAllowed() {
     response.header(HttpHeaders.Allow, "POST")
