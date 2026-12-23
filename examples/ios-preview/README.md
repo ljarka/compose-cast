@@ -50,8 +50,11 @@ Select an iPhone Simulator and press **Run (⌘R)**.
   `/screens/<id>/live` over WebSocket and update automatically while the app is active.
 - **Live links and publishes** (`/updates`, [ADR 0065](../../docs/decisions/0065-live-links-and-updates.md)): the
   app starts over when the link shows another app and reloads in place after a publish.
-- **Events** go to `POST /events` ([ADR 0067](../../docs/decisions/0067-app-events-to-a-webhook.md)); a text input is
-  asked for in an alert, because the player does not report typed text.
+- **Text inputs** (`textField`, [ADR 0056](../../docs/decisions/0056-text-input-and-rc-version-gate.md)) are edited in
+  place: `configureTextInput` of the player's controller (`Sources/TextInputs.swift`) turns that on and reports the
+  text, which replaces `{{inputs.x}}` in the document's actions. A new document closes the keyboard and loses the tap in
+  progress, so a new version of a screen (live data, a publish) waits until the user has finished; the typed text stays.
+- **Events** go to `POST /events` ([ADR 0067](../../docs/decisions/0067-app-events-to-a-webhook.md)).
 - **Show preview controls** off (Server settings, or the iOS Settings app) hides everything but the server's
   screens, for a phone on a stand. On a real iPhone set your team in Xcode and `CODE_SIGNING_ALLOWED` to `YES`.
 - Optional scheme environment variables (override the saved URL/screen):

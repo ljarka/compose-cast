@@ -86,31 +86,15 @@ func sendEvent(serverUrl: String, name: String, args: [String: String], screen: 
   return (try? JSONDecoder().decode(AppEventReply.self, from: data))?.action
 }
 
-/// Parses the wire form `name?key=value&…` of an action (percent-encoded like `ActionCodec`).
+/// Parses the wire form `name?key=value&…` of an action (URL-encoded by `ActionCodec`: a space is `+`).
 func parseWireAction(_ text: String) -> (name: String, params: [String: String]) {
+  func decode(_ side: Substring) -> String? { side.replacing("+", with: " ").removingPercentEncoding }
   let parts = text.split(separator: "?", maxSplits: 1, omittingEmptySubsequences: false)
   var params: [String: String] = [:]
   for pair in (parts.count > 1 ? parts[1] : "").split(separator: "&") {
     let sides = pair.split(separator: "=", maxSplits: 1, omittingEmptySubsequences: false)
-    guard let key = String(sides[0]).removingPercentEncoding else { continue }
-    params[key] = sides.count > 1 ? String(sides[1]).removingPercentEncoding ?? "" : ""
+    guard let key = decode(sides[0]) else { continue }
+    params[key] = sides.count > 1 ? decode(sides[1]) ?? "" : ""
   }
-  return (String(parts[0]).removingPercentEncoding ?? String(parts[0]), params)
-}
-
-private let inputPattern = "\\{\\{\\s*inputs\\.[\\w-]+\\s*\\}\\}"
-
-func needsInput(_ values: [String: String]) -> Bool {
-  values.values.contains { $0.range(of: inputPattern, options: .regularExpression) != nil }
-}
-
-/// Replaces every `{{inputs.x}}` with [text] (this app asks for one text per action).
-func fillInputs(_ values: [String: String], with text: String) -> [String: String] {
-  values.mapValues { value in
-    var result = value
-    while let range = result.range(of: inputPattern, options: .regularExpression) {
-      result.replaceSubrange(range, with: text.replacingOccurrences(of: "{{", with: "{ {"))
-    }
-    return result
-  }
+  return (decode(parts[0]) ?? String(parts[0]), params)
 }

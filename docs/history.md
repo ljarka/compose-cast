@@ -1388,3 +1388,9 @@ README roadmap's "Etap" numbers.
      T-104. Open: signing, distribution, a real device.
 241. **rc-players 4.19.0 → 4.21.0** (2026-12-22; owner): the admin's interactive preview, `/play` and the iOS
      sample. No code change; checked as described in [remote-compose.md](remote-compose.md#community-players).
+242. **Text inputs work in the iOS sample; rc-players 4.21.0 → 4.21.1** (2026-12-23; owner): the editor we wrote for
+     the Compose player was merged upstream ([#1337](https://github.com/yschimke/rc-players/pull/1337)). Typed text
+     replaces `{{inputs.x}}` in navigation, events and links, as on Android, instead of an alert asking for it. A new
+     version of a screen waits until the user has stopped typing or touching it. Fixed on the way: a version that came
+     under the finger lost the tap, and spaces in an event's arguments arrived as `+` from iOS. `/play` still asks for
+     the text in a dialog and the admin preview only draws the fields.

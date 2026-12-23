@@ -69,7 +69,7 @@ only in admin mode (`COMPOSECAST_MODE=admin`); files mode has no `/admin`.
 
 - **No CDN at runtime** ([ADR 0046](../docs/decisions/0046-vendored-admin-assets.md)): third-party
   scripts/styles are vendored under `admin-assets/vendor/`; the CSP names no external host. Only
-  `RcPlayerAssets.kt` (interactive Wasm preview and `/play`, ~23 MB, `@yschimke/remote-compose-player-cmp` `VERSION` = 4.21.0, built on RC alpha26) fetches from unpkg, on the server, cached per version.
+  `RcPlayerAssets.kt` (interactive Wasm preview and `/play`, ~23 MB, `@yschimke/remote-compose-player-cmp` `VERSION` = 4.21.1, built on RC alpha26) fetches from unpkg, on the server, cached per version.
   Playwright `panel works with the internet cut off` guards it. Inline JS + `'unsafe-inline'` remain (T-078).
 - **Sessions:** the cookie `composecast_admin` holds a random 256-bit token; the `sessions` table
   stores its SHA-256 (a copied database logs nobody in). TTL 7 days, not sliding; logout deletes the

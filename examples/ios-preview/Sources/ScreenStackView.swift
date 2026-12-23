@@ -10,6 +10,17 @@ private struct LiveSessionKey: Equatable {
   let isActive: Bool
 }
 
+/// The document in the player and the text typed into it.
+@MainActor
+private struct ShownDocument {
+  /// The `screenKey` of its screen.
+  let key: String
+  var data: Data
+  /// A newer version that came while the user was busy with this one (`isInUse`).
+  var next: Data?
+  let inputs = TextInputs()
+}
+
 /// One back stack of server screens (a bottom navigation tab, or the whole app without tabs) with
 /// the screen's native toolbar (T-086, ADR 0061) and the Preview app's own controls.
 struct ScreenStackView: View {
@@ -24,29 +35,40 @@ struct ScreenStackView: View {
   let availableScreens: [String]
   let onShowServerSettings: () -> Void
 
-  @Environment(\.colorScheme) private var colorScheme
   @Environment(\.openURL) private var openURL
   @Environment(\.scenePhase) private var scenePhase
   @State private var stack: [String] = []
-  @State private var documentData: Data?
+  /// The previous screen stays until the next one has loaded.
+  @State private var shown: ShownDocument?
+  /// The keyboard is open.
+  @State private var isTyping = false
+  /// A finger is on the screen.
+  @GestureState private var isTouching = false
+  /// It was there a moment ago: a tap on an input opens the keyboard a little later.
+  @State private var wasTouched = false
   @State private var title: String?
   @State private var chrome: ScreenChrome = .default
   @State private var errorMessage: String?
   @State private var lastEvent: String?
   @AppStorage("composecast.showControls") private var showControls = true
-  /// An action waiting for the text of its `{{inputs.x}}`.
-  @State private var pendingInput: ChromeAction?
-  @State private var inputText = ""
   @State private var isLive: Bool = false
   @State private var isLiveConnected: Bool = false
 
   private var screenPath: String { stack.last ?? rootPath }
+  /// A screen opened again from itself is a new one, as on Android.
+  private var screenKey: String { "\(stack.count)|\(screenPath)" }
+  /// A new document would close the keyboard, or take the tap away.
+  private var isInUse: Bool { isTyping || isTouching || wasTouched }
   private var canGoBack: Bool { stack.count > 1 }
   private var toolbar: ScreenToolbar { chrome.toolbar }
 
   var body: some View {
     NavigationStack {
       content
+        // Only notices the finger: the player still gets every tap and scroll.
+        .simultaneousGesture(
+          DragGesture(minimumDistance: 0).updating($isTouching) { _, touching, _ in touching = true }
+        )
         .navigationTitle(title ?? screenId(of: screenPath))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { toolbarContent }
@@ -68,10 +90,25 @@ struct ScreenStackView: View {
         await load(rootPath)
       }
     }
-    .alert("Text", isPresented: askingForText, presenting: pendingInput) { action in
-      TextField("", text: $inputText)
-      Button("OK") { run(action, input: inputText) }
-      Button("Cancel", role: .cancel) {}
+    .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in
+      isTyping = true
+    }
+    .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardDidHideNotification)) { _ in
+      isTyping = false
+    }
+    .task(id: isTouching) {
+      guard !isTouching else {
+        wasTouched = true
+        return
+      }
+      try? await Task.sleep(for: .milliseconds(500))
+      if !Task.isCancelled { wasTouched = false }
+    }
+    .onChange(of: isInUse) { inUse in
+      if !inUse, let next = shown?.next {
+        shown?.data = next
+        shown?.next = nil
+      }
     }
     .onChange(of: refreshToken) { _ in Task { await load(screenPath) } }
     .onChange(of: resetToken) { _ in
@@ -89,23 +126,25 @@ struct ScreenStackView: View {
   }
 
   @ViewBuilder private var content: some View {
-    if let data = documentData {
+    if let shown {
       RemoteComposePlayerView(
-        data: data,
-        // Compatible: draw a document with a text input (its hint is skipped) instead of refusing it.
-        configuration: .init(
-          theme: colorScheme == .dark ? .dark : .light, compatibility: .compatible),
-        onEvent: handleEvent,
+        data: shown.data,
+        controller: shown.inputs.controller,
+        // Like `/play`: what the player does not support is left out, not the whole screen refused.
+        configuration: .init(compatibility: .compatible),
+        onEvent: { handleEvent($0, inputs: shown.inputs) },
         onError: { err in
           errorMessage = "Player error: \(err)"
         }
       )
-      .id("\(serverUrl)|\(screenPath)|\(colorScheme)")
+      // The player itself keeps the input being edited above the keyboard.
+      .ignoresSafeArea(.keyboard)
+      .id(shown.key)
     } else if let errorMessage {
       VStack(spacing: 12) {
         Text(errorMessage).foregroundStyle(.red).multilineTextAlignment(.center).padding()
         HStack(spacing: 16) {
-          Button("Retry") { Task { await load(screenPath) } }
+          Button("Retry", action: reload)
           Button("Change server") { onShowServerSettings() }
         }
       }
@@ -186,9 +225,7 @@ struct ScreenStackView: View {
           Button(id) { push(id) }
         }
       }
-      Button {
-        Task { await load(screenPath) }
-      } label: {
+      Button(action: reload) {
         Label("Reload", systemImage: "arrow.clockwise")
       }
       Button(action: onShowServerSettings) {
@@ -224,18 +261,12 @@ struct ScreenStackView: View {
 
   /// A toolbar action, handled like the same action inside the document.
   private func perform(_ action: ChromeAction) {
-    // The player does not report typed text: ask for it when an action uses it.
-    if needsInput(action.params ?? [:]) || needsInput(action.args ?? [:]) {
-      inputText = ""
-      pendingInput = action
-      return
-    }
     switch action.type {
     case "navigate":
       guard let screen = action.screen else { return }
       push(makeScreenPath(screen, params: action.params ?? [:]))
     case "reload":
-      Task { await load(screenPath) }
+      reload()
     case "open_url":
       if let raw = action.url, let url = URL(string: raw) { openURL(url) }
     case "event":
@@ -258,38 +289,24 @@ struct ScreenStackView: View {
     }
   }
 
-  private var askingForText: Binding<Bool> {
-    Binding(get: { pendingInput != nil }, set: { if !$0 { pendingInput = nil } })
-  }
-
-  private func run(_ action: ChromeAction, input: String) {
-    var filled = action
-    filled.params = action.params.map { fillInputs($0, with: input) }
-    filled.args = action.args.map { fillInputs($0, with: input) }
-    perform(filled)
-  }
-
-  private func handleEvent(_ event: RemoteComposePlayerEvent) {
+  private func handleEvent(_ event: RemoteComposePlayerEvent, inputs: TextInputs) {
     switch event {
     case .namedAction(let name, _):
       lastEvent = "Action: \(name)"
       if name.hasPrefix("navigate:") {
-        let raw = String(name.dropFirst("navigate:".count))
-        let target = parseWireAction(raw)
-        if needsInput(target.params) {
-          perform(ChromeAction(type: "navigate", screen: target.name, params: target.params))
-        } else {
-          push(raw)
-        }
+        let target = parseWireAction(String(name.dropFirst("navigate:".count)))
+        let params = target.params.mapValues(inputs.fill)
+        perform(ChromeAction(type: "navigate", screen: target.name, params: params))
       } else if name.hasPrefix("event:") {
         let event = parseWireAction(String(name.dropFirst("event:".count)))
-        perform(ChromeAction(type: "event", name: event.name, args: event.params))
+        let args = event.params.mapValues(inputs.fill)
+        perform(ChromeAction(type: "event", name: event.name, args: args))
       } else if name == "back" {
         goBack()
       } else if name == "reload" || name == "reload:" {
-        Task { await load(screenPath) }
+        reload()
       } else if name.hasPrefix("open_url:"),
-        let url = URL(string: String(name.dropFirst("open_url:".count)))
+        let url = URL(string: inputs.fill(String(name.dropFirst("open_url:".count))))
       {
         openURL(url)
       }
@@ -352,9 +369,27 @@ struct ScreenStackView: View {
   }
 
   private func show(_ screen: FetchedScreen) {
-    if screen.data != documentData { documentData = screen.data }
+    show(screen.data)
     title = screen.title
     chrome = screen.chrome
+  }
+
+  /// Another screen starts with empty inputs; a new version of this one keeps what was typed.
+  private func show(_ data: Data) {
+    if shown?.key != screenKey {
+      shown = ShownDocument(key: screenKey, data: data)
+    } else if isInUse {
+      shown?.next = data
+    } else {
+      shown?.data = data
+      shown?.next = nil
+    }
+  }
+
+  /// The user asks for a new version, so it does not wait until the keyboard closes.
+  private func reload() {
+    isTyping = false
+    Task { await load(screenPath) }
   }
 
   private func load(_ path: String) async {
@@ -367,7 +402,7 @@ struct ScreenStackView: View {
       if !isLive { isLiveConnected = false }
     } catch {
       guard screenPath == path else { return }
-      documentData = nil
+      shown = nil
       title = nil
       chrome = .default
       switch error {
@@ -400,7 +435,6 @@ struct ScreenStackView: View {
             isLiveConnected = true
             guard case .data(let frameData) = message else { continue }
             guard screenPath == path else { break }
-            if frameData == documentData { continue }
             if isDataUpdateDocument(frameData) {
               // RcComposePlayerSwiftUI renders full documents only; re-fetch the latest full screen.
               if let refreshed = try? await fetchScreen(path), screenPath == path {
@@ -412,7 +446,7 @@ struct ScreenStackView: View {
                 }
               }
             } else {
-              documentData = frameData
+              show(frameData)
             }
           }
         } onCancel: {
