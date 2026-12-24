@@ -43,6 +43,9 @@ ENV COMPOSECAST_DATA_DIR=/data \
     PORT=8080 \
     COMPOSECAST_PREVIEW_RENDERER_URL=http://preview-renderer:8090 \
     JAVA_OPTS="-XX:MaxRAMPercentage=75"
+# The release tag, for GET /version (T-104); empty in a local build = "development".
+ARG COMPOSECAST_BUILD_VERSION=
+ENV COMPOSECAST_BUILD_VERSION=${COMPOSECAST_BUILD_VERSION}
 VOLUME /data
 EXPOSE 8080
 USER composecast

@@ -27,7 +27,7 @@ grep -q "^FROM .*gradle:${wrapper}-jdk21" server-app/Dockerfile || {
   echo "server-app/Dockerfile: build image must be gradle:${wrapper}-jdk21-… (wrapper is ${wrapper})"; exit 1; }
 
 echo "Building $IMAGE"
-docker build -q -f server-app/Dockerfile -t "$IMAGE" . >/dev/null
+docker build -q -f server-app/Dockerfile --build-arg COMPOSECAST_BUILD_VERSION=v9.8.7 -t "$IMAGE" . >/dev/null
 
 docker run -d --name "$NAME" -p "127.0.0.1:$PORT:8080" -v "$PWD/examples/demo:/data:ro" "$IMAGE" >/dev/null
 
@@ -53,6 +53,9 @@ expected_screens+="]"
 screens=$(curl -fsS "http://127.0.0.1:$PORT/screens" | tr -d ' \n')
 [[ "$screens" == "$expected_screens" ]] || { echo "Unexpected /screens: $screens (expected $expected_screens)"; exit 1; }
 curl -fsS -o /dev/null "http://127.0.0.1:$PORT/screens/main"
+# T-104: the image answers the release tag it was built with, without "v".
+version=$(curl -fsS "http://127.0.0.1:$PORT/version" | tr -d ' \n')
+[[ "$version" == '{"serverVersion":"9.8.7",'* ]] || { echo "Unexpected /version: $version"; exit 1; }
 
 # --- admin mode (T-007): a named volume (writable by the image's UID 1000), the env admin logs in ---
 ADMIN_NAME="$NAME-admin"; ADMIN_VOLUME="$NAME-admin-data"; ADMIN_PORT="${VERIFY_DOCKER_ADMIN_PORT:-18082}"

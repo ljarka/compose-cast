@@ -20,6 +20,7 @@ Do NOT load `sdk-android` or `app-template` unless cross-cutting.
 | `EventsRoute.kt` | T-099 (ADR 0067): `EventForwarder` (limits, webhook call, allowed answers) and `EventTarget.of(settings)` |
 | `PlayPage.kt` | T-098 (ADR 0066): `/play`, its password form (T-100, ADR 0069), script and icons (`resources/play/`), the player files (`RcPlayerAssets`), opened with `?extensions=3d` (T-105) |
 | `ContentCompression.kt` | T-102: `compressed { … }` gzips documents, JSON and plain text ≥ 200 B for clients that accept it. Only around `contentRoutes`, never server-wide: `/admin` pages carry CSRF tokens (BREACH). Response only: Ktor's default also unpacks request bodies, without a size limit |
+| `ServerVersion.kt` | T-104: `COMPOSECAST_BUILD_VERSION`, baked into the image by `release.yml` (Docker build arg). Not `COMPOSECAST_VERSION`: an install's `.env` passes that image tag (`release`) into the container |
 | `PasswordGate.kt` | T-101 (ADR 0069): `passwordProtected { … }`; new app routes go in `contentRoutes`, which is inside it |
 | `ConnectPage.kt` | `GET [/{slug}]/connect` (T-045, ADR 0026, T-090): page for the admin's QR code; always hands `https://host/{slug}` to the Preview app (`PREVIEW_PACKAGE`) with the APK as fallback |
 | `DataDirReloader.kt` | Polls `COMPOSECAST_DATA_DIR` and swaps reloaded screens into `LiveScreens` (T-042); `reloadIfChanged()` is the testable step |
@@ -57,7 +58,7 @@ copy of `demoScreens()`. `./gradlew :server-app:run` runs from the repo root, so
 | Method | Path | Response |
 |---|---|---|
 | GET | `/health` | `200 ok` (plain text) |
-| GET | `/version` | JSON `VersionInfo` |
+| GET | `/version` | JSON `VersionInfo`; `serverVersion` = the release without `v`, `main`, or `development` for a local build (T-104) |
 | GET | `/apps` | JSON list of `PublicApp` (`slug`, `name`, `default`, `url`), `Cache-Control: no-cache` (T-090, ADR 0062) |
 | GET | `[/{slug}]/screens/__preview-…` | A draft preview of that app (admin mode, 30 min, ADR 0027); 404 when unknown/expired/other app |
 | GET | `[/{slug}]/screens/{id}?k=v` | RC binary (`application/octet-stream`); query = `RenderContext.params`; headers `X-Composecast-Screen-Title`, `X-Composecast-Live` (live screens: `everyMs`, also on 304), `ETag`, `Cache-Control: no-cache`; gzip on `Accept-Encoding: gzip` (same `ETag`, T-102); `If-None-Match` match → `304`; missing required param → `400`; failed data source without `error` components → `502`; unknown slug → `404` `unknown_app` |

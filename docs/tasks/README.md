@@ -8,9 +8,9 @@ is exactly `ready` (there is at most one), read its file and do exactly that.** 
 |---|---|---|
 | [T-065 First real integration: the Address-book app](T-065-first-real-integration.md) | Roadmap I3 | in progress (waiting for the owner: release key, distribution) |
 | [T-102 Compress screen documents on the wire](T-102-compress-screen-documents.md) | I3 gap (T-065) | done (`8f11762`) |
-| [T-104 `GET /version` reports the real release](T-104-version-endpoint.md) | I3 gap (T-065) | ready |
+| [T-104 `GET /version` reports the real release](T-104-version-endpoint.md) | I3 gap (T-065) | done |
 | [T-103 Plural forms for on-device counts](T-103-plural-forms.md) | I3 gap (T-065) | needs design detail |
-| [T-022 Advanced RC features (templates/nested docs, drag, sensors, 3D)](T-022-advanced-rc-features.md) | Roadmap S8 | queued (after T-104) |
+| [T-022 Advanced RC features (templates/nested docs, drag, sensors, 3D)](T-022-advanced-rc-features.md) | Roadmap S8 | ready |
 | [T-105 `model3d`: 3D models from `.glb` files](T-105-3d-models.md) | components (owner request) | done (`3da6a6d`) |
 | [T-101 One password for the whole server](T-101-server-password.md) | components (owner request) | done |
 | [T-100 A password for `/play`](T-100-play-password.md) | components (owner request) | done |

@@ -1405,3 +1405,6 @@ README roadmap's "Etap" numbers.
      compressed; the demo's contact list is 27,786 bytes instead of 132,776. The `ETag` is the same either way and an
      unchanged screen still answers `304`. The SDK needed no change: OkHttp asks for gzip and decodes it. `/admin` pages
      and live WebSocket frames stay uncompressed.
+245. **T-104 `GET /version` answers the real release** (2026-12-24): the release workflow bakes the tag into the image;
+     the main branch's image answers `main`, a local build `development`. Before, every server said `1.0.0`. The SDK
+     guide and the app template say to read it there.

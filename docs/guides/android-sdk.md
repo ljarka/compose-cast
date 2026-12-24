@@ -57,9 +57,13 @@ In your app module:
 
 ```kotlin
 dependencies {
-    implementation("io.composecast:sdk-android:0.1.0")
+    implementation("io.composecast:sdk-android:<version>")
 }
 ```
+
+`<version>` is your server's release: read `serverVersion` at `https://<your server>/version`
+(`{"serverVersion": "0.31.0", …}`). Servers up to 0.30.0 always answer `1.0.0`: use the image tag there. `main` or
+`development` means the server does not run a release.
 
 `io.composecast:protocol` comes transitively (`api`): the `Action` types you route are part of the
 SDK's public API. No Remote Compose types ever leak into your code — the player is an internal

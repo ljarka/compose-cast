@@ -1,6 +1,6 @@
 # T-104 — `GET /version` reports the real release
 
-Status: ready · Roadmap: I3 (gap from T-065) · Module: server-app
+Status: done · Roadmap: I3 (gap from T-065) · Module: server-app
 
 ## Goal
 A developer can read the server's release and put the same number into `composecast` in the app.

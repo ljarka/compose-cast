@@ -67,6 +67,9 @@ jobs:
           file: server-app/Dockerfile
           platforms: linux/amd64,linux/arm64
           push: true
+          # What GET /version answers (T-104).
+          build-args: |
+            COMPOSECAST_BUILD_VERSION=${{ github.event.release.tag_name || 'main' }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha

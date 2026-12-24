@@ -5,7 +5,7 @@ history — do not edit by hand (`check-docs.sh` fails when it is stale). Detail
 
 ## Next
 
-- **[T-104 `GET /version` reports the real release](tasks/T-104-version-endpoint.md)** (I3 gap (T-065)) — the `ready` task.
+- **[T-022 Advanced RC features (templates/nested docs, drag, sensors, 3D)](tasks/T-022-advanced-rc-features.md)** (Roadmap S8) — the `ready` task.
 
 ## Task queue (priority order)
 
@@ -13,9 +13,9 @@ history — do not edit by hand (`check-docs.sh` fails when it is stale). Detail
 |---|---|---|
 | [T-065 First real integration: the Address-book app](tasks/T-065-first-real-integration.md) | Roadmap I3 | in progress (waiting for the owner: release key, distribution) |
 | [T-102 Compress screen documents on the wire](tasks/T-102-compress-screen-documents.md) | I3 gap (T-065) | done (`8f11762`) |
-| [T-104 `GET /version` reports the real release](tasks/T-104-version-endpoint.md) | I3 gap (T-065) | ready |
+| [T-104 `GET /version` reports the real release](tasks/T-104-version-endpoint.md) | I3 gap (T-065) | done |
 | [T-103 Plural forms for on-device counts](tasks/T-103-plural-forms.md) | I3 gap (T-065) | needs design detail |
-| [T-022 Advanced RC features (templates/nested docs, drag, sensors, 3D)](tasks/T-022-advanced-rc-features.md) | Roadmap S8 | queued (after T-104) |
+| [T-022 Advanced RC features (templates/nested docs, drag, sensors, 3D)](tasks/T-022-advanced-rc-features.md) | Roadmap S8 | ready |
 | [T-105 `model3d`: 3D models from `.glb` files](tasks/T-105-3d-models.md) | components (owner request) | done (`3da6a6d`) |
 | [T-101 One password for the whole server](tasks/T-101-server-password.md) | components (owner request) | done |
 | [T-100 A password for `/play`](tasks/T-100-play-password.md) | components (owner request) | done |
@@ -125,7 +125,7 @@ history — do not edit by hand (`check-docs.sh` fails when it is stale). Detail
 |---|---|
 | Etap 0 — Technical Spike ✅ | 3/3 |
 | Etap 1 — Repository, CI, Tests & Docs ✅ | 6/6 |
-| Etap 2 — Foundations ✅ | 8/8 |
+| Etap 2 — Foundations ✅ | 9/9 |
 | Etap 3 — iOS spike: dropped | 0/0 |
 | Etap 4 — Data sources (APIs) — ADR 0008 | 4/4 |
 | Etap 5 — Components for real apps | 28/31 |
@@ -144,9 +144,9 @@ history — do not edit by hand (`check-docs.sh` fails when it is stale). Detail
 
 ## Recent work (docs/history.md)
 
+- T-104 `GET /version` answers the real release
 - T-102 Screen documents compressed with gzip
 - T-105 3D models: `model3d`
 - Text inputs work in the iOS sample; rc-players 4.21.0 → 4.21.1
 - rc-players 4.19.0 → 4.21.0
 - T-065 started: the Address-book app
-- Texts of a content-wide `column` in a row wrap

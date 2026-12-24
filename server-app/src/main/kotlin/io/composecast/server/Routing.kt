@@ -38,6 +38,7 @@ fun Application.configureRouting(
     healthCheck: () -> Boolean = { true },
     events: EventForwarder = EventForwarder(),
     serverPassword: ServerPassword? = null,
+    serverVersion: String = serverVersion(),
 ) {
     val hub = LiveScreenHub.of(this, screens)
     routing {
@@ -50,7 +51,7 @@ fun Application.configureRouting(
             }
         }
         get("/version") {
-            call.respond(VersionInfo(serverVersion = "1.0.0", protocolVersion = "1.0"))
+            call.respond(VersionInfo(serverVersion = serverVersion, protocolVersion = "1.0"))
         }
         passwordProtected(serverPassword) {
             // Public list of apps hosted by this server (ADR 0062 §6, T-090).
