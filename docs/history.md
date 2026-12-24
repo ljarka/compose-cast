@@ -1401,3 +1401,7 @@ README roadmap's "Etap" numbers.
      3D came with alpha25 (alpha24 has only its opcode numbers), and MCP requests were cut at 4 MB, so `add_media` took
      files of 3 MB instead of 5. Found: the player slows every endless animation down to about 8 frames a second after
      3 seconds ([remote-compose.md](remote-compose.md) #41).
+244. **T-102 Screen documents compressed with gzip** (2026-12-24): a client that accepts gzip gets documents and JSON
+     compressed; the demo's contact list is 27,786 bytes instead of 132,776. The `ETag` is the same either way and an
+     unchanged screen still answers `304`. The SDK needed no change: OkHttp asks for gzip and decodes it. `/admin` pages
+     and live WebSocket frames stay uncompressed.

@@ -107,6 +107,7 @@ sees long-press / double-tap reach the action router).
 - AGP 9 built-in Kotlin: no `org.jetbrains.kotlin.android` plugin; `jvmTarget` = `targetCompatibility`.
 - RC player API is `@RestrictTo(LIBRARY_GROUP)` (alpha20–alpha23); keep it inside this module ([ADR 0002](../docs/decisions/0002-confine-restricted-remote-compose-api.md)).
 - Document decoding (`RemoteDocument(bytes)`) runs on `Dispatchers.Default`, not the main thread.
+- gzip (T-102): OkHttp asks for it and decodes it by itself, so never set `Accept-Encoding` (that turns its decoding off).
 - ETag cache (T-003): last document per (screen, params) in memory, LRU 32; requests carry
   `If-None-Match`; on `304` the cached **bytes** are decoded into a new `ScreenDocument` (a played
   RC document keeps runtime state, so instances are never reused). Disk cache: Etap 7.

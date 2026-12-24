@@ -14,6 +14,9 @@ import io.ktor.http.headersOf
 import io.ktor.server.application.install
 import io.ktor.server.engine.embeddedServer
 import io.ktor.server.netty.Netty
+import io.ktor.server.response.respond
+import io.ktor.server.response.respondBytes
+import io.ktor.server.routing.get
 import io.ktor.server.routing.routing
 import io.ktor.server.websocket.webSocket
 import io.ktor.websocket.CloseReason
@@ -24,8 +27,11 @@ import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.Test
+import java.io.ByteArrayOutputStream
 import java.io.Closeable
 import java.io.IOException
+import java.util.concurrent.CopyOnWriteArrayList
+import java.util.zip.GZIPOutputStream
 import kotlin.test.assertEquals
 import kotlin.test.assertFails
 import kotlin.test.assertFailsWith
@@ -282,6 +288,36 @@ class ComposeCastClientTest {
         assertIs<ComposeCastError.Network>(unreachable)
         assertEquals("connection refused", unreachable.message)
         c.close()
+    }
+
+    @Test
+    fun `the OkHttp engine asks for gzip, decodes it and revalidates (T-102)`() = runBlocking {
+        val document = ByteArray(5_000) { (it % 7).toByte() }
+        val gzipped = ByteArrayOutputStream().also { out -> GZIPOutputStream(out).use { it.write(document) } }
+            .toByteArray()
+        val seen = CopyOnWriteArrayList<Pair<String?, String?>>()
+        val server = embeddedServer(Netty, port = 0) {
+            routing {
+                get("/screens/{id}") {
+                    val known = call.request.headers[HttpHeaders.IfNoneMatch]
+                    seen += call.request.headers[HttpHeaders.AcceptEncoding] to known
+                    if (known != null) return@get call.respond(HttpStatusCode.NotModified)
+                    call.response.headers.append(HttpHeaders.ETag, "\"v1\"")
+                    call.response.headers.append(HttpHeaders.ContentEncoding, "gzip")
+                    call.respondBytes(gzipped)
+                }
+            }
+        }.start(wait = false)
+        try {
+            val port = server.engine.resolvedConnectors().first().port
+            val c = ComposeCastClient(ComposeCastConfig("http://127.0.0.1:$port"), engine = null, ::fakeDecode)
+            assertEquals(document.size, c.getScreen("main").sizeBytes)
+            assertEquals(document.size, c.getScreen("main").sizeBytes) // 304: the cached, decoded copy
+            assertEquals(listOf("gzip" to null, "gzip" to "\"v1\""), seen.toList())
+            c.close()
+        } finally {
+            server.stop(0, 0)
+        }
     }
 
     @Test

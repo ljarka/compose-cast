@@ -1,6 +1,6 @@
 # T-102 — Compress screen documents on the wire
 
-Status: ready · Roadmap: I3 (gap from T-065) · Module: server-app, sdk-android
+Status: done · Roadmap: I3 (gap from T-065) · Module: server-app, sdk-android
 
 ## Goal
 A client that accepts gzip gets screen documents compressed.

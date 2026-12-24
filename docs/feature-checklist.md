@@ -28,6 +28,7 @@ Tick a box when its task is done (Definition of Done in `AGENTS.md`); open items
 - [x] **Per-request rendering** with parameters (`dynamicScreen`, `/screens/movie?id=42`); static
   screens pre-rendered and validated at start — T-003
 - [x] `ETag` / `If-None-Match` (`304`), in-memory revalidation cache in the Android SDK — T-003
+- [x] Screen documents and JSON compressed with gzip for clients that accept it — T-102
 
 ### Etap 3 — iOS spike: dropped
 Android only ([ADR 0022](decisions/0022-android-only.md), owner 2026-11-16).

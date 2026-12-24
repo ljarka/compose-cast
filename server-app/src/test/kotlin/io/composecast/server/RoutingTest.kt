@@ -26,8 +26,10 @@ import kotlinx.coroutines.coroutineScope
 import java.awt.image.BufferedImage
 import java.io.ByteArrayOutputStream
 import java.net.URLDecoder
+import java.util.zip.GZIPInputStream
 import javax.imageio.ImageIO
 import kotlin.test.Test
+import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
@@ -105,6 +107,32 @@ class RoutingTest {
         assertEquals(HttpStatusCode.NotModified, stale.status) // weak match counts for If-None-Match
         val changed = client.get("/screens/main") { header(HttpHeaders.IfNoneMatch, "\"other\"") }
         assertEquals(HttpStatusCode.OK, changed.status)
+    }
+
+    @Test
+    fun `clients that accept gzip get it, others the same bytes as before (T-102)`() = test {
+        for (path in listOf("/screens/main", "/default/screens/main", "/navigation", "/screens")) {
+            val plain = client.get(path)
+            assertNull(plain.headers[HttpHeaders.ContentEncoding], path)
+            val bytes = plain.readRawBytes()
+            val gzipped = client.get(path) { header(HttpHeaders.AcceptEncoding, "gzip") }
+            assertEquals("gzip", gzipped.headers[HttpHeaders.ContentEncoding], path)
+            assertEquals(HttpHeaders.AcceptEncoding, gzipped.headers[HttpHeaders.Vary], path)
+            val wire = gzipped.readRawBytes()
+            assertTrue(wire.size < bytes.size, "$path: ${wire.size} of ${bytes.size}")
+            assertContentEquals(bytes, GZIPInputStream(wire.inputStream()).readBytes(), path)
+            assertEquals(plain.headers[HttpHeaders.ETag], gzipped.headers[HttpHeaders.ETag], path)
+        }
+        val etag = client.get("/screens/main").headers[HttpHeaders.ETag]!!
+        val unchanged = client.get("/screens/main") {
+            header(HttpHeaders.AcceptEncoding, "gzip")
+            header(HttpHeaders.IfNoneMatch, etag)
+        }
+        assertEquals(HttpStatusCode.NotModified, unchanged.status)
+        assertNull(unchanged.headers[HttpHeaders.ContentEncoding])
+        assertEquals(0, unchanged.readRawBytes().size)
+        val health = client.get("/health") { header(HttpHeaders.AcceptEncoding, "gzip") }
+        assertNull(health.headers[HttpHeaders.ContentEncoding])
     }
 
     @Test

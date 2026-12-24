@@ -111,7 +111,9 @@ private fun Route.appRoutes(
         )
         call.respondBytes(stored.bytes, ContentType.parse(stored.contentType))
     }
-    passwordProtected(serverPassword) { contentRoutes(screens, hub, events, resolveSlug) }
+    passwordProtected(serverPassword) {
+        compressed { contentRoutes(screens, hub, events, resolveSlug) }
+    }
 }
 
 /** What an app shows and does: screens, live updates, events, brand and navigation. */

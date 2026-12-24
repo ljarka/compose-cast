@@ -17,6 +17,7 @@ dependencies {
     implementation(libs.ktor.server.content.negotiation)
     implementation(libs.ktor.serialization.kotlinx.json)
     implementation(libs.ktor.server.call.logging)
+    implementation(libs.ktor.server.compression) // gzip for screens and JSON (T-102)
     implementation(libs.ktor.server.status.pages)
     implementation(libs.ktor.server.websockets) // live screens (T-047, ADR 0029)
     implementation(libs.kotlinx.serialization.json)
