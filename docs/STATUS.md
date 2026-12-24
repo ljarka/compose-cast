@@ -13,7 +13,7 @@ history — do not edit by hand (`check-docs.sh` fails when it is stale). Detail
 |---|---|---|
 | [T-065 First real integration: the Address-book app](tasks/T-065-first-real-integration.md) | Roadmap I3 | in progress (waiting for the owner: release key, distribution) |
 | [T-102 Compress screen documents on the wire](tasks/T-102-compress-screen-documents.md) | I3 gap (T-065) | done (`8f11762`) |
-| [T-104 `GET /version` reports the real release](tasks/T-104-version-endpoint.md) | I3 gap (T-065) | done |
+| [T-104 `GET /version` reports the real release](tasks/T-104-version-endpoint.md) | I3 gap (T-065) | done (`3196b27`) |
 | [T-103 Plural forms for on-device counts](tasks/T-103-plural-forms.md) | I3 gap (T-065) | needs design detail |
 | [T-022 Advanced RC features (templates/nested docs, drag, sensors, 3D)](tasks/T-022-advanced-rc-features.md) | Roadmap S8 | ready |
 | [T-105 `model3d`: 3D models from `.glb` files](tasks/T-105-3d-models.md) | components (owner request) | done (`3da6a6d`) |
