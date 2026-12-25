@@ -41,8 +41,8 @@ behaviors 9/14/15/21 + goldens on upgrade (gap audit).
    alternative (`rcDoc` + `setRcResolver` resolved through the SDK's fetch/cache, or inline
    `BinaryData`); **`compress()`** — measure size/latency gain (live frames ≈ 8.4 KB/frame today,
    ADR 0029). Needs a writer-level bridge like `RcInternals` (no DSL for `rcDoc`).
-2. **Drag / swipe** — `addTouch` with a float variable: slider (PoC done, behaviors 22–23),
-   swipe-to-dismiss card, carousel snap (check ranges, stops, velocity); **`Modifier.onEvent` /
+2. **Drag / swipe** — `addTouch` with a float variable: slider (done, behavior 22),
+   carousel that stops on pages (done: `carousel`, T-106, behavior 42); open: swipe-to-dismiss card; **`Modifier.onEvent` /
    `EventManager`** as the generic dispatched-event mechanism (spike: who dispatches what).
 3. **Sensors** — tilt/parallax effects (`accelerometer*`), compass (`magnetometer*`); check
    permissions/availability on the View player.

@@ -56,6 +56,17 @@ appId: io.composecast.demo
 - assertVisible: "Low-poly fox"
 - pressKey: back
 - scrollUntilVisible:
+    element: "Carousel"
+    direction: DOWN
+- tapOn: "Carousel"
+- assertVisible: "Welcome"
+- swipe:
+    from:
+      text: "Welcome"
+    direction: LEFT
+- assertVisible: "Discover"
+- pressKey: back
+- scrollUntilVisible:
     element: "Live"
     direction: DOWN
 - tapOn: "Live"

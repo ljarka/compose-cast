@@ -294,10 +294,10 @@ internal class BoundScreen(val definition: ScreenDefinition, private val fetcher
             listOf(c.copy(children = bindComponents(c.children, roots), modifier = bindModifier(c.modifier, roots)))
         is Component.FitBox ->
             listOf(c.copy(children = bindComponents(c.children, roots), modifier = bindModifier(c.modifier, roots)))
-        is Component.Flow ->
-            listOf(c.copy(children = bindComponents(c.children, roots), modifier = bindModifier(c.modifier, roots)))
-        is Component.Grid ->
-            listOf(c.copy(children = bindComponents(c.children, roots), modifier = bindModifier(c.modifier, roots)))
+        is Component.Flow, is Component.Grid, is Component.Carousel ->
+            c.childLists().map { (_, children) ->
+                c.withChildren(bindComponents(children, roots), bindModifier(c.modifier, roots))
+            }
         is Component.Repeat -> bindRepeat(c, roots)
     }
 
@@ -640,3 +640,11 @@ private fun Component.Donut.bound(render: (String) -> String, modifier: Modifier
 
 private fun Component.Model3d.bound(url: String, render: (String) -> String, modifier: Modifier): Component.Model3d =
     copy(url = url, alt = render(alt), rotation = render(rotation), modifier = modifier)
+
+/** The same flow, grid or carousel with other [children] and [modifier]. */
+private fun Component.withChildren(children: List<Component>, modifier: Modifier): Component = when (this) {
+    is Component.Flow -> copy(children = children, modifier = modifier)
+    is Component.Grid -> copy(children = children, modifier = modifier)
+    is Component.Carousel -> copy(children = children, modifier = modifier)
+    else -> error("$this has no plain list of children")
+}

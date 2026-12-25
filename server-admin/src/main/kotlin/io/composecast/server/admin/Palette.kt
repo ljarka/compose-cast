@@ -40,6 +40,10 @@ internal object Palette {
         "card" to """{"children": []}""",
         "grid" to """{"columns": 2, "children": []}""",
         "flow" to """{"children": []}""",
+        "carousel" to (
+            """{"children": [{"type": "card", "children": [{"type": "text", "text": "Page 1"}]}, """ +
+                """{"type": "card", "children": [{"type": "text", "text": "Page 2"}]}]}"""
+            ),
         "fitBox" to """{"children": []}""",
         "expandable" to """{"title": "Section", "content": [{"type": "text", "text": "Shown when opened"}]}""",
         "tabs" to (
@@ -71,7 +75,7 @@ internal object Palette {
     /** Palette sections for the page, in this order. */
     val groups: List<Pair<String, List<String>>> = listOf(
         "Content" to listOf("text", "image", "icon", "model3d", "button", "buttonGroup", "divider", "spacer"),
-        "Layout" to listOf("column", "row", "box", "card", "grid", "flow", "fitBox", "expandable", "tabs"),
+        "Layout" to listOf("column", "row", "box", "card", "grid", "flow", "carousel", "fitBox", "expandable", "tabs"),
         "Data" to listOf("repeat"),
         "Dashboard" to listOf("gauge", "donut", "progress", "chart", "rating", "sparkline", "kpi", "slider"),
         "Controls" to listOf("textField", "switch", "checkbox", "radioGroup", "segmented", "stepper"),

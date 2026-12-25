@@ -179,6 +179,7 @@ What the demo screens demonstrate, per RC capability group (full matrix with gol
 | Canvas (gauges, charts, designer) | ✅ `dashboard`, `custom` |
 | Dynamic & host values | ✅ `dashboard`, `interactive`, `host` (clock/conditions ⏳ T-020) |
 | Text input / native views | ✅ `textField` (RC `TextInputLayout`, T-021); `CustomComponent` deferred |
+| Swiped pages | ✅ `carousel` (stops on a page, dots, T-106) |
 | 3D models | ✅ `model3d` (`.glb` files, turned with a finger or by a value, T-105) |
 | Exotic (3D primitives, particles, sound, macros) | ⏳ T-022 |
 
@@ -223,6 +224,10 @@ val registry = composeCast {
         text("Welcome to ComposeCast", style = "h1")   // h1 | h2 | h3 | body | caption
         image("https://picsum.photos/400/200", alt = "Hero image")
         model3d("https://example.com/chair.glb", alt = "Oak chair")   // turned with a finger
+        carousel(pageFraction = 0.85f) {                     // swiped sideways, stops on a page
+            card { text("Offer 1") }
+            card { text("Offer 2") }
+        }
         expandable("How it works") { text("Toggled locally on the device — no server request.") }
         button("Get started", action = "navigate:onboarding")
         row(spacing = 12) {                                // column | row | box (ADR 0020)

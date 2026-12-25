@@ -31,6 +31,7 @@ This module only. Touches both `sdk-server` and `sdk-android` at test time — t
 | `TextInputTest.kt` | T-021: tapping `TextField` mounts an `EditText` overlay, typing updates the named string, and tapping Submit commits and delivers `Action.Navigate` with `{{inputs.q}}` |
 | `src/test/screenshots/search*.png` | Goldens for the demo `search` screen (T-021), light and dark |
 | `Model3dTest.kt`, `GeneratedModel.kt` | T-105: a generated mug (no network) in the real player: whole in every box and at every angle, turned by a sideways drag and by a live data update, a tap runs its action; golden `model3d.png` = the demo `model3d` screen with the mug instead of the fox |
+| `CarouselTest.kt` | T-106: swipes, slow drags, a page caught on its way, height, taps, live data and neighbors that must not move. Waits with sleep + looper + capture, as an animation plays only while frames are painted; golden `carousel.png` = the demo `carousel` screen |
 | `CustomComponentTapTest.kt` | T-049/T-057 taps located via `ScreenDocument.layoutNodes()` (semantics descriptions on the tile/tap-area wrappers), never fixed coordinates — layout shifts (e.g. T-066 captions) must not break them |
 | `src/test/screenshots/host.png` | Golden for the demo `host` screen (T-068) |
 | `src/test/screenshots/sdk-error-slot.png` | Golden for the SDK's default error slot (`ComposeCastDefaults.Error`, T-059) |

@@ -76,6 +76,10 @@ class DemoScreensScreenshotTest {
     @Test
     fun collections() = capture("collections")
 
+    /** Snapping carousels (T-106): full width, with a peek of the next page, many pages. */
+    @Test
+    fun carousel() = capture("carousel")
+
     /** Adaptive layouts on a phone width (T-015): compact FitBox + collapsed row. */
     @Test
     fun adaptivePhone() = capture("adaptive", file = "adaptive-phone")

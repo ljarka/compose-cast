@@ -48,7 +48,8 @@ internal object PreviewHighlight {
     /**
      * A repeat has no modifier (it expands in place into its parent): its items are wrapped in a
      * container of the parent's direction (same spacing and alignment) that gets the frame. In a
-     * grid or flow a wrapper would become one cell, so each item of the template is framed instead.
+     * grid, flow or carousel a wrapper would become one cell or page, so each item of the template is framed
+     * instead.
      * Inside another repeat's template (or an unknown parent) nothing is framed.
      */
     private fun repeat(root: JsonObject, path: String, node: JsonObject): JsonObject? {
@@ -64,7 +65,7 @@ internal object PreviewHighlight {
             "row" -> mapOf("type" to JsonPrimitive("row")) + copied("spacing", "verticalAlignment")
             "box", "fitBox" -> mapOf("type" to JsonPrimitive("box")) +
                 copied("horizontalAlignment", "verticalAlignment")
-            "grid", "flow" -> {
+            "grid", "flow", "carousel" -> {
                 val template = node["template"] as? JsonArray ?: return null
                 val items = template.map { item ->
                     (item as? JsonObject)?.takeIf { it.hasModifier() }?.let(::framed)

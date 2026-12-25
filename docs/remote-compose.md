@@ -127,7 +127,7 @@ compose-cast tasks that expose each group: T-012…T-021 ([queue](tasks/README.m
 | Image | `Image(image, contentDescription, contentScale: Fit/Crop/FillBounds/FillWidth/FillHeight/Inside/None, alpha)`, `Icon` (= Image, Fit) | T-013 | `collections`, `components` (collections.png, components.png) |
 | Size / layout modifiers | `padding`, `size`, `width/height` (Float, RcFloat, dp), `fillMaxWidth/Height/Size(fraction)`, `fillParentMax*`, `wrapContent*`, `widthIn/heightIn`, `requiredWidthIn/HeightIn`, `weight` (Row/Column/Flow scopes), `offset`, `zIndex` | T-012, T-015, T-019 | `layouts`, `adaptive` (layouts.png, adaptive-phone.png); `offset`/`zIndex`: `effects` (behavior 37) |
 | Decoration | `background(color \| RcColor)`, `clip(Shape)` (`RectShape`, `RoundedRectShape`, `CircleShape`), `border(width, corner, color, RcBorderShape: Rectangle/Circle/RoundedRectangle)`, `dynamicBorder` | T-012, T-013 | `components`, `layouts` (components.png, layouts.png) |
-| Scroll | `verticalScroll(position)`, `horizontalScroll()` | T-014 | `collections` (collections.png) |
+| Scroll | `verticalScroll(position)`, `horizontalScroll()`; stops on pages: behavior 42 | T-014, T-106 | `collections` (collections.png), `carousel` (carousel.png) |
 | Input | `onClick`, `onLongClick`, `onDoubleClick`, `onTouchDown/Up/Cancel`, `ripple()`, `performHaptic(RcHaptic)`, `addTouch` | T-019 | `actions` (onClick), `interactive` (`addTouch` slider); long-press/double-tap/ripple, haptics as host actions: `effects` (behavior 37); `addTouch` drag: T-022 |
 | Actions in a click | `hostAction(name)`, `setValue(var, value \| expression)`, `runAction` | done / T-017 | `actions` (actions.png), `interactive`, `host` (host.png: `Action.Event` + value) |
 | Effects | `graphicsLayer { scaleX/Y, alpha, rotationZ, translationX/Y }`, `drawWithContent` | T-019 | `effects` (alpha, rotation, scale, translate; behavior 37); `drawWithContent`: not used |
@@ -550,6 +550,8 @@ our documents keep the legacy engine (see "alpha25 → alpha26").
     functions). The cross-scroll fix itself stayed unconfirmed on device (emulator unavailable).
     Legacy dispatch stays; retry the flag on alpha26+ or when upstream matures (bug 567170463).
     Both v2 issues are upstream-report candidates.
+    **alpha26 under Robolectric (2026-12-25, T-106): not reproduced.** Two galleries, or two carousels and a gallery,
+    in a vertical scroll: only the touched one moves (`CarouselTest`). Not checked on a device.
 24. **`remoteInteger(v)` deduplicates via `mState.cacheInteger(v)`** (verified alpha23, 2026-11-25):
     `RemoteComposeWriter.addInteger(value)` returns the same id for equal initial values, so two
     mutable state integers (e.g. two visibility groups starting `VISIBLE = 1`) would alias each
@@ -852,6 +854,31 @@ our documents keep the legacy engine (see "alpha25 → alpha26").
     `animate`, T-020), not only for 3D. `RemoteComposePlayer.setMaxAvgFps` raises it, but every new document
     sets it back to the default (`setDefaultMaxAvgFps`: a static field, so for all players of the app).
     `sdk-android` changes neither.
+
+42. **Stopping a scroll on pages: what `TouchExpression` does and what the web player refuses** (verified alpha26,
+    2026-12-25, T-106: published `TouchExpression`, `VelocityEasing`, `ScrollModifierOperation`, `BoxLayout`,
+    `BaseModernMeasurePolicy` + the real player under Robolectric + rc-players 4.21.1 in Chromium). Used by `carousel`.
+    - The target of a released drag is `position + velocity / 2`. `STOP_NOTCHES_EVEN` therefore skips pages on a quick
+      swipe. `STOP_NOTCHES_SINGLE_EVEN` limits it to one notch from the value at touch down, so a page caught while it
+      moves rests between two pages. Bounds that are expressions of the position (`min` = the page before, `max` = the
+      page after, one notch between them) do both right.
+    - Settling takes `distance / 14` seconds, at most 2 (`maxTime * distance / (2 * maxVelocity)`, defaults 1 and 7): in
+      pixels always 2 s. Either pass an easing `{0, maxTime, maxAcceleration, maxVelocity}` or let the finger move a value
+      in small units and compute the pixels from it: `ScrollModifierOperation` reads its position from any variable.
+    - Expressions of such a position are re-evaluated when written in `global { }`, not inside a layout's content.
+    - `RcFloat(id)` has no writer. An expression made only of such ids and numbers is **not written and reads as 0**,
+      without an error; start it with a value that has a writer.
+    - `horizontalScroll(position, notches)` puts the notches at `content width / notches` and so ignores spacing.
+    - `fillParentMaxWidth` gives a child the visible width, but the child's content is measured with the scroll's
+      unlimited width: a card inside is as wide as the row, a centered label is out of view.
+    - Height: see behavior 21. A `Box` instead of a row measures each child at the full visible width, and
+      `computePosition { x = … }` places it, for touches too (`offset` does not). The scroll is as long as the widest child,
+      so an empty last child has the total width; it is last because the scroll ends at the last child's `x` when that is
+      above 0.
+    - `ComponentValue` widths arrive a few frames late, so sizes made of them need a good first value.
+    - **Web player**: it refuses the whole document for a custom easing ("custom velocity easing is not implemented") and for
+      `INTRINSIC_MIN` ("dimension type 4 is not implemented"). It accepts `computePosition`. When the scroll's position is
+      not the touch expression's own variable, it scrolls freely and never updates that variable.
 
 ## RC JSON (`RemoteComposeJsonParser`) — spike for custom components (verified alpha23, 2026-11-26)
 

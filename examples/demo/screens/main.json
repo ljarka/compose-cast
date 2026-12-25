@@ -247,6 +247,17 @@
     },
     {
       "type": "button",
+      "label": "Carousel",
+      "action": {
+        "type": "navigate",
+        "screen": "carousel"
+      }
+    },
+    {
+      "type": "spacer"
+    },
+    {
+      "type": "button",
       "label": "Live",
       "action": {
         "type": "navigate",
