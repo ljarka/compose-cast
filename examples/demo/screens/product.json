@@ -1,0 +1,39 @@
+{
+  "id": "product",
+  "title": "Product",
+  "padding": 16,
+  "params": {
+    "name": {
+      "default": "Product"
+    },
+    "price": {
+      "default": "0"
+    },
+    "note": {
+      "default": "In stock"
+    }
+  },
+  "components": [
+    {
+      "type": "card",
+      "children": [
+        {
+          "type": "text",
+          "text": "{{params.name}}",
+          "style": "h3"
+        },
+        {
+          "type": "text",
+          "text": "{{params.note}}",
+          "style": "caption"
+        },
+        {
+          "type": "text",
+          "text": "$ {{params.price}}",
+          "color": "{{brand.primaryColor}}"
+        }
+      ],
+      "spacing": 4
+    }
+  ]
+}

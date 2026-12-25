@@ -272,6 +272,11 @@ public open class ComponentsBuilder internal constructor(private val context: St
         components += Component.Custom(component, args, modifier)
     }
 
+    /** The components of [screen], another screen of the app, with [params] for it (T-109). */
+    public fun include(screen: String, params: Map<String, String> = emptyMap(), modifier: Modifier = Modifier.NONE) {
+        components += Component.Include(screen, params, modifier)
+    }
+
     /** Vertical container with card defaults (16 dp padding, 12 dp corner radius, surface background). */
     public fun card(modifier: Modifier = Modifier.NONE, spacing: Int = 0, children: ComponentsBuilder.() -> Unit) {
         components += Component.Card(nested(children), spacing, modifier)

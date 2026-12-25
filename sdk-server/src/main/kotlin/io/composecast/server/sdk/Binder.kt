@@ -10,6 +10,7 @@ import io.composecast.protocol.PluralForms
 import io.composecast.protocol.RepeatItems
 import io.composecast.protocol.Roots
 import io.composecast.protocol.ScreenDefinition
+import io.composecast.protocol.ScreenValue
 import io.composecast.protocol.ShowIf
 import io.composecast.protocol.Template
 import io.composecast.protocol.withModifier
@@ -48,6 +49,13 @@ internal class DataFetcher(
 ) {
     private val executor: ExecutorService = Executors.newCachedThreadPool { runnable ->
         Thread(runnable, "composecast-data").apply { isDaemon = true }
+    }
+
+    /** [block] of each of [items], at the same time; the first failure is thrown. */
+    fun <T, R> parallel(items: List<T>, block: (T) -> R): List<R> {
+        if (items.size < 2) return items.map(block)
+        val futures = items.map { item -> executor.submit<Result<R>> { runCatching { block(item) } } }
+        return futures.map { it.get().getOrThrow() }
     }
 
     /** Starts [request]; the result is served from the cache while fresh. */
@@ -93,7 +101,11 @@ internal class DataCache(
  *
  * Construction checks what depends on the environment: secrets exist, date patterns are valid.
  */
-internal class BoundScreen(val definition: ScreenDefinition, private val fetcher: DataFetcher) {
+internal class BoundScreen(
+    val definition: ScreenDefinition,
+    private val fetcher: DataFetcher,
+    private val includes: Includes,
+) {
     private val id = definition.id
 
     /** `secret.NAME` → value of `COMPOSECAST_SECRET_NAME`, read once at load. */
@@ -168,33 +180,30 @@ internal class BoundScreen(val definition: ScreenDefinition, private val fetcher
         val boundValues = definition.values.mapValues { (_, spec) ->
             spec.copy(default = render(spec.default, roots))
         }
-        val bound = if (failed == null) {
+        fun withComponents(components: List<Component>, values: Map<String, ScreenValue>) = includes.bind(
             ScreenDefinition(
                 id,
                 title,
                 padding = definition.padding,
                 live = definition.live,
                 plurals = definition.plurals,
-                values = boundValues,
+                values = values,
                 host = definition.host,
                 toolbar = toolbar,
                 bottomBar = definition.bottomBar,
-                components = bindComponents(definition.components, roots),
-            )
-        } else if (definition.error.isNotEmpty()) {
-            ScreenDefinition(
-                id,
-                title,
-                padding = definition.padding,
-                live = definition.live,
-                plurals = definition.plurals,
-                host = definition.host,
-                toolbar = toolbar,
-                bottomBar = definition.bottomBar,
-                components = bindComponents(definition.error, mapOf(PARAMS to paramsJson)),
-            )
-        } else {
-            throw DataSourceException("data source '${failed.key}' failed: ${reason(failed.value.exceptionOrNull()!!)}")
+                components = components,
+            ),
+            context,
+        )
+        val bound = try {
+            failed?.let { (name, result) ->
+                throw DataSourceException("data source '$name' failed: ${reason(result.exceptionOrNull()!!)}")
+            }
+            withComponents(bindComponents(definition.components, roots), boundValues)
+        } catch (e: DataSourceException) {
+            // Its own source, or one of an included screen that has no `error` components itself.
+            if (definition.error.isEmpty()) throw e
+            withComponents(bindComponents(definition.error, mapOf(PARAMS to paramsJson)), emptyMap())
         }
         val problems = bound.contentProblems()
         require(problems.isEmpty()) { "Screen '$id' after binding: ${problems.joinToString("; ")}" }
@@ -215,7 +224,8 @@ internal class BoundScreen(val definition: ScreenDefinition, private val fetcher
         is Component.Model3d -> withUrl("model3d", c.url, roots) { url ->
             c.bound(url, { render(it, roots) }, bindModifier(c.modifier, roots))
         }
-        is Component.Divider -> listOf(c.copy(modifier = bindModifier(c.modifier, roots)))
+        is Component.Divider, is Component.Spacer, is Component.Slider ->
+            listOf(c.withModifier(bindModifier(c.modifier, roots)))
         is Component.Card ->
             listOf(c.copy(children = bindComponents(c.children, roots), modifier = bindModifier(c.modifier, roots)))
         is Component.Button -> listOf(
@@ -226,7 +236,6 @@ internal class BoundScreen(val definition: ScreenDefinition, private val fetcher
                 modifier = bindModifier(c.modifier, roots),
             ),
         )
-        is Component.Spacer -> listOf(c.copy(modifier = bindModifier(c.modifier, roots)))
         is Component.Gauge -> listOf(
             c.copy(
                 value = render(c.value, roots),
@@ -235,9 +244,8 @@ internal class BoundScreen(val definition: ScreenDefinition, private val fetcher
             ),
         )
         is Component.Donut -> listOf(c.bound({ render(it, roots) }, bindModifier(c.modifier, roots)))
-        is Component.Progress -> listOf(
-            c.copy(value = render(c.value, roots), modifier = bindModifier(c.modifier, roots)),
-        )
+        is Component.Progress ->
+            listOf(c.copy(value = render(c.value, roots), modifier = bindModifier(c.modifier, roots)))
         is Component.Chart -> listOf(
             c.copy(
                 values = render(c.values, roots),
@@ -245,12 +253,10 @@ internal class BoundScreen(val definition: ScreenDefinition, private val fetcher
                 modifier = bindModifier(c.modifier, roots),
             ),
         )
-        is Component.Rating -> listOf(
-            c.copy(value = render(c.value, roots), modifier = bindModifier(c.modifier, roots)),
-        )
-        is Component.Sparkline -> listOf(
-            c.copy(values = render(c.values, roots), modifier = bindModifier(c.modifier, roots)),
-        )
+        is Component.Rating ->
+            listOf(c.copy(value = render(c.value, roots), modifier = bindModifier(c.modifier, roots)))
+        is Component.Sparkline ->
+            listOf(c.copy(values = render(c.values, roots), modifier = bindModifier(c.modifier, roots)))
         is Component.Kpi -> listOf(
             c.copy(
                 value = render(c.value, roots),
@@ -259,12 +265,15 @@ internal class BoundScreen(val definition: ScreenDefinition, private val fetcher
                 modifier = bindModifier(c.modifier, roots),
             ),
         )
-        is Component.Slider -> listOf(c.copy(modifier = bindModifier(c.modifier, roots)))
         is Component.Stepper -> listOf(
             c.copy(text = c.text?.let { render(it, roots) }, modifier = bindModifier(c.modifier, roots)),
         )
         is Component.Custom -> listOf(
             c.copy(args = bindArgs(c.args, roots), modifier = bindModifier(c.modifier, roots)),
+        )
+        // Still an include, with its params filled in: [Includes.bind] puts the screen there.
+        is Component.Include -> listOf(
+            c.copy(params = c.params.mapValues { render(it.value, roots) }, modifier = bindModifier(c.modifier, roots)),
         )
         is Component.Expandable -> listOf(
             c.copy(

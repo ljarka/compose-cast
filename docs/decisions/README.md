@@ -79,6 +79,7 @@ one (never silently contradict an accepted ADR).
 | [0071](0071-carousel-that-rests-on-pages.md) | `carousel`: pages swiped with a finger that come to rest on a page | Accepted |
 | [0072](0072-tilt-follows-the-phone.md) | `modifier.tilt`: components that follow the tilt of the phone; one graphics layer at a time | Accepted |
 | [0073](0073-sounds-and-particles-answer-a-gesture.md) | `modifier.sound` and `modifier.particles`: a sound or confetti after a tap | Accepted |
+| [0074](0074-include-a-screen-in-other-screens.md) | `include`: one screen as a part of others, put together on the server | Accepted |
 | [0075](0075-plural-forms-picked-on-the-device.md) | `plurals`: word forms for a number, picked by the player | Accepted |
 | [0076](0076-showcase-of-remote-compose-first.md) | The showcase of Remote Compose comes first | Accepted (amends 0040) |
 

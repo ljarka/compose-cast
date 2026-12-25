@@ -48,6 +48,8 @@ internal val FIELD_HELP = mapOf(
     "capitalization" to "automatic capitalization (none, characters, words, sentences)",
     "autoCorrect" to "enable keyboard auto-correction",
     "commitOnDone" to "write to {{inputs.<name>}} only on done/blur instead of every keystroke",
+    "include.screen" to "id of the published screen to show here, without its title, toolbar and padding",
+    "include.params" to "values for that screen's params, e.g. {\"id\": \"{{params.id}}\"}",
     "carousel.pageFraction" to "0.7–1 of the carousel's width; below 1 the next page peeks in",
     "carousel.spacing" to "dp between pages",
     "carousel.indicator" to "false: no dots below the pages",

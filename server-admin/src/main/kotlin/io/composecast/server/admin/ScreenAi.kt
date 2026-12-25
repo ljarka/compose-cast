@@ -125,6 +125,7 @@ internal object ScreenAi {
         - buttonGroup: children (2..5 button components only), optional spacing (dp, default 8); the buttons share the width and the pressed one grows (use variant "expressive" for the Material 3 Expressive look).
         - stepper: minus and plus buttons around a number; controls (an existing screen value, not one a slider controls), optional step (default 1), text (replaces the number, e.g. "{{values.qty}} pcs"), color.
         - textField: editable text input (RC alpha25+); name (unique identifier on the screen), optional value, placeholder, keyboard (text/number/decimal/email/phone/uri/password), imeAction (done/search/go/send/next/default), multiLine, maxLength, filter (none/digits/decimal/alphanumeric), capitalization, autoCorrect. Reference the typed text in sibling text or submit action params with "{{inputs.<name>}}".
+        - include: the components of another existing screen of the app, for a part that several screens share; screen (its id, never this screen itself), optional params (object of string values for that screen's params).
         - custom: component (an available or newly created custom component id), args (object of string values for its params).
         Containers use "children" arrays; nested component lists are allowed to depth 32.
         Every component, custom included, accepts an optional "modifier" object with exactly these fields:
