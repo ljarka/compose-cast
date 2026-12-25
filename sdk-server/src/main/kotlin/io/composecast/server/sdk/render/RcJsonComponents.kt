@@ -4,6 +4,7 @@ import androidx.compose.remote.creation.RemoteComposeWriter
 import androidx.compose.remote.creation.dsl.RcScope
 import androidx.compose.remote.creation.json.RcJsonBridge
 import io.composecast.protocol.ActionCodec
+import io.composecast.protocol.BrandConfig
 import io.composecast.protocol.Component
 import io.composecast.protocol.ComponentDefinition
 import io.composecast.protocol.ComponentParamType
@@ -193,6 +194,7 @@ internal object RcJsonComponents {
      * [body] with `{{params.x}}` ([args], typed by [definition]), `{{brand.x}}` ([brand]/[darkBrand])
      * and `{{themed:light|dark}}` replaced. When [registerThemed] is provided, `{{brand.x}}` and
      * `{{themed:light|dark}}` allocate RC `addThemedColor` IDs and emit `$colors.<name>` references.
+     * A color argument that is a `{{brand.x}}` token (T-081) acts like that token in the body.
      */
     fun substitute(
         definition: ComponentDefinition,
@@ -202,9 +204,19 @@ internal object RcJsonComponents {
         registerThemed: ((key: String, lightHex: String, darkHex: String) -> String)? = null,
         liveFloats: Map<String, String> = emptyMap(),
     ): JsonObject {
+        val brandArgs = args.filterKeys { definition.params[it]?.type == ComponentParamType.Color }
+            .mapNotNull { (name, arg) -> BrandConfig.colorField(arg)?.let { name to it } }.toMap()
+
+        fun brandColor(field: String, dark: Boolean): String? = (if (dark) darkBrand[field] else null) ?: brand[field]
+
+        fun brandFieldOf(placeholder: Pair<String, String>?): String? {
+            val (root, name) = placeholder ?: return null
+            return if (root == "params") brandArgs[name] else name.takeIf { root == "brand" }
+        }
+
         fun value(root: String, name: String, dark: Boolean = false): String? = when (root) {
-            "params" -> liveFloats[name] ?: args[name]
-            "brand" -> (if (dark) darkBrand[name] else brand[name]) ?: brand[name]
+            "params" -> brandArgs[name]?.let { brandColor(it, dark) } ?: liveFloats[name] ?: args[name]
+            "brand" -> brandColor(name, dark)
             else -> null
         }
         fun walk(e: JsonElement): JsonElement = when (e) {
@@ -225,7 +237,7 @@ internal object RcJsonComponents {
                     JsonPrimitive(registerThemed?.invoke(key, lightHex, darkHex) ?: lightHex)
                 } else {
                     val whole = ComponentDefinition.wholePlaceholder(e.content)
-                    val brandField = whole?.takeIf { it.first == "brand" }?.second
+                    val brandField = brandFieldOf(whole)
                     val liveFloatRef = whole?.takeIf { it.first == "params" }?.let { liveFloats[it.second] }
                     val number = whole?.takeIf { it.first == "params" }
                         ?.let { definition.params[it.second]?.type == ComponentParamType.Number }

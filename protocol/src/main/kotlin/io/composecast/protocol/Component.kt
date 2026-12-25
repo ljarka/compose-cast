@@ -522,7 +522,8 @@ public sealed interface Component {
         is Kpi -> listOf("value" to value, "label" to label, "caption" to caption)
         is Stepper -> listOfNotNull(text?.let { "text" to it })
         is TextField -> listOf("value" to value) + listOfNotNull(placeholder?.let { "placeholder" to it })
-        is Custom -> args.map { (k, v) -> "args.$k" to v }
+        // A brand color (T-081) is resolved by the renderer, like the color fields of other components.
+        is Custom -> args.filterValues { BrandConfig.colorField(it) == null }.map { (k, v) -> "args.$k" to v }
         is Divider, is Card, is Spacer, is Repeat, is Column, is Row, is ButtonGroup, is Box, is FitBox, is Flow,
         is Grid,
         is Slider,

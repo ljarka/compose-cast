@@ -1410,4 +1410,7 @@ README roadmap's "Etap" numbers.
      guide and the app template say to read it there.
 246. **T-081 Numbers in `value` fields** (2026-12-25): `gauge`, `progress`, `rating`, `kpi` and `donut` segments take
      `"value": 82` as well as `"82"` and `"{{metrics.cpu}}"`, with the serializer `model3d.rotation` already used; saved
-     screens keep the string. `true` and `false` are refused there. Open: `{{brand.*}}` in custom `args`.
+     screens keep the string. `true` and `false` are refused there.
+247. **T-081 Brand colors in custom `args`** (2026-12-25; owner): `"accent": "{{brand.primaryColor}}"` works for `color`
+     params and follows light/dark mode, like the same token in a component's body. Before, the check refused it, also
+     when the visual editor's own color picker had inserted it.

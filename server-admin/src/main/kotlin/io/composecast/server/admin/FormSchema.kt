@@ -127,7 +127,7 @@ internal object FormSchema {
         param.description.ifBlank { null },
         when (param.type) {
             ComponentParamType.Text -> null
-            ComponentParamType.Color -> "#RRGGBB or #AARRGGBB"
+            ComponentParamType.Color -> "#RRGGBB, #AARRGGBB or {{brand.<field>}}"
             ComponentParamType.Number -> "a number"
             ComponentParamType.Action -> "an action, e.g. navigate:detail?id=1 or open_url:https://…"
         },

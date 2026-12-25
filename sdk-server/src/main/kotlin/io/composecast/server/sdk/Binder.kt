@@ -1,6 +1,7 @@
 package io.composecast.server.sdk
 
 import io.composecast.protocol.Action
+import io.composecast.protocol.BrandConfig
 import io.composecast.protocol.Component
 import io.composecast.protocol.HostLists
 import io.composecast.protocol.Modifier
@@ -260,7 +261,7 @@ internal class BoundScreen(val definition: ScreenDefinition, private val fetcher
             c.copy(text = c.text?.let { render(it, roots) }, modifier = bindModifier(c.modifier, roots)),
         )
         is Component.Custom -> listOf(
-            c.copy(args = c.args.mapValues { render(it.value, roots) }, modifier = bindModifier(c.modifier, roots)),
+            c.copy(args = bindArgs(c.args, roots), modifier = bindModifier(c.modifier, roots)),
         )
         is Component.Expandable -> listOf(
             c.copy(
@@ -374,6 +375,10 @@ internal class BoundScreen(val definition: ScreenDefinition, private val fetcher
             }
         }
     }
+
+    /** Args of a custom component; a brand color (T-081) stays for the renderer. */
+    private fun bindArgs(args: Map<String, String>, roots: Map<String, JsonElement>): Map<String, String> =
+        args.mapValues { (_, v) -> if (BrandConfig.colorField(v) != null) v else render(v, roots) }
 
     /** Only the action is bindable (colors and sizes are not data). */
     private fun bindModifier(m: Modifier, roots: Map<String, JsonElement>): Modifier {

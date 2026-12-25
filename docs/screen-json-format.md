@@ -411,6 +411,9 @@ our model:
   number) and `{{brand.<field>}}` (`primaryColor`, `secondaryColor`, `backgroundColor`,
   `surfaceColor`, `textColor`, `outlineColor`, with the renderer's defaults). An `action` arg is the
   wire form (`navigate:detail?id=1`, `open_url:…`) and goes into `hostAction.name`.
+- A `color` arg is `#RRGGBB`, `#AARRGGBB`, a binding, or a brand color: `"accent": "{{brand.primaryColor}}"` follows the
+  brand and light/dark mode like `{{brand.<field>}}` in the body (T-081). Other param types refuse a brand color, and a
+  param's `default` must be hex. A data source named `brand` cannot fill an arg with a field of one of those six names.
 - **Allowed** (whitelist, checked with the path): components `box row column text canvas spacer flow
   fitBox collapsibleRow collapsibleColumn`; canvas commands `paint setColor setStyle setStrokeWidth
   draw{Rect,Line,Path,Circle,Oval,RoundRect,Arc,Sector,TextAnchored,TextOnPath,TextOnCircle,TweenPath}

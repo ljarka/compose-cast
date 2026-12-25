@@ -205,7 +205,7 @@ class ComponentPagesTest {
         assertContains(form, "name=\"args.title\" value=\"Hi\"")
         assertContains(form, "big text · required")
         assertContains(form, "name=\"args.accent\"")
-        assertContains(form, "#RRGGBB or #AARRGGBB · empty = #FFCD00")
+        assertContains(form, "or {{brand.&lt;field&gt;}} · empty = #FFCD00")
         assertContains(form, "<option value=\"badge\"")
         assertFalse("name=\"args\"" in form, "no raw JSON field for a known component")
         // The tree and the panel name the component; the panel links to its editor (JSON: no design).

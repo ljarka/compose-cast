@@ -97,8 +97,8 @@ How the screen-building parts of the admin panel (`server-admin`) work and why. 
   state in `sessionStorage` keeps the latest response undoable. Undo is refused if the draft has
   since changed. AI never publishes; invalid output is shown with an "Ask AI to fix" action.
   The prompt spells out the modifier fields with their types (`scroll` is `"vertical"`/`"horizontal"`,
-  `custom` takes a modifier too), that screen colors are hex only (`{{brand.x}}` only in new
-  component designs) and that `{{…}}` is a validated binding, so sample text is written literally;
+  `custom` takes a modifier too), that colors are hex or `{{brand.<field>}}` (in custom `args`
+  only for color params, T-081) and that `{{…}}` is a validated binding, so sample text is written literally;
   `ScreenAiTest` "prompt rules match the screen validation" checks these claims against `ScreenJson.check`.
 - **Data sources (T-031 W3):** not a JSON field of the screen form but tree nodes `data.<name>`
   whose form is generated from `DataSource` (`FormSchema.sourceFields`); "Add data source" (name +

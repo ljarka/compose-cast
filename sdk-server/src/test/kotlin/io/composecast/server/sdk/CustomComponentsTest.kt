@@ -1,5 +1,7 @@
 package io.composecast.server.sdk
 
+import io.composecast.protocol.BrandConfig
+import io.composecast.protocol.Component
 import io.composecast.protocol.ComponentDefinition
 import io.composecast.protocol.ComponentJson
 import io.composecast.protocol.ComponentParam
@@ -123,6 +125,55 @@ class CustomComponentsTest {
     }
 
     @Test
+    fun `a color arg may be a brand color, in static and bound screens (T-081)`() {
+        fun dump(title: String): String {
+            val registry = composeCast {
+                brand(
+                    BrandConfig(
+                        name = "B",
+                        primaryColor = "#123456",
+                        secondaryColor = "#654321",
+                        darkSecondaryColor = "#ABCDEF",
+                    ),
+                )
+                component(tile)
+                screen(
+                    ScreenDefinition(
+                        id = "s",
+                        params = mapOf("name" to ParamSpec(default = "one")),
+                        components = listOf(
+                            Component.Custom("tile", mapOf("title" to title, "accent" to "{{brand.secondaryColor}}")),
+                        ),
+                    ),
+                )
+            }
+            return registry.render("s", RenderContext(mapOf("name" to "Ala")))!!.describe()
+        }
+        for (title in listOf("Hello", "Hello {{params.name}}")) {
+            val dump = dump(title)
+            assertTrue(
+                "lightFallback=${0xFF654321.toInt()};darkFallback=${0xFFABCDEF.toInt()}" in dump,
+                "the accent is the themed brand color:\n$dump",
+            )
+            assertTrue("0xff6a1b9a" !in dump, "not the default accent:\n$dump")
+        }
+    }
+
+    @Test
+    fun `a brand color fits only a color param and must exist (T-081)`() {
+        fun problem(args: Map<String, String>) = assertFailsWith<IllegalArgumentException> {
+            composeCast {
+                component(tile)
+                screen("s") { custom("tile", args) }
+            }
+        }.message!!
+        val text = problem(mapOf("title" to "{{brand.primaryColor}}"))
+        assertTrue("args.title: a brand color only fits a color param" in text, text)
+        val unknown = problem(mapOf("title" to "x", "accent" to "{{brand.nope}}"))
+        assertTrue("args.accent: {{brand.nope}}" in unknown, unknown)
+    }
+
+    @Test
     fun `bound args are rendered per request and keep the document structure`() {
         val registry = composeCast {
             component(tile)
@@ -131,7 +182,7 @@ class CustomComponentsTest {
                     id = "b",
                     params = mapOf("name" to ParamSpec(default = "one")),
                     components = listOf(
-                        io.composecast.protocol.Component.Custom("tile", mapOf("title" to "Hello {{params.name}}")),
+                        Component.Custom("tile", mapOf("title" to "Hello {{params.name}}")),
                     ),
                 ),
             )

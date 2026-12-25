@@ -31,7 +31,7 @@ is exactly `ready` (there is at most one), read its file and do exactly that.** 
 | [T-080 The screen AI learns from its fixed mistakes (lessons approved by people)](T-080-ai-lessons.md) | T-079 follow-up (owner 2026-12-17) | done (`f578f40`) |
 | [T-082 Navigation in the AI chat: ask for the target screen, create an empty one](T-082-ai-navigation-targets.md) | T-079 follow-up (owner 2026-12-17) | done (`d4c5d4e`) |
 | [T-083 An inspiration photo in the phone chat](T-083-inspiration-images.md) | T-079 follow-up (owner 2026-12-17) | done (`6e9ea43`) |
-| [T-081 Numbers in `value` fields, brand colors in custom `args`](T-081-numbers-in-value-fields.md) | quality (T-080 error analysis) | waiting for the owner (custom `args`; numbers in `value` done) |
+| [T-081 Numbers in `value` fields, brand colors in custom `args`](T-081-numbers-in-value-fields.md) | quality (T-080 error analysis) | done (`9a4e16b`, brand colors in `args` after it) |
 | [T-018 Canvas: progress bar, bar/area charts, rating, gradient backgrounds](T-018-canvas-charts.md) | Roadmap S3 | done (`8c2655e`) |
 | [T-017 Stateful components (tabs, toggles, visibility)](T-017-stateful-components.md) | Roadmap S4 | done (`a5ff2fe`) |
 | [T-020 Dynamic values (clock, light/dark, conditions)](T-020-dynamic-values.md) | Roadmap S5 | done (`6262d14`) |

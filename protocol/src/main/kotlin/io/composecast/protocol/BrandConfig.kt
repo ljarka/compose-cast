@@ -67,5 +67,9 @@ public data class BrandConfig(
          * `"primaryColor"`), else null.
          */
         public fun tokenField(value: String): String? = BRAND_TOKEN.matchEntire(value)?.groupValues?.get(1)
+
+        /** The field of a `{{brand.<field>}}` token that names a real brand color, else null. */
+        public fun colorField(value: String): String? =
+            tokenField(value)?.takeIf { it in ComponentDefinition.BRAND_FIELDS }
     }
 }

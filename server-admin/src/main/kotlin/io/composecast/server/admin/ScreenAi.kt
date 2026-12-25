@@ -133,7 +133,7 @@ internal object ScreenAi {
         Alignments: start|center|end; arrangements also accept spaceBetween|spaceAround|spaceEvenly.
         Colors in the screen: #RRGGBB, #AARRGGBB, or {{brand.<field>}} (primaryColor, secondaryColor,
         backgroundColor, surfaceColor, textColor, outlineColor). Numbers are JSON numbers, not strings
-        (except custom "args", whose values are always strings).
+        (except custom "args", whose values are always strings; {{brand.<field>}} works in args of color params only).
 
         Text and bindings: "{{...}}" is a data binding and is validated. Allowed roots are only
         {{source.path}} for the data sources listed above, {{params.name}} and {{values.name}}.
