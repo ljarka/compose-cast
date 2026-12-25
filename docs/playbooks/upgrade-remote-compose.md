@@ -29,9 +29,12 @@ Upgrade RC **alone**, never together with other dependencies.
    grep -n 'void parseComponent(' remote-creation-core/androidx/compose/remote/creation/json/RemoteComposeJsonParser.java  # RcJsonBridge
    grep -n "case '" remote-creation-core/androidx/compose/remote/creation/json/PathParser.java    # path commands (docs)
    ```
-   Two internals are reached by name (`sdk-server/.../render/RcInternals.kt`, since alpha25):
+   `TiltSensor.kt` and `nestedLayerProblems` work around behavior 43: check whether `RemoteComposeView.setExternalFloat`
+   redraws and `AndroidPaintContext.startGraphicsLayer` keeps a stack of layers now.
+   Internals are reached by name (`sdk-server/.../render/RcInternals.kt`, since alpha25):
    ```bash
    grep -n 'value class RcColor' remote-creation-core/androidx/compose/remote/creation/dsl/RcTypes.kt
+   grep -n 'fun Modifier.graphicsLayer(' remote-creation-core/androidx/compose/remote/creation/dsl/Modifier.kt   # file class RcModifiers
    grep -n 'fun Modifier.toRecordingModifier' remote-creation-core/androidx/compose/remote/creation/dsl/RcScope.kt   # file class RcScopes
    ```
    If a public replacement appeared, use it and drop the lookup.

@@ -31,6 +31,8 @@ internal val FIELD_HELP = mapOf(
     "alpha" to "0–1 opacity of the component and its children",
     "rotation" to "degrees clockwise around the center",
     "scale" to "uniform scale > 0 around the center",
+    "tilt.shift" to "dp the component moves towards the lower edge when the phone is tilted; negative: away from it",
+    "tilt.turn" to "degrees the component turns, like a card in the hand, when the phone is tilted (at most 45)",
     "zIndex" to "paint order among siblings (higher on top; whole-number steps)",
     "placeholder" to "hint shown while the text field is empty",
     "keyboard" to "software keyboard layout (text, number, decimal, email, phone, uri, password)",

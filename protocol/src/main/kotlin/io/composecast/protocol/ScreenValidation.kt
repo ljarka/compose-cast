@@ -82,6 +82,8 @@ internal fun ScreenDefinition.screenContentProblems(): List<String> = buildList 
             visibilityIds = collectVisibilityIds(error),
         ),
     )
+    addAll(nestedLayerProblems(components, "components"))
+    addAll(nestedLayerProblems(error, "error"))
     addAll(duplicateInputProblems(components, "components"))
     addAll(duplicateInputProblems(error, "error"))
 }

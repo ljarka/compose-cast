@@ -65,6 +65,7 @@ sees long-press / double-tap reach the action router).
   touch down sets the player's stale frame clock (`mFrameTimeNanos`, `mStart`, by reflection, kept in
   `consumer-rules.pro`) to now, so press feedback and quick-tap animations play instead of jumping
   (remote-compose.md behavior 33c). Off under Robolectric. Re-check on every RC upgrade.
+- **Tilt (T-107, [ADR 0072](../docs/decisions/0072-tilt-follows-the-phone.md)):** `TiltSensor.kt`, owned by that player.
 
 - **Explicit API (T-055):** `kotlin { explicitApi() }` — every non-private declaration states
   `public` or `internal`. New helpers default to `internal`; `public` is a published-API decision.

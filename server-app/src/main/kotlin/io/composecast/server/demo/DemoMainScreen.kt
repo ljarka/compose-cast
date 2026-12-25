@@ -62,6 +62,8 @@ internal fun RegistryBuilder.mainScreen() {
         spacer(8)
         button("Carousel", Action.Navigate("carousel"))
         spacer(8)
+        button("Tilt", Action.Navigate("tilt"))
+        spacer(8)
         button("Live", Action.Navigate("live"))
     }
 }

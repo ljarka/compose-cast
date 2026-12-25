@@ -151,7 +151,7 @@ private fun MutableList<Map<String, Any>>.emitModifierSections(
         add(mapOf("input" to "end"))
     }
 
-    // 4b. Visual effects (alpha, rotation, scale, zIndex, translate, offset — T-019)
+    // 4b. Visual effects (alpha, rotation, scale, zIndex, translate, offset — T-019; tilt — T-107)
     emitEffectsSection(byKey, consumed, ctx)
 
     // 5. Visibility & Animation
@@ -202,7 +202,7 @@ private fun MutableList<Map<String, Any>>.emitModifierSections(
     }
 }
 
-/** Visual effects of T-019: alpha, rotation, scale, zIndex, then translate and offset x/y, one grid. */
+/** Effects (T-019): alpha, rotation, scale, zIndex, then translate and offset x/y and the tilt (T-107), one grid. */
 private fun MutableList<Map<String, Any>>.emitEffectsSection(
     byKey: Map<String, FormSchema.Field>,
     consumed: MutableSet<String>,
@@ -215,10 +215,14 @@ private fun MutableList<Map<String, Any>>.emitEffectsSection(
     val offsetFields = (byKey["offset"]?.kind as? FormSchema.Kind.Group)?.fields.orEmpty().map { f ->
         f.copy(label = "Offset ${f.label.lowercase()}")
     }
+    val tiltFields = (byKey["tilt"]?.kind as? FormSchema.Kind.Group)?.fields.orEmpty().map { f ->
+        f.copy(label = "Tilt ${f.label.lowercase()}", help = FIELD_HELP["tilt.${f.key.substringAfterLast('.')}"])
+    }
     consumed += scalarEffects.map { it.key }
     if (translateFields.isNotEmpty()) consumed += "translate"
     if (offsetFields.isNotEmpty()) consumed += "offset"
-    val allEffects = scalarEffects + translateFields + offsetFields
+    if (tiltFields.isNotEmpty()) consumed += "tilt"
+    val allEffects = scalarEffects + translateFields + offsetFields + tiltFields
     if (allEffects.isNotEmpty()) {
         emitGroupStart(
             path = "modifier.effects",

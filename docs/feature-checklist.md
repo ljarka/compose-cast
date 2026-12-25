@@ -65,6 +65,7 @@ Android only ([ADR 0022](decisions/0022-android-only.md), owner 2026-11-16).
 - [x] Custom components written in raw RC JSON (any shape, gradient, vector icon), reused by name, edited in the admin — T-049 ([ADR 0033](decisions/0033-custom-components-raw-rc-json.md))
 - [x] Dashboard components on canvas: `gauge`, `sparkline`, `kpi` — T-047 step 1
 - [x] `carousel`: pages swiped with a finger that stop exactly on a page, with dots; full width or with the next page peeking in — T-106 ([ADR 0071](decisions/0071-carousel-that-rests-on-pages.md)); not yet tried on a device
+- [x] `modifier.tilt`: components that follow the tilt of the phone, as layers at different depths or a card that turns — T-107 ([ADR 0072](decisions/0072-tilt-follows-the-phone.md)); not yet tried on a device
 - [x] 3D models from `.glb` files (`model3d`): turned with a finger or by a value, drawn by the player without a 3D library — T-105 ([ADR 0070](decisions/0070-3d-models-from-glb-files.md))
 - [x] Live screens, server: opt-in `live`, `/screens/{id}/live` WebSocket with RC data-update documents (ADR 0029) — T-047 step 2
 - [x] Live screens in the app: `sdk-android` keeps the socket open while the screen is shown, data updates in place — T-047 step 3
@@ -181,7 +182,7 @@ Android only ([ADR 0022](decisions/0022-android-only.md), owner 2026-11-16).
 - [ ] App user accounts via Supabase (login, per-user data with RLS) — T-035
 - [x] Text input / search (RC `TextInputLayout` since alpha25, `textField` + `{{inputs.<name>}}` + player-version gate; native views via `CustomComponent` deferred per ADR 0040/0056) — T-021; expressions (conditional visibility, computed text) — T-017, T-020
 - [ ] Templates: reusable components; RC macros / nested documents / DEFLATE `compress()` to shrink documents — T-022
-- [ ] Swipe to dismiss, sensors, particles, sound, 3D primitives and mesh expressions — T-022
+- [ ] Swipe to dismiss, compass, particles, sound, 3D primitives and mesh expressions — T-022
 
 ### Etap 11 — Release 0.1.0-alpha
 - [ ] Docs: quick start, components reference, data sources, action protocol, compatibility policy

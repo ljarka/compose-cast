@@ -80,6 +80,10 @@ class DemoScreensScreenshotTest {
     @Test
     fun carousel() = capture("carousel")
 
+    /** Layers and a card that follow the phone (T-107), here without a sensor: everything in its place. */
+    @Test
+    fun tilt() = capture("tilt")
+
     /** Adaptive layouts on a phone width (T-015): compact FitBox + collapsed row. */
     @Test
     fun adaptivePhone() = capture("adaptive", file = "adaptive-phone")

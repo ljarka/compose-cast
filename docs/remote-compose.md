@@ -136,7 +136,7 @@ compose-cast tasks that expose each group: T-012…T-021 ([queue](tasks/README.m
 | Canvas | `Canvas { drawRect/Circle/Line/Arc/Sector/Oval/RoundRect/Path/TweenPath/TextAnchored/TextOnPath/TextOnCircle/Bitmap/ScaledBitmap }`, paint, shaders (gradients), paths (`remotePath`, `remoteXYPath`, `remotePolarPath`), `save/restore/scale/skew` | T-018 | `dashboard` (dashboard.png), `charts` (charts.png, charts-tablet.png, charts-dark.png), `custom` (custom.png) |
 | Dynamic values | time (`hour()`, `minutes()`, `seconds()`, `dayOfMonth()`, `month()`, `Rc.Time.YEAR`, `INT_EPOCH_SECOND`, `timeAttribute`), `createTextFromFloat`/`RcTextFromFloatSpec` grouping, `textMerge`, `windowWidth/Height`, `apiLevel`, `FloatExpression` `ifElse` + `Modifier.visibility`, `addThemedColor` (`ColorTheme`), named colors/floats/texts (host-settable) | done (T-020) | `dynamic` (dynamic.png, dynamic-dark.png, dynamic-tablet.png), `dashboard`, `interactive`, `host` |
 | Native views | `Custom(config, properties)` layout; Android player hosts it via `RemoteComposePlayer.setCustomSupport(AndroidCustomContext)` (`remote-player-view`) | T-021 | T-021 |
-| Exotic | sensors (accelerometer, gyroscope, magnetometer, light), particles, sound (`addSound`, `playSound`), meshes, bitmap fonts, `defineMacro` (templates), `wakeIn` | T-022 | T-022 |
+| Exotic | sensors (accelerometer, gyroscope, magnetometer, light), particles, sound (`addSound`, `playSound`), meshes, bitmap fonts, `defineMacro` (templates), `wakeIn` | T-107, T-022 | accelerometer: `tilt` (behavior 43); rest: T-022 |
 | Text input (alpha25) | `TextInputLayout`/`EditableText` (op 60) + auto `AndroidTextInputSupport` | done (T-021) | `search` (`search.png`, `search-dark.png`), `TextInputTest` |
 | Nested documents (alpha24) | `LAYOUT_RC_DOC`, `MAP_RC_DOC_VARIABLES`, `BinaryData`, `player.setRcResolver` | T-022 | T-022 |
 | Property bundles (alpha25) | `MODIFIER_PROPERTY_BUNDLE`, `PROPERTY_BUNDLE_LOOKUP` | — | not applicable: dynamic values reverted upstream (alpha26-dev), no use case yet |
@@ -879,6 +879,26 @@ our documents keep the legacy engine (see "alpha25 → alpha26").
     - **Web player**: it refuses the whole document for a custom easing ("custom velocity easing is not implemented") and for
       `INTRINSIC_MIN` ("dimension type 4 is not implemented"). It accepts `computePosition`. When the scroll's position is
       not the touch expression's own variable, it scrolls freely and never updates that variable.
+
+43. **Sensors and graphics layers** (verified alpha26, 2026-12-25, T-107: published `SensorSupport`, `RemoteComposeView`,
+    `RemoteComposeState`, `AndroidPaintContext`, `AnimatableValue`, `LayoutComponent` + the real player under Robolectric +
+    rc-players 4.21.1 in Chromium). Used by `modifier.tilt`.
+    - The player listens to a sensor only when the document reads it (`ID_ACCELERATION_X`… have listeners), with
+      `SENSOR_DELAY_NORMAL` (5 a second). `setExternalFloat` marks the listeners dirty but **does not invalidate the view**:
+      nothing moves until something else draws. Values are in the phone's axes, not the screen's.
+    - `overrideFloat(id, value)` keeps later `loadFloat` calls (the player's own readings) out, but only when the value
+      differs from the current one.
+    - Without a sensor all axes read 0. A phone at rest never does (gravity), which tells the two apart. No permission needed.
+    - **Layers do not nest.** `AndroidPaintContext` has one `mNode`: a `graphicsLayer` inside another ends in a
+      `NullPointerException` and the player shows its error screen instead of the document. Validation refuses it.
+    - `graphicsLayer { }` has no `rotationX`/`rotationY`/`cameraDistance`, although the operation and the player do; reached
+      through the `Map` overload (`RcInternals.kt`).
+    - A layer attribute bound to a variable: used as evaluated in the previous drawing (behavior 37). When it has not changed for
+      300 ms, the next change starts an animation that a further change cancels, and after a second such pause the old target is
+      shown for one frame. A value that changes at least every 300 ms avoids it.
+    - `canvasOperations` of a component are painted **before** its own layer starts, so its canvas neither fades nor turns; put
+      the layer on a box around it.
+    - The web player accepts all of this; the sensors read 0 there.
 
 ## RC JSON (`RemoteComposeJsonParser`) — spike for custom components (verified alpha23, 2026-11-26)
 

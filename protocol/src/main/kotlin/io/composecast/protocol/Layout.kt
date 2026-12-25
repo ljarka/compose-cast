@@ -86,6 +86,8 @@ public data class Modifier(
     val offset: Offset? = null,
     /** Paint order among siblings: higher values on top; use whole numbers (RC sorts by `(int) (a - b)`, T-019). */
     val zIndex: Float? = null,
+    /** Moves or turns the component when the user tilts the phone, painted only (T-107). */
+    val tilt: Tilt? = null,
 ) {
     val isEmpty: Boolean get() = this == NONE
 

@@ -84,4 +84,15 @@ class FormRowsTest {
         assertEquals("choice", row("dragToRotate")["input"], "a checkbox could not save false")
         assertEquals(listOf("true", "false"), row("dragToRotate")["options"])
     }
+
+    @Test
+    fun `the tilt is among the effects, each field with help of its own (T-107)`() {
+        val rows = formRows(FormSchema.componentFields("box")!!, { null })
+        val start = rows.indexOfFirst { it["path"] == "modifier.effects" }
+        val effects = rows.drop(start + 1).takeWhile { it["input"] != "end" }.associateBy { it["path"] }
+        assertEquals("Tilt shift", effects["modifier.tilt.shift"]?.get("label"))
+        assertEquals(FIELD_HELP["tilt.shift"], effects["modifier.tilt.shift"]?.get("help"))
+        assertEquals(FIELD_HELP["tilt.turn"], effects["modifier.tilt.turn"]?.get("help"))
+        assertEquals(FIELD_HELP["rotation"], effects["modifier.rotation"]?.get("help"))
+    }
 }

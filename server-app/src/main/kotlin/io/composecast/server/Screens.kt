@@ -27,6 +27,7 @@ import io.composecast.server.demo.mainScreen
 import io.composecast.server.demo.model3dScreen
 import io.composecast.server.demo.onboardingScreen
 import io.composecast.server.demo.searchScreen
+import io.composecast.server.demo.tiltScreen
 import io.composecast.server.sdk.DataLoader
 import io.composecast.server.sdk.HttpDataLoader
 import io.composecast.server.sdk.HttpImageLoader
@@ -108,6 +109,7 @@ fun demoScreens(imageLoader: ImageLoader = HttpImageLoader(), dataLoader: DataLo
         componentsScreen()
         collectionsScreen()
         carouselScreen()
+        tiltScreen()
         adaptiveScreen()
         dashboardScreen()
         chartsScreen()

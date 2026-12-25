@@ -10,9 +10,9 @@ import androidx.compose.remote.player.view.RemoteComposePlayer
 import java.lang.reflect.Field
 
 /**
- * [RemoteComposePlayer] that brings the player's clock up to date on every touch down, so an
- * animation started by a touch (the expressive button's press, a switch toggled by a quick tap)
- * plays instead of jumping to its end.
+ * The player of `sdk-android`: a [RemoteComposePlayer] with a smooth [TiltSensor] that also brings its clock
+ * up to date on every touch down, so an animation started by a touch (the expressive button's press, a switch
+ * toggled by a quick tap) plays instead of jumping to its end.
  *
  * RC 1.0.0-alpha25 player bug, still present for touches on alpha26 (docs/remote-compose.md behavior
  * 33c, verified in the sources and on the emulator, 2026-12-18 and 2026-12-19): `RemoteComposeView`
@@ -32,6 +32,27 @@ import java.lang.reflect.Field
  */
 @SuppressLint("ViewConstructor")
 internal class FreshClockPlayer(context: Context) : RemoteComposePlayer(context) {
+    // Null while the superclass constructor runs, which may already report a visibility.
+    private val tilt: TiltSensor? = TiltSensor(this) { mInner.remoteContext }
+    private var shown = false
+
+    /** Call after `setDocument`: the new document may use the accelerometer or no longer do. */
+    fun documentChanged() {
+        tilt?.update(shown)
+    }
+
+    override fun onVisibilityAggregated(isVisible: Boolean) {
+        super.onVisibilityAggregated(isVisible)
+        shown = isVisible
+        tilt?.update(isVisible)
+    }
+
+    override fun onDetachedFromWindow() {
+        super.onDetachedFromWindow()
+        shown = false
+        tilt?.update(false)
+    }
+
     @SuppressLint("ClickableViewAccessibility")
     override fun dispatchTouchEvent(event: MotionEvent): Boolean {
         if (event.actionMasked == MotionEvent.ACTION_DOWN && ENABLED) refreshClock()

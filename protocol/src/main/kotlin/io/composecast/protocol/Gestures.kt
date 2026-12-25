@@ -81,6 +81,7 @@ internal fun effectProblems(m: Modifier, at: String): List<String> = buildList {
     m.rotation?.let { if (!it.isFinite()) add("$at.rotation: must be finite, was $it") }
     m.scale?.let { if (it.isNaN() || it <= 0f || it.isInfinite()) add("$at.scale: must be > 0, was $it") }
     m.zIndex?.let { if (!it.isFinite()) add("$at.zIndex: must be finite, was $it") }
+    m.tilt?.let { addAll(tiltProblems(it, "$at.tilt")) }
     listOf("translate" to m.translate, "offset" to m.offset).forEach { (field, offset) ->
         offset ?: return@forEach
         if (!offset.x.isFinite() || !offset.y.isFinite() ||
