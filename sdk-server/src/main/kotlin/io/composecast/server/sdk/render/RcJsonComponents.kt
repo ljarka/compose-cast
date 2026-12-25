@@ -209,6 +209,11 @@ internal object RcJsonComponents {
 
         fun brandColor(field: String, dark: Boolean): String? = (if (dark) darkBrand[field] else null) ?: brand[field]
 
+        fun brandFieldOf(placeholder: Pair<String, String>?): String? {
+            val (root, name) = placeholder ?: return null
+            return if (root == "params") brandArgs[name] else name.takeIf { root == "brand" }
+        }
+
         fun value(root: String, name: String, dark: Boolean = false): String? = when (root) {
             "params" -> brandArgs[name]?.let { brandColor(it, dark) } ?: liveFloats[name] ?: args[name]
             "brand" -> brandColor(name, dark)
@@ -232,13 +237,7 @@ internal object RcJsonComponents {
                     JsonPrimitive(registerThemed?.invoke(key, lightHex, darkHex) ?: lightHex)
                 } else {
                     val whole = ComponentDefinition.wholePlaceholder(e.content)
-                    val brandField = whole?.let { (root, name) ->
-                        when (root) {
-                            "brand" -> name
-                            "params" -> brandArgs[name]
-                            else -> null
-                        }
-                    }
+                    val brandField = brandFieldOf(whole)
                     val liveFloatRef = whole?.takeIf { it.first == "params" }?.let { liveFloats[it.second] }
                     val number = whole?.takeIf { it.first == "params" }
                         ?.let { definition.params[it.second]?.type == ComponentParamType.Number }
