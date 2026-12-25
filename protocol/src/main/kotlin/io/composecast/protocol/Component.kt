@@ -195,6 +195,24 @@ public sealed interface Component {
     ) : Component
 
     /**
+     * [children] side by side as pages moved with a finger; the row always comes to rest on a page
+     * (T-106, ADR 0071). A page is [pageFraction] of the carousel's width (below `1` the next page
+     * peeks in), pages are [spacing] dp apart, and [indicator] shows the position under them, in
+     * [color] (default: the brand's primary color).
+     */
+    @Serializable
+    @SerialName("carousel")
+    public data class Carousel(
+        val children: List<Component>,
+        val pageFraction: Float = 1f,
+        val spacing: Int = 8,
+        val indicator: Boolean = true,
+        @Serializable(with = ColorSerializer::class)
+        val color: String? = null,
+        override val modifier: Modifier = Modifier.NONE,
+    ) : Component
+
+    /**
      * [template] once per element of [items] (at most [limit]), each bound with the element as
      * `{{<alias>}}` and its position as `{{$index}}`; [empty] when there are none. Expanded on the
      * server before rendering (T-006).
@@ -525,7 +543,7 @@ public sealed interface Component {
         // A brand color (T-081) is resolved by the renderer, like the color fields of other components.
         is Custom -> args.filterValues { BrandConfig.colorField(it) == null }.map { (k, v) -> "args.$k" to v }
         is Divider, is Card, is Spacer, is Repeat, is Column, is Row, is ButtonGroup, is Box, is FitBox, is Flow,
-        is Grid,
+        is Grid, is Carousel,
         is Slider,
         -> emptyList()
     } + modifier.action?.strings().orEmpty().map { (field, value) -> "modifier.action.$field" to value } +
@@ -547,6 +565,7 @@ public sealed interface Component {
         is Card -> listOf("children" to children)
         is Flow -> listOf("children" to children)
         is Grid -> listOf("children" to children)
+        is Carousel -> listOf("children" to children)
         is Expandable -> listOf("content" to content)
         is Tabs -> tabs.mapIndexed { i, t -> "tabs[$i].children" to t.children }
         is Repeat -> listOf("template" to template, "empty" to empty)
@@ -657,6 +676,7 @@ public fun Component.withModifier(m: Modifier): Component = when (this) {
     is Component.FitBox -> copy(modifier = m)
     is Component.Flow -> copy(modifier = m)
     is Component.Grid -> copy(modifier = m)
+    is Component.Carousel -> copy(modifier = m)
     is Component.Expandable -> copy(modifier = m)
     is Component.Tabs -> copy(modifier = m)
     is Component.Switch -> copy(modifier = m)

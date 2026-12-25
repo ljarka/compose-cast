@@ -11,7 +11,7 @@ Do NOT load `server-app`, `sdk-android`, or other modules unless cross-cutting.
 
 | File | Purpose |
 |---|---|
-| `ScreenDsl.kt` | `ScreenBuilder` (`hostList` — T-085, `text`, `image`, `icon`, `model3d`, `divider`, `card`, `button`, `spacer`, `expandable`, `tabs`, `switch`, `checkbox`, `radioGroup`, `segmented`, `column`, `row`, `box`, `fitBox`, `flow`, `grid`, `gallery`, `repeat`, `gauge`, `progress`, `chart`, `rating`, `sparkline`, `kpi`, `slider`, `stepper`, `buttonGroup`, `custom`, `value`, `host`, `param`, `data`, `lookup`, `error`) → `ScreenDefinition` |
+| `ScreenDsl.kt` | `ScreenBuilder` (`hostList` — T-085, `text`, `image`, `icon`, `model3d`, `divider`, `card`, `button`, `spacer`, `expandable`, `tabs`, `switch`, `checkbox`, `radioGroup`, `segmented`, `column`, `row`, `box`, `fitBox`, `flow`, `grid`, `carousel`, `gallery`, `repeat`, `gauge`, `progress`, `chart`, `rating`, `sparkline`, `kpi`, `slider`, `stepper`, `buttonGroup`, `custom`, `value`, `host`, `param`, `data`, `lookup`, `error`) → `ScreenDefinition` |
 | `DataLoader.kt` | `DataLoader` fun interface (`DataRequest` → body), `HttpDataLoader` (http/https, ≤ 2 MB, redirects), `DataSourceException` (→ 502) |
 | `Binder.kt` | T-006 execution: `DataFetcher` (parallel fetch, secrets from env), `DataCache` (LRU 256 per URL + headers, TTL `cacheSeconds`, failures 10 s), `BoundScreen` (params → fetch → model-to-model bind → `validate()`, preserving `{{values.*}}`, `{{host.*}}` and `{{device.*}}`), host-list repeats (T-085, ADR 0057: `bindHostRepeat` = `size` rows whose `{{alias.field}}` become `{{host.<list>_<i>_<field>}}` via an internal marker item, each row `showIf.host` count > i, `empty` count < 1), filter implementations (path arguments resolved in the expression's scope, T-041; `plain`: HTML → text, T-031; `number`: grouped decimals, T-020), secret masking in logs |
 | `CustomComponents.kt` | T-049 ([ADR 0033](../docs/decisions/0033-custom-components-raw-rc-json.md)), no RC types: `RC_VERSION` (from `rc-version.properties`, filled from `libs.versions.toml` by `processResources`), `check(definition, brand)` (definition + whitelist + trial parse; the admin editor), `sampleArgs`/`requiredSampleArgs`, `uses(screen)` |
@@ -136,6 +136,7 @@ file and the JSON path; a file must be named `<id>.json`.
 - **3D models (T-105, ADR 0070, remote-compose.md "3D scenes"):** `render/Model3d.kt` defines meshes **inside each
   canvas**, stops a drag with `NotchesEven` and uses no ambient light in a lit scene, because the web player ignores
   or refuses the alternatives. Tests: `glb/GlbReaderTest`, `Model3dRenderTest`.
+- **Carousel (T-106, ADR 0071, behavior 42):** `render/Carousel.kt`; no custom easing or intrinsic width (`/play` refuses them).
 
 ## Dependencies
 

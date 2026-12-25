@@ -56,6 +56,8 @@ Select an iPhone Simulator and press **Run (⌘R)**.
   progress, so a new version of a screen (live data, a publish) waits until the user has finished; the typed text stays.
 - **3D models** (`model3d`, [ADR 0070](../../docs/decisions/0070-3d-models-from-glb-files.md)) are not supported: the
   SwiftUI player has no switch for its 3D extension, so a screen with a model does not open.
+- **`carousel`** ([ADR 0071](../../docs/decisions/0071-carousel-that-rests-on-pages.md)) has not been checked with the SwiftUI
+  player.
 - **Events** go to `POST /events` ([ADR 0067](../../docs/decisions/0067-app-events-to-a-webhook.md)).
 - **Show preview controls** off (Server settings, or the iOS Settings app) hides everything but the server's
   screens, for a phone on a stand. On a real iPhone set your team in Xcode and `CODE_SIGNING_ALLOWED` to `YES`.

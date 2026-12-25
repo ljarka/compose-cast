@@ -551,6 +551,20 @@ private fun componentProblems(
                     ),
                 )
             }
+            is Component.Carousel -> {
+                addAll(carouselProblems(component, at))
+                addAll(
+                    componentProblems(
+                        component.children,
+                        "$at.children",
+                        Parent.Other,
+                        depth + 1,
+                        values,
+                        slidersByValue,
+                        visibilityIds,
+                    ),
+                )
+            }
             is Component.TextField -> {
                 if (!BINDING_NAME.matches(component.name) || component.name in Roots.RESERVED) {
                     add("$at.name: invalid textField name '${component.name}'")

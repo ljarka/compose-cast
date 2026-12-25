@@ -107,6 +107,7 @@ internal object ScreenAi {
         - box and fitBox: children, horizontalAlignment, verticalAlignment.
         - flow: children, horizontalAlignment, verticalAlignment, maxItemsInEachRow, maxLines.
         - grid: columns (1..12), children, spacing.
+        - carousel: pages swiped sideways that snap into place, with dots below; children (each child is one page, or one repeat), optional pageFraction (0.7..1, default 1; 0.85 lets the next page peek in), spacing (dp, default 8), indicator (default true), color. A page cannot use showIf or visibility. Use a row with "scroll": "horizontal" for a free-scrolling list.
         - expandable: title, content, expanded.
         - tabs: tabs (2..8 objects of {label, children}), optional selected (0-based index), controls (screen value name).
         - switch and checkbox: label, optional checked (boolean), controls (screen value name), color.

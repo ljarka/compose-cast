@@ -1,0 +1,441 @@
+{
+  "id": "carousel",
+  "title": "Carousel",
+  "padding": 16,
+  "components": [
+    {
+      "type": "text",
+      "text": "Swipe a page sideways: it always comes to rest on a page.",
+      "style": "caption"
+    },
+    {
+      "type": "spacer",
+      "height": 16
+    },
+    {
+      "type": "text",
+      "text": "Full width",
+      "style": "h3"
+    },
+    {
+      "type": "spacer"
+    },
+    {
+      "type": "carousel",
+      "children": [
+        {
+          "type": "column",
+          "children": [
+            {
+              "type": "text",
+              "text": "Welcome",
+              "style": "h2",
+              "color": "#FFFFFF"
+            },
+            {
+              "type": "text",
+              "text": "This page is as wide as the screen.",
+              "color": "#FFFFFF"
+            }
+          ],
+          "spacing": 8,
+          "modifier": {
+            "padding": 24,
+            "background": "#6200EE",
+            "cornerRadius": 16
+          }
+        },
+        {
+          "type": "column",
+          "children": [
+            {
+              "type": "text",
+              "text": "Discover",
+              "style": "h2",
+              "color": "#FFFFFF"
+            },
+            {
+              "type": "text",
+              "text": "This page is as wide as the screen.",
+              "color": "#FFFFFF"
+            }
+          ],
+          "spacing": 8,
+          "modifier": {
+            "padding": 24,
+            "background": "#00796B",
+            "cornerRadius": 16
+          }
+        },
+        {
+          "type": "column",
+          "children": [
+            {
+              "type": "text",
+              "text": "Start",
+              "style": "h2",
+              "color": "#FFFFFF"
+            },
+            {
+              "type": "text",
+              "text": "This page is as wide as the screen.",
+              "color": "#FFFFFF"
+            }
+          ],
+          "spacing": 8,
+          "modifier": {
+            "padding": 24,
+            "background": "#C2185B",
+            "cornerRadius": 16
+          }
+        }
+      ]
+    },
+    {
+      "type": "spacer",
+      "height": 24
+    },
+    {
+      "type": "text",
+      "text": "With a peek of the next page",
+      "style": "h3"
+    },
+    {
+      "type": "spacer"
+    },
+    {
+      "type": "carousel",
+      "children": [
+        {
+          "type": "card",
+          "children": [
+            {
+              "type": "image",
+              "url": "https://picsum.photos/400/200",
+              "alt": "Offer 1",
+              "contentScale": "crop",
+              "modifier": {
+                "height": 140,
+                "cornerRadius": 8
+              }
+            },
+            {
+              "type": "text",
+              "text": "Offer 1",
+              "style": "h3"
+            },
+            {
+              "type": "button",
+              "label": "Details",
+              "action": {
+                "type": "event",
+                "name": "offer",
+                "args": {
+                  "id": "1"
+                }
+              }
+            }
+          ],
+          "spacing": 8
+        },
+        {
+          "type": "card",
+          "children": [
+            {
+              "type": "image",
+              "url": "https://picsum.photos/400/200",
+              "alt": "Offer 2",
+              "contentScale": "crop",
+              "modifier": {
+                "height": 140,
+                "cornerRadius": 8
+              }
+            },
+            {
+              "type": "text",
+              "text": "Offer 2",
+              "style": "h3"
+            },
+            {
+              "type": "button",
+              "label": "Details",
+              "action": {
+                "type": "event",
+                "name": "offer",
+                "args": {
+                  "id": "2"
+                }
+              }
+            }
+          ],
+          "spacing": 8
+        },
+        {
+          "type": "card",
+          "children": [
+            {
+              "type": "image",
+              "url": "https://picsum.photos/400/200",
+              "alt": "Offer 3",
+              "contentScale": "crop",
+              "modifier": {
+                "height": 140,
+                "cornerRadius": 8
+              }
+            },
+            {
+              "type": "text",
+              "text": "Offer 3",
+              "style": "h3"
+            },
+            {
+              "type": "button",
+              "label": "Details",
+              "action": {
+                "type": "event",
+                "name": "offer",
+                "args": {
+                  "id": "3"
+                }
+              }
+            }
+          ],
+          "spacing": 8
+        },
+        {
+          "type": "card",
+          "children": [
+            {
+              "type": "image",
+              "url": "https://picsum.photos/400/200",
+              "alt": "Offer 4",
+              "contentScale": "crop",
+              "modifier": {
+                "height": 140,
+                "cornerRadius": 8
+              }
+            },
+            {
+              "type": "text",
+              "text": "Offer 4",
+              "style": "h3"
+            },
+            {
+              "type": "button",
+              "label": "Details",
+              "action": {
+                "type": "event",
+                "name": "offer",
+                "args": {
+                  "id": "4"
+                }
+              }
+            }
+          ],
+          "spacing": 8
+        }
+      ],
+      "pageFraction": 0.85,
+      "spacing": 12,
+      "color": "{{brand.secondaryColor}}"
+    },
+    {
+      "type": "spacer",
+      "height": 24
+    },
+    {
+      "type": "text",
+      "text": "Many pages: a bar instead of dots",
+      "style": "h3"
+    },
+    {
+      "type": "spacer"
+    },
+    {
+      "type": "carousel",
+      "children": [
+        {
+          "type": "card",
+          "children": [
+            {
+              "type": "text",
+              "text": "Tip 1 of 20"
+            }
+          ]
+        },
+        {
+          "type": "card",
+          "children": [
+            {
+              "type": "text",
+              "text": "Tip 2 of 20"
+            }
+          ]
+        },
+        {
+          "type": "card",
+          "children": [
+            {
+              "type": "text",
+              "text": "Tip 3 of 20"
+            }
+          ]
+        },
+        {
+          "type": "card",
+          "children": [
+            {
+              "type": "text",
+              "text": "Tip 4 of 20"
+            }
+          ]
+        },
+        {
+          "type": "card",
+          "children": [
+            {
+              "type": "text",
+              "text": "Tip 5 of 20"
+            }
+          ]
+        },
+        {
+          "type": "card",
+          "children": [
+            {
+              "type": "text",
+              "text": "Tip 6 of 20"
+            }
+          ]
+        },
+        {
+          "type": "card",
+          "children": [
+            {
+              "type": "text",
+              "text": "Tip 7 of 20"
+            }
+          ]
+        },
+        {
+          "type": "card",
+          "children": [
+            {
+              "type": "text",
+              "text": "Tip 8 of 20"
+            }
+          ]
+        },
+        {
+          "type": "card",
+          "children": [
+            {
+              "type": "text",
+              "text": "Tip 9 of 20"
+            }
+          ]
+        },
+        {
+          "type": "card",
+          "children": [
+            {
+              "type": "text",
+              "text": "Tip 10 of 20"
+            }
+          ]
+        },
+        {
+          "type": "card",
+          "children": [
+            {
+              "type": "text",
+              "text": "Tip 11 of 20"
+            }
+          ]
+        },
+        {
+          "type": "card",
+          "children": [
+            {
+              "type": "text",
+              "text": "Tip 12 of 20"
+            }
+          ]
+        },
+        {
+          "type": "card",
+          "children": [
+            {
+              "type": "text",
+              "text": "Tip 13 of 20"
+            }
+          ]
+        },
+        {
+          "type": "card",
+          "children": [
+            {
+              "type": "text",
+              "text": "Tip 14 of 20"
+            }
+          ]
+        },
+        {
+          "type": "card",
+          "children": [
+            {
+              "type": "text",
+              "text": "Tip 15 of 20"
+            }
+          ]
+        },
+        {
+          "type": "card",
+          "children": [
+            {
+              "type": "text",
+              "text": "Tip 16 of 20"
+            }
+          ]
+        },
+        {
+          "type": "card",
+          "children": [
+            {
+              "type": "text",
+              "text": "Tip 17 of 20"
+            }
+          ]
+        },
+        {
+          "type": "card",
+          "children": [
+            {
+              "type": "text",
+              "text": "Tip 18 of 20"
+            }
+          ]
+        },
+        {
+          "type": "card",
+          "children": [
+            {
+              "type": "text",
+              "text": "Tip 19 of 20"
+            }
+          ]
+        },
+        {
+          "type": "card",
+          "children": [
+            {
+              "type": "text",
+              "text": "Tip 20 of 20"
+            }
+          ]
+        }
+      ],
+      "pageFraction": 0.75
+    }
+  ]
+}

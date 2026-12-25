@@ -6,6 +6,7 @@ import io.composecast.protocol.NavigationConfig
 import io.composecast.protocol.NavigationItem
 import io.composecast.server.demo.actionsScreen
 import io.composecast.server.demo.adaptiveScreen
+import io.composecast.server.demo.carouselScreen
 import io.composecast.server.demo.chartsScreen
 import io.composecast.server.demo.collectionsScreen
 import io.composecast.server.demo.componentsScreen
@@ -106,6 +107,7 @@ fun demoScreens(imageLoader: ImageLoader = HttpImageLoader(), dataLoader: DataLo
         echoScreen()
         componentsScreen()
         collectionsScreen()
+        carouselScreen()
         adaptiveScreen()
         dashboardScreen()
         chartsScreen()

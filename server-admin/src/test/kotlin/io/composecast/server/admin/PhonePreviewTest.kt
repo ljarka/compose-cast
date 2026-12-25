@@ -130,6 +130,7 @@ class PhonePreviewTest {
             screen("""{"type":"row","spacing":4,"children":[$repeat]}""") to "components.0.children.0",
             screen("""{"type":"box","children":[$repeat]}""") to "components.0.children.0",
             screen("""{"type":"grid","columns":2,"children":[$repeat]}""") to "components.0.children.0",
+            screen("""{"type":"carousel","children":[$repeat]}""") to "components.0.children.0",
         )
         for ((json, path) in cases) {
             val framed = assertNotNull(PreviewHighlight.apply(json, path), path)
@@ -143,6 +144,8 @@ class PhonePreviewTest {
         assertContains(inRow, "\"children\":[{\"type\":\"row\",\"spacing\":4")
         val inGrid = PreviewHighlight.apply(cases.entries.elementAt(4).key, "components.0.children.0")!!
         assertContains(inGrid, "\"children\":[{\"type\":\"repeat\"") // no wrapper cell: each item is framed
+        val inCarousel = PreviewHighlight.apply(cases.entries.elementAt(5).key, "components.0.children.0")!!
+        assertContains(inCarousel, "\"children\":[{\"type\":\"repeat\"") // nor one page of all items
     }
 
     @Test

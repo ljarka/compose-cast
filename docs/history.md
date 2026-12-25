@@ -1414,3 +1414,9 @@ README roadmap's "Etap" numbers.
 247. **T-081 Brand colors in custom `args`** (2026-12-25; owner): `"accent": "{{brand.primaryColor}}"` works for `color`
      params and follows light/dark mode, like the same token in a component's body. Before, the check refused it, also
      when the visual editor's own color picker had inserted it.
+248. **T-106 `carousel`** (2026-12-25; owner, first pick from T-022, [ADR 0071](decisions/0071-carousel-that-rests-on-pages.md)):
+     pages swiped sideways that always stop on a page, with dots or a bar. One swipe moves one page, however fast. The
+     screenshot showed what the swipe tests had missed: page content measured too wide and an empty space below the
+     cards; and `/play` refused the first version of the document. Tested with the real player under Robolectric, not
+     yet on a device. Two sideways scrolls on one screen no longer move together there
+     ([remote-compose.md](remote-compose.md) #23, #42).

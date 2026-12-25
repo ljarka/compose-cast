@@ -69,6 +69,13 @@ bundled demo screens and templates now say `"padding": 16` to keep their look.
   - `modifier.scroll`: `"vertical"` | `"horizontal"` on containers.
   - `flow`: `children`, `horizontalAlignment`, `verticalAlignment`, `maxItemsInEachRow`, `maxLines`.
   - `grid`: `columns` (1..12), `children`, `spacing` (equal-width cells).
+  - `carousel` (T-106, [ADR 0071](decisions/0071-carousel-that-rests-on-pages.md)): `children`, one page each, swiped
+    sideways and always stopping on a page. `pageFraction` (0.7..1, default 1: the part of the carousel's width a page takes;
+    below 1 the next page peeks in), `spacing` (dp between pages, default 8), `indicator` (default `true`: dots below, a
+    bar for more than 12 pages), `color` of the active dot (default brand primary). As high as its highest page. A
+    page cannot have `showIf` or `visibility`, nor come from a `repeat` over a host list; put conditions inside the page.
+    Do not put a `slider` or a sideways scroll in a page: they would move together. In `/play` and the interactive
+    preview it scrolls freely, without stopping on a page.
 - Adaptive layouts & constraints (T-015):
   - `fitBox`: `children`, `horizontalAlignment`, `verticalAlignment` (picks first child that fits).
   - `row` / `column`: `collapsible: true` + child `modifier.collapsePriority` (lower drops first).

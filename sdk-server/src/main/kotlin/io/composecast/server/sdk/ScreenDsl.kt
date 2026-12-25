@@ -476,6 +476,18 @@ public open class ComponentsBuilder internal constructor(private val context: St
         components += Component.Grid(columns, nested(children), spacing, modifier)
     }
 
+    /** Pages moved with a finger that come to rest on a page, with dots below (T-106). */
+    public fun carousel(
+        modifier: Modifier = Modifier.NONE,
+        pageFraction: Float = 1f,
+        spacing: Int = 8,
+        indicator: Boolean = true,
+        color: String? = null,
+        children: ComponentsBuilder.() -> Unit,
+    ) {
+        components += Component.Carousel(nested(children), pageFraction, spacing, indicator, color, modifier)
+    }
+
     /** Horizontally scrolling row (T-014). */
     public fun gallery(
         modifier: Modifier = Modifier.NONE,

@@ -11,6 +11,7 @@ is exactly `ready` (there is at most one), read its file and do exactly that.** 
 | [T-104 `GET /version` reports the real release](T-104-version-endpoint.md) | I3 gap (T-065) | done (`3196b27`) |
 | [T-103 Plural forms for on-device counts](T-103-plural-forms.md) | I3 gap (T-065) | needs design detail |
 | [T-022 Advanced RC features (templates/nested docs, drag, sensors, 3D)](T-022-advanced-rc-features.md) | Roadmap S8 | ready |
+| [T-106 `carousel`: pages that come to rest under the finger](T-106-carousel.md) | Roadmap S8 (part of T-022) | done |
 | [T-105 `model3d`: 3D models from `.glb` files](T-105-3d-models.md) | components (owner request) | done (`3da6a6d`) |
 | [T-101 One password for the whole server](T-101-server-password.md) | components (owner request) | done |
 | [T-100 A password for `/play`](T-100-play-password.md) | components (owner request) | done |

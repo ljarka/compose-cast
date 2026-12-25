@@ -16,6 +16,7 @@ history — do not edit by hand (`check-docs.sh` fails when it is stale). Detail
 | [T-104 `GET /version` reports the real release](tasks/T-104-version-endpoint.md) | I3 gap (T-065) | done (`3196b27`) |
 | [T-103 Plural forms for on-device counts](tasks/T-103-plural-forms.md) | I3 gap (T-065) | needs design detail |
 | [T-022 Advanced RC features (templates/nested docs, drag, sensors, 3D)](tasks/T-022-advanced-rc-features.md) | Roadmap S8 | ready |
+| [T-106 `carousel`: pages that come to rest under the finger](tasks/T-106-carousel.md) | Roadmap S8 (part of T-022) | done |
 | [T-105 `model3d`: 3D models from `.glb` files](tasks/T-105-3d-models.md) | components (owner request) | done (`3da6a6d`) |
 | [T-101 One password for the whole server](tasks/T-101-server-password.md) | components (owner request) | done |
 | [T-100 A password for `/play`](tasks/T-100-play-password.md) | components (owner request) | done |
@@ -128,7 +129,7 @@ history — do not edit by hand (`check-docs.sh` fails when it is stale). Detail
 | Etap 2 — Foundations ✅ | 9/9 |
 | Etap 3 — iOS spike: dropped | 0/0 |
 | Etap 4 — Data sources (APIs) — ADR 0008 | 4/4 |
-| Etap 5 — Components for real apps | 28/31 |
+| Etap 5 — Components for real apps | 29/32 |
 | Etap 6 — Distribution: server on a VPS, apps in their own repositories | 6/7 |
 | Etap 7 — App shells & SDKs | 8/12 |
 | Etap 8 — Admin panel MVP | 27/31 |
@@ -144,9 +145,9 @@ history — do not edit by hand (`check-docs.sh` fails when it is stale). Detail
 
 ## Recent work (docs/history.md)
 
+- T-106 `carousel`
 - T-081 Brand colors in custom `args`
 - T-081 Numbers in `value` fields
 - T-104 `GET /version` answers the real release
 - T-102 Screen documents compressed with gzip
 - T-105 3D models: `model3d`
-- Text inputs work in the iOS sample; rc-players 4.21.0 → 4.21.1
