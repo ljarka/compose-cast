@@ -1,6 +1,6 @@
 # T-081 — Accept what the AI naturally writes: numbers in `value`, brand colors in custom `args`
 
-Status: waiting for the owner · Roadmap: quality (from T-080's error analysis, 2026-12-17) · Module: protocol, server-admin
+Status: waiting for the owner (custom `args`; numbers in `value` done 2026-12-25) · Roadmap: quality (from T-080's error analysis, 2026-12-17) · Module: protocol, server-admin
 
 ## Why
 
@@ -16,11 +16,14 @@ protocol disagreeing, not model mistakes ([ADR 0050](../decisions/0050-ai-lesson
 
 `rating.value` (prompt: "number or binding") and `kpi.value` look the same; not tested.
 
+## Done: numbers in `value` (2026-12-25)
+
+`value` of `gauge`, `progress`, `rating`, `kpi` and `donut` segments uses `NumberStringSerializer` (from T-105): a JSON
+number or a string is read, the canonical string is written. The serializer now refuses `true`/`false`, which a `kpi`
+would otherwise have shown as text. The prompt in `ScreenAi.kt` says "a number or a binding".
+
 ## To decide (owner)
 
-1. A number-or-string serializer for `value` of `gauge`, `progress`, `rating`, `kpi`
-   (`NumberStringSerializer`, which `model3d.rotation` uses since T-105: decode a JSON number, encode the
-   canonical string), and
-2. either `{{brand.*}}` in custom `args` (resolved like screen colors) or a prompt rule against it.
+Either `{{brand.*}}` in custom `args` (resolved like screen colors) or a prompt rule against it.
 
-Then: protocol tests, `ScreenAi.kt` prompt, `docs/screen-json-format.md`, compat screenshots unchanged.
+Then: protocol tests, `ScreenAi.kt` prompt, `docs/screen-json-format.md`.

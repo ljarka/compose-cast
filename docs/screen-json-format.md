@@ -100,8 +100,9 @@ bundled demo screens and templates now say `"padding": 16` to keep their look.
 
 ### Dashboard components (T-047, [ADR 0029](decisions/0029-live-screens-websocket-data-updates.md))
 
-Drawn on a Remote Compose canvas; meant for (live) dashboards. Values are **strings**, so they take
-`{{bindings}}` like any text.
+Drawn on a Remote Compose canvas; meant for (live) dashboards. The `value` of `gauge`, `progress`, `rating`, `kpi`
+and `donut` segments is a JSON number (`82`), a string (`"82"`) or a `{{binding}}` (`"{{metrics.cpu}}"`); it is stored
+as a string, so a saved screen shows `"82"` (T-081). `values` of charts and sparklines may be an array of numbers.
 
 ```json
 { "type": "gauge", "value": "{{metrics.cpu}}", "min": 0, "max": 100, "label": "{{metrics.cpu | round}}%",
@@ -111,7 +112,7 @@ Drawn on a Remote Compose canvas; meant for (live) dashboards. Values are **stri
 { "type": "kpi", "value": "1,284", "label": "Requests / s", "caption": "+4% vs last hour", "color": "#2B8A3E" }
 ```
 - `gauge`: ring filled from 12 o'clock to `value` within `min`..`max` (defaults 0..100; clamped),
-  `label` centered inside. `value` is one number after binding (`"42"`, not `"42%"`); a literal
+  `label` centered inside. `value` is one number after binding (`42` or `"42"`, not `"42%"`); a literal
   that is not a number is an error. `size` (dp, default 120) square unless `modifier` sizes it;
   `thickness` < `size / 2`. Colors default to the brand primary / outline color.
 - `sparkline`: line through `values`, full width × `height` dp. `values` is a list of numbers

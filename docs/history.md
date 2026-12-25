@@ -1408,3 +1408,6 @@ README roadmap's "Etap" numbers.
 245. **T-104 `GET /version` answers the real release** (2026-12-24): the release workflow bakes the tag into the image;
      the main branch's image answers `main`, a local build `development`. Before, every server said `1.0.0`. The SDK
      guide and the app template say to read it there.
+246. **T-081 Numbers in `value` fields** (2026-12-25): `gauge`, `progress`, `rating`, `kpi` and `donut` segments take
+     `"value": 82` as well as `"82"` and `"{{metrics.cpu}}"`, with the serializer `model3d.rotation` already used; saved
+     screens keep the string. `true` and `false` are refused there. Open: `{{brand.*}}` in custom `args`.
