@@ -30,6 +30,8 @@ public data class ScreenDefinition(
     val live: Live? = null,
     /** Value tables for the `lookup` filter; key `"*"` is the fallback. */
     val lookups: Map<String, Map<String, String>> = emptyMap(),
+    /** Words in all their plural forms, for the `plural` filter (T-103, ADR 0075). */
+    val plurals: Map<String, PluralForms> = emptyMap(),
     /** Reactive on-device numeric values: written by controls (e.g. `slider`), read as `{{values.<name>}}`. */
     val values: Map<String, ScreenValue> = emptyMap(),
     /**

@@ -55,32 +55,55 @@ class PluralsTest {
         assertNull(Plurals.rule("xx"))
     }
 
+    private val polish = PluralForms("pl", one = "kontakt", few = "kontakty", many = "kontaktów")
+
+    private fun screen(text: String, forms: PluralForms = polish) = ScreenDefinition(
+        id = "s",
+        components = listOf(Component.Text(text)),
+        params = mapOf("n" to ParamSpec("1")),
+        plurals = mapOf("kontakty" to forms),
+        values = mapOf("v" to ScreenValue()),
+        host = mapOf(
+            "f" to HostVariable(HostType.Float, "0"),
+            "t" to HostVariable(HostType.Text, ""),
+            "l" to HostVariable(HostType.List, fields = listOf("name"), size = 2),
+        ),
+    )
+
     @Test
-    fun `a wrong plural filter is refused with the forms the language needs`() {
-        fun problems(text: String) = ScreenDefinition(
-            id = "s",
-            components = listOf(Component.Text(text)),
-            params = mapOf("n" to ParamSpec("1")),
-            values = mapOf("v" to ScreenValue()),
-            host = mapOf(
-                "f" to HostVariable(HostType.Float, "0"),
-                "t" to HostVariable(HostType.Text, ""),
-                "l" to HostVariable(HostType.List, fields = listOf("name"), size = 2),
-            ),
-        ).problems()
-
-        fun refused(text: String, reason: String) =
-            assertTrue(problems(text).any { "components[0].text" in it && reason in it }, "$text: ${problems(text)}")
-
-        val pl = "plural:'pl':'kontakt':'kontakty':'kontaktów'"
+    fun `the plural filter reads numbers and names a declared word`() {
         listOf("params.n", "values.v", "host.f", "host.l__count").forEach {
-            assertEquals(emptyList(), problems("{{$it | round}} {{$it | $pl}}"), it)
+            assertEquals(emptyList(), screen("{{$it | round}} {{$it | plural:kontakty}}").problems(), it)
         }
-        refused("{{host.f | plural:'pl':'kontakt':'kontakty'}}", "takes 3 forms (one: 1; few: 2-4, 22-24; many:")
-        refused("{{params.n | plural:'xx':'a':'b'}}", "no plural rules for language 'xx'")
-        refused("{{host.t | $pl}}", "needs a float host variable")
-        refused("{{values.v | round | $pl}}", "show the number in its own")
-        refused("{{device.now | $pl}}", "not 'plural'")
+
+        fun refused(text: String, reason: String) {
+            val problems = screen(text).problems()
+            assertTrue(problems.any { "components[0].text" in it && reason in it }, "$text: $problems")
+        }
+        refused("{{host.f | plural:contacts}}", "unknown plural 'contacts' (declare it in \"plurals\")")
+        refused("{{host.t | plural:kontakty}}", "needs a float host variable")
+        refused("{{values.v | round | plural:kontakty}}", "show the number in its own")
+        refused("{{device.now | plural:kontakty}}", "not 'plural'")
+    }
+
+    @Test
+    fun `a word needs exactly the forms of its language`() {
+        fun refused(forms: PluralForms, problem: String) {
+            val problems = screen("a", forms).problems()
+            assertTrue(problems.any { it.startsWith("plurals.kontakty") && problem in it }, "$forms: $problems")
+        }
+        refused(polish.copy(few = null), ".few: 'pl' needs this form (numbers like 2-4, 22-24)")
+        refused(polish.copy(other = "kontaktu"), ".other: 'pl' has no such form (it has one, few, many)")
+        refused(polish.copy(language = "xx"), ".language: no plural rules for 'xx'")
+        refused(polish.copy(one = "{{params.n}}"), ".one: a form is plain text")
+    }
+
+    @Test
+    fun `plurals keep their JSON form`() {
+        val json = """{"id":"s","plurals":{"items":{"language":"en","one":"item","other":"items"}}}"""
+        val decoded = ScreenJson.decode(json, "s.json")
+        assertEquals(PluralForms("en", one = "item", other = "items"), decoded.plurals["items"])
+        assertEquals(decoded, ScreenJson.decode(ScreenJson.encode(decoded), "s.json"))
     }
 
     private fun String.split() = split(" ").toTypedArray()

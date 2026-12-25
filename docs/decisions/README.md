@@ -78,7 +78,7 @@ one (never silently contradict an accepted ADR).
 | [0070](0070-3d-models-from-glb-files.md) | 3D models from `.glb` files, read on the server | Accepted |
 | [0071](0071-carousel-that-rests-on-pages.md) | `carousel`: pages swiped with a finger that come to rest on a page | Accepted |
 | [0072](0072-tilt-follows-the-phone.md) | `modifier.tilt`: components that follow the tilt of the phone; one graphics layer at a time | Accepted |
-| [0075](0075-plural-forms-picked-on-the-device.md) | `plural` filter: the word form for a number, picked by the player | Proposed |
+| [0075](0075-plural-forms-picked-on-the-device.md) | `plurals`: word forms for a number, picked by the player | Accepted |
 
 ## Template
 

@@ -2,6 +2,7 @@ package io.composecast.server.sdk
 
 import io.composecast.protocol.Action
 import io.composecast.protocol.Component
+import io.composecast.protocol.PluralForms
 import io.composecast.protocol.ScreenDefinition
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.test.Test
@@ -79,11 +80,13 @@ class DataBindingTest {
     fun `plural picks the form of a server number (T-103)`() {
         val r = registry(FakeLoader("""{"n":[1,3,12,22,"5"],"none":null}""")) {
             data("w", url = "https://api.dev/n")
+            plural("contacts", PluralForms("en", one = "contact", other = "contacts"))
+            plural("kontakty", PluralForms("pl", one = "kontakt", few = "kontakty", many = "kontaktów"))
             repeat("w.n", alias = "n") {
-                text("{{n}} {{n | plural:'pl':'kontakt':'kontakty':'kontaktów'}}")
+                text("{{n}} {{n | plural:kontakty}}")
             }
             text(
-                "{{w.none | plural:'en':'contact':'contacts'}}|{{w.none | default:0 | plural:'en':'contact':'contacts'}}",
+                "{{w.none | plural:contacts}}|{{w.none | default:0 | plural:contacts}}",
             )
         }
         assertEquals(

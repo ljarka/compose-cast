@@ -757,6 +757,10 @@ internal fun ScreenDefinition.bindingProblems(): List<String> = buildList {
     }
     params.keys.forEach { name("param", "params.$it", it) }
     lookups.keys.forEach { name("lookup", "lookups.$it", it) }
+    plurals.forEach { (key, forms) ->
+        name("plural", "plurals.$key", key)
+        addAll(forms.problems("plurals.$key"))
+    }
     values.keys.forEach { name("value", "values.$it", it) }
     host.keys.forEach { name("host variable", "host.$it", it) }
     data.forEach { (source, spec) ->

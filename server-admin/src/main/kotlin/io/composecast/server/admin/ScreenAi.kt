@@ -37,6 +37,7 @@ internal object ScreenAi {
         canGenerateImages: Boolean = false,
         canAskQuestions: Boolean = false,
         brandColorsJson: String,
+        pluralNames: List<String> = emptyList(),
     ): String {
         val existingComponentsSummary = formatExistingComponents(customComponents)
         val newComponentsSection = if (canCreateCustomComponents) newComponentsGuide() else ""
@@ -76,6 +77,8 @@ internal object ScreenAi {
         ${dataSourceNames.ifEmpty { listOf("(none)") }.joinToString(", ")}
         Available query parameter names: ${parameterNames.ifEmpty { listOf("(none)") }.joinToString(", ")}
         Available screen value names: ${valueNames.ifEmpty { listOf("(none)") }.joinToString(", ")}
+        Available plural words, for a noun after a bound number, e.g. "{{values.qty | round}} {{values.qty | plural:NAME}}":
+        ${pluralNames.ifEmpty { listOf("(none)") }.joinToString(", ")}
         Available custom components (reuse these when suitable):
         $existingComponentsSummary
 
@@ -141,8 +144,6 @@ internal object ScreenAi {
         Never invent placeholders such as {{user.name}} or {{product.price}} and
         never write template syntax for sample content: write realistic literal text instead
         (for example "Hello Anna!", "129,99 zł"). Don't put secrets in component fields.
-        A counted noun next to a bound number uses the plural filter with the language's CLDR forms:
-        "{{values.qty | round}} {{values.qty | plural:'en':'item':'items'}}" (Polish has 3: one, few, many).
         In repeat templates use the repeat alias and {{${'$'}index}}.
 
         Common mistakes to avoid: "scroll": true (use "vertical"/"horizontal"); "spacing" or "padding"

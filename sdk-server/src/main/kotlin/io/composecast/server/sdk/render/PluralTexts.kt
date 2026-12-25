@@ -5,22 +5,22 @@ import androidx.compose.remote.creation.dsl.RcScope
 import androidx.compose.remote.creation.dsl.RcText
 import androidx.compose.remote.creation.dsl.floor
 import androidx.compose.remote.creation.dsl.ifElse
-import io.composecast.protocol.FilterCall
+import io.composecast.protocol.PluralForms
 import io.composecast.protocol.Plurals
 
 private const val HALF = 0.5f
 
 /**
- * The form of a `plural` [filter] that fits [value], picked by the player (T-103, ADR 0075): a text list
+ * The form of [plural] that fits [value], picked by the player (T-103, ADR 0075): a text list
  * and a `TextLookup` whose index is the language's [Plurals.Rule] as float expressions. A new value from
  * the app or a slider picks the form again without a request.
  *
  * In `global { }`, so the index is known before the first layout. Every step is flushed: an RC expression
  * holds at most 32 entries (`Limits.MAX_EXPRESSION_SIZE`).
  */
-internal fun RcScope.pluralText(value: RcFloat, filter: FilterCall): RcText {
-    val rule = checkNotNull(Plurals.rule(filter.args.first())) { "unknown plural language '${filter.args.first()}'" }
-    val forms = filter.args.drop(1)
+internal fun RcScope.pluralText(value: RcFloat, plural: PluralForms): RcText {
+    val rule = checkNotNull(Plurals.rule(plural.language)) { "no plural rules for '${plural.language}'" }
+    val forms = plural.inOrderOf(rule)
     if (forms.size == 1) return remoteText(forms.single())
     return global {
         val zero = remoteFloat(0f)

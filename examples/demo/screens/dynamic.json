@@ -2,6 +2,19 @@
   "id": "dynamic",
   "title": "Dynamic values",
   "padding": 16,
+  "plurals": {
+    "contacts": {
+      "language": "en",
+      "one": "contact",
+      "other": "contacts"
+    },
+    "kontakty": {
+      "language": "pl",
+      "one": "kontakt",
+      "few": "kontakty",
+      "many": "kontaktów"
+    }
+  },
   "values": {
     "amount": {
       "default": "2450.5",
@@ -166,11 +179,11 @@
         },
         {
           "type": "text",
-          "text": "{{values.contacts | round}} {{values.contacts | plural:'en':'contact':'contacts'}}"
+          "text": "{{values.contacts | round}} {{values.contacts | plural:contacts}}"
         },
         {
           "type": "text",
-          "text": "{{values.contacts | round}} {{values.contacts | plural:'pl':'kontakt':'kontakty':'kontaktów'}}"
+          "text": "{{values.contacts | round}} {{values.contacts | plural:kontakty}}"
         },
         {
           "type": "stepper",

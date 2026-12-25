@@ -67,7 +67,7 @@ private fun RcScope.digits(value: RcFloat, width: Int, padded: Boolean): RcText 
     createTextFromFloat(value, width, 0, if (padded) PADDED_NUMBER else PLAIN_NUMBER)
 
 /**
- * Formats an on-device [RcFloat] according to the `round`, `number` or `plural` filter on [expression]
+ * Formats an on-device [RcFloat] according to the `round` or `number` filter on [expression]
  * (shared by `values.*`, `host.*` and `device.*` numeric bindings).
  */
 internal fun RcScope.formatRcFloat(
@@ -75,7 +75,6 @@ internal fun RcScope.formatRcFloat(
     expression: Template.Expression,
     wholeDigits: Int = FLOAT_WHOLE_DIGITS,
 ): RcText {
-    expression.filters.lastOrNull { it.name == "plural" }?.let { return pluralText(value, it) }
     val numberFilter = expression.filters.lastOrNull { it.name == "number" }
     if (numberFilter != null) {
         val decimals = numberFilter.args.getOrNull(0)?.toIntOrNull()?.coerceIn(0, MAX_ROUND_DIGITS) ?: 0

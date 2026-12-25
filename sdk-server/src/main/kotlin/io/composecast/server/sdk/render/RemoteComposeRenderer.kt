@@ -30,6 +30,7 @@ import androidx.compose.remote.creation.profile.Profile
 import io.composecast.protocol.BrandConfig
 import io.composecast.protocol.ComponentDefinition
 import io.composecast.protocol.Padding
+import io.composecast.protocol.PluralForms
 import io.composecast.protocol.ScreenDefinition
 import io.composecast.protocol.ThemedColor
 import io.composecast.server.sdk.ImageCache
@@ -188,7 +189,7 @@ internal class RemoteComposeRenderer(
                     val visibility = VisibilityStates.allocate(this, screen)
                     val showIf = ShowIfStates.allocate(this, writer, screen, host)
                     val tilt = TiltValues.allocate(this, screen)
-                    val states = RenderStates(values, visibility, showIf, host, inputs, tilt)
+                    val states = RenderStates(values, visibility, showIf, host, inputs, tilt, screen.plurals)
                     val clientImageRefs = when (imageMode) {
                         ImageMode.Embedded -> ClientImageRefs.EMPTY
                         ImageMode.ClientNamed -> ClientImageRefs.allocateNamed(this, screen)
@@ -445,6 +446,7 @@ internal class RenderStates(
     val host: HostStates = HostStates.EMPTY,
     val inputs: InputStates = InputStates.EMPTY,
     val tilt: TiltValues? = null,
+    val plurals: Map<String, PluralForms> = emptyMap(),
 ) {
     companion object {
         val EMPTY = RenderStates()
@@ -475,6 +477,7 @@ internal class RenderEnv(
     val host: HostStates get() = states.host
     val inputs: InputStates get() = states.inputs
     val tilt: TiltValues? get() = states.tilt
+    val plurals: Map<String, PluralForms> get() = states.plurals
 
     /** One RC JSON parser per document (custom components, ADR 0033), on the active [writer]. */
     private val parser by lazy { RcJsonBridge.parser(writer) }

@@ -1,6 +1,6 @@
-# 0075 — `plural` filter: the word form for a number, picked by the player
+# 0075 — `plurals`: word forms for a number, picked by the player
 
-- Status: Proposed (2026-12-25; built, waiting for the owner's choice of the syntax)
+- Status: Accepted (2026-12-25; the owner chose the syntax)
 - Date: 2026-12-25
 - Builds on: [0054](0054-device-dynamic-values.md), [0057](0057-host-lists-for-on-device-data.md)
 
@@ -11,18 +11,19 @@ choose the word. Two texts with `showIf.host` cover English by hand; Polish has 
 
 ## Decision
 
-1. A filter: `{{x | plural:'pl':'kontakt':'kontakty':'kontaktów'}}`. It gives the word only; the number is a binding of
+1. A screen declares words in `plurals`, `"kontakty": {"language": "pl", "one": "kontakt", "few": "kontakty", "many":
+   "kontaktów"}`, and a text uses `{{x | plural:kontakty}}`. The filter gives the word only; the number is a binding of
    its own, so it keeps its `round` or `number` format and its place in the sentence.
-2. The language is written in the filter. A screen has no language setting, and the phone's language says nothing about
-   the language the text is written in.
+2. The language belongs to the word. A screen has no language setting, and the phone's language says nothing about the
+   language the text is written in. The forms carry their CLDR names, so nobody has to remember an order.
 3. `Plurals` in `protocol` holds the CLDR cardinal rules as data. The server evaluates them for its own values; the
    renderer compiles the same rules into float expressions and a `TextLookup` for `values.*` and `host.*`.
 4. The number is rounded half up and its sign ignored. CLDR's separate forms for fractions and for whole millions in
    Spanish, French, Italian and Portuguese ("un million **de** …") are left out.
-5. The number of forms is checked when the screen is saved, and the message names the forms and example numbers.
+5. A language needs exactly its forms. This is checked when the screen is saved, and the message gives example numbers.
 
-Rejected: a `plurals` table per screen (longer for the common single use; it can be added later as another argument) and
-ICU messages (a second template language inside the first).
+Rejected: the forms inside the filter (`plural:'pl':'kontakt':'kontakty':'kontaktów'`; shorter for a word used once, but
+repeated in every text) and ICU messages (a second template language inside the first).
 
 ## Consequences
 

@@ -202,6 +202,7 @@ internal fun sameScreenConfiguration(expected: ScreenDefinition, previous: Scree
         expected.data == previous.data &&
         expected.live == previous.live &&
         expected.lookups == previous.lookups &&
+        expected.plurals == previous.plurals &&
         expected.values == previous.values &&
         expected.error == previous.error
 

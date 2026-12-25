@@ -176,7 +176,7 @@ Android only ([ADR 0022](decisions/0022-android-only.md), owner 2026-11-16).
 - [x] Local state PoC in procedural RC API (`StateLayout` + `setValue` on tap: `Component.Expandable`) — T-008
 - [ ] Host → document variables (RC named variables); general local state (`StateLayout`): toggles, tabs — T-017
 - [x] Device-side values: live clock, countdown, formatted numbers, light/dark colors, conditions — T-020 (ADR 0054)
-- [x] Plural forms for counts (`plural` filter, also for on-device values) — T-103 ([ADR 0075](decisions/0075-plural-forms-picked-on-the-device.md)); not yet tried on a device
+- [x] Plural forms for counts (`plurals` and the `plural` filter, also for on-device values) — T-103 ([ADR 0075](decisions/0075-plural-forms-picked-on-the-device.md)); not yet tried on a device
 - [ ] Forms: fields, validation, submit to API/webhook/database — T-034
 - [x] Native toolbar per screen and one bottom navigation bar per app, driven by the server and drawn by the app (not in the RC document): `toolbar`, `bottomBar`, `GET /navigation`, admin **Navigation**, icon catalog, `ComposeCastTabs` — T-086 (ADR 0061); drawn by `app-shell` (no-code apps, Preview app), toolbar optional per screen (`hidden`) — T-087; shown in the admin phone preview — T-088
 - [x] Lists of on-device data (host lists + `repeat`, `showIf.host`, `setList`; nothing sent to the server; address book demo with PL/FR/NL shipping-address forms) — T-085 (ADR 0057; ≤ 200 rows per document)

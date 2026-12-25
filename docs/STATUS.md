@@ -142,7 +142,6 @@ history — do not edit by hand (`check-docs.sh` fails when it is stale). Detail
 ## Waiting for a decision or design
 
 - [T-064 Gradle 10 readiness: detekt 2.x and no deprecated Kotlin DSL](tasks/T-064-gradle-10-readiness.md): blocked: detekt 2.x stable for Kotlin 2.4 (checked 2026-12-11; DSL part done `2e07fcc`)
-- ADR [0075](decisions/0075-plural-forms-picked-on-the-device.md): `plural` filter: the word form for a number, picked by the player (Proposed)
 
 ## Recent work (docs/history.md)
 

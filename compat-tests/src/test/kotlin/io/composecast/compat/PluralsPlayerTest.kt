@@ -16,6 +16,7 @@ import io.composecast.android.ComposeCastHostState
 import io.composecast.android.ComposeCastScreen
 import io.composecast.android.ScreenDocument
 import io.composecast.protocol.HostType
+import io.composecast.protocol.PluralForms
 import io.composecast.protocol.Plurals
 import io.composecast.server.sdk.ComponentsBuilder
 import io.composecast.server.sdk.RenderContext
@@ -52,17 +53,16 @@ class PluralsPlayerTest {
         NUMBERS.forEachIndexed { i, n -> host["n$i"] = n }
         val onDevice = draw(host) {
             NUMBERS.indices.forEach { host("n$it", HostType.Float, "0") }
-            languages.forEach { language ->
-                val forms = words(language).joinToString(":") { "'$it'" }
-                line(NUMBERS.indices.joinToString(" ") { "{{host.n$it | plural:'$language':$forms}}" })
+            languages.forEachIndexed { i, language ->
+                plural("p$i", forms(language))
+                line(NUMBERS.indices.joinToString(" ") { "{{host.n$it | plural:p$i}}" })
             }
         }
         // Between the two pictures, so the second one cannot be the first one left on screen.
         assertFalse(onDevice.sameAs(draw(host) { line("other") }))
         val expected = draw(host) {
             languages.forEach { language ->
-                val rule = checkNotNull(Plurals.rule(language))
-                line(NUMBERS.joinToString(" ") { words(language)[rule.indexOf(it.toBigDecimal())] })
+                line(NUMBERS.joinToString(" ") { forms(language).of(it.toBigDecimal()) })
             }
         }
         assertTrue("the player's forms differ from the server's", onDevice.sameAs(expected))
@@ -73,6 +73,7 @@ class PluralsPlayerTest {
         val host = ComposeCastHostState()
         val before = draw(host) {
             host("n", HostType.Float, "1")
+            plural("kontakty", PluralForms("pl", one = "kontakt", few = "kontakty", many = "kontaktów"))
             line(POLISH)
         }
         host["n"] = 3
@@ -82,7 +83,12 @@ class PluralsPlayerTest {
         assertTrue("3 kontakty", after.sameAs(draw(host) { line("3 kontakty") }))
     }
 
-    private fun words(language: String) = checkNotNull(Plurals.rule(language)).forms.indices.map { WORDS[it] }
+    /** Another short word for every form [language] has. */
+    private fun forms(language: String): PluralForms {
+        val names = checkNotNull(Plurals.rule(language)).forms.map { it.name }
+        fun word(name: String) = WORDS.getValue(name).takeIf { name in names }
+        return PluralForms(language, word("zero"), word("one"), word("two"), word("few"), word("many"), word("other"))
+    }
 
     private fun ComponentsBuilder.line(text: String) = text(text, style = "caption")
 
@@ -107,11 +113,11 @@ class PluralsPlayerTest {
     }
 
     private companion object {
-        val WORDS = listOf("A", "bb", "W", "iii", "S", "o")
+        val WORDS = mapOf("zero" to "A", "one" to "bb", "two" to "W", "few" to "iii", "many" to "S", "other" to "o")
         val NUMBERS = listOf(
             0f, 1f, 2f, 3f, 4f, 5f, 9f, 10f, 11f, 12f, 14f, 15f, 19f, 20f, 21f, 22f, 25f, 99f, 100f, 101f, 102f, 103f,
             111f, 112f, 119f, 121f, 1_000_001f, 1.4f, 1.5f, -1f, -3f,
         )
-        const val POLISH = "{{host.n | round}} {{host.n | plural:'pl':'kontakt':'kontakty':'kontaktów'}}"
+        const val POLISH = "{{host.n | round}} {{host.n | plural:kontakty}}"
     }
 }

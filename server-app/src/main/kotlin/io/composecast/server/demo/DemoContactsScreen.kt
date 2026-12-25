@@ -11,6 +11,7 @@ import io.composecast.protocol.InputFilter
 import io.composecast.protocol.KeyboardType
 import io.composecast.protocol.Modifier
 import io.composecast.protocol.Padding
+import io.composecast.protocol.PluralForms
 import io.composecast.protocol.ScrollDirection
 import io.composecast.protocol.Semantics
 import io.composecast.server.sdk.ComponentsBuilder
@@ -26,6 +27,7 @@ internal fun RegistryBuilder.contactsScreens() {
     screen("contacts") {
         padding = Padding(16)
         title = "Address book"
+        plural("contacts", PluralForms("en", one = "contact", other = "contacts"))
         hostList("contacts", listOf("name", "phone", "city", "cc"), size = 200)
         column(modifier = Modifier(scroll = ScrollDirection.Vertical), spacing = 8) {
             text(
@@ -34,7 +36,7 @@ internal fun RegistryBuilder.contactsScreens() {
                 style = "caption",
             )
             text(
-                "{{host.contacts__count | round}} {{host.contacts__count | plural:'en':'contact':'contacts'}}",
+                "{{host.contacts__count | round}} {{host.contacts__count | plural:contacts}}",
                 style = "h2",
             )
             row(spacing = 8) {

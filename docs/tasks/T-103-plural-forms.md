@@ -11,7 +11,7 @@ The Address-book list shows "1 contacts". Two texts with `showIf.host` cover Eng
 
 ## Design
 
-`{{x | plural:'<language>':'<form>':…}}`, decided in [ADR 0075](../decisions/0075-plural-forms-picked-on-the-device.md).
+A `plurals` table on the screen and `{{x | plural:<name>}}`, chosen by the owner: [ADR 0075](../decisions/0075-plural-forms-picked-on-the-device.md).
 Rules: `Plurals` (`protocol`). On the device: `render/PluralTexts.kt` (`sdk-server`). Format and languages:
 [screen-json-format.md](../screen-json-format.md).
 
