@@ -27,6 +27,8 @@ internal val FIELD_HELP = mapOf(
     "durationMs" to "animation duration in milliseconds",
     "fillFraction" to "0–1 of the parent's width",
     "haptic" to "haptic feedback fired with the component's gestures",
+    "sound" to "short sound played with the component's gestures; silent when the phone is muted",
+    "particles" to "confetti thrown from the touched spot with the component's gestures",
     "ripple" to "false turns off the touch ripple for this component's gestures",
     "alpha" to "0–1 opacity of the component and its children",
     "rotation" to "degrees clockwise around the center",

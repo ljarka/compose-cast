@@ -36,7 +36,6 @@ import androidx.compose.remote.creation.dsl.widthIn
 import io.composecast.protocol.Action
 import io.composecast.protocol.ActionCodec
 import io.composecast.protocol.Dimension
-import io.composecast.protocol.Haptic
 import io.composecast.protocol.HapticCodec
 import io.composecast.protocol.Padding
 import io.composecast.protocol.ScrollDirection
@@ -99,7 +98,7 @@ internal fun RcScope.boxModel(
         .applySizing(m, slot, defaultWidth, defaultHeight)
         .applyDecoration(env, m, defaultBackground, defaultCornerRadius)
     r = r.applyGestures(env, m)
-    m.action?.let { action -> r = r.applyAction(env, action, ripple = m.ripple != false, haptic = m.haptic) }
+    m.action?.let { action -> r = r.applyAction(env, action, ripple = m.ripple != false, feedback = m) }
     r = r.semantics(
         m,
         defaultRole,
@@ -223,20 +222,23 @@ internal enum class Gesture { Tap, LongPress, DoubleTap }
  * Every click gets `ripple()` first: like Compose's clickable it shows on touch down, while the
  * click's own ripple starts only after the click (RC alpha25), too late when the action navigates.
  * [ripple] = false leaves the feedback to the component (the expressive button morphs its shape).
- * [gesture] picks tap, long press or double tap (T-019); [haptic] is sent to the host as a
- * `haptic:<kind>` host action next to the action, because RC's `performHaptic` cannot run inside a
- * click action (docs/remote-compose.md, behavior 37).
+ * [gesture] picks tap, long press or double tap (T-019); [feedback] is the
+ * modifier whose `sound`, `particles` ([Reactions]) and `haptic` go with the action. The haptic is sent to the
+ * host as a `haptic:<kind>` host action, because RC's `performHaptic` cannot run inside a click action
+ * (docs/remote-compose.md, behavior 37).
  */
 internal fun Modifier.applyAction(
     env: RenderEnv,
     action: Action,
     ripple: Boolean = true,
     gesture: Gesture = Gesture.Tap,
-    haptic: Haptic? = null,
+    feedback: CcModifier? = null,
 ): Modifier {
-    val hapticName = haptic?.let { HapticCodec.encode(it) }
-    fun Modifier.on(block: RcActionScope.() -> Unit): Modifier = feedback(ripple).onGesture(gesture) {
+    val hapticName = feedback?.haptic?.let { HapticCodec.encode(it) }
+    fun Modifier.prepared() = feedback?.let { env.reactions?.prepare(this, it) } ?: this
+    fun Modifier.on(block: RcActionScope.() -> Unit): Modifier = prepared().touchFeedback(ripple).onGesture(gesture) {
         hapticName?.let { hostAction(it) }
+        feedback?.let { env.reactions?.start(this, it) }
         block()
     }
     return when (action) {
@@ -276,17 +278,17 @@ private fun Modifier.applyGestures(env: RenderEnv, m: CcModifier): Modifier {
     val rippleHere = ripple && m.action == null
     m.longPressAction?.let {
         r =
-            r.applyAction(env, it, ripple = rippleHere, gesture = Gesture.LongPress, haptic = m.haptic)
+            r.applyAction(env, it, ripple = rippleHere, gesture = Gesture.LongPress, feedback = m)
     }
     m.doubleTapAction?.let {
         val first = rippleHere && m.longPressAction == null
-        r = r.applyAction(env, it, ripple = first, gesture = Gesture.DoubleTap, haptic = m.haptic)
+        r = r.applyAction(env, it, ripple = first, gesture = Gesture.DoubleTap, feedback = m)
     }
     return r
 }
 
 /** Touch-down feedback: the ripple, or nothing when the component shows its own (expressive button). */
-private fun Modifier.feedback(ripple: Boolean): Modifier = if (ripple) ripple() else this
+private fun Modifier.touchFeedback(ripple: Boolean): Modifier = if (ripple) ripple() else this
 
 /** Accessibility semantics (T-016): hidden → cleared; otherwise description, state, role, clickable. */
 private fun Modifier.semantics(m: CcModifier, defaultRole: RcRole?, hasAction: Boolean): Modifier {

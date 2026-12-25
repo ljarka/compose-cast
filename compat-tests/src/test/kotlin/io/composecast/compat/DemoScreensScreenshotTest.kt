@@ -84,6 +84,9 @@ class DemoScreensScreenshotTest {
     @Test
     fun tilt() = capture("tilt")
 
+    @Test
+    fun reactions() = capture("reactions")
+
     /** Adaptive layouts on a phone width (T-015): compact FitBox + collapsed row. */
     @Test
     fun adaptivePhone() = capture("adaptive", file = "adaptive-phone")

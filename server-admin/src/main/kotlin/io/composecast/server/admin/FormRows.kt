@@ -81,7 +81,8 @@ private class RowContext(
 private val PRIMARY_SIZE_KEYS = listOf("width", "height", "weight")
 private val ADVANCED_SIZE_KEYS = listOf("minWidth", "maxWidth", "minHeight", "maxHeight", "fillFraction")
 private val APPEARANCE_KEYS = listOf("background", "cornerRadius", "shape")
-private val INTERACTION_KEYS = listOf("scroll", "action", "longPressAction", "doubleTapAction", "haptic", "ripple")
+private val INTERACTION_KEYS =
+    listOf("scroll", "action", "longPressAction", "doubleTapAction", "haptic", "sound", "particles", "ripple")
 private val EFFECT_KEYS = listOf("alpha", "rotation", "scale", "zIndex")
 
 private fun MutableList<Map<String, Any>>.emitModifierSections(

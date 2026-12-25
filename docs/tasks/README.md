@@ -12,6 +12,7 @@ is exactly `ready` (there is at most one), read its file and do exactly that.** 
 | [T-103 Plural forms for on-device counts](T-103-plural-forms.md) | I3 gap (T-065) | needs design detail |
 | [T-022 Advanced RC features (templates/nested docs, drag, sensors, 3D)](T-022-advanced-rc-features.md) | Roadmap S8 | ready |
 | [T-107 `modifier.tilt`: components that follow the tilt of the phone](T-107-tilt.md) | Roadmap S8 (part of T-022) | done |
+| [T-108 `modifier.sound` and `modifier.particles`: a sound or confetti after a tap](T-108-sound-and-particles.md) | Roadmap S8 (part of T-022) | done |
 | [T-106 `carousel`: pages that come to rest under the finger](T-106-carousel.md) | Roadmap S8 (part of T-022) | done |
 | [T-105 `model3d`: 3D models from `.glb` files](T-105-3d-models.md) | components (owner request) | done (`3da6a6d`) |
 | [T-101 One password for the whole server](T-101-server-password.md) | components (owner request) | done |

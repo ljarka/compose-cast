@@ -1,5 +1,6 @@
 package io.composecast.android
 
+import android.animation.ValueAnimator
 import android.annotation.SuppressLint
 import android.content.Context
 import android.os.Build
@@ -7,6 +8,7 @@ import android.util.Log
 import android.view.MotionEvent
 import androidx.compose.remote.core.RemoteContext
 import androidx.compose.remote.player.view.RemoteComposePlayer
+import io.composecast.protocol.MotionNames
 import java.lang.reflect.Field
 
 /**
@@ -36,8 +38,9 @@ internal class FreshClockPlayer(context: Context) : RemoteComposePlayer(context)
     private val tilt: TiltSensor? = TiltSensor(this) { mInner.remoteContext }
     private var shown = false
 
-    /** Call after `setDocument`: the new document may use the accelerometer or no longer do. */
+    /** Call after `setDocument`: it may use the accelerometer, and particles ask whether animations are on (T-108). */
     fun documentChanged() {
+        setLocalFloat(MotionNames.MOTION, if (ValueAnimator.areAnimatorsEnabled()) 1f else 0f)
         tilt?.update(shown)
     }
 

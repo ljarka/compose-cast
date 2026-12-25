@@ -265,6 +265,14 @@
       }
     },
     {
+      "type": "button",
+      "label": "Sound and confetti",
+      "action": {
+        "type": "navigate",
+        "screen": "reactions"
+      }
+    },
+    {
       "type": "spacer"
     },
     {
