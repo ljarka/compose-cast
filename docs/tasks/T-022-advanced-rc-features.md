@@ -44,8 +44,7 @@ behaviors 9/14/15/21 + goldens on upgrade (gap audit).
 2. **Drag / swipe** — `addTouch` with a float variable: slider (done, behavior 22),
    carousel that stops on pages (done: `carousel`, T-106, behavior 42); open: swipe-to-dismiss card; **`Modifier.onEvent` /
    `EventManager`** as the generic dispatched-event mechanism (spike: who dispatches what).
-3. **Sensors** — tilt/parallax effects (`accelerometer*`), compass (`magnetometer*`); check
-   permissions/availability on the View player.
+3. **Sensors** — tilt/parallax effects (done: `modifier.tilt`, T-107, behavior 43); open: compass (`magnetometer*`).
 4. **`wakeIn`** — periodic re-evaluation (countdowns) vs host-driven reload.
 5. **Particles, sound, meshes, 3D primitives, bitmap fonts** — demo-only until a use case appears. Vectorized
    particle loops; `remoteSound`/`remoteSoundExpression`; `scene3D` primitives, 3D particles and mesh expressions.

@@ -180,6 +180,7 @@ What the demo screens demonstrate, per RC capability group (full matrix with gol
 | Dynamic & host values | ✅ `dashboard`, `interactive`, `host` (clock/conditions ⏳ T-020) |
 | Text input / native views | ✅ `textField` (RC `TextInputLayout`, T-021); `CustomComponent` deferred |
 | Swiped pages | ✅ `carousel` (stops on a page, dots, T-106) |
+| Sensors | ✅ `tilt` (layers and a card that follow the phone, T-107) |
 | 3D models | ✅ `model3d` (`.glb` files, turned with a finger or by a value, T-105) |
 | Exotic (3D primitives, particles, sound, macros) | ⏳ T-022 |
 

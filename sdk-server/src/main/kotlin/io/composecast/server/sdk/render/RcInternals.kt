@@ -52,6 +52,14 @@ internal fun canvasOperations(writer: RemoteComposeWriter, block: RcCanvasScope.
 internal fun rcIntegerOf(rawId: Int, writer: RemoteComposeWriter): RcInteger =
     NEW_RC_INTEGER.newInstance(rawId.toLong() + RC_INTEGER_TAG, writer) as RcInteger
 
+/**
+ * `Modifier.graphicsLayer` by attribute ([Layer]). The public builder has no names for the rotation around the
+ * horizontal and the vertical axis nor for the camera (alpha26), which `modifier.tilt` needs. Values are a
+ * number or an `RcFloat`.
+ */
+internal fun Modifier.graphicsLayer(attributes: Map<Int, Any>): Modifier =
+    GRAPHICS_LAYER.invoke(null, this, attributes) as Modifier
+
 private const val RC_INTEGER_TAG = 0x100000000L
 
 private val BOX_RC_COLOR = RcColor::class.java.getMethod("box-impl", Int::class.javaPrimitiveType)
@@ -65,6 +73,9 @@ private val NEW_RC_INTEGER = RcInteger::class.java.getDeclaredConstructor(
 
 private val TO_RECORDING_MODIFIER = Class.forName("androidx.compose.remote.creation.dsl.RcScopes")
     .getMethod("toRecordingModifier", Modifier::class.java)
+
+private val GRAPHICS_LAYER = Class.forName("androidx.compose.remote.creation.dsl.RcModifiers")
+    .getMethod("graphicsLayer", Modifier::class.java, Map::class.java)
 
 private val NEW_CANVAS_SCOPE = Class.forName("androidx.compose.remote.creation.dsl.RcCanvasScopeImpl")
     .getDeclaredConstructor(RemoteComposeWriter::class.java)

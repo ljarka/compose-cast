@@ -54,7 +54,11 @@ bundled demo screens and templates now say `"padding": 16` to keep their look.
   action), `ripple: false` (no touch ripple). Effects, painted only (layout and touch area stay):
   `alpha` (`0..1`), `rotation` (degrees, clockwise, around the center), `scale` (`> 0`, around the
   center), `translate {x, y}` and `offset {x, y}` (dp, they add up), `zIndex` (paint order among
-  siblings, whole numbers). Alpha/rotation/scale/translate need Android 10+.
+  siblings, whole numbers). `tilt {shift, turn}` (T-107, [ADR 0072](decisions/0072-tilt-follows-the-phone.md)) follows the
+  tilt of the phone: `shift` (dp, ±200) moves the component towards the lower edge, `turn` (degrees, ±45) turns it like a
+  card in the hand; negative values reverse the direction. Different shifts on layers of a `box` give depth. Still in
+  `/play` and previews. Alpha/rotation/scale/`tilt.turn` need Android 10+ and cannot be used on a component inside
+  another one that has any of them.
   Unordered box model: size includes padding; background/gradient/border/clip cover the whole size; no margin.
 - Defaults: children of a column/the screen fill the width, children of a row or a `box`/`fitBox` wrap
   (so a box's `horizontalAlignment` moves them; until 2026-12-21 box children filled the width); `spacer.height`

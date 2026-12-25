@@ -36,7 +36,11 @@ internal fun RcScope.renderChildren(env: RenderEnv, children: List<Component>, s
 /** One component → RC operations. Groups live in Containers.kt, Images.kt and Interactive.kt. */
 internal fun RcScope.renderNode(env: RenderEnv, node: Component, slot: Slot) {
     if (node.modifier.gradient != null) {
-        renderWithGradient(env, node, slot)
+        if (node.modifier.usesLayer) {
+            renderInLayer(env, node, slot)
+        } else {
+            renderWithGradient(env, node, slot)
+        }
         return
     }
     when (node) {

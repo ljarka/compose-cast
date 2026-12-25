@@ -1,0 +1,194 @@
+{
+  "id": "tilt",
+  "title": "Tilt",
+  "padding": 16,
+  "components": [
+    {
+      "type": "text",
+      "text": "Tilt the phone: the accelerometer moves the layers, on the device alone.",
+      "style": "caption"
+    },
+    {
+      "type": "spacer",
+      "height": 16
+    },
+    {
+      "type": "text",
+      "text": "Layers at different depths",
+      "style": "h3"
+    },
+    {
+      "type": "spacer"
+    },
+    {
+      "type": "box",
+      "children": [
+        {
+          "type": "box",
+          "children": [],
+          "modifier": {
+            "width": 56,
+            "height": 56,
+            "background": "#FFF3E0",
+            "cornerRadius": 28,
+            "offset": {
+              "x": 110.0,
+              "y": -72.0
+            },
+            "tilt": {
+              "shift": 4.0
+            }
+          }
+        },
+        {
+          "type": "box",
+          "children": [],
+          "modifier": {
+            "width": 230,
+            "height": 230,
+            "background": "#7B4B9A",
+            "cornerRadius": 115,
+            "offset": {
+              "x": -105.0,
+              "y": 145.0
+            },
+            "tilt": {
+              "shift": 10.0
+            }
+          }
+        },
+        {
+          "type": "box",
+          "children": [],
+          "modifier": {
+            "width": 240,
+            "height": 240,
+            "background": "#512E7A",
+            "cornerRadius": 120,
+            "offset": {
+              "x": 95.0,
+              "y": 160.0
+            },
+            "tilt": {
+              "shift": 20.0
+            }
+          }
+        },
+        {
+          "type": "box",
+          "children": [],
+          "modifier": {
+            "width": 340,
+            "height": 170,
+            "background": "#2A1650",
+            "cornerRadius": 85,
+            "offset": {
+              "x": -20.0,
+              "y": 165.0
+            },
+            "tilt": {
+              "shift": 34.0
+            }
+          }
+        },
+        {
+          "type": "text",
+          "text": "Good evening",
+          "style": "h1",
+          "color": "#FFFFFF",
+          "modifier": {
+            "width": "wrap",
+            "offset": {
+              "y": -8.0
+            },
+            "tilt": {
+              "shift": -10.0
+            }
+          }
+        }
+      ],
+      "horizontalAlignment": "center",
+      "verticalAlignment": "center",
+      "modifier": {
+        "width": "fill",
+        "height": 240,
+        "gradient": {
+          "colors": [
+            "#1A237E",
+            "#F06292"
+          ]
+        },
+        "cornerRadius": 20
+      }
+    },
+    {
+      "type": "spacer",
+      "height": 24
+    },
+    {
+      "type": "text",
+      "text": "A card that turns",
+      "style": "h3"
+    },
+    {
+      "type": "spacer",
+      "height": 16
+    },
+    {
+      "type": "column",
+      "children": [
+        {
+          "type": "text",
+          "text": "COMPOSE CAST",
+          "style": "caption",
+          "color": "#B2DFDB"
+        },
+        {
+          "type": "text",
+          "text": "Member card",
+          "style": "h2",
+          "color": "#FFFFFF"
+        },
+        {
+          "type": "spacer",
+          "height": 28
+        },
+        {
+          "type": "text",
+          "text": "4000 1234 5678 9010",
+          "style": "h3",
+          "color": "#FFFFFF",
+          "modifier": {
+            "tilt": {
+              "shift": 6.0
+            }
+          }
+        },
+        {
+          "type": "text",
+          "text": "Valid until 12/29",
+          "style": "caption",
+          "color": "#B2DFDB"
+        }
+      ],
+      "spacing": 6,
+      "modifier": {
+        "padding": 24,
+        "gradient": {
+          "colors": [
+            "#00897B",
+            "#004D40"
+          ]
+        },
+        "cornerRadius": 20,
+        "tilt": {
+          "turn": 18.0
+        }
+      }
+    },
+    {
+      "type": "spacer",
+      "height": 16
+    }
+  ]
+}

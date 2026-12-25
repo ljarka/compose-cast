@@ -17,12 +17,10 @@ import androidx.compose.remote.creation.dsl.border
 import androidx.compose.remote.creation.dsl.clip
 import androidx.compose.remote.creation.dsl.fillMaxHeight
 import androidx.compose.remote.creation.dsl.fillMaxWidth
-import androidx.compose.remote.creation.dsl.graphicsLayer
 import androidx.compose.remote.creation.dsl.height
 import androidx.compose.remote.creation.dsl.heightIn
 import androidx.compose.remote.creation.dsl.horizontalCollapsiblePriority
 import androidx.compose.remote.creation.dsl.horizontalScroll
-import androidx.compose.remote.creation.dsl.offset
 import androidx.compose.remote.creation.dsl.onClick
 import androidx.compose.remote.creation.dsl.onDoubleClick
 import androidx.compose.remote.creation.dsl.onLongClick
@@ -35,7 +33,6 @@ import androidx.compose.remote.creation.dsl.verticalScroll
 import androidx.compose.remote.creation.dsl.visibility
 import androidx.compose.remote.creation.dsl.width
 import androidx.compose.remote.creation.dsl.widthIn
-import androidx.compose.remote.creation.dsl.zIndex
 import io.composecast.protocol.Action
 import io.composecast.protocol.ActionCodec
 import io.composecast.protocol.Dimension
@@ -98,7 +95,7 @@ internal fun RcScope.boxModel(
 ): Modifier {
     var r: Modifier = Modifier
         .applyVisibility(env, m)
-        .applyEffects(this@boxModel, m)
+        .applyEffects(this@boxModel, env, m)
         .applySizing(m, slot, defaultWidth, defaultHeight)
         .applyDecoration(env, m, defaultBackground, defaultCornerRadius)
     r = r.applyGestures(env, m)
@@ -290,38 +287,6 @@ private fun Modifier.applyGestures(env: RenderEnv, m: CcModifier): Modifier {
 
 /** Touch-down feedback: the ripple, or nothing when the component shows its own (expressive button). */
 private fun Modifier.feedback(ripple: Boolean): Modifier = if (ripple) ripple() else this
-
-/**
- * Effects of T-019 as the outermost modifiers, so they move, fade and scale the whole component
- * (background, border, children). RC alpha25 (docs/remote-compose.md, behavior 37): `offset` and the
- * layer's translation are both paint-only, so `translate` and `offset` add up to one shift. Without
- * alpha, rotation or scale it is an `offset` modifier (dp, exact from the first frame). With them it
- * goes into the one `graphicsLayer` as a pixel translation (`density()` expression): an `offset`
- * inside the layer would be clipped by the layer's bounds.
- */
-private fun Modifier.applyEffects(scope: RcScope, m: CcModifier): Modifier {
-    var r = this
-    m.zIndex?.let { r = r.zIndex(it) }
-    val shift = listOfNotNull(m.translate, m.offset).takeIf { it.isNotEmpty() }
-        ?.let { shifts -> shifts.sumOf { it.x.toDouble() }.toFloat() to shifts.sumOf { it.y.toDouble() }.toFloat() }
-    if (m.alpha == null && m.rotation == null && m.scale == null) {
-        shift?.let { (x, y) -> r = r.offset(x, y) }
-        return r
-    }
-    return r.graphicsLayer {
-        m.alpha?.let { alpha = it }
-        m.rotation?.let { rotationZ = it }
-        m.scale?.let {
-            scaleX = it
-            scaleY = it
-        }
-        // The layer's translation is in pixels (not dp like offset): scale by the density.
-        shift?.let { (x, y) ->
-            translationX(scope.density() * x)
-            translationY(scope.density() * y)
-        }
-    }
-}
 
 /** Accessibility semantics (T-016): hidden → cleared; otherwise description, state, role, clickable. */
 private fun Modifier.semantics(m: CcModifier, defaultRole: RcRole?, hasAction: Boolean): Modifier {

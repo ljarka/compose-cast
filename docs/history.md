@@ -1420,3 +1420,9 @@ README roadmap's "Etap" numbers.
      cards; and `/play` refused the first version of the document. Tested with the real player under Robolectric, not
      yet on a device. Two sideways scrolls on one screen no longer move together there
      ([remote-compose.md](remote-compose.md) #23, #42).
+249. **T-107 `modifier.tilt`** (2026-12-25; owner: "the remaining advanced features",
+     [ADR 0072](decisions/0072-tilt-follows-the-phone.md)): components that follow the tilt of the phone. The player reads the
+     sensor 5 times a second and does not redraw, so `sdk-android` now does both. Found on the way: an effect like
+     `alpha` inside another one replaced the whole screen with the player's error (now refused), and a gradient did not
+     fade or turn with its component (fixed). Tested with a simulated sensor, not yet on a device
+     ([remote-compose.md](remote-compose.md) #43).

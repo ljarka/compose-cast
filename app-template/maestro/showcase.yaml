@@ -67,6 +67,12 @@ appId: io.composecast.demo
 - assertVisible: "Discover"
 - pressKey: back
 - scrollUntilVisible:
+    element: "Tilt"
+    direction: DOWN
+- tapOn: "Tilt"
+- assertVisible: "Member card"
+- pressKey: back
+- scrollUntilVisible:
     element: "Live"
     direction: DOWN
 - tapOn: "Live"

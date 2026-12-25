@@ -125,6 +125,7 @@ private fun RemoteComposePlayer.show(
     onActionValue: ((Action, Any?) -> Unit)? = null,
 ) {
     setDocument(document)
+    (this as? FreshClockPlayer)?.documentChanged()
     this.document.document.clearActionCallbacks()
     val debuggable = (context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
     this.document.document.addActionCallback { name, value ->

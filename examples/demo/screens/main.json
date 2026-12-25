@@ -258,6 +258,17 @@
     },
     {
       "type": "button",
+      "label": "Tilt",
+      "action": {
+        "type": "navigate",
+        "screen": "tilt"
+      }
+    },
+    {
+      "type": "spacer"
+    },
+    {
+      "type": "button",
       "label": "Live",
       "action": {
         "type": "navigate",
