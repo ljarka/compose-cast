@@ -29,12 +29,14 @@ import kotlin.test.assertTrue
 
 /** T-080 (ADR 0050): lessons in the phone chat: learnt after a fix, approved by the author, counted. */
 internal class MobileLessonsTest : MobileChatTestBase() {
+    /** A reply with a gauge; a [label] that is a bare JSON number is refused, a quoted one accepted. */
+    private fun gauge(prose: String, label: String) =
+        "$prose\n```json\n{\"title\":\"Events\",\"components\":[{\"type\":\"gauge\",\"value\":\"5\",\"label\":$label}]}\n```"
+
     @Test
     fun `a fixed mistake becomes a lesson the author approves, used and counted in later prompts`() {
         configureAi()
         seedScreen()
-        fun gauge(prose: String, label: String) =
-            "$prose\n```json\n{\"title\":\"Events\",\"components\":[{\"type\":\"gauge\",\"value\":\"68\",\"label\":$label}]}\n```"
         val refused = gauge("Oops.", "68")
         val fixedGauge = gauge("Fixed.", "\"68\"")
         replies += refused
@@ -89,8 +91,8 @@ internal class MobileLessonsTest : MobileChatTestBase() {
     fun `dismissing a lesson removes it`() {
         configureAi()
         seedScreen()
-        replies += "x\n```json\n{\"title\":\"Events\",\"components\":[{\"type\":\"gauge\",\"value\":\"5\",\"label\":5}]}\n```"
-        replies += "y\n```json\n{\"title\":\"Events\",\"components\":[{\"type\":\"gauge\",\"value\":\"5\",\"label\":\"5\"}]}\n```"
+        replies += gauge("x", "5")
+        replies += gauge("y", "\"5\"")
         replies += "{\"lesson\":\"Quote the label.\",\"protocolChange\":null}"
         host.run(aiClient = ai) { client ->
             val token = client.signIn()
@@ -110,8 +112,8 @@ internal class MobileLessonsTest : MobileChatTestBase() {
     fun `the same error fixed again moves the waiting lesson's card to the new turn`() {
         configureAi()
         seedScreen()
-        val refused = "x\n```json\n{\"title\":\"Events\",\"components\":[{\"type\":\"gauge\",\"value\":\"5\",\"label\":5}]}\n```"
-        val fixed = "y\n```json\n{\"title\":\"Events\",\"components\":[{\"type\":\"gauge\",\"value\":\"5\",\"label\":\"5\"}]}\n```"
+        val refused = gauge("x", "5")
+        val fixed = gauge("y", "\"5\"")
         replies += refused
         replies += fixed
         replies += "{\"lesson\":\"gauge: quote the label.\",\"protocolChange\":null}"
