@@ -97,6 +97,10 @@ bundled demo screens and templates now say `"padding": 16` to keep their look.
 - On-device dynamic values & formatted numbers (T-020, [ADR 0054](decisions/0054-device-dynamic-values.md)):
   - `{{device.now}}` (`HH:mm`), `{{device.now | date:'<pattern>'}}` (tokens `yyyy yy MM M dd d HH H hh h mm ss`; literals `:-./, `), `{{device.now | countdown:'<ISO-8601>'[:'<format>']}}` (default `%dd %H:%M:%S`, fields `%d %H %M %S %%`), `{{device.windowWidth | round}}`, `{{device.windowHeight | round}}`, `{{device.apiLevel | round}}`. Evaluated locally by the RC player with zero network requests.
   - `number` filter: `{{x | number[:decimals[:'us'|'eu'|'space']]}}` (0..4 decimals, 3-digit grouping: `us` `1,234.50`, `eu` `1.234,50`, `space` `1 234,50`). Works on `values.*`, `host.*` (float), `device.*` numbers (via RC `TextFromFloat`), and server-bound numbers.
+  - `plural` filter (T-103, [ADR 0075](decisions/0075-plural-forms-picked-on-the-device.md)): `{{x | plural:'<language>':'<form>':…}}` is the word form that fits the number, and only the word: `"{{host.contacts__count | round}} {{host.contacts__count | plural:'pl':'kontakt':'kontakty':'kontaktów'}}"` → `1 kontakt`, `3 kontakty`, `5 kontaktów`. Works on `values.*`, float `host.*` (also `<list>__count`; the phone picks the form again when the value changes) and server-bound numbers. The forms go in CLDR order, as many as the language has:
+    - 1: `ja zh ko vi th id ms`; 2 (one, other): `en de nl sv da nb nn no fi et it es ca gl eu pt-PT hu bg el tr az sq ka kk uz`, `fr pt hy hi bn fa` (0 counts as one), `is mk` (21 counts as one);
+    - 3: `pl ru uk be` (one, few, many), `hr sr bs cs sk ro lt` (one, few, other), `lv` (zero, one, other), `he` (one, two, other); 4: `sl` (one, two, few, other); 6: `ar` (zero, one, two, few, many, other).
+    - A region is accepted (`pl-PL`). A wrong number of forms is refused with the forms the language needs. The number is rounded and its sign ignored, so `plural` does not combine with `round` or `number` in one `{{ }}`. It is for whole counts: fractions ("1,5 kontaktu") have no form of their own. A form cannot contain `'` (write `’`).
 
 ### Live screens (T-047, [ADR 0029](decisions/0029-live-screens-websocket-data-updates.md))
 
@@ -348,7 +352,7 @@ A screen may declare `params` (`{"lat": {"default": "52.52"}}`; no default = req
 source fails; without them the server answers 502). String fields (`title`, `text.text`,
 `image.url/alt`, `button.label`, action strings incl. `modifier.action`) may contain `{{path | filter:arg}}`:
 - roots: `params`, a source name, a repeat `as` name, `$index`; steps `.key`, `[n]`;
-- filters: `round[:digits]`, `date:'EEE'`, `lookup:table`, `default:'text'`, `upper`, `lower`,
+- filters: `round[:digits]`, `date:'EEE'`, `lookup:table`, `default:'text'`, `plural:'en':'item':'items'`, `upper`, `lower`,
   `append:'text'`, `plain` (HTML from an API → text: tags removed, `<p>`/`<br>` → line breaks, entities decoded);
 - a filter argument that is unquoted and has `.` or `[` is a **path** in the same scope (T-041),
   allowed in `append` and `default`: `{{h.code | append:'-' | append:h.is_day | lookup:icon}}` picks

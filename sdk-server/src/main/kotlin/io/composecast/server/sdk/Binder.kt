@@ -6,6 +6,7 @@ import io.composecast.protocol.Component
 import io.composecast.protocol.HostLists
 import io.composecast.protocol.Modifier
 import io.composecast.protocol.PathStep
+import io.composecast.protocol.Plurals
 import io.composecast.protocol.RepeatItems
 import io.composecast.protocol.Roots
 import io.composecast.protocol.ScreenDefinition
@@ -499,6 +500,9 @@ internal class BoundScreen(val definition: ScreenDefinition, private val fetcher
             "round" -> value?.let { number(it) }?.setScale(args.firstOrNull()?.toInt() ?: 0, RoundingMode.HALF_UP)
                 ?.let { JsonPrimitive(it.toPlainString()) }
             "number" -> value?.let { number(it) }?.let { formatNumber(it, args) }?.let(::JsonPrimitive)
+            "plural" -> value?.let { number(it) }?.let { n ->
+                JsonPrimitive(args[1 + checkNotNull(Plurals.rule(args.first())).indexOf(n)])
+            }
             "date" -> value?.let { temporal(text(it)) }?.let {
                 try {
                     JsonPrimitive(formatter(args.single()).format(it))

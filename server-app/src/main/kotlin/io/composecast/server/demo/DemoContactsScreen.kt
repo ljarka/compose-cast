@@ -33,7 +33,10 @@ internal fun RegistryBuilder.contactsScreens() {
                     "contacts__count hide (showIf on a host float). Contacts never leave the phone.",
                 style = "caption",
             )
-            text("{{host.contacts__count | round}} contacts", style = "h2")
+            text(
+                "{{host.contacts__count | round}} {{host.contacts__count | plural:'en':'contact':'contacts'}}",
+                style = "h2",
+            )
             row(spacing = 8) {
                 COUNTRIES.forEach { country ->
                     button(

@@ -20,6 +20,7 @@ internal fun RegistryBuilder.dynamicScreen() {
         padding = Padding(16)
         title = "Dynamic values"
         value("amount", default = 2450.5f, min = 0f, max = 10_000f)
+        value("contacts", default = 3f, min = 0f, max = 200f)
         text(
             "RC primitives: time sources (hour/minutes/seconds/date), epoch-second countdown, " +
                 "TextFromFloat grouping, ColorTheme pairs and FloatExpression showIf — no requests.",
@@ -31,6 +32,8 @@ internal fun RegistryBuilder.dynamicScreen() {
         countdownCard()
         spacer(12)
         formattedNumbersCard()
+        spacer(12)
+        pluralFormsCard()
         spacer(12)
         responsiveShowIfCards()
     }
@@ -97,6 +100,16 @@ private fun ComponentsBuilder.formattedNumbersCard() {
             style = "caption",
         )
         slider("amount", step = 125.25f, color = ThemedColor.of("#00695C", "#4DB6AC"))
+    }
+}
+
+private fun ComponentsBuilder.pluralFormsCard() {
+    // The word form that fits the number, picked by the player (T-103): TextLookup over the forms.
+    card(spacing = 8) {
+        text("Plural forms", style = "h3")
+        text("{{values.contacts | round}} {{values.contacts | plural:'en':'contact':'contacts'}}")
+        text("{{values.contacts | round}} {{values.contacts | plural:'pl':'kontakt':'kontakty':'kontaktów'}}")
+        stepper("contacts")
     }
 }
 

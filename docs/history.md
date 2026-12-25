@@ -1426,3 +1426,7 @@ README roadmap's "Etap" numbers.
      `alpha` inside another one replaced the whole screen with the player's error (now refused), and a gradient did not
      fade or turn with its component (fixed). Tested with a simulated sensor, not yet on a device
      ([remote-compose.md](remote-compose.md) #43).
+252. **T-103 Plural forms** (2026-12-25; owner, [ADR 0075](decisions/0075-plural-forms-picked-on-the-device.md)): `{{x |
+     plural:'pl':'kontakt':'kontakty':'kontaktów'}}` gives the word form for a number in over 50 languages, for server
+     values and for values on the phone, where the player picks it without a request. The address book no longer shows
+     "1 contacts". Tested with the real player under Robolectric, not yet on a device.

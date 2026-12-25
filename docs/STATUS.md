@@ -14,7 +14,7 @@ history — do not edit by hand (`check-docs.sh` fails when it is stale). Detail
 | [T-065 First real integration: the Address-book app](tasks/T-065-first-real-integration.md) | Roadmap I3 | in progress (waiting for the owner: release key, distribution) |
 | [T-102 Compress screen documents on the wire](tasks/T-102-compress-screen-documents.md) | I3 gap (T-065) | done (`8f11762`) |
 | [T-104 `GET /version` reports the real release](tasks/T-104-version-endpoint.md) | I3 gap (T-065) | done (`3196b27`) |
-| [T-103 Plural forms for on-device counts](tasks/T-103-plural-forms.md) | I3 gap (T-065) | needs design detail |
+| [T-103 Plural forms for on-device counts](tasks/T-103-plural-forms.md) | I3 gap (T-065) | done |
 | [T-022 Advanced RC features (templates/nested docs, drag, sensors, 3D)](tasks/T-022-advanced-rc-features.md) | Roadmap S8 | ready |
 | [T-107 `modifier.tilt`: components that follow the tilt of the phone](tasks/T-107-tilt.md) | Roadmap S8 (part of T-022) | done |
 | [T-106 `carousel`: pages that come to rest under the finger](tasks/T-106-carousel.md) | Roadmap S8 (part of T-022) | done |
@@ -135,20 +135,20 @@ history — do not edit by hand (`check-docs.sh` fails when it is stale). Detail
 | Etap 7 — App shells & SDKs | 8/12 |
 | Etap 8 — Admin panel MVP | 27/31 |
 | Etap 9 — White-label app export + TV shows milestone (deferred / dropped by ADR 0040) | 1/6 |
-| Etap 10 — Interactivity (DivKit core) | 5/10 |
+| Etap 10 — Interactivity (DivKit core) | 6/11 |
 | Etap 11 — Release 0.1.0-alpha | 0/2 |
 | Etap 12 — Feature flags, A/B tests, analytics, push (dropped by ADR 0040: use your own backend) | 0/8 |
 
 ## Waiting for a decision or design
 
-- [T-103 Plural forms for on-device counts](tasks/T-103-plural-forms.md): needs design detail
 - [T-064 Gradle 10 readiness: detekt 2.x and no deprecated Kotlin DSL](tasks/T-064-gradle-10-readiness.md): blocked: detekt 2.x stable for Kotlin 2.4 (checked 2026-12-11; DSL part done `2e07fcc`)
+- ADR [0075](decisions/0075-plural-forms-picked-on-the-device.md): `plural` filter: the word form for a number, picked by the player (Proposed)
 
 ## Recent work (docs/history.md)
 
+- T-103 Plural forms
 - T-107 `modifier.tilt`
 - T-106 `carousel`
 - T-081 Brand colors in custom `args`
 - T-081 Numbers in `value` fields
 - T-104 `GET /version` answers the real release
-- T-102 Screen documents compressed with gzip

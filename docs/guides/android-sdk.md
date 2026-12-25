@@ -398,7 +398,8 @@ and repeats over it:
 { "id": "contacts",
   "host": { "contacts": { "type": "list", "fields": ["name", "phone", "city"], "size": 200 } },
   "components": [
-    { "type": "text", "text": "{{host.contacts__count | round}} contacts", "style": "h2" },
+    { "type": "text", "style": "h2",
+      "text": "{{host.contacts__count | round}} {{host.contacts__count | plural:'en':'contact':'contacts'}}" },
     { "type": "repeat", "items": "host.contacts", "as": "c",
       "empty": [ { "type": "text", "text": "No contacts yet" } ],
       "template": [

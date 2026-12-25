@@ -25,7 +25,7 @@
         },
         {
           "type": "text",
-          "text": "{{host.contacts__count | round}} contacts",
+          "text": "{{host.contacts__count | round}} {{host.contacts__count | plural:'en':'contact':'contacts'}}",
           "style": "h2"
         },
         {

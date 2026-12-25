@@ -141,6 +141,8 @@ internal object ScreenAi {
         Never invent placeholders such as {{user.name}} or {{product.price}} and
         never write template syntax for sample content: write realistic literal text instead
         (for example "Hello Anna!", "129,99 zł"). Don't put secrets in component fields.
+        A counted noun next to a bound number uses the plural filter with the language's CLDR forms:
+        "{{values.qty | round}} {{values.qty | plural:'en':'item':'items'}}" (Polish has 3: one, few, many).
         In repeat templates use the repeat alias and {{${'$'}index}}.
 
         Common mistakes to avoid: "scroll": true (use "vertical"/"horizontal"); "spacing" or "padding"

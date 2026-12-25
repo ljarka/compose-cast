@@ -881,9 +881,9 @@ private fun ScreenDefinition.templateProblems(
                 f.args.size !in arity ->
                     add("$where: filter '${f.name}' takes ${arity.first}..${arity.last} arguments")
                 e.root == Roots.VALUES && f.name !in ON_DEVICE_NUMBER_FILTERS ->
-                    add("$where: on-device values only support 'round' and 'number' filters, not '${f.name}'")
+                    add("$where: on-device values only support $ON_DEVICE_FILTER_NAMES filters, not '${f.name}'")
                 e.root == Roots.HOST && f.name !in ON_DEVICE_NUMBER_FILTERS ->
-                    add("$where: host values only support 'round' and 'number' filters, not '${f.name}'")
+                    add("$where: host values only support $ON_DEVICE_FILTER_NAMES filters, not '${f.name}'")
                 e.root == Roots.INPUTS ->
                     add("$where: input values do not support filters, got '${f.name}'")
                 f.name == "countdown" ->
@@ -893,6 +893,7 @@ private fun ScreenDefinition.templateProblems(
                 f.name == "round" && f.args.isNotEmpty() && f.args.single().toIntOrNull() !in 0..10 ->
                     add("$where: round digits must be 0..10")
                 f.name == "number" -> numberFilterProblem(f, where)?.let(::add)
+                f.name == "plural" -> pluralProblem(e, f)?.let { add("$where: $it") }
             }
         }
     }
@@ -918,7 +919,8 @@ private fun deviceProblems(e: Template.Expression, where: String, roots: Set<Str
     if (isEmpty()) addAll(DeviceValues.problems(e, where))
 }
 
-private val ON_DEVICE_NUMBER_FILTERS = setOf("round", "number")
+internal val ON_DEVICE_NUMBER_FILTERS = setOf("round", "number", "plural")
+private const val ON_DEVICE_FILTER_NAMES = "'round', 'number' and 'plural'"
 
 private fun numberFilterProblem(f: FilterCall, where: String): String? {
     val decimals = f.args.getOrNull(0)

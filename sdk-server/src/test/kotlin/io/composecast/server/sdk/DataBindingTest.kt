@@ -76,6 +76,23 @@ class DataBindingTest {
     }
 
     @Test
+    fun `plural picks the form of a server number (T-103)`() {
+        val r = registry(FakeLoader("""{"n":[1,3,12,22,"5"],"none":null}""")) {
+            data("w", url = "https://api.dev/n")
+            repeat("w.n", alias = "n") {
+                text("{{n}} {{n | plural:'pl':'kontakt':'kontakty':'kontaktów'}}")
+            }
+            text(
+                "{{w.none | plural:'en':'contact':'contacts'}}|{{w.none | default:0 | plural:'en':'contact':'contacts'}}",
+            )
+        }
+        assertEquals(
+            listOf("1 kontakt", "3 kontakty", "12 kontaktów", "22 kontakty", "5 kontaktów", "|contacts"),
+            texts(r),
+        )
+    }
+
+    @Test
     fun `repeat over an array, zipped parallel arrays, limit, index and empty`() {
         val r = registry(FakeLoader(forecast)) {
             data("w", url = "https://api.dev/x")

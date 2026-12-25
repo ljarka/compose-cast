@@ -9,7 +9,7 @@ is exactly `ready` (there is at most one), read its file and do exactly that.** 
 | [T-065 First real integration: the Address-book app](T-065-first-real-integration.md) | Roadmap I3 | in progress (waiting for the owner: release key, distribution) |
 | [T-102 Compress screen documents on the wire](T-102-compress-screen-documents.md) | I3 gap (T-065) | done (`8f11762`) |
 | [T-104 `GET /version` reports the real release](T-104-version-endpoint.md) | I3 gap (T-065) | done (`3196b27`) |
-| [T-103 Plural forms for on-device counts](T-103-plural-forms.md) | I3 gap (T-065) | needs design detail |
+| [T-103 Plural forms for on-device counts](T-103-plural-forms.md) | I3 gap (T-065) | done |
 | [T-022 Advanced RC features (templates/nested docs, drag, sensors, 3D)](T-022-advanced-rc-features.md) | Roadmap S8 | ready |
 | [T-107 `modifier.tilt`: components that follow the tilt of the phone](T-107-tilt.md) | Roadmap S8 (part of T-022) | done |
 | [T-106 `carousel`: pages that come to rest under the finger](T-106-carousel.md) | Roadmap S8 (part of T-022) | done |
