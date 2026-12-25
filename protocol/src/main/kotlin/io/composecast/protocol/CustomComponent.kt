@@ -59,14 +59,17 @@ public data class ComponentDefinition(
 
     /**
      * Problems with the arguments of one use ([at] is its path). Bound arguments (`{{…}}`) are
-     * checked after binding, when [bound] is true.
+     * checked after binding, when [bound] is true. A color param also takes `{{brand.<field>}}` (T-081).
      */
     public fun argProblems(args: Map<String, String>, at: String, bound: Boolean = false): List<String> = buildList {
         (args.keys - params.keys).sorted().forEach { add("$at.args.$it: component '$id' has no such param") }
         params.forEach { (name, param) ->
             val value = args[name]
+            val brandField = value?.let(BrandConfig::colorField)
             when {
                 value == null -> if (param.default == null) add("$at.args.$name: required by component '$id'")
+                brandField != null && param.type == ComponentParamType.Color -> Unit
+                brandField != null && !bound -> add("$at.args.$name: a brand color only fits a color param")
                 !bound && Template.hasBindings(value) -> Unit
                 param.type == ComponentParamType.Number && wholePlaceholder(value)?.first == Roots.VALUES -> Unit
                 else -> param.type.problem(value)?.let { add("$at.args.$name: $it") }
@@ -141,7 +144,7 @@ public enum class ComponentParamType {
     @SerialName("text")
     Text,
 
-    /** `#RRGGBB` or `#AARRGGBB`. */
+    /** `#RRGGBB` or `#AARRGGBB`; a screen may also pass `{{brand.<field>}}` (T-081). */
     @SerialName("color")
     Color,
 

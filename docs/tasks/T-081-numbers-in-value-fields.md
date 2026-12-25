@@ -1,6 +1,6 @@
 # T-081 — Accept what the AI naturally writes: numbers in `value`, brand colors in custom `args`
 
-Status: waiting for the owner (custom `args`; numbers in `value` done 2026-12-25) · Roadmap: quality (from T-080's error analysis, 2026-12-17) · Module: protocol, server-admin
+Status: done · Roadmap: quality (from T-080's error analysis, 2026-12-17) · Module: protocol, server-admin
 
 ## Why
 
@@ -22,8 +22,8 @@ protocol disagreeing, not model mistakes ([ADR 0050](../decisions/0050-ai-lesson
 number or a string is read, the canonical string is written. The serializer now refuses `true`/`false`, which a `kpi`
 would otherwise have shown as text. The prompt in `ScreenAi.kt` says "a number or a binding".
 
-## To decide (owner)
+## Done: brand colors in custom `args` (2026-12-25, chosen by the owner)
 
-Either `{{brand.*}}` in custom `args` (resolved like screen colors) or a prompt rule against it.
-
-Then: protocol tests, `ScreenAi.kt` prompt, `docs/screen-json-format.md`.
+An arg of a `color` param may be `{{brand.<field>}}`. It is not a data binding (`Component.strings()` leaves it out, the
+Binder keeps it); `RcJsonComponents.substitute` treats the param as that brand token, so it switches with light/dark
+mode. Other param types refuse it. The visual editor's color picker already offered brand colors for these args.

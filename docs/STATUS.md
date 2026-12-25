@@ -36,7 +36,7 @@ history — do not edit by hand (`check-docs.sh` fails when it is stale). Detail
 | [T-080 The screen AI learns from its fixed mistakes (lessons approved by people)](tasks/T-080-ai-lessons.md) | T-079 follow-up (owner 2026-12-17) | done (`f578f40`) |
 | [T-082 Navigation in the AI chat: ask for the target screen, create an empty one](tasks/T-082-ai-navigation-targets.md) | T-079 follow-up (owner 2026-12-17) | done (`d4c5d4e`) |
 | [T-083 An inspiration photo in the phone chat](tasks/T-083-inspiration-images.md) | T-079 follow-up (owner 2026-12-17) | done (`6e9ea43`) |
-| [T-081 Numbers in `value` fields, brand colors in custom `args`](tasks/T-081-numbers-in-value-fields.md) | quality (T-080 error analysis) | waiting for the owner (custom `args`; numbers in `value` done) |
+| [T-081 Numbers in `value` fields, brand colors in custom `args`](tasks/T-081-numbers-in-value-fields.md) | quality (T-080 error analysis) | done (`9a4e16b`, brand colors in `args` after it) |
 | [T-018 Canvas: progress bar, bar/area charts, rating, gradient backgrounds](tasks/T-018-canvas-charts.md) | Roadmap S3 | done (`8c2655e`) |
 | [T-017 Stateful components (tabs, toggles, visibility)](tasks/T-017-stateful-components.md) | Roadmap S4 | done (`a5ff2fe`) |
 | [T-020 Dynamic values (clock, light/dark, conditions)](tasks/T-020-dynamic-values.md) | Roadmap S5 | done (`6262d14`) |
@@ -144,9 +144,9 @@ history — do not edit by hand (`check-docs.sh` fails when it is stale). Detail
 
 ## Recent work (docs/history.md)
 
+- T-081 Brand colors in custom `args`
 - T-081 Numbers in `value` fields
 - T-104 `GET /version` answers the real release
 - T-102 Screen documents compressed with gzip
 - T-105 3D models: `model3d`
 - Text inputs work in the iOS sample; rc-players 4.21.0 → 4.21.1
-- rc-players 4.19.0 → 4.21.0

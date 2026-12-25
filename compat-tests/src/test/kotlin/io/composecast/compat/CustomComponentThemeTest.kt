@@ -17,6 +17,8 @@ import io.composecast.protocol.BrandConfig
 import io.composecast.protocol.ComponentDefinition
 import io.composecast.protocol.ComponentDesign
 import io.composecast.protocol.ComponentJson
+import io.composecast.protocol.ComponentParam
+import io.composecast.protocol.ComponentParamType
 import io.composecast.protocol.DesignAnchor
 import io.composecast.protocol.DesignElement
 import io.composecast.protocol.DesignElementType
@@ -31,7 +33,8 @@ import org.robolectric.annotation.GraphicsMode
 
 /**
  * Verifies that custom components switch colors locally on `player.setTheme(LIGHT / DARK)` for
- * both explicit `darkFill` overrides and `{{brand.*}}` tokens (via `$colors.*` + `addThemedColor`).
+ * explicit `darkFill` overrides, `{{brand.*}}` tokens and brand colors passed as args (via
+ * `$colors.*` + `addThemedColor`).
  */
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -46,10 +49,11 @@ class CustomComponentThemeTest {
             ComponentJson.encode(
                 ComponentDefinition(
                     id = "themed-box",
+                    params = mapOf("accent" to ComponentParam(ComponentParamType.Color, default = "#FFFFFF00")),
                     rcVersion = CustomComponents.RC_VERSION,
                     design = ComponentDesign(
                         width = 360f,
-                        height = 200f,
+                        height = 300f,
                         elements = listOf(
                             DesignElement(
                                 id = "explicit",
@@ -72,6 +76,16 @@ class CustomComponentThemeTest {
                                 anchor = DesignAnchor.Stretch,
                                 fill = "{{brand.surfaceColor}}",
                             ),
+                            DesignElement(
+                                id = "argBox",
+                                type = DesignElementType.Rect,
+                                x = 0f,
+                                y = 200f,
+                                w = 360f,
+                                h = 100f,
+                                anchor = DesignAnchor.Stretch,
+                                fill = "{{params.accent}}",
+                            ),
                         ),
                     ),
                 ),
@@ -82,14 +96,15 @@ class CustomComponentThemeTest {
             brand(
                 BrandConfig(
                     name = "Test",
-                    primaryColor = "#3B5BDB",
+                    primaryColor = "#FF3B5BDB",
+                    darkPrimaryColor = "#FF99AAFF",
                     secondaryColor = "#03DAC6",
                     surfaceColor = "#FF00FF00",
                     darkSurfaceColor = "#FF223344",
                 ),
             )
             component(definition)
-            screen("s") { custom("themed-box") }
+            screen("s") { custom("themed-box", mapOf("accent" to "{{brand.primaryColor}}")) }
         }
         val rendered = registry.get("s")!!
         val document = ScreenDocument.fromBytes(rendered.id, rendered.title, rendered.document)
@@ -100,12 +115,14 @@ class CustomComponentThemeTest {
         val lightBmp = compose.onRoot().captureToImage().asAndroidBitmap()
         val density = compose.density.density
         val cx = lightBmp.width / 2
-        // Top box (~16dp screen padding + 50dp = 66dp); bottom box (~16dp + 150dp = 166dp).
+        // Top box (~16dp screen padding + 50dp = 66dp); then ~16dp + 150dp = 166dp and ~16dp + 250dp = 266dp.
         val topY = (66f * density).toInt()
         val bottomY = (166f * density).toInt()
+        val argY = (266f * density).toInt()
 
         assertEquals(0xFFFF0000.toInt(), lightBmp.getPixel(cx, topY))
         assertEquals(0xFF00FF00.toInt(), lightBmp.getPixel(cx, bottomY))
+        assertEquals(0xFF3B5BDB.toInt(), lightBmp.getPixel(cx, argY))
 
         dark = true
         compose.waitForIdle()
@@ -113,5 +130,6 @@ class CustomComponentThemeTest {
 
         assertEquals(0xFF0000FF.toInt(), darkBmp.getPixel(cx, topY))
         assertEquals(0xFF223344.toInt(), darkBmp.getPixel(cx, bottomY))
+        assertEquals(0xFF99AAFF.toInt(), darkBmp.getPixel(cx, argY))
     }
 }

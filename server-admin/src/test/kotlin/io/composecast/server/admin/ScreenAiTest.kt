@@ -42,6 +42,7 @@ class ScreenAiTest {
             """{"type":"text","text":"Hello Anna!","modifier":{"scroll":"vertical","padding":{"start":8}}}""",
             """{"type":"custom","component":"tile","args":{"n":"1"},"modifier":{"width":96,"height":96,"weight":1}}""",
             """{"type":"text","text":"x","color":"#FF5A00"}""",
+            """{"type":"custom","component":"tile","args":{"bg":"{{brand.primaryColor}}"}}""",
         ).forEach { assertEquals(emptyList(), problems(it), it) }
         // Rejected, and named in the prompt as mistakes to avoid.
         listOf(
