@@ -29,26 +29,28 @@ import kotlin.test.assertTrue
 
 /** T-080 (ADR 0050): lessons in the phone chat: learnt after a fix, approved by the author, counted. */
 internal class MobileLessonsTest : MobileChatTestBase() {
+    /** A reply with a gauge; a [label] that is a bare JSON number is refused, a quoted one accepted. */
+    private fun gauge(prose: String, label: String) =
+        "$prose\n```json\n{\"title\":\"Events\",\"components\":[{\"type\":\"gauge\",\"value\":\"5\",\"label\":$label}]}\n```"
+
     @Test
     fun `a fixed mistake becomes a lesson the author approves, used and counted in later prompts`() {
         configureAi()
         seedScreen()
-        fun progress(prose: String, value: String) =
-            "$prose\n```json\n{\"title\":\"Events\",\"components\":[{\"type\":\"progress\",\"value\":$value}]}\n```"
-        val refused = progress("Oops.", "68")
-        val fixedProgress = progress("Fixed.", "\"68\"")
+        val refused = gauge("Oops.", "68")
+        val fixedGauge = gauge("Fixed.", "\"68\"")
         replies += refused
-        replies += fixedProgress
+        replies += fixedGauge
         replies +=
-            "{\"lesson\":\"Write progress value as a string, e.g. \\\"68\\\".\",\"protocolChange\":\"Accept JSON numbers in progress.value.\"}"
+            "{\"lesson\":\"Write gauge label as a string, e.g. \\\"68\\\".\",\"protocolChange\":\"Accept JSON numbers in gauge.label.\"}"
         host.run(aiClient = ai) { client ->
             val token = client.signIn()
-            client.chat(token, "progress bar")
+            client.chat(token, "gauge")
             val state = json(client.chat(token, "Fix errors").bodyAsText())
-            assertContains(sentToModel[2], "progress.value", message = "the lesson prompt names the signature")
-            val lesson = host.lessons.find("progress.value")!!
+            assertContains(sentToModel[2], "gauge.label", message = "the lesson prompt names the signature")
+            val lesson = host.lessons.find("gauge.label")!!
             assertFalse(lesson.approved)
-            assertEquals("Accept JSON numbers in progress.value.", lesson.protocolSuggestion)
+            assertEquals("Accept JSON numbers in gauge.label.", lesson.protocolSuggestion)
             val fixTurn = state["turns"]!!.jsonArray.last().jsonObject
             val lessonEvents = events(fixTurn["a2ui"]!!.jsonArray.map { it.jsonObject })
                 .filter { it.first.startsWith("lesson") }
@@ -72,10 +74,10 @@ internal class MobileLessonsTest : MobileChatTestBase() {
             assertTrue(host.lessons.get(lesson.id)!!.approved)
             assertContains(approved.bodyAsText(), "Lesson saved")
 
-            // In the next prompt, counted as used and helpful (progress used, no repeat).
-            replies += fixedProgress
+            // In the next prompt, counted as used and helpful (gauge used, no repeat).
+            replies += fixedGauge
             client.chat(token, "again")
-            assertContains(sentToModel.last(), "Write progress value as a string")
+            assertContains(sentToModel.last(), "Write gauge label as a string")
             assertEquals(1, host.lessons.get(lesson.id)!!.uses)
             assertEquals(0, host.lessons.get(lesson.id)!!.repeats)
             // A repeat of the same error is counted as such.
@@ -89,15 +91,15 @@ internal class MobileLessonsTest : MobileChatTestBase() {
     fun `dismissing a lesson removes it`() {
         configureAi()
         seedScreen()
-        replies += "x\n```json\n{\"title\":\"Events\",\"components\":[{\"type\":\"gauge\",\"value\":5}]}\n```"
-        replies += "y\n```json\n{\"title\":\"Events\",\"components\":[{\"type\":\"gauge\",\"value\":\"5\"}]}\n```"
-        replies += "{\"lesson\":\"Quote the value.\",\"protocolChange\":null}"
+        replies += gauge("x", "5")
+        replies += gauge("y", "\"5\"")
+        replies += "{\"lesson\":\"Quote the label.\",\"protocolChange\":null}"
         host.run(aiClient = ai) { client ->
             val token = client.signIn()
             client.chat(token, "gauge")
             client.chat(token, "fix")
-            val lesson = host.lessons.find("gauge.value")!!
-            assertEquals("gauge: Quote the value.", lesson.text, "the server names the component")
+            val lesson = host.lessons.find("gauge.label")!!
+            assertEquals("gauge: Quote the label.", lesson.text, "the server names the component")
             assertEquals(null, lesson.protocolSuggestion)
             val dismissed = client.call(HttpMethod.Post, "/screens/events/lessons/${lesson.id}/dismiss", token)
             assertEquals(HttpStatusCode.OK, dismissed.status)
@@ -110,18 +112,18 @@ internal class MobileLessonsTest : MobileChatTestBase() {
     fun `the same error fixed again moves the waiting lesson's card to the new turn`() {
         configureAi()
         seedScreen()
-        val refused = "x\n```json\n{\"title\":\"Events\",\"components\":[{\"type\":\"gauge\",\"value\":5}]}\n```"
-        val fixed = "y\n```json\n{\"title\":\"Events\",\"components\":[{\"type\":\"gauge\",\"value\":\"5\"}]}\n```"
+        val refused = gauge("x", "5")
+        val fixed = gauge("y", "\"5\"")
         replies += refused
         replies += fixed
-        replies += "{\"lesson\":\"gauge: quote the value.\",\"protocolChange\":null}"
+        replies += "{\"lesson\":\"gauge: quote the label.\",\"protocolChange\":null}"
         replies += refused
         replies += fixed // no lesson prompt this time: the lesson exists
         host.run(aiClient = ai) { client ->
             val token = client.signIn()
             client.chat(token, "gauge")
             client.chat(token, "fix")
-            val first = host.lessons.find("gauge.value")!!
+            val first = host.lessons.find("gauge.label")!!
             client.chat(token, "gauge again")
             val state = json(client.chat(token, "fix again").bodyAsText())
             val moved = host.lessons.get(first.id)!!

@@ -44,7 +44,7 @@ class Model3dTest {
             assertContains(ScreenJson.encode(screen), "\"rotation\": \"90\"")
         }
         assertContains(check("[90]").problems.single(), "Expected a number or a string, got [90]")
-        assertContains(check("true").problems.single(), "expected degrees or a {{binding}}, was 'true'")
+        assertContains(check("true").problems.single(), "Expected a number or a string, got true")
     }
 
     @Test

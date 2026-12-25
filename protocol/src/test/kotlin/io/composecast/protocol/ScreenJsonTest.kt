@@ -378,4 +378,60 @@ class ScreenJsonTest {
             ScreenJson.check("""{"id":"a","components":[{"type":"sparkline","values":null}]}""").screen,
         )
     }
+
+    /** T-081: every number-like `value` field, as the JSON around it (`%s` = the value). */
+    private val valueFields = mapOf(
+        "gauge" to """{"type":"gauge","value":%s}""",
+        "progress" to """{"type":"progress","value":%s}""",
+        "rating" to """{"type":"rating","value":%s}""",
+        "kpi" to """{"type":"kpi","value":%s}""",
+        "donut" to """{"type":"donut","segments":[{"value":%s,"color":"#FFB800"}]}""",
+    )
+
+    private fun checkValue(component: String, value: String): ScreenJson.Checked = ScreenJson.check(
+        """{"id":"a","params":{"n":{"default":"3"}},"components":[${component.replace("%s", value)}]}""",
+    )
+
+    @Test
+    fun `value fields accept a JSON number, a string and a binding, and encode a string`() {
+        val cases = mapOf(
+            "82" to "82",
+            "4.5" to "4.5",
+            "-3" to "-3",
+            "0" to "0",
+            "\"82\"" to "82",
+            "\"4.5\"" to "4.5",
+            "\"{{params.n}}\"" to "{{params.n}}",
+        )
+        for ((type, component) in valueFields) {
+            for ((written, stored) in cases) {
+                val (screen, problems) = checkValue(component, written)
+                assertEquals(emptyList(), problems, "$type $written")
+                val decoded = screen!!.components.single()
+                val value = if (decoded is Component.Donut) {
+                    decoded.segments.single().value
+                } else {
+                    decoded.strings().toMap()["value"]
+                }
+                assertEquals(stored, value, "$type $written")
+                val encoded = ScreenJson.encode(screen)
+                assertTrue(""""value": "$stored"""" in encoded, encoded)
+                assertEquals(screen, ScreenJson.decode(encoded, "a.json"))
+            }
+        }
+    }
+
+    @Test
+    fun `value fields still reject what is neither a number nor a string`() {
+        for ((type, component) in valueFields) {
+            for (value in listOf("true", "null", "[82]", """{"x":82}""")) {
+                val checked = checkValue(component, value)
+                assertEquals(null, checked.screen, "$type $value")
+                assertTrue("Expected a number or a string" in checked.problems.single(), checked.problems.toString())
+            }
+        }
+        // Only a kpi shows free text.
+        assertEquals(emptyList(), checkValue(valueFields.getValue("kpi"), "\"1,284\"").problems)
+        assertEquals(null, checkValue(valueFields.getValue("gauge"), "\"82%\"").screen)
+    }
 }

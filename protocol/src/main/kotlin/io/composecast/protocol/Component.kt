@@ -13,6 +13,7 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonDecoder
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.doubleOrNull
 
 /** A building block of a screen. New components: docs/playbooks/add-component.md. */
 @Serializable
@@ -292,6 +293,7 @@ public sealed interface Component {
     @Serializable
     @SerialName("gauge")
     public data class Gauge(
+        @Serializable(with = NumberStringSerializer::class)
         val value: String,
         val min: Float = 0f,
         val max: Float = 100f,
@@ -363,6 +365,7 @@ public sealed interface Component {
     @Serializable
     @SerialName("progress")
     public data class Progress(
+        @Serializable(with = NumberStringSerializer::class)
         val value: String,
         val min: Float = 0f,
         val max: Float = 100f,
@@ -402,6 +405,7 @@ public sealed interface Component {
     @Serializable
     @SerialName("rating")
     public data class Rating(
+        @Serializable(with = NumberStringSerializer::class)
         val value: String,
         val max: Int = 5,
         val size: Int = 20,
@@ -416,6 +420,7 @@ public sealed interface Component {
     @Serializable
     @SerialName("kpi")
     public data class Kpi(
+        @Serializable(with = NumberStringSerializer::class)
         val value: String,
         val label: String = "",
         val caption: String = "",
@@ -601,8 +606,10 @@ internal object NumberListStringSerializer : KSerializer<String> {
 }
 
 /**
- * Decodes a field that takes a number or a binding ([Component.Model3d.rotation]) from a JSON number
- * (`90`) or a string (`"90"`, `"{{values.turn}}"`), and always encodes back as a string.
+ * Decodes a field that takes a number or a binding ([Component.Model3d.rotation], the `value` of
+ * [Component.Gauge], [Component.Progress], [Component.Rating], [Component.Kpi] and [DonutSegment])
+ * from a JSON number (`90`) or a string (`"90"`, `"{{values.turn}}"`), and always encodes back as a
+ * string. `true` and `false` are neither, so they are rejected.
  */
 internal object NumberStringSerializer : KSerializer<String> {
     override val descriptor: SerialDescriptor =
@@ -613,7 +620,7 @@ internal object NumberStringSerializer : KSerializer<String> {
     override fun deserialize(decoder: Decoder): String {
         val jsonDecoder = decoder as? JsonDecoder ?: return decoder.decodeString()
         val element = jsonDecoder.decodeJsonElement()
-        if (element is JsonPrimitive && element !is JsonNull) return element.content
+        if (element is JsonPrimitive && (element.isString || element.doubleOrNull != null)) return element.content
         throw SerializationException("Expected a number or a string, got $element")
     }
 }
@@ -672,6 +679,7 @@ public fun Component.withModifier(m: Modifier): Component = when (this) {
 /** One part of a [Component.Donut]: its [value] (a number or a binding) and [color]. */
 @Serializable
 public data class DonutSegment(
+    @Serializable(with = NumberStringSerializer::class)
     val value: String,
     @Serializable(with = ColorSerializer::class)
     val color: String,
