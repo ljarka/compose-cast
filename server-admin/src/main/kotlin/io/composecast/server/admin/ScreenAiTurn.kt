@@ -233,6 +233,7 @@ private fun screenAiBasePrompt(
         dataSourceNames = initialScreen.data.keys.sorted(),
         parameterNames = initialScreen.params.keys.sorted(),
         valueNames = initialScreen.values.keys.sorted(),
+        pluralNames = initialScreen.plurals.keys.sorted(),
         customComponents = existingComponents,
         canCreateCustomComponents = canCreateCustomComponents,
         canGenerateImages = canGenerateImages,

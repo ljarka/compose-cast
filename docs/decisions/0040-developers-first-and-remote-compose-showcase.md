@@ -3,6 +3,7 @@
 - Status: Accepted (owner, 2026-12-06)
 - Date: 2026-12-06
 - Changes: [mission](../../specs/mission.md) (audience, success criteria, non-goals), [roadmap](../../specs/roadmap.md);
+  amended by [0076](0076-showcase-of-remote-compose-first.md) (order of the two purposes, success criteria);
   defers [0025](0025-owner-app-built-by-github-actions.md); amends [0022](0022-android-only.md) (spike allowed)
 
 ## Context

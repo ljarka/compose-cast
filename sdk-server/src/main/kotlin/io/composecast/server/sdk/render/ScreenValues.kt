@@ -149,7 +149,10 @@ internal fun RcScope.resolveDynamicText(env: RenderEnv, text: String): RcText? {
                 val bound = name?.let { env.values[it] }
                 val host = name?.let { env.host[it] }
                 val input = name?.let { env.inputs[it] }
+                val plural = part.filters.lastOrNull { it.name == "plural" }?.let { env.plurals[it.args.single()] }
+                val number = if (part.root == Roots.VALUES) bound?.rcFloat else host?.rcFloat
                 when {
+                    plural != null && number != null -> pluralText(number, plural)
                     part.root == Roots.VALUES && bound != null -> formatRcFloat(bound.rcFloat, part)
                     part.root == Roots.HOST && host?.rcText != null -> host.rcText
                     part.root == Roots.HOST && host?.rcFloat != null -> formatRcFloat(host.rcFloat, part)

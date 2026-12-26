@@ -45,7 +45,7 @@ one (never silently contradict an accepted ADR).
 | [0037](0037-json-code-editor-codemirror.md) | JSON code editor: CodeMirror 5 from the CDN over the existing textarea | Accepted (amended by 0046: vendored) |
 | [0038](0038-weather-app-not-a-milestone.md) | The weather app is no longer a milestone (amends 0017) | Accepted |
 | [0039](0039-no-screen-kts-scripting.md) | No `.screen.kts` scripting: the `server-scripting` module is removed | Accepted |
-| [0040](0040-developers-first-and-remote-compose-showcase.md) | Developers first, and a showcase of Remote Compose (mission change) | Accepted |
+| [0040](0040-developers-first-and-remote-compose-showcase.md) | Developers first, and a showcase of Remote Compose (mission change) | Accepted (order of purposes and success criteria amended by 0076) |
 | [0041](0041-experimental-ios-preview-via-rc-players.md) | Experimental iOS preview app via `yschimke/rc-players` (amends 0022) | Accepted |
 | [0042](0042-mixed-apps-host-variables-and-events.md) | Mixed apps: host variables and typed app events | Accepted |
 | [0043](0043-admin-granat-visual-language.md) | Admin visual language: „granat + piasek" (ink & signal); supersedes the teal-accent note | Accepted |
@@ -79,6 +79,8 @@ one (never silently contradict an accepted ADR).
 | [0071](0071-carousel-that-rests-on-pages.md) | `carousel`: pages swiped with a finger that come to rest on a page | Accepted |
 | [0072](0072-tilt-follows-the-phone.md) | `modifier.tilt`: components that follow the tilt of the phone; one graphics layer at a time | Accepted |
 | [0073](0073-sounds-and-particles-answer-a-gesture.md) | `modifier.sound` and `modifier.particles`: a sound or confetti after a tap | Accepted |
+| [0075](0075-plural-forms-picked-on-the-device.md) | `plurals`: word forms for a number, picked by the player | Accepted |
+| [0076](0076-showcase-of-remote-compose-first.md) | The showcase of Remote Compose comes first | Accepted (amends 0040) |
 
 ## Template
 

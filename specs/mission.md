@@ -6,24 +6,24 @@
 
 ## Purpose
 
-compose-cast gives **Android developers self-hosted server-driven UI built on AndroidX Remote
-Compose**: screens are defined on their own server (Kotlin DSL, JSON files or the admin panel), bound
-to their HTTP APIs there, and played natively in their app through `sdk-android`. Changing a screen
-never needs an app release. It is also a **showcase of Remote Compose**: what RC can do when its
-documents are produced on a server, demonstrated, screenshot-tested and written down
-([ADR 0040](../docs/decisions/0040-developers-first-and-remote-compose-showcase.md)).
+compose-cast **shows what AndroidX Remote Compose can do when its documents are produced on a server**: a gallery of
+screens you can open on a phone or in a browser, change while people watch, and read about in verified notes. It does
+so with a complete, working product: **self-hosted server-driven UI for Android developers**, with screens defined on
+their own server (Kotlin DSL, JSON files or the admin panel), bound to their HTTP APIs and played natively through
+`sdk-android`, so changing a screen never needs an app release
+([ADR 0076](../docs/decisions/0076-showcase-of-remote-compose-first.md)).
 
 ## Target audience
 
 | Who | Role | What they need from us |
 |---|---|---|
-| **Android developer / team** (primary) | Adds server-driven screens or flows to an existing Android app, or starts one on the zero-code `app-template` | A standalone SDK (`io.composecast:sdk-android`), a stable screen model, one-command server install, clear docs and an honest compatibility policy |
-| Content editor in that team | Changes screens, texts, data bindings and brand after the developer integrated compose-cast | The admin panel as a CMS: visual editor, drafts, preview on a phone, publish and rollback |
-| Remote Compose explorers | Want to see what RC can do before using it | A gallery of demo screens with golden screenshots and verified notes per RC capability (`docs/remote-compose.md`) |
+| **Remote Compose explorers** (primary) | Developers who want to see what RC can do before using it, at a talk or on their own | A gallery one click away, honest notes on what works in which player, the source of every screen |
+| **Presenters** | Show Remote Compose to a team or an audience, first of all the owner | Live links, `/play`, events, and a script to follow |
+| Android developer / team | Adds server-driven screens to an Android app, or starts one on the app template | A standalone SDK (`io.composecast:sdk-android`), a stable screen model, one-command server install, clear docs |
+| Content editor in that team | Changes screens, texts, data bindings and brand | The admin panel as a CMS: visual editor, drafts, preview on a phone, publish and rollback |
 | Contributors and AI agents | Maintain the project long-term | Every decision written down, executable rules, screenshot tests |
 
-Success is measured by the primary user. Building and publishing a whole app with no developer is
-not a goal any more (ADR 0040).
+When two of them want different things, the first two decide.
 
 ## Problem
 
@@ -69,16 +69,18 @@ server, screen model, data binding or editor around it.
   server, no sign-up and no isolation between strangers. Several apps on one server belong to one
   team (ADR 0062).
 - **Supported iOS and web clients.** Android is the only supported target (ADR 0022). Community
-  players for other platforms may be tested as showcase work (T-067), not shipped.
+  players may be used to show the documents elsewhere (`/play`, the experimental iOS sample); they are not shipped
+  as clients.
 - **Platform features unrelated to UI** (accounts, push, analytics, A/B tests): use your own backend.
 
 Open source and self-hosted only: no paid tier, hosted offering or closed modules are planned.
 
 ## What success looks like (12 months)
 
-1. **A real app uses it.** An Android app outside this repository embeds `sdk-android` and serves at
-   least one screen to its users from a compose-cast server (T-065).
-2. **First screen in under 30 minutes.** A developer goes from `docker compose up` to an own screen on
-   a phone (preview app or their app) in under 30 minutes, following only the docs (roadmap B3).
-3. **Remote Compose showcase.** Every group of the RC procedural catalog is demonstrated in the demo
-   app (screen + golden screenshot + verified notes) or marked not applicable with the reason (T-066).
+1. **Complete.** Every group of the RC procedural catalog is demonstrated in the demo app (screen + golden screenshot +
+   verified notes) and checked on a real phone, or marked not applicable with the reason (T-110, T-022).
+2. **One click away.** A public link in the README opens the gallery in a browser, with nothing to install (T-111).
+3. **Ready for a talk.** Someone other than the author can present it from a written script (T-112).
+
+Waiting since 2026-12-26, not dropped: a real app that uses the SDK (T-065) and a developer's first screen in under 30
+minutes (roadmap B3).

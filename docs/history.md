@@ -1431,3 +1431,11 @@ README roadmap's "Etap" numbers.
      document alone. Neither is an action in Remote Compose, so the tap writes the time and an impulse on a canvas over the
      screen starts then. A player at rest has a clock that stands still, so touching the component first makes it draw
      ([remote-compose.md](remote-compose.md) #44). Not yet tried on a device.
+252. **T-103 Plural forms** (2026-12-25; owner, [ADR 0075](decisions/0075-plural-forms-picked-on-the-device.md)): a screen declares
+     the forms of a word in `plurals` and `{{x | plural:kontakty}}` gives the one for the number, in over 50 languages, for
+     server values and for values on the phone, where the player picks it without a request. The address book no longer shows
+     "1 contacts". Tested with the real player under Robolectric, not yet on a device.
+253. **The showcase comes first** (2026-12-26; owner, [ADR 0076](decisions/0076-showcase-of-remote-compose-first.md)): a review
+     found that the work since 2026-12-06 had served demos more than the first integration. New success criteria and a "Now"
+     section in the roadmap: T-110 gallery on a phone and in `/play`, T-111 public address, T-112 script for a talk.
+     T-065 and the 30-minute install wait. The roadmap, the queue and `AGENTS.md` name one order again.

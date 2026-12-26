@@ -22,6 +22,7 @@ import io.composecast.protocol.Live
 import io.composecast.protocol.Modifier
 import io.composecast.protocol.Padding
 import io.composecast.protocol.ParamSpec
+import io.composecast.protocol.PluralForms
 import io.composecast.protocol.RepeatItems
 import io.composecast.protocol.ScreenDefinition
 import io.composecast.protocol.ScreenValue
@@ -558,6 +559,7 @@ public class ScreenBuilder internal constructor(public val id: String) : Compone
     private val params = linkedMapOf<String, ParamSpec>()
     private val data = linkedMapOf<String, DataSource>()
     private val lookups = linkedMapOf<String, Map<String, String>>()
+    private val plurals = linkedMapOf<String, PluralForms>()
     private val values = linkedMapOf<String, ScreenValue>()
     private val host = linkedMapOf<String, HostVariable>()
     private var error = emptyList<Component>()
@@ -632,6 +634,14 @@ public class ScreenBuilder internal constructor(public val id: String) : Compone
         lookups[name] = table
     }
 
+    /**
+     * The forms of a word for `{{x | plural:<name>}}` (T-103), e.g.
+     * `PluralForms("en", one = "item", other = "items")`.
+     */
+    public fun plural(name: String, forms: PluralForms) {
+        plurals[name] = forms
+    }
+
     /** Shown instead of the components when a non-optional data source fails (may bind `{{params.x}}`). */
     public fun error(block: ComponentsBuilder.() -> Unit) {
         error = nested(block)
@@ -645,6 +655,7 @@ public class ScreenBuilder internal constructor(public val id: String) : Compone
         data = data.toMap(),
         live = live,
         lookups = lookups.toMap(),
+        plurals = plurals.toMap(),
         values = values.toMap(),
         host = host.toMap(),
         toolbar = toolbar,

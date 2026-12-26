@@ -5,13 +5,24 @@
 > (one agent session, one reviewable series of commits). Steps are done in order; the task queue
 > holds the detail and the status.
 
-Goal of this roadmap: the three success criteria in the [mission](mission.md#what-success-looks-like-12-months) —
-**a real app uses it**, **first screen in under 30 minutes** (for a developer) and **a Remote Compose
-showcase**. Direction since 2026-12-06: developers first, plus the RC showcase
-([ADR 0040](../docs/decisions/0040-developers-first-and-remote-compose-showcase.md)). Steps A–H below
-were planned for the earlier non-developer mission; what they built stays.
+Goal of this roadmap: the three success criteria in the [mission](mission.md#what-success-looks-like-12-months):
+a **complete** showcase of Remote Compose, **one click away**, **ready for a talk**. Direction since 2026-12-26: the
+showcase first, the product for Android developers second
+([ADR 0076](../docs/decisions/0076-showcase-of-remote-compose-first.md)). The sections below "Now" were planned for
+earlier missions; what they built stays.
 
-## Where we are (2026-12-06)
+## Now
+
+| # | Step | Done when… |
+|---|---|---|
+| P1 | The gallery works on a phone and in `/play` (T-110) | Every matrix row says how it behaves in `/play`; the owner has checked on a phone what only tests have run |
+| P2 | A public address for the gallery (T-111; needs the owner's host) | "Try it" in the README opens the gallery in a browser |
+| P3 | A script for a talk, with recordings (T-112) | A dry run from the script alone works on a fresh server |
+| P4 | What the catalog still lacks (T-022) | Each remaining group is demonstrated or marked not applicable with the reason |
+
+Waiting until the owner says so: I3 first real integration (T-065), B3 the 30-minute install.
+
+## Where we were (2026-12-06)
 
 Done: screen model (JSON + DSL), per-request rendering with version negotiation, data sources and
 bindings, component catalog (layouts, text, images, cards, buttons, grids, adaptive, a11y), brand
@@ -22,7 +33,7 @@ the server-on-a-VPS-over-HTTPS check moved to B3. Since then: admin panel, visua
 live screens and dashboards, templates, in-panel phone preview, custom components, component designer
 (frozen) and the public Android SDK (H1–H3).
 
-## Steps
+## Earlier steps
 
 ### A. Admin panel MVP (T-007, split) — the smallest vertical slice
 
@@ -139,6 +150,11 @@ assets vendored, no CDN — needed for servers without internet)~~ done; strict 
 - **Frozen:** component designer (T-057) in its current state.
 - **Dropped:** TV shows app built only in the admin (T-046, former F3), rest of the AI assistant
   (T-033), Supabase accounts (T-035), push (T-036), analytics (T-037), feature flags / A/B (T-038).
+
+### Built outside the steps (owner requests, 2026-12-17…24)
+
+AI chat follow-ups (T-080, T-082, T-083, T-095), `donut` (T-096), live links (T-097), `/play` (T-098), events to a webhook
+(T-099), passwords (T-100, T-101), gaps from Address-book (T-102…T-104).
 
 ## Changing this roadmap
 

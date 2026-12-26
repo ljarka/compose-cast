@@ -1,6 +1,6 @@
 # T-022 — Advanced RC features: templates/nested docs, drag, sensors, particles, sound, 3D
 
-Status: ready · Roadmap: Etap 10 / S8 · Depends on: T-012, T-017 · Module: protocol, sdk-server, sdk-android
+Status: queued (after T-112) · Roadmap: P4, S8 · Depends on: T-012, T-017 · Module: protocol, sdk-server, sdk-android
 
 ## Goal
 

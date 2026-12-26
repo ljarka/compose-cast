@@ -37,6 +37,7 @@ internal object ScreenAi {
         canGenerateImages: Boolean = false,
         canAskQuestions: Boolean = false,
         brandColorsJson: String,
+        pluralNames: List<String> = emptyList(),
     ): String {
         val existingComponentsSummary = formatExistingComponents(customComponents)
         val newComponentsSection = if (canCreateCustomComponents) newComponentsGuide() else ""
@@ -76,6 +77,8 @@ internal object ScreenAi {
         ${dataSourceNames.ifEmpty { listOf("(none)") }.joinToString(", ")}
         Available query parameter names: ${parameterNames.ifEmpty { listOf("(none)") }.joinToString(", ")}
         Available screen value names: ${valueNames.ifEmpty { listOf("(none)") }.joinToString(", ")}
+        Available plural words, for a noun after a bound number, e.g. "{{values.qty | round}} {{values.qty | plural:NAME}}":
+        ${pluralNames.ifEmpty { listOf("(none)") }.joinToString(", ")}
         Available custom components (reuse these when suitable):
         $existingComponentsSummary
 

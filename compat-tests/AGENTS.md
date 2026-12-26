@@ -25,6 +25,7 @@ This module only. Touches both `sdk-server` and `sdk-android` at test time — t
 | `StatefulControlsTest.kt` | T-017: toggling a `switch` updates its bound `screen.values` float on-device and delivers it in `Action.Event` on submit |
 | `StepperTest.kt` | `stepper` moves its screen value by `step` on the device and stops at the range end (value read back through `Action.Event`) |
 | `DynamicValuesTest.kt` | T-020: live clock & countdown update when a mutable `Clock` advances with no refetch, `ThemedColor` switches live light ↔ dark, `showIf` hides/shows across phone vs tablet widths, and `number` grouping renders on the player |
+| `PluralsPlayerTest.kt` | T-103: the player picks the same plural form as the server for every rule, and again when a host value changes (compared with a picture of the plain text) |
 | `src/test/screenshots/dynamic*.png` | Goldens for the demo `dynamic` screen: phone light (`dynamic.png`), phone dark (`dynamic-dark.png`), tablet light (`dynamic-tablet.png`) with a fixed UTC clock (T-020) |
 | `GesturesTest.kt` | T-019: tap, long press and double tap dispatch distinct actions on one component through the real player (double tap = `tap` then `double`), long-press/double-tap-only components ignore a single tap, `haptic:` host actions never reach `onAction` |
 | `src/test/screenshots/effects*.png` | Goldens for the demo `effects` screen (T-019), light and dark; painted twice like a device, as every screenshot is since RC alpha26 (behavior 39); `zIndex` and layer expressions lag one paint, remote-compose.md behavior 37) |

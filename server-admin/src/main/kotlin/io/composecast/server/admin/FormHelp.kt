@@ -17,6 +17,9 @@ internal val FIELD_HELP = mapOf(
     "params" to "JSON object, e.g. {\"id\": \"{{item.id}}\"}",
     "data" to "JSON: data sources by name (docs/screen-json-format.md)",
     "lookups" to "JSON: value tables for the lookup filter",
+    "plurals" to
+        "JSON: word forms for the plural filter, e.g. " +
+        "{\"items\": {\"language\": \"en\", \"one\": \"item\", \"other\": \"items\"}}",
     "values" to "JSON: on-device values by name, e.g. {\"volume\": {\"default\": \"40\", \"min\": 0, \"max\": 100}}",
     "controls" to "screen value updated by this control (declare in Screen → Values)",
     "segments" to "split into this many parts with gaps (1 = continuous), filled one after another",

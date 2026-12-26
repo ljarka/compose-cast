@@ -61,7 +61,7 @@ class ScreenValuesTest {
         assertTrue(problems.any { "components[3].text" in it && "unknown value 'missing'" in it }, "$problems")
         assertTrue(
             problems.any {
-                "components[4].text" in it && "only support 'round' and 'number' filters" in it
+                "components[4].text" in it && "only support 'round', 'number' and 'plural' filters" in it
             },
             "$problems",
         )
