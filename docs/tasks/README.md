@@ -13,7 +13,7 @@ is exactly `ready` (there is at most one), read its file and do exactly that.** 
 | [T-065 First real integration: the Address-book app](T-065-first-real-integration.md) | Roadmap I3 | later (ADR 0076; when resumed: release key, distribution) |
 | [T-102 Compress screen documents on the wire](T-102-compress-screen-documents.md) | I3 gap (T-065) | done (`8f11762`) |
 | [T-104 `GET /version` reports the real release](T-104-version-endpoint.md) | I3 gap (T-065) | done (`3196b27`) |
-| [T-103 Plural forms for on-device counts](T-103-plural-forms.md) | I3 gap (T-065) | needs design detail |
+| [T-103 Plural forms for on-device counts](T-103-plural-forms.md) | I3 gap (T-065) | done |
 | [T-107 `modifier.tilt`: components that follow the tilt of the phone](T-107-tilt.md) | Roadmap S8 (part of T-022) | done |
 | [T-106 `carousel`: pages that come to rest under the finger](T-106-carousel.md) | Roadmap S8 (part of T-022) | done |
 | [T-105 `model3d`: 3D models from `.glb` files](T-105-3d-models.md) | components (owner request) | done (`3da6a6d`) |

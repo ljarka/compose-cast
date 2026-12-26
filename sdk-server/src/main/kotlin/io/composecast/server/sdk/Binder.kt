@@ -6,6 +6,7 @@ import io.composecast.protocol.Component
 import io.composecast.protocol.HostLists
 import io.composecast.protocol.Modifier
 import io.composecast.protocol.PathStep
+import io.composecast.protocol.PluralForms
 import io.composecast.protocol.RepeatItems
 import io.composecast.protocol.Roots
 import io.composecast.protocol.ScreenDefinition
@@ -173,6 +174,7 @@ internal class BoundScreen(val definition: ScreenDefinition, private val fetcher
                 title,
                 padding = definition.padding,
                 live = definition.live,
+                plurals = definition.plurals,
                 values = boundValues,
                 host = definition.host,
                 toolbar = toolbar,
@@ -185,6 +187,7 @@ internal class BoundScreen(val definition: ScreenDefinition, private val fetcher
                 title,
                 padding = definition.padding,
                 live = definition.live,
+                plurals = definition.plurals,
                 host = definition.host,
                 toolbar = toolbar,
                 bottomBar = definition.bottomBar,
@@ -458,7 +461,7 @@ internal class BoundScreen(val definition: ScreenDefinition, private val fetcher
             val args = filter.args.mapIndexed { i, arg ->
                 filter.paths[i]?.let { text(evaluatePath(it, roots)) } ?: arg
             }
-            Filters.apply(filter.name, args, current, definition.lookups)
+            Filters.apply(filter.name, args, current, definition.lookups, definition.plurals)
         }
     }
 
@@ -495,10 +498,14 @@ internal class BoundScreen(val definition: ScreenDefinition, private val fetcher
             args: List<String>,
             value: JsonElement?,
             lookups: Map<String, Map<String, String>>,
+            plurals: Map<String, PluralForms>,
         ): JsonElement? = when (name) {
             "round" -> value?.let { number(it) }?.setScale(args.firstOrNull()?.toInt() ?: 0, RoundingMode.HALF_UP)
                 ?.let { JsonPrimitive(it.toPlainString()) }
             "number" -> value?.let { number(it) }?.let { formatNumber(it, args) }?.let(::JsonPrimitive)
+            "plural" -> value?.let { number(it) }?.let { n ->
+                JsonPrimitive(plurals.getValue(args.single()).of(n))
+            }
             "date" -> value?.let { temporal(text(it)) }?.let {
                 try {
                     JsonPrimitive(formatter(args.single()).format(it))

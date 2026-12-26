@@ -2,10 +2,27 @@
   "id": "dynamic",
   "title": "Dynamic values",
   "padding": 16,
+  "plurals": {
+    "contacts": {
+      "language": "en",
+      "one": "contact",
+      "other": "contacts"
+    },
+    "kontakty": {
+      "language": "pl",
+      "one": "kontakt",
+      "few": "kontakty",
+      "many": "kontaktów"
+    }
+  },
   "values": {
     "amount": {
       "default": "2450.5",
       "max": 10000.0
+    },
+    "contacts": {
+      "default": "3",
+      "max": 200.0
     }
   },
   "components": [
@@ -144,6 +161,33 @@
             "light": "#00695C",
             "dark": "#4DB6AC"
           }
+        }
+      ],
+      "spacing": 8
+    },
+    {
+      "type": "spacer",
+      "height": 12
+    },
+    {
+      "type": "card",
+      "children": [
+        {
+          "type": "text",
+          "text": "Plural forms",
+          "style": "h3"
+        },
+        {
+          "type": "text",
+          "text": "{{values.contacts | round}} {{values.contacts | plural:contacts}}"
+        },
+        {
+          "type": "text",
+          "text": "{{values.contacts | round}} {{values.contacts | plural:kontakty}}"
+        },
+        {
+          "type": "stepper",
+          "controls": "contacts"
         }
       ],
       "spacing": 8

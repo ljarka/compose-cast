@@ -1426,6 +1426,10 @@ README roadmap's "Etap" numbers.
      `alpha` inside another one replaced the whole screen with the player's error (now refused), and a gradient did not
      fade or turn with its component (fixed). Tested with a simulated sensor, not yet on a device
      ([remote-compose.md](remote-compose.md) #43).
+252. **T-103 Plural forms** (2026-12-25; owner, [ADR 0075](decisions/0075-plural-forms-picked-on-the-device.md)): a screen declares
+     the forms of a word in `plurals` and `{{x | plural:kontakty}}` gives the one for the number, in over 50 languages, for
+     server values and for values on the phone, where the player picks it without a request. The address book no longer shows
+     "1 contacts". Tested with the real player under Robolectric, not yet on a device.
 253. **The showcase comes first** (2026-12-26; owner, [ADR 0076](decisions/0076-showcase-of-remote-compose-first.md)): a review
      found that the work since 2026-12-06 had served demos more than the first integration. New success criteria and a "Now"
      section in the roadmap: T-110 gallery on a phone and in `/play`, T-111 public address, T-112 script for a talk.

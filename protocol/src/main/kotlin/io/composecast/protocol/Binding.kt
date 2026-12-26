@@ -112,6 +112,8 @@ public object Filters {
         "countdown" to 1..2,
         // Formatted number with thousands grouping (T-020): `{{x | number[:decimals[:'us'|'eu'|'space']]}}`.
         "number" to 0..2,
+        // The form of a word for a number (T-103): `{{x | plural:contacts}}`, see [PluralForms].
+        "plural" to 1..1,
     )
 
     /** Separator styles accepted by the `number` filter (T-020). */
