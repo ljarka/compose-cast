@@ -15,7 +15,7 @@
       background: var(--bg); color: var(--fg); }
     body.framed #phone { border-radius: 36px; box-shadow: 0 0 0 10px #17181c, 0 24px 60px rgba(0, 0, 0, .35); }
     #topbar { display: flex; align-items: center; flex: none; height: 56px; padding: 0 4px; gap: 4px; }
-    #topbar[hidden], #tabs[hidden], #status[hidden] { display: none; }
+    #topbar[hidden], #tabs[hidden], #status[hidden], #snackbar[hidden] { display: none; }
     #title { flex: 1; min-width: 0; padding-left: 12px; font-size: 20px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     button.icon { display: grid; place-items: center; width: 48px; height: 48px; border: 0; border-radius: 24px; background: none; color: inherit; cursor: pointer; }
     svg { width: 24px; height: 24px; fill: currentColor; }
@@ -24,6 +24,7 @@
     #tabs button { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; border: 0; background: none; color: var(--muted); font: 12px system-ui, sans-serif; cursor: pointer; }
     #tabs button span { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     #tabs button[aria-selected=true] { color: var(--accent); font-weight: 600; }
+    #snackbar { position: absolute; left: 16px; right: 16px; bottom: 96px; padding: 14px 16px; border-radius: 4px; background: #322f35; color: #f5eff7; z-index: 1; }
     #status { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 12px; padding: 24px; text-align: center; background: var(--bg); z-index: 2; }
     dialog { width: min(340px, calc(100% - 32px)); padding: 20px; border: 0; border-radius: 20px; background: var(--bg); color: var(--fg); box-shadow: 0 16px 48px rgba(0, 0, 0, .5); }
     dialog::backdrop { background: rgba(0, 0, 0, .5); }
@@ -38,6 +39,7 @@
     <header id="topbar" hidden></header>
     <div id="host"></div>
     <nav id="tabs" role="tablist" hidden></nav>
+    <div id="snackbar" role="status" hidden></div>
     <div id="status" role="status">…</div>
   </main>
   <dialog id="ask">

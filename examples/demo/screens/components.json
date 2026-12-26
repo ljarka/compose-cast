@@ -134,8 +134,8 @@
           "type": "button",
           "label": "Expressive",
           "action": {
-            "type": "event",
-            "name": "expressive-demo"
+            "type": "custom",
+            "payload": "Expressive"
           },
           "variant": "expressive",
           "modifier": {
@@ -149,8 +149,8 @@
               "type": "button",
               "label": "Back",
               "action": {
-                "type": "event",
-                "name": "group-back"
+                "type": "custom",
+                "payload": "Back"
               },
               "variant": "expressive"
             },
@@ -158,8 +158,8 @@
               "type": "button",
               "label": "Play",
               "action": {
-                "type": "event",
-                "name": "group-play"
+                "type": "custom",
+                "payload": "Play"
               },
               "variant": "expressive"
             },
@@ -167,8 +167,8 @@
               "type": "button",
               "label": "Next",
               "action": {
-                "type": "event",
-                "name": "group-next"
+                "type": "custom",
+                "payload": "Next"
               },
               "variant": "expressive"
             }

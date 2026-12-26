@@ -170,6 +170,15 @@
             "name": "savePrefs",
             "value": "{{values.alerts}}"
           }
+        },
+        {
+          "type": "spacer",
+          "height": 4
+        },
+        {
+          "type": "text",
+          "text": "Sends an event to the server, which passes it on when a webhook is set.",
+          "style": "caption"
         }
       ]
     }

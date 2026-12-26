@@ -29,6 +29,10 @@ internal fun RegistryBuilder.dynamicScreen() {
                 "TextFromFloat grouping, ColorTheme pairs and FloatExpression showIf — no requests.",
             style = "caption",
         )
+        text(
+            "In a browser (/play) the window always reads 256 × 256 dp and the RC API 0.",
+            style = "caption",
+        )
         spacer(12)
         clockCard()
         spacer(12)

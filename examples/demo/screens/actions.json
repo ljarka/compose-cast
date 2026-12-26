@@ -9,6 +9,11 @@
       "style": "caption"
     },
     {
+      "type": "text",
+      "text": "Track event shows nothing: it is a hook for the app's own analytics.",
+      "style": "caption"
+    },
+    {
       "type": "spacer"
     },
     {
