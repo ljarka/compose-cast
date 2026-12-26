@@ -68,7 +68,7 @@ internal fun RcScope.renderButton(env: RenderEnv, node: Component.Button, slot: 
                     env,
                     node.action,
                     ripple = node.modifier.ripple != false && !hasGestures,
-                    haptic = node.modifier.haptic,
+                    feedback = node.modifier,
                 )
             }
             r
@@ -113,7 +113,7 @@ private fun RcScope.renderExpressiveButton(env: RenderEnv, node: Component.Butto
             it.onTouchDown { setValue(pressed, 1f) }
                 .onTouchUp { setValue(pressed, 0f) }
                 .onTouchCancel { setValue(pressed, 0f) }
-                .applyAction(env, m.action ?: node.action, ripple = false, haptic = m.haptic)
+                .applyAction(env, m.action ?: node.action, ripple = false, feedback = m)
         },
         horizontal = RcHorizontalPositioning.Center,
         vertical = RcVerticalPositioning.Center,

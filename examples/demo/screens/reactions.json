@@ -1,0 +1,216 @@
+{
+  "id": "reactions",
+  "title": "Sound and confetti",
+  "padding": 16,
+  "components": [
+    {
+      "type": "text",
+      "text": "The answer to a tap is in the document: no request, no code in the app.",
+      "style": "caption"
+    },
+    {
+      "type": "spacer",
+      "height": 16
+    },
+    {
+      "type": "column",
+      "children": [
+        {
+          "type": "text",
+          "text": "Order placed",
+          "style": "h2",
+          "color": "#FFFFFF",
+          "modifier": {
+            "width": "wrap"
+          }
+        },
+        {
+          "type": "text",
+          "text": "Tap to celebrate",
+          "color": "#F8BBD0",
+          "modifier": {
+            "width": "wrap"
+          }
+        },
+        {
+          "type": "spacer"
+        },
+        {
+          "type": "button",
+          "label": "Celebrate",
+          "action": {
+            "type": "show",
+            "target": "thanks"
+          },
+          "modifier": {
+            "haptic": "confirm",
+            "sound": "success",
+            "particles": "confetti"
+          }
+        },
+        {
+          "type": "text",
+          "text": "Thank you!",
+          "style": "h3",
+          "color": "#FFFFFF",
+          "modifier": {
+            "width": "wrap",
+            "visibility": {
+              "id": "thanks",
+              "hidden": true
+            }
+          }
+        }
+      ],
+      "horizontalAlignment": "center",
+      "spacing": 8,
+      "modifier": {
+        "padding": 24,
+        "gradient": {
+          "colors": [
+            "#5E35B1",
+            "#D81B60"
+          ]
+        },
+        "cornerRadius": 20
+      }
+    },
+    {
+      "type": "spacer",
+      "height": 24
+    },
+    {
+      "type": "text",
+      "text": "Sounds",
+      "style": "h3"
+    },
+    {
+      "type": "spacer"
+    },
+    {
+      "type": "row",
+      "children": [
+        {
+          "type": "box",
+          "children": [
+            {
+              "type": "text",
+              "text": "Click",
+              "color": "#FFFFFF",
+              "modifier": {
+                "width": "wrap"
+              }
+            }
+          ],
+          "horizontalAlignment": "center",
+          "modifier": {
+            "padding": 20,
+            "weight": 1.0,
+            "background": "#3949AB",
+            "cornerRadius": 16,
+            "action": {
+              "type": "track",
+              "event": "sound"
+            },
+            "sound": "click"
+          }
+        },
+        {
+          "type": "box",
+          "children": [
+            {
+              "type": "text",
+              "text": "Pop",
+              "color": "#FFFFFF",
+              "modifier": {
+                "width": "wrap"
+              }
+            }
+          ],
+          "horizontalAlignment": "center",
+          "modifier": {
+            "padding": 20,
+            "weight": 1.0,
+            "background": "#00897B",
+            "cornerRadius": 16,
+            "action": {
+              "type": "track",
+              "event": "sound"
+            },
+            "sound": "pop"
+          }
+        }
+      ],
+      "spacing": 12
+    },
+    {
+      "type": "spacer",
+      "height": 12
+    },
+    {
+      "type": "row",
+      "children": [
+        {
+          "type": "box",
+          "children": [
+            {
+              "type": "text",
+              "text": "Success",
+              "color": "#FFFFFF",
+              "modifier": {
+                "width": "wrap"
+              }
+            }
+          ],
+          "horizontalAlignment": "center",
+          "modifier": {
+            "padding": 20,
+            "weight": 1.0,
+            "background": "#43A047",
+            "cornerRadius": 16,
+            "action": {
+              "type": "track",
+              "event": "sound"
+            },
+            "sound": "success"
+          }
+        },
+        {
+          "type": "box",
+          "children": [
+            {
+              "type": "text",
+              "text": "Error",
+              "color": "#FFFFFF",
+              "modifier": {
+                "width": "wrap"
+              }
+            }
+          ],
+          "horizontalAlignment": "center",
+          "modifier": {
+            "padding": 20,
+            "weight": 1.0,
+            "background": "#C62828",
+            "cornerRadius": 16,
+            "action": {
+              "type": "track",
+              "event": "sound"
+            },
+            "sound": "error"
+          }
+        }
+      ],
+      "spacing": 12
+    },
+    {
+      "type": "spacer",
+      "height": 16
+    },
+    {
+      "type": "text",
+      "text": "Silent when the phone is muted, and in a browser (/play).",
+      "style": "caption"
+    }
+  ]
+}

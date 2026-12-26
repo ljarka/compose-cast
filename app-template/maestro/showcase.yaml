@@ -97,6 +97,13 @@ appId: io.composecast.demo
 - assertVisible: "Member card"
 - pressKey: back
 - scrollUntilVisible:
+    element: "Sound and confetti"
+    direction: DOWN
+- tapOn: "Sound and confetti"
+- tapOn: "Celebrate"
+- assertVisible: "Thank you!"
+- pressKey: back
+- scrollUntilVisible:
     element: "Live"
     direction: DOWN
 - tapOn: "Live"

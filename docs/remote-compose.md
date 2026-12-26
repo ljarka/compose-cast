@@ -140,7 +140,7 @@ was opened, tapped and dragged in headless Chromium on 2026-12-26 (T-110) and co
 | Canvas | `Canvas { drawRect/Circle/Line/Arc/Sector/Oval/RoundRect/Path/TweenPath/TextAnchored/TextOnPath/TextOnCircle/Bitmap/ScaledBitmap }`, paint, shaders (gradients), paths (`remotePath`, `remoteXYPath`, `remotePolarPath`), `save/restore/scale/skew` | T-018 | works; `gauge` and `sparkline` lines are thicker: their `thickness` is in pixels, and `/play` has one per dp | `dashboard` (dashboard.png), `charts` (charts.png, charts-tablet.png, charts-dark.png), `custom` (custom.png) |
 | Dynamic values | time (`hour()`, `minutes()`, `seconds()`, `dayOfMonth()`, `month()`, `Rc.Time.YEAR`, `INT_EPOCH_SECOND`, `timeAttribute`), `createTextFromFloat`/`RcTextFromFloatSpec` grouping, `textMerge`, `windowWidth/Height`, `apiLevel`, `FloatExpression` `ifElse` + `Modifier.visibility`, `addThemedColor` (`ColorTheme`), named colors/floats/texts (host-settable) | done (T-020) | works; differs: the window always reads 256 × 256 dp (so `showIf` picks the phone variant) and the RC API 0 | `dynamic` (dynamic.png, dynamic-dark.png, dynamic-tablet.png), `dashboard`, `interactive`, `host` |
 | Native views | `Custom(config, properties)` layout; Android player hosts it via `RemoteComposePlayer.setCustomSupport(AndroidCustomContext)` (`remote-player-view`) | T-021 | not available: Android views | T-021 |
-| Exotic | sensors (accelerometer, gyroscope, magnetometer, light), particles, sound (`addSound`, `playSound`), meshes, bitmap fonts, `defineMacro` (templates), `wakeIn` | T-107, T-022 | sensors: accepted, but read 0, so `tilt` stands still (behavior 43) | accelerometer: `tilt` (behavior 43); rest: T-022 |
+| Exotic | sensors (accelerometer, gyroscope, magnetometer, light), particles, sound (`addSound`, `playSound`), meshes, bitmap fonts, `defineMacro` (templates), `wakeIn` | T-107, T-108, T-022 | sensors: accepted, but read 0, so `tilt` stands still (behavior 43); particles work, but not after a click with no time between press and release; no sound | accelerometer: `tilt` (behavior 43); sound, particles: `modifier.sound`, `modifier.particles` (behavior 44); rest: T-022 |
 | Text input (alpha25) | `TextInputLayout`/`EditableText` (op 60) + auto `AndroidTextInputSupport` | done (T-021) | differs: fields show no hint and cannot be edited; the page asks for the text in a dialog when an action uses it | `search` (`search.png`, `search-dark.png`), `TextInputTest` |
 | Nested documents (alpha24) | `LAYOUT_RC_DOC`, `MAP_RC_DOC_VARIABLES`, `BinaryData`, `player.setRcResolver` | T-022 | not used yet | T-022 |
 | Property bundles (alpha25) | `MODIFIER_PROPERTY_BUNDLE`, `PROPERTY_BUNDLE_LOOKUP` | — | not used | not applicable: dynamic values reverted upstream (alpha26-dev), no use case yet |
@@ -149,7 +149,7 @@ was opened, tapped and dragged in headless Chromium on 2026-12-26 (T-110) and co
 | Clip path (alpha25) | `MODIFIER_CLIP_PATH`, `RcScope.clipPath(RcPath)`, `PathShape` | T-018 | not used yet | T-018 |
 | 3D scenes (alpha25) | `scene3D { }`, ops 110–120, `VECTOR_EXPRESSION`, `RcVec` | T-105 (`.glb` models: `model3d`); primitives, vectors and mesh expressions: T-022 | works, with limits ([3D scenes](#3d-scenes-verified-alpha26-2026-12-23-t-105)) | `model3d` (model3d.png); [3D scenes](#3d-scenes-verified-alpha26-2026-12-23-t-105) |
 | Paths: relative/conic/AVD | `rMoveTo/rLineTo/rCubicTo/rQuadTo/rConicTo`, `conicTo`, `pathDash`, `parseAvdPathData` | T-018 | works (SVG paths) | `custom` (SVG paths `M L H C S Q A a Z`); relative/conic/AVD: T-018 |
-| Particles / sound | `particlesLoopVec/particlesComparisonVec/particleIndex`, `remoteSound/remoteSoundExpression` | T-022 | not used yet | T-022 |
+| Particles / sound | `particlesLoopVec/particlesComparisonVec/particleIndex`, `remoteSound/remoteSoundExpression` | T-108, T-022 | particles work, no sound (`reactions`) | `reactions` (reactions.png); vectorized loops: T-022 |
 | CustomComponent | `CustomComponent(config, modifier, properties, content)` | T-021 | not used yet | T-021 |
 | Header tags | `docWidth/docHeight`, `densityBehavior`, `compress` | done (density, ADR 0004) | density: works | density: every document; compress/docWidth: not applicable yet (bandwidth/sizing opt-in, revisit with T-056) |
 
@@ -903,6 +903,23 @@ our documents keep the legacy engine (see "alpha25 → alpha26").
     - `canvasOperations` of a component are painted **before** its own layer starts, so its canvas neither fades nor turns; put
       the layer on a box around it.
     - The web player accepts all of this; the sensors read 0 there.
+44. **Sound, particles and impulses** (verified alpha26, 2026-12-25, T-108: published `ImpulseOperation`, `ParticlesLoop`,
+    `PlaySound`, `SoundSupport`, `FloatExpression`, `CoreDocument` + the real player under Robolectric + rc-players 4.21.1 in
+    Chromium). Used by `modifier.sound` and `modifier.particles`. The operations exist since alpha23.
+    - `playSound` is **not an action**: inside `onClick` it does nothing. `setValue(start, expression)` in a click evaluates
+      the expression at that moment, so `animationTime()` gives the start of an `impulse`, `touchPosX()`/`touchPosY()` the spot.
+    - `impulse(duration, start) { a; process { b } }` runs `a` on the first drawing in `start..start+duration` and `b` on the
+      later ones. It runs `a` again only after a drawing **outside** that window; a second start within it is not noticed.
+    - An impulse **does not ask for frames**, a `particlesLoop` does, also an empty one. Without one in `a` *and* in `b` the
+      second drawing may never come (a ripple hides this).
+    - At rest `animationTime()` stands still until the next frame. `FreshClockPlayer` corrects it on touch down; the web player
+      does not, so a start taken from it was seconds old and the impulse over at once. Drawing frames while the finger is down fixes
+      it in both.
+    - A particle loop cannot change the paint per particle: one system for each color. Particles that keep constants and compute
+      their place from the time need no restart.
+    - `remoteSound` takes WAV or `SC` data (11-byte header, 16-bit little-endian samples). Only 16-bit mono is resampled to the
+      phone's rate. Android plays it as `USAGE_ASSISTANCE_SONIFICATION`. `remoteSoundExpression` is one tone at full loudness.
+    - A `Canvas` over a scrolling column takes neither taps nor drags.
 
 ## RC JSON (`RemoteComposeJsonParser`) — spike for custom components (verified alpha23, 2026-11-26)
 

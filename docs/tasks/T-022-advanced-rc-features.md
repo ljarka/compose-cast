@@ -46,8 +46,8 @@ behaviors 9/14/15/21 + goldens on upgrade (gap audit).
    `EventManager`** as the generic dispatched-event mechanism (spike: who dispatches what).
 3. **Sensors** — tilt/parallax effects (done: `modifier.tilt`, T-107, behavior 43); open: compass (`magnetometer*`).
 4. **`wakeIn`** — periodic re-evaluation (countdowns) vs host-driven reload.
-5. **Particles, sound, meshes, 3D primitives, bitmap fonts** — demo-only until a use case appears. Vectorized
-   particle loops; `remoteSound`/`remoteSoundExpression`; `scene3D` primitives, 3D particles and mesh expressions.
+5. **Particles, sound** (done: confetti and four sounds after a gesture, T-108, behavior 44), **meshes, 3D primitives, bitmap fonts** — demo-only until a use case appears. Vectorized
+   particle loops; `scene3D` primitives, 3D particles and mesh expressions.
    3D **models** are done (`model3d`, T-105); frame costs and the web player's limits are in
    [remote-compose.md, "3D scenes"](../remote-compose.md#3d-scenes-verified-alpha26-2026-12-23-t-105).
 

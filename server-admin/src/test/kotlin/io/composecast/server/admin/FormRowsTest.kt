@@ -95,4 +95,15 @@ class FormRowsTest {
         assertEquals(FIELD_HELP["tilt.turn"], effects["modifier.tilt.turn"]?.get("help"))
         assertEquals(FIELD_HELP["rotation"], effects["modifier.rotation"]?.get("help"))
     }
+
+    @Test
+    fun `sound and particles are choices next to the haptic, with help (T-108)`() {
+        val rows = formRows(FormSchema.componentFields("button")!!, { null }).map { it["path"] }
+        val haptic = rows.indexOf("modifier.haptic")
+        assertEquals(
+            listOf("modifier.haptic", "modifier.sound", "modifier.particles"),
+            rows.subList(haptic, haptic + 3),
+        )
+        assertTrue("sound" in FIELD_HELP && "particles" in FIELD_HELP)
+    }
 }

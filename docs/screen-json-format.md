@@ -51,7 +51,9 @@ bundled demo screens and templates now say `"padding": 16` to keep their look.
   Gestures (T-019, ADR 0055): `longPressAction`, `doubleTapAction` (any action, like `action`; the
   first tap of a double tap still runs `action`), `haptic` (`click`, `longPress`, `contextClick`,
   `confirm`, `reject`, `toggleOn`, `toggleOff`, `tick`, `dragStart`: fired with every gesture
-  action), `ripple: false` (no touch ripple). Effects, painted only (layout and touch area stay):
+  action), `sound` (`click`, `pop`, `success`, `error`) and `particles` (`confetti`, thrown from the touched spot), both
+  fired like `haptic` (T-108, [ADR 0073](decisions/0073-sounds-and-particles-answer-a-gesture.md)): no sound on a muted
+  phone, no particles with animations turned off; `ripple: false` (no touch ripple). Effects, painted only (layout and touch area stay):
   `alpha` (`0..1`), `rotation` (degrees, clockwise, around the center), `scale` (`> 0`, around the
   center), `translate {x, y}` and `offset {x, y}` (dp, they add up), `zIndex` (paint order among
   siblings, whole numbers). `tilt {shift, turn}` (T-107, [ADR 0072](decisions/0072-tilt-follows-the-phone.md)) follows the
