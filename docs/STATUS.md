@@ -5,17 +5,20 @@ history — do not edit by hand (`check-docs.sh` fails when it is stale). Detail
 
 ## Next
 
-- **[T-022 Advanced RC features (templates/nested docs, drag, sensors, 3D)](tasks/T-022-advanced-rc-features.md)** (Roadmap S8) — the `ready` task.
+- **[T-110 The gallery works on a phone and in `/play`](tasks/T-110-gallery-complete-in-both-players.md)** (Roadmap P1) — the `ready` task.
 
 ## Task queue (priority order)
 
 | Task | Roadmap | Status |
 |---|---|---|
-| [T-065 First real integration: the Address-book app](tasks/T-065-first-real-integration.md) | Roadmap I3 | in progress (waiting for the owner: release key, distribution) |
+| [T-110 The gallery works on a phone and in `/play`](tasks/T-110-gallery-complete-in-both-players.md) | Roadmap P1 | ready |
+| [T-111 A public address for the gallery](tasks/T-111-public-demo.md) | Roadmap P2 | queued (after T-110; needs the owner: host and address) |
+| [T-112 A script for showing Remote Compose in a talk](tasks/T-112-talk-kit.md) | Roadmap P3 | queued (after T-111) |
+| [T-022 Advanced RC features (templates/nested docs, drag, sensors, 3D)](tasks/T-022-advanced-rc-features.md) | Roadmap P4, S8 | queued (after T-112) |
+| [T-065 First real integration: the Address-book app](tasks/T-065-first-real-integration.md) | Roadmap I3 | later (ADR 0076; when resumed: release key, distribution) |
 | [T-102 Compress screen documents on the wire](tasks/T-102-compress-screen-documents.md) | I3 gap (T-065) | done (`8f11762`) |
 | [T-104 `GET /version` reports the real release](tasks/T-104-version-endpoint.md) | I3 gap (T-065) | done (`3196b27`) |
 | [T-103 Plural forms for on-device counts](tasks/T-103-plural-forms.md) | I3 gap (T-065) | needs design detail |
-| [T-022 Advanced RC features (templates/nested docs, drag, sensors, 3D)](tasks/T-022-advanced-rc-features.md) | Roadmap S8 | ready |
 | [T-107 `modifier.tilt`: components that follow the tilt of the phone](tasks/T-107-tilt.md) | Roadmap S8 (part of T-022) | done |
 | [T-106 `carousel`: pages that come to rest under the finger](tasks/T-106-carousel.md) | Roadmap S8 (part of T-022) | done |
 | [T-105 `model3d`: 3D models from `.glb` files](tasks/T-105-3d-models.md) | components (owner request) | done (`3da6a6d`) |
@@ -55,7 +58,7 @@ history — do not edit by hand (`check-docs.sh` fails when it is stale). Detail
 | [T-092 Several apps per server: multi-app MCP and phone authoring chat](tasks/T-092-agents-per-app.md) | Roadmap M4 | done (`95a1360`) |
 | [T-093 Several apps per server: choose the app in the Preview app](tasks/T-093-preview-app-picker.md) | Roadmap M5 | done (`62e48d1`) |
 | [T-094 MCP: create apps, brand, home screen, custom components and media](tasks/T-094-mcp-builds-whole-apps.md) | M4 follow-up (owner 2026-12-20, ADR 0063) | done (`8d7be20`) |
-| [T-045 Generic Preview app + draft preview](tasks/T-045-preview-app.md) | Roadmap B | waiting for the owner — B1 Preview app + `/connect`, B2 draft preview done; B3 needs a fresh VPS + signing secrets (T-029 goes on meanwhile) |
+| [T-045 Generic Preview app + draft preview](tasks/T-045-preview-app.md) | Roadmap B | later (ADR 0076) — B1 Preview app + `/connect`, B2 draft preview done; B3 needs a fresh VPS with a domain |
 | [T-075 Admin screenshots with the renderer on the host](tasks/T-075-admin-screenshots-host-renderer.md) | quality (split from T-074) | later (re-records `data-binding.png`; no arm64 image upstream) |
 | [T-078 Admin: inline JS/CSS into files, CSP without `unsafe-inline` for scripts](tasks/T-078-admin-inline-js-strict-csp.md) | quality (split from T-063) | later (when outside teams use the panel or a security review asks) |
 | [T-076 Headless document check: lay out every rendered document with `remote-core`](tasks/T-076-headless-document-check.md) | quality (Kobento review 2026-12-11) | later (owner picks the slot; spike first) |
@@ -146,9 +149,9 @@ history — do not edit by hand (`check-docs.sh` fails when it is stale). Detail
 
 ## Recent work (docs/history.md)
 
+- The showcase comes first
 - T-107 `modifier.tilt`
 - T-106 `carousel`
 - T-081 Brand colors in custom `args`
 - T-081 Numbers in `value` fields
 - T-104 `GET /version` answers the real release
-- T-102 Screen documents compressed with gzip

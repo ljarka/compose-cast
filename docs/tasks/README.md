@@ -6,11 +6,14 @@ is exactly `ready` (there is at most one), read its file and do exactly that.** 
 
 | Task | Roadmap | Status |
 |---|---|---|
-| [T-065 First real integration: the Address-book app](T-065-first-real-integration.md) | Roadmap I3 | in progress (waiting for the owner: release key, distribution) |
+| [T-110 The gallery works on a phone and in `/play`](T-110-gallery-complete-in-both-players.md) | Roadmap P1 | ready |
+| [T-111 A public address for the gallery](T-111-public-demo.md) | Roadmap P2 | queued (after T-110; needs the owner: host and address) |
+| [T-112 A script for showing Remote Compose in a talk](T-112-talk-kit.md) | Roadmap P3 | queued (after T-111) |
+| [T-022 Advanced RC features (templates/nested docs, drag, sensors, 3D)](T-022-advanced-rc-features.md) | Roadmap P4, S8 | queued (after T-112) |
+| [T-065 First real integration: the Address-book app](T-065-first-real-integration.md) | Roadmap I3 | later (ADR 0076; when resumed: release key, distribution) |
 | [T-102 Compress screen documents on the wire](T-102-compress-screen-documents.md) | I3 gap (T-065) | done (`8f11762`) |
 | [T-104 `GET /version` reports the real release](T-104-version-endpoint.md) | I3 gap (T-065) | done (`3196b27`) |
 | [T-103 Plural forms for on-device counts](T-103-plural-forms.md) | I3 gap (T-065) | needs design detail |
-| [T-022 Advanced RC features (templates/nested docs, drag, sensors, 3D)](T-022-advanced-rc-features.md) | Roadmap S8 | ready |
 | [T-107 `modifier.tilt`: components that follow the tilt of the phone](T-107-tilt.md) | Roadmap S8 (part of T-022) | done |
 | [T-106 `carousel`: pages that come to rest under the finger](T-106-carousel.md) | Roadmap S8 (part of T-022) | done |
 | [T-105 `model3d`: 3D models from `.glb` files](T-105-3d-models.md) | components (owner request) | done (`3da6a6d`) |
@@ -50,7 +53,7 @@ is exactly `ready` (there is at most one), read its file and do exactly that.** 
 | [T-092 Several apps per server: multi-app MCP and phone authoring chat](T-092-agents-per-app.md) | Roadmap M4 | done (`95a1360`) |
 | [T-093 Several apps per server: choose the app in the Preview app](T-093-preview-app-picker.md) | Roadmap M5 | done (`62e48d1`) |
 | [T-094 MCP: create apps, brand, home screen, custom components and media](T-094-mcp-builds-whole-apps.md) | M4 follow-up (owner 2026-12-20, ADR 0063) | done (`8d7be20`) |
-| [T-045 Generic Preview app + draft preview](T-045-preview-app.md) | Roadmap B | waiting for the owner — B1 Preview app + `/connect`, B2 draft preview done; B3 needs a fresh VPS + signing secrets (T-029 goes on meanwhile) |
+| [T-045 Generic Preview app + draft preview](T-045-preview-app.md) | Roadmap B | later (ADR 0076) — B1 Preview app + `/connect`, B2 draft preview done; B3 needs a fresh VPS with a domain |
 | [T-075 Admin screenshots with the renderer on the host](T-075-admin-screenshots-host-renderer.md) | quality (split from T-074) | later (re-records `data-binding.png`; no arm64 image upstream) |
 | [T-078 Admin: inline JS/CSS into files, CSP without `unsafe-inline` for scripts](T-078-admin-inline-js-strict-csp.md) | quality (split from T-063) | later (when outside teams use the panel or a security review asks) |
 | [T-076 Headless document check: lay out every rendered document with `remote-core`](T-076-headless-document-check.md) | quality (Kobento review 2026-12-11) | later (owner picks the slot; spike first) |
@@ -61,13 +64,10 @@ is exactly `ready` (there is at most one), read its file and do exactly that.** 
 | [T-028 Offline: disk cache of the last screen](T-028-offline-disk-cache.md) | Etap 7 | later (when a real integration needs offline) |
 | [T-034 Forms and submit](T-034-forms-submit.md) | Etap 10 | later (when a real integration needs forms; needs T-021) |
 
-Rows are in priority order, mirroring [specs/roadmap.md](../../specs/roadmap.md) (owner 2026-12-06,
-[ADR 0040](../decisions/0040-developers-first-and-remote-compose-showcase.md): developers first + Remote
-Compose showcase): SDK guide (T-061) → mixed apps, native ↔ screen bridge (T-068) → showcase gallery (T-066) → community players spike (T-067) →
-quality (T-056, T-064 blocked, T-063 done) → T-079 phone authoring chat (owner 2026-12-12) → RC catalog track (T-018 → T-017 → T-020 → T-019 → T-021) →
-several apps per server (T-089 → T-093, owner 2026-12-20, ADR 0062) → T-022.
-T-065 (first real integration, Address-book) goes first, with the gaps it finds (owner 2026-12-22).
-`later` rows come back only when a real integration needs them.
+Open rows are in priority order, mirroring "Now" in [specs/roadmap.md](../../specs/roadmap.md) (owner 2026-12-26,
+[ADR 0076](../decisions/0076-showcase-of-remote-compose-first.md): the showcase of Remote Compose first): gallery on a phone
+and in `/play` (T-110) → public address (T-111) → script for a talk (T-112) → the rest of the catalog (T-022).
+`later` rows come back when a demo or a real integration needs them, T-065 and T-045 B3 when the owner says so.
 Reorder the roadmap first, then this table. Statuses `later` and `dropped` are never picked
 automatically.
 Owner, 2026-11-08 / 2026-11-11 ([ADR 0017](../decisions/0017-apps-in-own-repositories.md)): every
