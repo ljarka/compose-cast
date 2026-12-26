@@ -36,8 +36,7 @@ behaviors 9/14/15/21 + goldens on upgrade (gap audit).
 
 ## Sub-items (split into separate tasks when one is picked)
 
-1. **Templates / composition** (Etap 10 "Templates") — reusable server-side components first (model
-   level, no RC); `defineMacro` to shrink documents; **nested documents** as the RC-native
+1. **Templates / composition** (Etap 10 "Templates") — reusable server-side components (done: `include`, T-109); `defineMacro` to shrink documents; **nested documents** as the RC-native
    alternative (`rcDoc` + `setRcResolver` resolved through the SDK's fetch/cache, or inline
    `BinaryData`); **`compress()`** — measure size/latency gain (live frames ≈ 8.4 KB/frame today,
    ADR 0029). Needs a writer-level bridge like `RcInternals` (no DSL for `rcDoc`).

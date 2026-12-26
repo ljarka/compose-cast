@@ -219,6 +219,11 @@ private fun componentProblems(
                     )
                 }
             }
+            is Component.Include ->
+                // Whether it exists and takes these params is checked by the registry, which knows it (ADR 0074).
+                if (!CUSTOM_ID.matches(component.screen)) {
+                    add("$at.screen: expected a screen id (letters, digits, '-', '_'), was '${component.screen}'")
+                }
             is Component.Gauge -> {
                 if (!Template.hasBindings(component.value) && NumberList.single(component.value) == null) {
                     add("$at.value: expected a number or a {{binding}}, was '${component.value}'")

@@ -104,6 +104,7 @@ internal fun RcScope.renderNode(env: RenderEnv, node: Component, slot: Slot) {
         is Component.TextField -> renderTextField(env, node, slot)
         is Component.Custom -> RcJsonComponents.render(this, env, node, slot)
         // BoundScreen expands repeats before rendering (T-006).
+        is Component.Include -> error("include must be replaced by its screen before rendering")
         is Component.Repeat -> error("repeat must be expanded before rendering")
     }
 }

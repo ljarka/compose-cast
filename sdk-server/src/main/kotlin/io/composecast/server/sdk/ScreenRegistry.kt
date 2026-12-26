@@ -119,6 +119,9 @@ public class ScreenRegistry internal constructor(
     private val dynamic: Map<String, (RenderContext) -> ScreenDefinition>,
     private val renderer: RemoteComposeRenderer,
     private val fetcher: DataFetcher,
+    private val includes: Includes,
+    /** Static and bound screens as authored: with their includes, not with the included components. */
+    private val authored: Map<String, ScreenDefinition>,
     private val components: Map<String, ComponentDefinition> = emptyMap(),
     private val brokenComponents: Map<String, String> = emptyMap(),
     /** The app's bottom navigation bar, served by `GET /navigation` (T-086, ADR 0061). */
@@ -144,7 +147,7 @@ public class ScreenRegistry internal constructor(
      * exist only per request), in definition order; `ScreenJson.encode` exports them.
      */
     public fun definitions(): Map<String, ScreenDefinition> = ids.mapNotNull { id ->
-        (static[id]?.definition ?: bound[id]?.definition)?.let { id to it }
+        authored[id]?.let { id to it }
     }.toMap()
 
     public fun isDynamic(id: String): Boolean = id in dynamic
@@ -197,13 +200,18 @@ public class ScreenRegistry internal constructor(
             }
         }
         bound[id]?.let {
-            checkPlayerVersion(it.definition, context.playerVersion)
+            checkPlayerVersion(includes.outline(it.definition), context.playerVersion)
             return render(it.bind(context), targetLevel, profiles, context.imageMode, context.imageBaseUrl)
         }
         val build = dynamic[id] ?: return null
-        val definition = build(context).also { it.validate() }
-        checkPlayerVersion(definition, context.playerVersion)
-        val resolved = if (definition.isBound) BoundScreen(definition, fetcher).bind(context) else definition
+        val definition = build(context).also {
+            it.validate()
+            includes.requireValid(it)
+        }
+        val outline = includes.outline(definition)
+        checkPlayerVersion(outline, context.playerVersion)
+        val resolved =
+            if (includes.isStatic(definition)) outline else BoundScreen(definition, fetcher, includes).bind(context)
         return render(resolved, targetLevel, profiles, context.imageMode, context.imageBaseUrl)
     }
 
@@ -258,8 +266,10 @@ public class RegistryBuilder internal constructor(
     private val imageLoader: ImageLoader,
     private val fetcher: DataFetcher,
 ) {
+    /** Static and bound screens; which of the two, only [build] knows, as it depends on what they include. */
     private val screens = linkedMapOf<String, ScreenDefinition>()
-    private val boundScreens = linkedMapOf<String, BoundScreen>()
+    private var otherScreens: (String) -> ScreenDefinition? = { null }
+    private val includes = Includes(fetcher) { screens[it] ?: otherScreens(it) }
     private val dynamicScreens = linkedMapOf<String, (RenderContext) -> ScreenDefinition>()
     private val ids = mutableListOf<String>()
     private val components = linkedMapOf<String, ComponentDefinition>()
@@ -282,9 +292,17 @@ public class RegistryBuilder internal constructor(
      */
     public fun screen(definition: ScreenDefinition) {
         definition.validate()
-        val bound = if (definition.isBound) BoundScreen(definition, fetcher) else null
+        if (definition.isBound) BoundScreen(definition, fetcher, includes)
         claim(definition.id)
-        if (bound != null) boundScreens[definition.id] = bound else screens[definition.id] = definition
+        screens[definition.id] = definition
+    }
+
+    /**
+     * Where to find a screen that is only included, not served: a preview of one screen needs the others of its app.
+     * [find] returns `null` for an unknown id.
+     */
+    public fun includable(find: (String) -> ScreenDefinition?) {
+        otherScreens = find
     }
 
     /**
@@ -388,15 +406,22 @@ public class RegistryBuilder internal constructor(
         val entries = checkComponents()
         checkUses(entries)
         val renderer = RemoteComposeRenderer(brand, imageLoader, entries)
-        val rendered = screens.mapValues { (_, definition) -> RemoteScreen(definition, renderer.render(definition)) }
+        screens.values.forEach(includes::requireValid)
+        val (static, bound) = screens.values.partition(includes::isStatic)
+        val rendered = static.associate {
+            val whole = includes.outline(it)
+            it.id to RemoteScreen(whole, renderer.render(whole))
+        }
         return ScreenRegistry(
             brand,
             ids.toList(),
             rendered,
-            boundScreens.toMap(),
+            bound.associate { it.id to BoundScreen(it, fetcher, includes) },
             dynamicScreens.toMap(),
             renderer,
             fetcher,
+            includes,
+            screens.toMap(),
             components.toMap(),
             entries.filterValues { it.broken != null }.mapValues { it.value.broken!! },
             navigation,
@@ -435,7 +460,7 @@ public class RegistryBuilder internal constructor(
 
     /** Every `custom` in a static or bound screen names a known component with fitting arguments. */
     private fun checkUses(entries: Map<String, CustomEntry>) {
-        (screens.values + boundScreens.values.map { it.definition }).forEach { screen ->
+        screens.values.forEach { screen ->
             val problems = CustomComponents.uses(screen).flatMap { (at, use) ->
                 val definition = entries[use.component]?.definition
                     ?: return@flatMap listOf("$at.component: unknown custom component '${use.component}'")

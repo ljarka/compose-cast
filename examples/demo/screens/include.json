@@ -1,0 +1,64 @@
+{
+  "id": "include",
+  "title": "Screens in a screen",
+  "padding": 16,
+  "components": [
+    {
+      "type": "text",
+      "text": "The products and the help box are screens of their own. Change one, and it changes here too."
+    },
+    {
+      "type": "spacer",
+      "height": 16
+    },
+    {
+      "type": "include",
+      "screen": "product",
+      "params": {
+        "name": "Coffee",
+        "price": "3.50",
+        "note": "Medium roast"
+      }
+    },
+    {
+      "type": "spacer",
+      "height": 12
+    },
+    {
+      "type": "row",
+      "children": [
+        {
+          "type": "include",
+          "screen": "product",
+          "params": {
+            "name": "Tea",
+            "price": "2.80"
+          },
+          "modifier": {
+            "weight": 1.0
+          }
+        },
+        {
+          "type": "include",
+          "screen": "product",
+          "params": {
+            "name": "Cocoa",
+            "price": "4.10"
+          },
+          "modifier": {
+            "weight": 1.0
+          }
+        }
+      ],
+      "spacing": 12
+    },
+    {
+      "type": "spacer",
+      "height": 24
+    },
+    {
+      "type": "include",
+      "screen": "help"
+    }
+  ]
+}

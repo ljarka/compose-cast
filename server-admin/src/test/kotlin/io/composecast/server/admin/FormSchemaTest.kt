@@ -21,6 +21,7 @@ class FormSchemaTest {
     // `args` of a custom component: the params differ per component (T-049), edited as a JSON object.
     private val jsonFields =
         setOf(
+            "params",
             "action.params",
             "modifier.action.params",
             "modifier.longPressAction.params",
@@ -50,7 +51,7 @@ class FormSchemaTest {
         val known = setOf("text", "image", "icon", "model3d", "divider", "card", "button", "spacer", "column", "row") +
             setOf("box", "fitBox", "flow", "grid", "carousel", "repeat", "expandable", "tabs", "buttonGroup") +
             setOf("gauge", "donut", "progress", "chart", "rating", "sparkline", "kpi", "slider") +
-            setOf("switch", "checkbox", "radioGroup", "segmented", "stepper", "textField") + setOf("custom")
+            setOf("switch", "checkbox", "radioGroup", "segmented", "stepper", "textField") + setOf("custom", "include")
         assertEquals(
             known,
             types,

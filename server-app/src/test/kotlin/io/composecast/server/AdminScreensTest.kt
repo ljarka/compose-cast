@@ -117,6 +117,27 @@ class AdminScreensTest {
     }
 
     @Test
+    fun `an included screen changes the including one, which protects it, and previews show it (T-109)`() {
+        val admin = admin()
+        admin.importIfEmpty(dataDir)
+        var served = admin.load()
+        val before = served.get("include") ?: served.render("include")!!
+        val help = served.definitions().getValue("help")
+        val changed = ScreenJson.encode(help).replace("Need help?", "Ask us!")
+        admin.publish("help", changed, by = "test") { served = it }
+        val after = served.render("include")!!
+        assertContains(after.describe(), "Ask us!")
+        assertFalse(before.etag == after.etag)
+
+        val error = assertFailsWith<IllegalArgumentException> { admin.delete("help") { served = it } }
+        assertContains(error.message.orEmpty(), "unknown screen 'help'")
+
+        val draft = """{"id":"draft","components":[{"type":"include","screen":"help"}]}"""
+        assertContains(admin.describe(draft), "Ask us!")
+        assertContains(admin.preview(draft, "__preview-1").render("__preview-1")!!.describe(), "Ask us!")
+    }
+
+    @Test
     fun `later starts keep the database and ignore the files`() {
         admin().importIfEmpty(dataDir)
         val ids = admin().load().ids()
