@@ -22,14 +22,15 @@ screen.
 
 ## Vision
 
-**Self-hosted server-driven UI for Android developers, built on AndroidX Remote Compose:**
-screens are defined on your own server (Kotlin DSL, JSON files or the web admin panel your team uses
-as a CMS), bound to any HTTP API there, and played natively in your app through `sdk-android` —
-no release to change a screen. **Android only**, open source, one server = one product.
+**A showcase of AndroidX Remote Compose with the documents produced on a server:** every RC capability it uses is
+demonstrated in the demo app, screenshot-tested, and its verified behavior written down in
+[docs/remote-compose.md](docs/remote-compose.md). Any server also plays its app in a browser at `/play`, on a community
+player ([ADR 0066](docs/decisions/0066-public-play-page.md)).
 
-compose-cast is also a **showcase of Remote Compose**: every RC capability it uses is demonstrated
-in the demo app, screenshot-tested, and its verified behavior written down in
-[docs/remote-compose.md](docs/remote-compose.md).
+It is also a working product, **self-hosted server-driven UI for Android developers**: screens are defined on your own
+server (Kotlin DSL, JSON files or the web admin panel your team uses as a CMS), bound to any HTTP API there, and played
+natively in your app through `sdk-android`, with no release to change a screen. **Android only**, open source, one server =
+one team with one or more apps.
 
 Mission, audience, principles and non-goals: **[specs/mission.md](specs/mission.md)** · how it is
 built: [specs/tech-stack.md](specs/tech-stack.md) · what comes next: [specs/roadmap.md](specs/roadmap.md).
@@ -439,7 +440,7 @@ from the server's brand (`GET /brand`), not from this file.
 
 ## Roadmap
 
-The plan — developers first, a real app using the SDK, and a Remote Compose showcase — is in
+The plan — a complete Remote Compose showcase, one click away and ready for a talk — is in
 **[specs/roadmap.md](specs/roadmap.md)** (with the [mission](specs/mission.md) and the
 [tech stack](specs/tech-stack.md)). What already works, feature by feature:
 [docs/feature-checklist.md](docs/feature-checklist.md).
