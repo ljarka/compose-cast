@@ -18,7 +18,7 @@ Do NOT load `sdk-android` or `app-template` unless cross-cutting.
 | `LiveScreenHub.kt` | T-056/T-090 fan-out: one render loop (`LiveFrames` via `LiveFramesSource`, `Dispatchers.IO`, registry looked up every tick) per `(appSlug, screen, RenderContext)` = params + `rcApiLevel` + `rcProfiles`, started by the first viewer, cancelled with the last |
 | `UpdatesRoute.kt` | T-097 (ADR 0065): `WS [/{slug}]/updates`, `AppUpdate` after connecting and after every publish or live link change (`LiveScreens.changes`) |
 | `EventsRoute.kt` | T-099 (ADR 0067): `EventForwarder` (limits, webhook call, allowed answers) and `EventTarget.of(settings)` |
-| `PlayPage.kt` | T-098 (ADR 0066): `/play`, its password form (T-100, ADR 0069), script and icons (`resources/play/`), the player files (`RcPlayerAssets`), opened with `?extensions=3d` (T-105) |
+| `PlayPage.kt` | T-098 (ADR 0066): `/play`, its password form (T-100, ADR 0069), script and icons (`resources/play/`), the player files (`RcPlayerAssets`), opened with `?extensions=3d` (T-105); a `custom` action shows a message like the Android shell (T-110) |
 | `ContentCompression.kt` | T-102: `compressed { … }` gzips documents, JSON and plain text ≥ 200 B for clients that accept it. Only around `contentRoutes`, never server-wide: `/admin` pages carry CSRF tokens (BREACH). Response only: Ktor's default also unpacks request bodies, without a size limit |
 | `ServerVersion.kt` | T-104: `COMPOSECAST_BUILD_VERSION`, baked into the image by `release.yml` (Docker build arg). Not `COMPOSECAST_VERSION`: an install's `.env` passes that image tag (`release`) into the container |
 | `PasswordGate.kt` | T-101 (ADR 0069): `passwordProtected { … }`; new app routes go in `contentRoutes`, which is inside it |

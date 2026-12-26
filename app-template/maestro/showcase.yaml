@@ -30,6 +30,27 @@ appId: io.composecast.demo
 - tapOn: "Interactive"
 - assertVisible: ".*RC primitives: TouchExpression sliders.*"
 - pressKey: back
+- tapOn: "Controls" # also a tab, always in view
+- assertVisible: ".*RC primitives: StateLayout.*"
+- pressKey: back
+- scrollUntilVisible:
+    element: "Dynamic values"
+    direction: DOWN
+- tapOn: "Dynamic values"
+- assertVisible: ".*RC primitives: time sources.*"
+- pressKey: back
+- scrollUntilVisible:
+    element: "Gestures & effects"
+    direction: DOWN
+- tapOn: "Gestures & effects"
+- assertVisible: ".*RC primitives: onLongClick.*"
+- pressKey: back
+- scrollUntilVisible:
+    element: "Text input"
+    direction: DOWN
+- tapOn: "Text input"
+- assertVisible: ".*RC primitives: TextInputLayout.*"
+- pressKey: back
 - scrollUntilVisible:
     element: "Actions"
     direction: DOWN
@@ -47,6 +68,9 @@ appId: io.composecast.demo
     direction: DOWN
 - tapOn: "Host bridge"
 - assertVisible: ".*RC primitives: named USER: variables.*"
+- pressKey: back
+- tapOn: "Charts" # also a tab, always in view
+- assertVisible: ".*RC primitives: Canvas drawRoundRect.*"
 - pressKey: back
 - scrollUntilVisible:
     element: "3D model"

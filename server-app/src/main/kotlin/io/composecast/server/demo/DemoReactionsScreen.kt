@@ -34,7 +34,7 @@ internal fun RegistryBuilder.reactionsScreen() {
             sound("Error", "#C62828", Sound.Error)
         }
         spacer(16)
-        text("Silent when the phone is muted.", style = "caption")
+        text("Silent when the phone is muted, and in a browser (/play).", style = "caption")
     }
 }
 

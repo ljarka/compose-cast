@@ -15,6 +15,7 @@ internal fun RegistryBuilder.actionsScreen() {
             "RC primitives: one hostAction per action type — navigate, open_url, reload, track, custom.",
             style = "caption",
         )
+        text("Track event shows nothing: it is a hook for the app's own analytics.", style = "caption")
         spacer(8)
         text("Every action type", style = "h2")
         button("Open URL", Action.OpenUrl("https://example.com"))

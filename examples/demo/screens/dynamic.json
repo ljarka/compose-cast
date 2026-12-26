@@ -32,6 +32,11 @@
       "style": "caption"
     },
     {
+      "type": "text",
+      "text": "In a browser (/play) the window always reads 256 × 256 dp and the RC API 0.",
+      "style": "caption"
+    },
+    {
       "type": "spacer",
       "height": 12
     },

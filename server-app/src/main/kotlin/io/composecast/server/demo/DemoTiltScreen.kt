@@ -16,6 +16,7 @@ internal fun RegistryBuilder.tiltScreen() {
         padding = Padding(16)
         title = "Tilt"
         text("Tilt the phone: the accelerometer moves the layers, on the device alone.", style = "caption")
+        text("In a browser (/play) nothing moves: there is no accelerometer to read.", style = "caption")
         spacer(16)
         text("Layers at different depths", style = "h3")
         spacer(8)

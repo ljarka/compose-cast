@@ -5,13 +5,13 @@ history — do not edit by hand (`check-docs.sh` fails when it is stale). Detail
 
 ## Next
 
-- **[T-110 The gallery works on a phone and in `/play`](tasks/T-110-gallery-complete-in-both-players.md)** (Roadmap P1) — the `ready` task.
+- No `ready` task: specify one.
 
 ## Task queue (priority order)
 
 | Task | Roadmap | Status |
 |---|---|---|
-| [T-110 The gallery works on a phone and in `/play`](tasks/T-110-gallery-complete-in-both-players.md) | Roadmap P1 | ready |
+| [T-110 The gallery works on a phone and in `/play`](tasks/T-110-gallery-complete-in-both-players.md) | Roadmap P1 | in progress (built; the owner checks on a phone) |
 | [T-111 A public address for the gallery](tasks/T-111-public-demo.md) | Roadmap P2 | queued (after T-110; needs the owner: host and address) |
 | [T-112 A script for showing Remote Compose in a talk](tasks/T-112-talk-kit.md) | Roadmap P3 | queued (after T-111) |
 | [T-022 Advanced RC features (templates/nested docs, drag, sensors, 3D)](tasks/T-022-advanced-rc-features.md) | Roadmap P4, S8 | queued (after T-112) |
@@ -149,9 +149,9 @@ history — do not edit by hand (`check-docs.sh` fails when it is stale). Detail
 
 ## Recent work (docs/history.md)
 
+- T-110 The gallery in both players
 - The showcase comes first
 - T-103 Plural forms
 - T-108 `modifier.sound` and `modifier.particles`
 - T-107 `modifier.tilt`
 - T-106 `carousel`
-- T-081 Brand colors in custom `args`

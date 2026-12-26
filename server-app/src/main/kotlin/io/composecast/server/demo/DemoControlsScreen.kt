@@ -59,6 +59,8 @@ internal fun RegistryBuilder.controlsScreen() {
                 "Save preferences",
                 Action.Event("savePrefs", value = "{{values.alerts}}"),
             )
+            spacer(4)
+            text("Sends an event to the server, which passes it on when a webhook is set.", style = "caption")
         }
     }
 }

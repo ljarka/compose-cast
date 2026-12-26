@@ -13,6 +13,7 @@ internal fun RegistryBuilder.carouselScreen() {
         padding = Padding(16)
         title = "Carousel"
         text("Swipe a page sideways: it always comes to rest on a page.", style = "caption")
+        text("In a browser (/play) pages do not stop, and the dots stand still.", style = "caption")
         spacer(16)
         text("Full width", style = "h3")
         spacer(8)
@@ -40,7 +41,7 @@ internal fun RegistryBuilder.carouselScreen() {
                         modifier = Modifier(height = Dimension.Dp(140), cornerRadius = 8),
                     )
                     text("Offer $i", style = "h3")
-                    button("Details", Action.Event("offer", mapOf("id" to "$i")))
+                    button("Details", Action.Custom("Offer $i"))
                 }
             }
         }

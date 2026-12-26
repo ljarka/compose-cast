@@ -85,19 +85,19 @@ internal fun RegistryBuilder.componentsScreen() {
                     variant = ButtonVariant.Text,
                 )
             }
-            // Morphs pill → rounded square while pressed, no ripple. An event, not a reload, so the
+            // Morphs pill → rounded square while pressed, no ripple. A message, not a reload, so the
             // press and release stay visible.
             button(
                 "Expressive",
-                Action.Event("expressive-demo"),
+                Action.Custom("Expressive"),
                 variant = ButtonVariant.Expressive,
                 modifier = Modifier(width = Dimension.Fill),
             )
             // The pressed button grows and pushes its neighbors aside (Wear RemoteButtonGroup).
             buttonGroup {
-                button("Back", Action.Event("group-back"), variant = ButtonVariant.Expressive)
-                button("Play", Action.Event("group-play"), variant = ButtonVariant.Expressive)
-                button("Next", Action.Event("group-next"), variant = ButtonVariant.Expressive)
+                button("Back", Action.Custom("Back"), variant = ButtonVariant.Expressive)
+                button("Play", Action.Custom("Play"), variant = ButtonVariant.Expressive)
+                button("Next", Action.Custom("Next"), variant = ButtonVariant.Expressive)
             }
         }
     }

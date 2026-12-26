@@ -1,6 +1,6 @@
 # T-110 — The gallery works on a phone and in `/play`
 
-Status: ready · Roadmap: P1 (success criterion 1) · Depends on: — · Module: server-app (demo), compat-tests, docs
+Status: in progress (waits for the phone checklist) · Roadmap: P1 (success criterion 1) · Depends on: — · Module: server-app (demo), compat-tests, docs
 
 ## Goal
 
@@ -24,6 +24,27 @@ does not stop on pages and its dots stand still, `tilt` does not move, text is t
 4. Write the phone checklist for the owner: one line per screen that no device has run, with what to do and what
    should happen. Record the answers in the matrix and tick them in the feature checklist.
 5. `app-template/maestro/showcase.yaml` reaches the screens added since T-066.
+
+## What the browser check found (2026-12-26)
+
+- No screen linked from `main` is blank or an error. The behavior per group is in the matrix; the screens `carousel`,
+  `tilt`, `search`, `dynamic`, `reactions` and `host` say in a sentence what does not work where.
+- Fixed in `/play`: "Navigate with params" sent `+` for every space, and a `custom` action showed nothing.
+- Buttons that did nothing in both players: those of `components` and `carousel` now show a message; `actions`, `controls`
+  and `host` explain theirs.
+- Not changed: `thickness` of `gauge` and `sparkline` is drawn in pixels, so a line meant for 12 is under 5 dp wide on
+  a phone (`Dashboard.kt`). `/play` shows it as intended. A fix changes every app that uses them: the owner decides.
+
+## Phone checklist (owner)
+
+Install the demo app from this version, open each screen from the home screen, and note what differs.
+
+| Screen | Do | Should happen | Result |
+|---|---|---|---|
+| Carousel | Swipe each row slowly, then with a quick flick; catch a page while it moves | One page per swipe, always at rest on a page; the dots or the bar follow | |
+| Tilt | Tilt the phone left, right, forward, back; then turn the screen to landscape | Layers move by different amounts, the card turns; directions stay right in landscape | |
+| Sound and confetti | Tap "Celebrate" and the four tiles; then mute the phone; then turn animations off in the system settings | A sound and confetti from the touched spot, four different sounds; muted: silent; no animations: no confetti | |
+| Dynamic values | Tap + and − under "Plural forms" from 0 to 22 | The English and Polish words fit every number | |
 
 ## Acceptance criteria
 

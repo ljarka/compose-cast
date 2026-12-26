@@ -14,6 +14,11 @@
       "style": "caption"
     },
     {
+      "type": "text",
+      "text": "In a browser (/play) the fields cannot be edited: Go asks for the text in a dialog.",
+      "style": "caption"
+    },
+    {
       "type": "spacer",
       "height": 12
     },

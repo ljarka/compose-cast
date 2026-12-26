@@ -1439,3 +1439,7 @@ README roadmap's "Etap" numbers.
      found that the work since 2026-12-06 had served demos more than the first integration. New success criteria and a "Now"
      section in the roadmap: T-110 gallery on a phone and in `/play`, T-111 public address, T-112 script for a talk.
      T-065 and the 30-minute install wait. The roadmap, the queue and `AGENTS.md` name one order again.
+254. **T-110 The gallery in both players** (2026-12-26; owner): every screen linked from `main` was opened, tapped and dragged
+     in `/play`, and the capability matrix says how each group behaves there. Screens that work only on a phone say so. Found
+     on the way: `/play` sent `+` for every space in a parameter and showed nothing for a `custom` action (both fixed), and
+     several demo buttons did nothing in either player. Open: the owner's check on a phone (list in the task).
