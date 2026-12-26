@@ -1,6 +1,6 @@
 # T-065 — First real integration: an existing Android app embeds `sdk-android`
 
-Status: in progress — waiting for the owner: release signing key and how the APK reaches its users · Roadmap: I3 (success criterion 1) · Depends on: T-061 (SDK guide + sample), T-068 (mixed apps) · Module: external repository (+ generic fixes in sdk-android, sdk-server, protocol)
+Status: later ([ADR 0076](../decisions/0076-showcase-of-remote-compose-first.md)) — when resumed, the owner decides the release signing key and how the APK reaches its users · Roadmap: I3 (success criterion 1) · Depends on: T-061 (SDK guide + sample), T-068 (mixed apps) · Module: external repository (+ generic fixes in sdk-android, sdk-server, protocol)
 
 ## Goal
 

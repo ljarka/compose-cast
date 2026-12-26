@@ -1,9 +1,9 @@
 # compose-cast — AGENTS.md
 
-Self-hosted server-driven UI for **Android developers**: screens are defined on the server (Kotlin
-DSL, JSON, admin panel as the team's CMS), data comes from HTTP APIs bound on the server, and apps play
-the result natively through `sdk-android`. Also a **showcase of Remote Compose**
-([ADR 0040](docs/decisions/0040-developers-first-and-remote-compose-showcase.md)). **Android only**
+A **showcase of Remote Compose** produced on a server, first of all
+([ADR 0076](docs/decisions/0076-showcase-of-remote-compose-first.md)), built as a working product: self-hosted
+server-driven UI for **Android developers**. Screens are defined on the server (Kotlin DSL, JSON, admin panel as the
+team's CMS), data comes from HTTP APIs bound there, and apps play the result natively through `sdk-android`. **Android only**
 ([ADR 0022](docs/decisions/0022-android-only.md)): **Remote Compose** documents played by the RC player. Mission, tech stack, roadmap: [specs/](specs/mission.md).
 
 This file is the index. Keep it short (< 150 lines); details live where the table below says.
@@ -141,8 +141,7 @@ maestro test app-template/maestro/smoke.yaml      # click through the demo app (
 
 ## Current focus
 
-[Roadmap](specs/roadmap.md) → [task queue](docs/tasks/README.md). Developers first + RC showcase
-(ADR 0040): **T-061 SDK guide** → **T-068 mixed apps** (native ↔ screen bridge) → **T-066 showcase gallery** → T-067 community players spike → quality
-(T-064, T-063) → **T-079 phone authoring chat** → RC catalog (T-018, T-017, T-020, T-019, T-021) → **several apps per server**
-(T-089 → T-093, [ADR 0062](docs/decisions/0062-several-apps-per-server.md)) → **T-065 Address-book** and its gaps (T-102…T-104) → T-022.
-Waiting for the owner: T-065 (release key, distribution), T-045 B3 (fresh VPS). Android only ([ADR 0022](docs/decisions/0022-android-only.md)).
+[Roadmap](specs/roadmap.md) "Now" → [task queue](docs/tasks/README.md). The showcase first (ADR 0076): **T-110 gallery on a
+phone and in `/play`** → T-111 public address (needs the owner's host) → T-112 script for a talk → T-022 rest of the RC catalog.
+Waiting until the owner says so: T-065 (Address-book release), T-045 B3 (30-minute install). Android only
+([ADR 0022](docs/decisions/0022-android-only.md)).
