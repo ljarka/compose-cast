@@ -1426,6 +1426,11 @@ README roadmap's "Etap" numbers.
      `alpha` inside another one replaced the whole screen with the player's error (now refused), and a gradient did not
      fade or turn with its component (fixed). Tested with a simulated sensor, not yet on a device
      ([remote-compose.md](remote-compose.md) #43).
+250. **T-108 `modifier.sound` and `modifier.particles`** (2026-12-25; owner: "the remaining advanced features",
+     [ADR 0073](decisions/0073-sounds-and-particles-answer-a-gesture.md)): a short sound or confetti after a tap, played by the
+     document alone. Neither is an action in Remote Compose, so the tap writes the time and an impulse on a canvas over the
+     screen starts then. A player at rest has a clock that stands still, so touching the component first makes it draw
+     ([remote-compose.md](remote-compose.md) #44). Not yet tried on a device.
 252. **T-103 Plural forms** (2026-12-25; owner, [ADR 0075](decisions/0075-plural-forms-picked-on-the-device.md)): a screen declares
      the forms of a word in `plurals` and `{{x | plural:kontakty}}` gives the one for the number, in over 50 languages, for
      server values and for values on the phone, where the player picks it without a request. The address book no longer shows

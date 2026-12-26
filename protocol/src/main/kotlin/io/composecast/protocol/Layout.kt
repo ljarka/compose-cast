@@ -69,6 +69,10 @@ public data class Modifier(
     val doubleTapAction: Action? = null,
     /** Haptic feedback fired with every gesture action of the component (T-019). */
     val haptic: Haptic? = null,
+    /** Short sound played with every gesture action of the component (T-108). */
+    val sound: Sound? = null,
+    /** Particles thrown from the touched spot with every gesture action of the component (T-108). */
+    val particles: Particles? = null,
     /** `false` turns the touch ripple off for this component's gestures (default: on, T-019). */
     val ripple: Boolean? = null,
     /** Opacity `[0, 1]` of the component with everything inside it (T-019). */

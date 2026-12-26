@@ -31,6 +31,8 @@ Upgrade RC **alone**, never together with other dependencies.
    ```
    `TiltSensor.kt` and `nestedLayerProblems` work around behavior 43: check whether `RemoteComposeView.setExternalFloat`
    redraws and `AndroidPaintContext.startGraphicsLayer` keeps a stack of layers now.
+   `Reactions.kt` works around behavior 44: check whether `PlaySound` is an action now and whether `ImpulseOperation` asks
+   for frames by itself.
    Internals are reached by name (`sdk-server/.../render/RcInternals.kt`, since alpha25):
    ```bash
    grep -n 'value class RcColor' remote-creation-core/androidx/compose/remote/creation/dsl/RcTypes.kt

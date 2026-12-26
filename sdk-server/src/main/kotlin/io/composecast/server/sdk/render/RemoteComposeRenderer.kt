@@ -20,6 +20,7 @@ import androidx.compose.remote.creation.dsl.Modifier
 import androidx.compose.remote.creation.dsl.RcCanvas
 import androidx.compose.remote.creation.dsl.RcColor
 import androidx.compose.remote.creation.dsl.RcProfile
+import androidx.compose.remote.creation.dsl.RcScope
 import androidx.compose.remote.creation.dsl.background
 import androidx.compose.remote.creation.dsl.fillMaxSize
 import androidx.compose.remote.creation.dsl.padding
@@ -189,7 +190,8 @@ internal class RemoteComposeRenderer(
                     val visibility = VisibilityStates.allocate(this, screen)
                     val showIf = ShowIfStates.allocate(this, writer, screen, host)
                     val tilt = TiltValues.allocate(this, screen)
-                    val states = RenderStates(values, visibility, showIf, host, inputs, tilt, screen.plurals)
+                    val reactions = Reactions.allocate(this, screen)
+                    val states = RenderStates(values, visibility, showIf, host, inputs, tilt, reactions, screen.plurals)
                     val clientImageRefs = when (imageMode) {
                         ImageMode.Embedded -> ClientImageRefs.EMPTY
                         ImageMode.ClientNamed -> ClientImageRefs.allocateNamed(this, screen)
@@ -218,22 +220,7 @@ internal class RemoteComposeRenderer(
                         models = models,
                         loadImage = documentImages,
                     )
-                    Column(
-                        Modifier.fillMaxSize().background(theme.background).verticalScroll().let { root ->
-                            if (pad == Padding(0)) {
-                                root
-                            } else {
-                                root.padding(
-                                    start = pad.start.toFloat(),
-                                    top = pad.top.toFloat(),
-                                    end = pad.end.toFloat(),
-                                    bottom = pad.bottom.toFloat(),
-                                )
-                            }
-                        },
-                    ) {
-                        renderChildren(renderEnv, screen.components, Slot(Axis.Vertical) { m, w -> m.weight(w) })
-                    }
+                    renderScreen(renderEnv, screen, pad)
                 }
             }
             writer.encodeToByteArray()
@@ -246,6 +233,34 @@ internal class RemoteComposeRenderer(
                 )
             }
             throw e
+        }
+    }
+
+    /** The screen's components in a column that scrolls, and over it the canvas for [Reactions], if any. */
+    private fun RcScope.renderScreen(env: RenderEnv, screen: ScreenDefinition, pad: Padding) {
+        val reactions = env.reactions ?: return renderContent(env, screen, pad)
+        Box(Modifier.fillMaxSize()) {
+            renderContent(env, screen, pad)
+            reactions.render(this, env)
+        }
+    }
+
+    private fun RcScope.renderContent(env: RenderEnv, screen: ScreenDefinition, pad: Padding) {
+        Column(
+            Modifier.fillMaxSize().background(env.theme.background).verticalScroll().let { root ->
+                if (pad == Padding(0)) {
+                    root
+                } else {
+                    root.padding(
+                        start = pad.start.toFloat(),
+                        top = pad.top.toFloat(),
+                        end = pad.end.toFloat(),
+                        bottom = pad.bottom.toFloat(),
+                    )
+                }
+            },
+        ) {
+            renderChildren(env, screen.components, Slot(Axis.Vertical) { m, w -> m.weight(w) })
         }
     }
 
@@ -446,6 +461,7 @@ internal class RenderStates(
     val host: HostStates = HostStates.EMPTY,
     val inputs: InputStates = InputStates.EMPTY,
     val tilt: TiltValues? = null,
+    val reactions: Reactions? = null,
     val plurals: Map<String, PluralForms> = emptyMap(),
 ) {
     companion object {
@@ -477,6 +493,7 @@ internal class RenderEnv(
     val host: HostStates get() = states.host
     val inputs: InputStates get() = states.inputs
     val tilt: TiltValues? get() = states.tilt
+    val reactions: Reactions? get() = states.reactions
     val plurals: Map<String, PluralForms> get() = states.plurals
 
     /** One RC JSON parser per document (custom components, ADR 0033), on the active [writer]. */
