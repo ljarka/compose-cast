@@ -67,6 +67,7 @@ Android only ([ADR 0022](decisions/0022-android-only.md), owner 2026-11-16).
 - [x] `carousel`: pages swiped with a finger that stop exactly on a page, with dots; full width or with the next page peeking in — T-106 ([ADR 0071](decisions/0071-carousel-that-rests-on-pages.md)); not yet tried on a device
 - [x] `modifier.tilt`: components that follow the tilt of the phone, as layers at different depths or a card that turns — T-107 ([ADR 0072](decisions/0072-tilt-follows-the-phone.md)); not yet tried on a device
 - [x] `modifier.sound` (click, pop, success, error) and `modifier.particles` (confetti) after a tap — T-108 ([ADR 0073](decisions/0073-sounds-and-particles-answer-a-gesture.md)); not yet tried on a device
+- [x] `include`: one screen as a part of others, with params and data of its own — T-109 ([ADR 0074](decisions/0074-include-a-screen-in-other-screens.md))
 - [x] 3D models from `.glb` files (`model3d`): turned with a finger or by a value, drawn by the player without a 3D library — T-105 ([ADR 0070](decisions/0070-3d-models-from-glb-files.md))
 - [x] Live screens, server: opt-in `live`, `/screens/{id}/live` WebSocket with RC data-update documents (ADR 0029) — T-047 step 2
 - [x] Live screens in the app: `sdk-android` keeps the socket open while the screen is shown, data updates in place — T-047 step 3
@@ -183,7 +184,7 @@ Android only ([ADR 0022](decisions/0022-android-only.md), owner 2026-11-16).
 - [x] Lists of on-device data (host lists + `repeat`, `showIf.host`, `setList`; nothing sent to the server; address book demo with PL/FR/NL shipping-address forms) — T-085 (ADR 0057; ≤ 200 rows per document)
 - [ ] App user accounts via Supabase (login, per-user data with RLS) — T-035
 - [x] Text input / search (RC `TextInputLayout` since alpha25, `textField` + `{{inputs.<name>}}` + player-version gate; native views via `CustomComponent` deferred per ADR 0040/0056) — T-021; expressions (conditional visibility, computed text) — T-017, T-020
-- [ ] Templates: reusable components; RC macros / nested documents / DEFLATE `compress()` to shrink documents — T-022
+- [ ] Templates (reusable parts: done, `include`, T-109): RC macros / nested documents / DEFLATE `compress()` to shrink documents — T-022
 - [ ] Swipe to dismiss, compass, 3D primitives and mesh expressions — T-022
 
 ### Etap 11 — Release 0.1.0-alpha

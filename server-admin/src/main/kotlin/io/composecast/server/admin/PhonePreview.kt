@@ -150,6 +150,7 @@ internal fun templateDocument(template: AppTemplate, screen: ScreenDefinition): 
     val images = ImageLoader { _ -> placeholderPng }
     val registry = composeCast(images, data, env = { null }) {
         template.brand?.let { brand(it) }
+        includable { id -> template.screens.firstOrNull { it.id == id } }
         screen(screen)
     }
     return requireNotNull(registry.render(screen.id, RenderContext())).document

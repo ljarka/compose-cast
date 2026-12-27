@@ -173,6 +173,7 @@ class AdminScreens(
     fun preview(json: String, previewId: String): ScreenRegistry = composeCast(effectiveImageLoader, dataLoader, env) {
         settings[SettingsStore.BRAND]?.let { brand(Json.decodeFromString(BrandConfig.serializer(), it)) }
         liveComponents().forEach(::component)
+        includable(screens.liveById())
         val draft = ScreenJson.decode(json, source = "preview")
         val everyMs = minOf(draft.live?.everyMs ?: PREVIEW_EVERY_MS, PREVIEW_EVERY_MS)
         screen(draft.copy(id = previewId, live = Live(everyMs)))
@@ -199,6 +200,7 @@ class AdminScreens(
         val registry = composeCast(imageLoaderForRender, dataLoader, env) {
             settings[SettingsStore.BRAND]?.let { brand(Json.decodeFromString(BrandConfig.serializer(), it)) }
             liveComponents().forEach(::component)
+            includable(screens.liveById())
             screen(definition)
         }
         val defaults = definition.params.mapValues { it.value.default.orEmpty() }
@@ -309,6 +311,12 @@ class AdminScreens(
             )
         }
     }
+}
+
+/** The live screens, for a preview: it shows the live version of the screens it includes. Read when first needed. */
+private fun ScreenStore.liveById(): (String) -> ScreenDefinition? {
+    val live by lazy { live() }
+    return { id -> live[id]?.let { ScreenJson.decode(it, source = "screen '$id'") } }
 }
 
 /**

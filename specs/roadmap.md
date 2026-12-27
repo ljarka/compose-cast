@@ -120,7 +120,7 @@ step adds demo screens + goldens + verified notes.
 | S5 | Dynamic values: clock, formatted numbers, light/dark, conditions (T-020) | A live clock and a light/dark screen run on the device |
 | S6 | Gestures and effects: long-press, double-tap, ripple, haptics, graphics layer (T-019) | Demo screen with each gesture/effect |
 | S7 | RC text input (`TextInputLayout`, alpha25) + native views via `CustomComponent` (T-021) | A search field drives a data-source parameter |
-| S8 | Advanced RC: macros/nested docs, compress, swipe to dismiss, sensors, particles, sound, 3D primitives (T-022; done: 3D models T-105, `carousel` T-106, `tilt` T-107, `sound` and `particles` T-108) | Each feature demonstrated or marked not applicable with the reason |
+| S8 | Advanced RC: macros/nested docs, compress, swipe to dismiss, sensors, particles, sound, 3D primitives (T-022; done: 3D models T-105, `carousel` T-106, `tilt` T-107, `sound` and `particles` T-108, `include` T-109) | Each feature demonstrated or marked not applicable with the reason |
 
 ### M. Several apps per server (owner, 2026-12-20; [ADR 0062](../docs/decisions/0062-several-apps-per-server.md); before S8)
 

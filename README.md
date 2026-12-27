@@ -181,6 +181,7 @@ What the demo screens demonstrate, per RC capability group (full matrix with gol
 | Dynamic & host values | ✅ `dashboard`, `interactive`, `host` (clock/conditions ⏳ T-020) |
 | Text input / native views | ✅ `textField` (RC `TextInputLayout`, T-021); `CustomComponent` deferred |
 | Swiped pages | ✅ `carousel` (stops on a page, dots, T-106) |
+| A screen inside others | ✅ `include` (a shared part with params and data of its own, T-109) |
 | Sensors | ✅ `tilt` (layers and a card that follow the phone, T-107) |
 | Sound and particles | ✅ `reactions` (a sound or confetti after a tap, T-108) |
 | 3D models | ✅ `model3d` (`.glb` files, turned with a finger or by a value, T-105) |
@@ -231,6 +232,7 @@ val registry = composeCast {
             card { text("Offer 1") }
             card { text("Offer 2") }
         }
+        include("help")                                      // the components of another screen
         expandable("How it works") { text("Toggled locally on the device — no server request.") }
         button("Get started", action = "navigate:onboarding")
         row(spacing = 12) {                                // column | row | box (ADR 0020)

@@ -68,6 +68,8 @@ internal object Palette {
         "stepper" to """{"controls": "value"}""",
         "textField" to """{"name": "query", "placeholder": "Type here…"}""",
         "custom" to """{"component": "my-component"}""",
+        // Not `main`, as this may be `main` itself; the preview says that there is no such screen yet.
+        "include" to """{"screen": "my-screen"}""",
     ).mapValues { (type, json) ->
         JsonObject(mapOf("type" to JsonPrimitive(type)) + Json.parseToJsonElement(json) as JsonObject)
     }
@@ -75,7 +77,9 @@ internal object Palette {
     /** Palette sections for the page, in this order. */
     val groups: List<Pair<String, List<String>>> = listOf(
         "Content" to listOf("text", "image", "icon", "model3d", "button", "buttonGroup", "divider", "spacer"),
-        "Layout" to listOf("column", "row", "box", "card", "grid", "flow", "carousel", "fitBox", "expandable", "tabs"),
+        "Layout" to
+            listOf("column", "row", "box", "card", "grid", "flow", "carousel", "fitBox", "expandable", "tabs") +
+            "include",
         "Data" to listOf("repeat"),
         "Dashboard" to listOf("gauge", "donut", "progress", "chart", "rating", "sparkline", "kpi", "slider"),
         "Controls" to listOf("textField", "switch", "checkbox", "radioGroup", "segmented", "stepper"),
