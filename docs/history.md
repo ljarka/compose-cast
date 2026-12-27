@@ -1447,3 +1447,6 @@ README roadmap's "Etap" numbers.
      in `/play`, and the capability matrix says how each group behaves there. Screens that work only on a phone say so. Found
      on the way: `/play` sent `+` for every space in a parameter and showed nothing for a `custom` action (both fixed), and
      several demo buttons did nothing in either player. Open: the owner's check on a phone (list in the task).
+255. **Line widths in dp** (2026-12-27; owner, after the T-110 check): `gauge`, `sparkline` and the line of the area chart
+     were drawn in screen pixels, so on a phone they were less than half as thick as on an ordinary monitor. Now they are
+     dp, like every other size. Screens that use them look bolder without any change on their side.
