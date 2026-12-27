@@ -139,8 +139,8 @@ as a string, so a saved screen shows `"82"` (T-081). `values` of charts and spar
 - `gauge`: ring filled from 12 o'clock to `value` within `min`..`max` (defaults 0..100; clamped),
   `label` centered inside. `value` is one number after binding (`42` or `"42"`, not `"42%"`); a literal
   that is not a number is an error. `size` (dp, default 120) square unless `modifier` sizes it;
-  `thickness` < `size / 2`. Colors default to the brand primary / outline color.
-- `sparkline`: line through `values`, full width × `height` dp. `values` is a list of numbers
+  `thickness` (dp, default 12) < `size / 2`. Colors default to the brand primary / outline color.
+- `sparkline`: line through `values`, full width × `height` dp, `thickness` dp (default 2). `values` is a list of numbers
   (`"3, 5, 2, 8"`) or binds a JSON array of numbers (`"{{m.history}}"`); a literal needs ≥ 2
   numbers. Vertical range `min`..`max`, or the values' own range when not given.
 - `kpi`: small `label`, big bold `value`, small `caption` (empty ones are not shown); full width.

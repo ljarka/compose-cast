@@ -33,7 +33,7 @@ private const val PROGRESS_ANIMATION_S = 0.8f
 private const val PROGRESS_SEGMENT_GAP_DP = 4f
 private const val BAR_GAP_FRACTION = 0.22f
 private const val BAR_CORNER_FRACTION = 0.18f
-private const val AREA_STROKE_PX = 2f
+private const val AREA_STROKE_DP = 2f
 private const val AREA_FILL_ALPHA = 0.22f
 private const val CHART_MAX_LABELS = 6
 private const val CHART_LABEL_GAP_DP = 6f
@@ -196,14 +196,14 @@ private fun RcCanvasScope.drawBarChart(env: RenderEnv, node: Component.Chart, no
 
 private fun RcCanvasScope.drawAreaChart(env: RenderEnv, node: Component.Chart, normalized: FloatArray) {
     val points = remoteFloatArray(normalized)
-    val stroke = AREA_STROKE_PX
+    val stroke = strokePx(AREA_STROKE_DP)
     val w = componentWidth() - stroke
     val h = componentHeight() - stroke
-    val inset = stroke / 2f
+    val inset = (stroke / 2f).flush()
     val last = normalized.size - 1f
     val bottom = (h + inset).toFloat()
     val areaPath = remotePathData {
-        moveTo(inset, bottom)
+        moveTo(inset.toFloat(), bottom)
         for (i in normalized.indices) {
             lineTo((w * (i / last) + inset).toFloat(), (h - points[i] * h + inset).toFloat())
         }

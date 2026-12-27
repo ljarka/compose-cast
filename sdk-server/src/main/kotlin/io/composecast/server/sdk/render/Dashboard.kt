@@ -38,7 +38,6 @@ internal fun RcScope.renderGauge(env: RenderEnv, node: Component.Gauge, slot: Sl
     val explicitColor = node.color?.takeIf { env.brandColor(it) == null }?.let(::parseColor)
     val themedTrack = node.trackColor?.let(env::brandColor) ?: env.theme.outline
     val explicitTrack = node.trackColor?.takeIf { env.brandColor(it) == null }?.let(::parseColor)
-    val stroke = node.thickness.toFloat()
     val range = node.max - node.min
     Box(
         modifier = boxModel(
@@ -52,6 +51,7 @@ internal fun RcScope.renderGauge(env: RenderEnv, node: Component.Gauge, slot: Sl
         vertical = RcVerticalPositioning.Center,
     ) {
         Canvas(Modifier.fillMaxSize()) {
+            val stroke = strokePx(node.thickness.toFloat())
             val ring = ringBounds(stroke)
             val fraction = when {
                 // A segmented indicator steps through few values: each step fills in, like Wear's
@@ -118,7 +118,7 @@ internal fun RcScope.renderGauge(env: RenderEnv, node: Component.Gauge, slot: Sl
  */
 private fun RcCanvasScope.drawSegmentedRing(
     ring: Ring,
-    stroke: Float,
+    stroke: RcFloat,
     segments: Int,
     fraction: RcFloat?,
     trackPaint: RcPaintScope.() -> Unit,
@@ -127,7 +127,7 @@ private fun RcCanvasScope.drawSegmentedRing(
     // Each step is committed as its own expression: RC expressions have a length limit (the
     // ring bounds are expressions already).
     val radius = ((ring.right - ring.left) / 2f).flush()
-    val gap = (remoteFloat(stroke * (1f + SEGMENT_GAP_OF_STROKE) * DEGREES_PER_RADIAN) / radius).flush()
+    val gap = (stroke * ((1f + SEGMENT_GAP_OF_STROKE) * DEGREES_PER_RADIAN) / radius).flush()
     val segmentSweep = FULL_CIRCLE / segments
     val arcSweep = max(gap * -1f + segmentSweep, 0f).flush()
     paint(trackPaint)
@@ -144,10 +144,13 @@ private fun RcCanvasScope.drawSegmentedRing(
     }
 }
 
+/** A line width in dp as pixels of the screen: paint widths are pixels, thinner on a denser screen. */
+internal fun RcCanvasScope.strokePx(dp: Float): RcFloat = (density() * dp).flush()
+
 private class Ring(val left: RcFloat, val top: RcFloat, val right: RcFloat, val bottom: RcFloat)
 
 /** The largest centered square of the canvas, inset by half the stroke so the ring is not clipped. */
-private fun RcCanvasScope.ringBounds(stroke: Float): Ring {
+private fun RcCanvasScope.ringBounds(stroke: RcFloat): Ring {
     val w = componentWidth()
     val h = componentHeight()
     val side = w.min(h) - stroke
@@ -166,15 +169,15 @@ internal fun RcScope.renderSparkline(env: RenderEnv, node: Component.Sparkline, 
     val high = node.max ?: values.maxOrNull() ?: 1f
     val range = (high - low).takeIf { it > 0f } ?: 1f
     val normalized = values.map { ((it - low) / range).coerceIn(0f, 1f) }.toFloatArray()
-    val stroke = node.thickness.toFloat()
     Canvas(
         boxModel(env, node.modifier, slot, defaultWidth = Dimension.Fill, defaultHeight = Dimension.Dp(node.height)),
     ) {
         if (normalized.size < 2) return@Canvas
         val points = remoteFloatArray(normalized)
+        val stroke = strokePx(node.thickness.toFloat())
         val w = componentWidth() - stroke
         val h = componentHeight() - stroke
-        val inset = stroke / 2f
+        val inset = (stroke / 2f).flush()
         val themedColor = node.color?.let(env::brandColor) ?: env.theme.primary
         val explicitColor = node.color?.takeIf { env.brandColor(it) == null }?.let(::parseColor)
         paint {
