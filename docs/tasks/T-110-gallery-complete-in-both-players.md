@@ -32,8 +32,8 @@ does not stop on pages and its dots stand still, `tilt` does not move, text is t
 - Fixed in `/play`: "Navigate with params" sent `+` for every space, and a `custom` action showed nothing.
 - Buttons that did nothing in both players: those of `components` and `carousel` now show a message; `actions`, `controls`
   and `host` explain theirs.
-- Not changed: `thickness` of `gauge` and `sparkline` is drawn in pixels, so a line meant for 12 is under 5 dp wide on
-  a phone (`Dashboard.kt`). `/play` shows it as intended. A fix changes every app that uses them: the owner decides.
+- Not changed: `thickness` of `gauge` and `sparkline` is drawn in screen pixels, in both players: a line of 12 is
+  12 dp wide on an ordinary monitor and under 5 dp on a phone (`Dashboard.kt`). A fix changes every app that uses them: the owner decides.
 
 ## Phone checklist (owner)
 

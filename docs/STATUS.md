@@ -156,4 +156,3 @@ history — do not edit by hand (`check-docs.sh` fails when it is stale). Detail
 - T-109 `include`
 - T-108 `modifier.sound` and `modifier.particles`
 - T-107 `modifier.tilt`
-- T-106 `carousel`
