@@ -1431,6 +1431,10 @@ README roadmap's "Etap" numbers.
      document alone. Neither is an action in Remote Compose, so the tap writes the time and an impulse on a canvas over the
      screen starts then. A player at rest has a clock that stands still, so touching the component first makes it draw
      ([remote-compose.md](remote-compose.md) #44). Not yet tried on a device.
+251. **T-109 `include`** (2026-12-25; owner: "the remaining advanced features",
+     [ADR 0074](decisions/0074-include-a-screen-in-other-screens.md)): the components of one screen inside others, with params
+     and data of its own. Put together on the server, so apps need no update. A wrong include (unknown screen, circle, missing
+     param) stops a publish, and an included screen cannot be removed.
 252. **T-103 Plural forms** (2026-12-25; owner, [ADR 0075](decisions/0075-plural-forms-picked-on-the-device.md)): a screen declares
      the forms of a word in `plurals` and `{{x | plural:kontakty}}` gives the one for the number, in over 50 languages, for
      server values and for values on the phone, where the player picks it without a request. The address book no longer shows

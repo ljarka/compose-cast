@@ -82,6 +82,13 @@ bundled demo screens and templates now say `"padding": 16` to keep their look.
     page cannot have `showIf` or `visibility`, nor come from a `repeat` over a host list; put conditions inside the page.
     Do not put a `slider` or a sideways scroll in a page: they would move together. In `/play` and the interactive
     preview it scrolls freely, without stopping on a page.
+- `include` (T-109, [ADR 0074](decisions/0074-include-a-screen-in-other-screens.md)): `screen` (id of another screen of the
+  app) and `params` (strings, `{{ }}` allowed, for that screen's `params`). The server puts that screen's components here,
+  in a column with this component's `modifier`; its title, toolbar, `padding` and `live` are left out. It loads its own
+  `data` and shows its own `error`; without one, a failure is a failure of the including screen. Works in a `repeat`, a row
+  or another included screen. A `values`, `host` or `plurals` name used in both screens is one and must be declared alike.
+  Refused when the server starts or on publish: an unknown screen, a screen that includes itself in the end, a missing or
+  unknown param, two text fields with one name. The panel's previews show the **published** version of the included screen.
 - Adaptive layouts & constraints (T-015):
   - `fitBox`: `children`, `horizontalAlignment`, `verticalAlignment` (picks first child that fits).
   - `row` / `column`: `collapsible: true` + child `modifier.collapsePriority` (lower drops first).

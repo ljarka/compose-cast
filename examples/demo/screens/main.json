@@ -273,6 +273,14 @@
       }
     },
     {
+      "type": "button",
+      "label": "Screens in a screen",
+      "action": {
+        "type": "navigate",
+        "screen": "include"
+      }
+    },
+    {
       "type": "spacer"
     },
     {

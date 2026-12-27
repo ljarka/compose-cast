@@ -64,6 +64,7 @@ internal fun RegistryBuilder.mainScreen() {
         spacer(8)
         button("Tilt", Action.Navigate("tilt"))
         button("Sound and confetti", Action.Navigate("reactions"))
+        button("Screens in a screen", Action.Navigate("include"))
         spacer(8)
         button("Live", Action.Navigate("live"))
     }

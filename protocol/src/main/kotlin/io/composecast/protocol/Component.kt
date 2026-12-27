@@ -515,6 +515,19 @@ public sealed interface Component {
         override val modifier: Modifier = Modifier.NONE,
     ) : Component
 
+    /**
+     * The components of another screen of the app, put here by the server when it renders (T-109, ADR 0074).
+     * [params] (bindable strings) fill that screen's `params`; it loads its own data. Its title, toolbar and padding
+     * are left out. [modifier] applies to a column around its components.
+     */
+    @Serializable
+    @SerialName("include")
+    public data class Include(
+        val screen: String,
+        val params: Map<String, String> = emptyMap(),
+        override val modifier: Modifier = Modifier.NONE,
+    ) : Component
+
     /** The bindable string fields of this component (not of nested ones), by field path. */
     public fun strings(): List<Pair<String, String>> = when (this) {
         is Text -> listOf("text" to text)
@@ -542,6 +555,7 @@ public sealed interface Component {
         is TextField -> listOf("value" to value) + listOfNotNull(placeholder?.let { "placeholder" to it })
         // A brand color (T-081) is resolved by the renderer, like the color fields of other components.
         is Custom -> args.filterValues { BrandConfig.colorField(it) == null }.map { (k, v) -> "args.$k" to v }
+        is Include -> params.map { (k, v) -> "params.$k" to v }
         is Divider, is Card, is Spacer, is Repeat, is Column, is Row, is ButtonGroup, is Box, is FitBox, is Flow,
         is Grid, is Carousel,
         is Slider,
@@ -571,7 +585,7 @@ public sealed interface Component {
         is Repeat -> listOf("template" to template, "empty" to empty)
         is Text, is Image, is Icon, is Model3d, is Divider, is Button, is Spacer, is Gauge, is Donut, is Sparkline,
         is Kpi, is Progress, is Chart, is Rating, is Switch, is Checkbox, is RadioGroup, is Segmented, is Slider,
-        is Stepper, is TextField, is Custom,
+        is Stepper, is TextField, is Custom, is Include,
         -> emptyList()
     }
 
@@ -694,6 +708,7 @@ public fun Component.withModifier(m: Modifier): Component = when (this) {
     is Component.Stepper -> copy(modifier = m)
     is Component.TextField -> copy(modifier = m)
     is Component.Custom -> copy(modifier = m)
+    is Component.Include -> copy(modifier = m)
     is Component.Repeat -> this
 }
 

@@ -80,6 +80,12 @@ appId: io.composecast.demo
 - assertVisible: "Thank you!"
 - pressKey: back
 - scrollUntilVisible:
+    element: "Screens in a screen"
+    direction: DOWN
+- tapOn: "Screens in a screen"
+- assertVisible: "Need help?"
+- pressKey: back
+- scrollUntilVisible:
     element: "Live"
     direction: DOWN
 - tapOn: "Live"
