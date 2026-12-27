@@ -18,6 +18,11 @@
       "style": "caption"
     },
     {
+      "type": "text",
+      "text": "Needs an app with native code of its own, such as the SDK sample. Elsewhere the values stay as they are, and the button only sends an event to the server.",
+      "style": "caption"
+    },
+    {
       "type": "spacer"
     },
     {

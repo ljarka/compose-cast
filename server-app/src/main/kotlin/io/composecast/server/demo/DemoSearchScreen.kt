@@ -26,6 +26,10 @@ internal fun RegistryBuilder.searchScreen() {
                 "live inputs mirroring and submit param resolution.",
             style = "caption",
         )
+        text(
+            "In a browser (/play) the fields cannot be edited: Go asks for the text in a dialog.",
+            style = "caption",
+        )
         spacer(12)
         text("Search & submit", style = "h2")
         spacer(8)

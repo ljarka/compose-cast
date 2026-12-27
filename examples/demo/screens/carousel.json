@@ -9,6 +9,11 @@
       "style": "caption"
     },
     {
+      "type": "text",
+      "text": "In a browser (/play) pages do not stop, and the dots stand still.",
+      "style": "caption"
+    },
+    {
       "type": "spacer",
       "height": 16
     },
@@ -128,11 +133,8 @@
               "type": "button",
               "label": "Details",
               "action": {
-                "type": "event",
-                "name": "offer",
-                "args": {
-                  "id": "1"
-                }
+                "type": "custom",
+                "payload": "Offer 1"
               }
             }
           ],
@@ -160,11 +162,8 @@
               "type": "button",
               "label": "Details",
               "action": {
-                "type": "event",
-                "name": "offer",
-                "args": {
-                  "id": "2"
-                }
+                "type": "custom",
+                "payload": "Offer 2"
               }
             }
           ],
@@ -192,11 +191,8 @@
               "type": "button",
               "label": "Details",
               "action": {
-                "type": "event",
-                "name": "offer",
-                "args": {
-                  "id": "3"
-                }
+                "type": "custom",
+                "payload": "Offer 3"
               }
             }
           ],
@@ -224,11 +220,8 @@
               "type": "button",
               "label": "Details",
               "action": {
-                "type": "event",
-                "name": "offer",
-                "args": {
-                  "id": "4"
-                }
+                "type": "custom",
+                "payload": "Offer 4"
               }
             }
           ],

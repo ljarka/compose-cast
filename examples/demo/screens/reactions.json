@@ -209,7 +209,7 @@
     },
     {
       "type": "text",
-      "text": "Silent when the phone is muted.",
+      "text": "Silent when the phone is muted, and in a browser (/play).",
       "style": "caption"
     }
   ]

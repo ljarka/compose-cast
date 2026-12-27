@@ -18,6 +18,11 @@ internal fun RegistryBuilder.hostScreen() {
             "RC primitives: named USER: variables the app sets in place; Action.Event carries a document value.",
             style = "caption",
         )
+        text(
+            "Needs an app with native code of its own, such as the SDK sample. Elsewhere the values stay as they " +
+                "are, and the button only sends an event to the server.",
+            style = "caption",
+        )
         spacer(8)
         host("cartCount", HostType.Float, "0")
         host("userName", HostType.Text, "Guest")

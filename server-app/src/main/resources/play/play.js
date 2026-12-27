@@ -290,14 +290,26 @@ function onEvent(message) {
   const kind = message.name.slice(0, colon);
   const rest = message.name.slice(colon + 1);
   const [name, search] = [rest.split("?")[0], rest.slice(rest.split("?")[0].length + 1)];
+  // Form encoding, as `ActionCodec` writes it: a space is `+`.
+  const decode = (text) => decodeURIComponent(text.replace(/\+/g, " "));
   const params = Object.fromEntries(search.split("&").filter(Boolean).map((pair) => {
     const at = pair.indexOf("=");
-    return [decodeURIComponent(pair.slice(0, at)), decodeURIComponent(pair.slice(at + 1))];
+    return [decode(pair.slice(0, at)), decode(pair.slice(at + 1))];
   }));
-  if (kind === "navigate") perform({ type: "navigate", screen: decodeURIComponent(name), params });
-  else if (kind === "event") perform({ type: "event", name: decodeURIComponent(name), args: params }, message.value);
+  if (kind === "navigate") perform({ type: "navigate", screen: decode(name), params });
+  else if (kind === "event") perform({ type: "event", name: decode(name), args: params }, message.value);
   else if (kind === "open_url") perform({ type: "open_url", url: rest });
   else if (kind === "reload") perform({ type: "reload" });
+  else if (kind === "custom") snackbar(`Custom: ${rest}`);
+}
+
+/** A short message at the bottom, as the Android shell shows for a `custom` action. */
+function snackbar(text) {
+  const el = $("snackbar");
+  el.textContent = text;
+  el.hidden = false;
+  clearTimeout(snackbar.timer);
+  snackbar.timer = setTimeout(() => { el.hidden = true; }, 4000);
 }
 
 async function perform(action, value = null) {
