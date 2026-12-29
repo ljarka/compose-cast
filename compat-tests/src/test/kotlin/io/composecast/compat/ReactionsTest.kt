@@ -138,6 +138,34 @@ class ReactionsTest {
         }
     }
 
+    @Test
+    fun `toggling animations while hidden updates confetti when returning to visibility`() {
+        val scale = ValueAnimator::class.java.getMethod("setDurationScale", Float::class.javaPrimitiveType)
+        try {
+            show { target(particles = Particles.Confetti) }
+            compose.runOnUiThread { player.onVisibilityAggregated(false) }
+            scale.invoke(null, 0f)
+            compose.runOnUiThread { player.onVisibilityAggregated(true) }
+            tap(130f, 330f)
+            repeat(5) {
+                idle(32)
+                assertEquals("animations turned off while hidden", 0, confetti(frame()).size)
+            }
+
+            compose.runOnUiThread { player.onVisibilityAggregated(false) }
+            scale.invoke(null, 1f)
+            compose.runOnUiThread { player.onVisibilityAggregated(true) }
+            tap(130f, 330f)
+            val seen = (1..10).any {
+                idle(FRAME_MS)
+                confetti(frame()).size > 200
+            }
+            assertTrue("animations turned back on while hidden", seen)
+        } finally {
+            scale.invoke(null, 1f)
+        }
+    }
+
     /** A gray card whose middle is at (130, 330) dp. */
     private fun ComponentsBuilder.target(particles: Particles? = null, sound: Sound? = null) {
         box(modifier = CcModifier(padding = Padding(start = 80, top = 280))) {

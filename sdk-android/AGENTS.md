@@ -65,8 +65,8 @@ sees long-press / double-tap reach the action router).
   touch down sets the player's stale frame clock (`mFrameTimeNanos`, `mStart`, by reflection, kept in
   `consumer-rules.pro`) to now, so press feedback and quick-tap animations play instead of jumping
   (remote-compose.md behavior 33c). Off under Robolectric. Re-check on every RC upgrade.
-- **Tilt (T-107, [ADR 0072](../docs/decisions/0072-tilt-follows-the-phone.md)):** `TiltSensor.kt`, owned by that player.
-- **Particles (T-108):** that player sets `MotionNames.MOTION` to 0 when animations are turned off.
+- **Tilt (T-107, [ADR 0072](../docs/decisions/0072-tilt-follows-the-phone.md)):** `TiltSensor.kt`, owned by that player; `update(false)` resets `hasValue` so returning from background does not flash stale orientation.
+- **Particles (T-108):** that player sets `MotionNames.MOTION` to 0 when animations are turned off, and re-syncs it in `onVisibilityAggregated(true)`.
 
 - **Explicit API (T-055):** `kotlin { explicitApi() }` — every non-private declaration states
   `public` or `internal`. New helpers default to `internal`; `public` is a published-API decision.
@@ -132,7 +132,7 @@ public API is used by published apps: a breaking change needs a new compose-cast
 `listScreens`, `getBrand`, custom headers vs. reserved ones, `Closeable` and the `ComposeCastError`
 mapping. `liveScreen` headers are tested against a real Ktor Netty server on a random port with the
 real OkHttp engine (`MockEngine` has no WebSocket support).
-`ComposeCastNavigatorTest` covers push/pop/replaceRoot/reload and the saver round trip; `ComposeCastHostStateTest` covers host values, `setList` and saver round trip. The
+`ComposeCastNavigatorTest` covers push/pop/replaceRoot/reload and the saver round trip; `ComposeCastHostStateTest` covers host values, `setList` and saver round trip; `TiltSensorTest` covers sensor visibility lifecycle and stale-orientation reset. The
 composables are tested end to end in `compat-tests` (`ComposeCastFlowTest`: real server, RC player).
 Run via `./gradlew :sdk-android:testDebugUnitTest` (included in `./scripts/verify.sh`).
 

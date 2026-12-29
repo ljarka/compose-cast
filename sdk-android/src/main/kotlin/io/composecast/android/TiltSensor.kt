@@ -22,9 +22,32 @@ import kotlin.math.abs
  * Runs only while [view] is on screen and its document uses the accelerometer. With animations turned off in the
  * system settings the values stay 0, which documents show as "not tilted".
  */
-internal class TiltSensor(private val view: View, private val remoteContext: () -> RemoteContext) :
-    SensorEventListener {
-    private val manager = view.context.getSystemService(Context.SENSOR_SERVICE) as? SensorManager
+internal class TiltSensor internal constructor(
+    private val isUsed: () -> Boolean,
+    private val animatorsEnabled: () -> Boolean,
+    private val rotation: () -> Int,
+    private val overrideAxis: (axisIndex: Int, value: Float) -> Unit,
+    private val invalidate: () -> Unit,
+    private val register: (SensorEventListener) -> Boolean,
+    private val unregister: (SensorEventListener) -> Unit,
+) : SensorEventListener {
+    constructor(view: View, remoteContext: () -> RemoteContext) : this(
+        isUsed = { AXES.any { !remoteContext().getListeners(it).isNullOrEmpty() } },
+        animatorsEnabled = ValueAnimator::areAnimatorsEnabled,
+        rotation = { view.display?.rotation ?: Surface.ROTATION_0 },
+        overrideAxis = { i, value -> remoteContext().overrideFloat(AXES[i], value) },
+        invalidate = view::invalidate,
+        register = { listener ->
+            val manager = view.context.getSystemService(Context.SENSOR_SERVICE) as? SensorManager
+            val sensor = manager?.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
+            sensor != null && manager.registerListener(listener, sensor, SensorManager.SENSOR_DELAY_GAME)
+        },
+        unregister = { listener ->
+            val manager = view.context.getSystemService(Context.SENSOR_SERVICE) as? SensorManager
+            manager?.unregisterListener(listener)
+        },
+    )
+
     private val smooth = FloatArray(AXES.size)
     private val shown = FloatArray(AXES.size)
     private var hasValue = false
@@ -34,24 +57,26 @@ internal class TiltSensor(private val view: View, private val remoteContext: () 
 
     /** Call when the document or the visibility of the view changed. */
     fun update(visible: Boolean) {
-        val used = AXES.any { !remoteContext().getListeners(it).isNullOrEmpty() }
-        val animated = ValueAnimator.areAnimatorsEnabled()
+        val used = isUsed()
+        val animated = animatorsEnabled()
         if (used && !animated) show(FloatArray(AXES.size))
         val listen = used && animated && visible
+        if (!listen) hasValue = false
         if (listen && hasValue) show(smooth)
         if (listen == listening) return
         if (listen) {
-            val sensor = manager?.getDefaultSensor(Sensor.TYPE_ACCELEROMETER) ?: return
-            listening = manager.registerListener(this, sensor, SensorManager.SENSOR_DELAY_GAME)
+            listening = register(this)
         } else {
-            manager?.unregisterListener(this)
+            unregister(this)
             listening = false
         }
     }
 
-    override fun onSensorChanged(event: SensorEvent) {
-        val (x, y) = toScreen(event.values[0], event.values[1])
-        val now = floatArrayOf(x, y, event.values[2])
+    override fun onSensorChanged(event: SensorEvent) = onReading(event.values[0], event.values[1], event.values[2])
+
+    internal fun onReading(rawX: Float, rawY: Float, rawZ: Float) {
+        val (x, y) = toScreen(rawX, rawY)
+        val now = floatArrayOf(x, y, rawZ)
         for (i in smooth.indices) {
             smooth[i] = if (hasValue) smooth[i] + (now[i] - smooth[i]) * SMOOTHING else now[i]
         }
@@ -64,7 +89,7 @@ internal class TiltSensor(private val view: View, private val remoteContext: () 
     override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
 
     /** The sensor's axes belong to the phone, not to the screen: turn them when the screen is turned. */
-    private fun toScreen(x: Float, y: Float): Pair<Float, Float> = when (view.display?.rotation) {
+    private fun toScreen(x: Float, y: Float): Pair<Float, Float> = when (rotation()) {
         Surface.ROTATION_90 -> -y to x
         Surface.ROTATION_180 -> -x to -y
         Surface.ROTATION_270 -> y to -x
@@ -72,12 +97,11 @@ internal class TiltSensor(private val view: View, private val remoteContext: () 
     }
 
     private fun show(values: FloatArray) {
-        val context = remoteContext()
         nudge = -nudge
-        AXES.forEachIndexed { i, id -> context.overrideFloat(id, values[i] + nudge) }
+        values.forEachIndexed { i, value -> overrideAxis(i, value + nudge) }
         readings = 0
         values.copyInto(shown)
-        view.invalidate()
+        invalidate()
     }
 
     private companion object {

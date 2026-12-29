@@ -40,14 +40,19 @@ internal class FreshClockPlayer(context: Context) : RemoteComposePlayer(context)
 
     /** Call after `setDocument`: it may use the accelerometer, and particles ask whether animations are on (T-108). */
     fun documentChanged() {
-        setLocalFloat(MotionNames.MOTION, if (ValueAnimator.areAnimatorsEnabled()) 1f else 0f)
+        syncMotion()
         tilt?.update(shown)
     }
 
     override fun onVisibilityAggregated(isVisible: Boolean) {
         super.onVisibilityAggregated(isVisible)
         shown = isVisible
+        if (isVisible && tilt != null) syncMotion()
         tilt?.update(isVisible)
+    }
+
+    private fun syncMotion() {
+        setLocalFloat(MotionNames.MOTION, if (ValueAnimator.areAnimatorsEnabled()) 1f else 0f)
     }
 
     override fun onDetachedFromWindow() {
