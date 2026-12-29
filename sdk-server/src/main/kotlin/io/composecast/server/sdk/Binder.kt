@@ -7,12 +7,14 @@ import io.composecast.protocol.HostLists
 import io.composecast.protocol.Modifier
 import io.composecast.protocol.PathStep
 import io.composecast.protocol.PluralForms
+import io.composecast.protocol.RcVersion
 import io.composecast.protocol.RepeatItems
 import io.composecast.protocol.Roots
 import io.composecast.protocol.ScreenDefinition
 import io.composecast.protocol.ScreenValue
 import io.composecast.protocol.ShowIf
 import io.composecast.protocol.Template
+import io.composecast.protocol.requiredRcVersion
 import io.composecast.protocol.withModifier
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -32,39 +34,84 @@ import java.time.temporal.TemporalAccessor
 import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.ExecutorService
-import java.util.concurrent.Executors
 import java.util.concurrent.Future
+import java.util.concurrent.LinkedBlockingQueue
+import java.util.concurrent.Semaphore
+import java.util.concurrent.ThreadFactory
+import java.util.concurrent.ThreadPoolExecutor
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.TimeoutException
 import java.util.logging.Logger
 
 /**
- * Shared by all bound screens of one registry: the [DataLoader], the response cache and the thread
- * pool that fetches a screen's sources in parallel.
+ * Shared by all bound screens of one registry: the [DataLoader], the response cache and the bounded
+ * thread pools that fetch a screen's sources and included screens in parallel.
  */
 internal class DataFetcher(
     val loader: DataLoader,
     val env: (String) -> String?,
     private val cache: DataCache = DataCache(),
+    maxConcurrency: Int = DEFAULT_MAX_CONCURRENCY,
 ) {
-    private val executor: ExecutorService = Executors.newCachedThreadPool { runnable ->
-        Thread(runnable, "composecast-data").apply { isDaemon = true }
-    }
+    private val fetchExecutor: ExecutorService = boundedPool("composecast-data", maxConcurrency)
+    private val includeExecutor: ExecutorService = boundedPool("composecast-include", maxConcurrency)
+    private val includePermits = Semaphore(maxConcurrency)
 
-    /** [block] of each of [items], at the same time; the first failure is thrown. */
+    /**
+     * [block] of each of [items], at the same time; the first failure is thrown.
+     * Runs extra items inline when all worker permits are busy so nested includes never deadlock.
+     */
     fun <T, R> parallel(items: List<T>, block: (T) -> R): List<R> {
         if (items.size < 2) return items.map(block)
-        val futures = items.map { item -> executor.submit<Result<R>> { runCatching { block(item) } } }
-        return futures.map { it.get().getOrThrow() }
+        val futures = items.mapIndexed { i, item ->
+            if (i > 0 && includePermits.tryAcquire()) {
+                try {
+                    includeExecutor.submit<Result<R>> {
+                        try {
+                            runCatching { block(item) }
+                        } finally {
+                            includePermits.release()
+                        }
+                    }
+                } catch (e: RuntimeException) {
+                    includePermits.release()
+                    throw e
+                }
+            } else {
+                null
+            }
+        }
+        val inlineResults = items.mapIndexed { i, item ->
+            if (futures[i] == null) runCatching { block(item) } else null
+        }
+        return items.indices.map { i -> (inlineResults[i] ?: futures[i]!!.get()).getOrThrow() }
     }
 
     /** Starts [request]; the result is served from the cache while fresh. */
     fun submit(request: DataRequest, cacheSeconds: Int): Future<Result<JsonElement>> =
-        executor.submit<Result<JsonElement>> {
+        fetchExecutor.submit<Result<JsonElement>> {
             cache.get(request, cacheSeconds) {
                 runCatching { Json.parseToJsonElement(loader.load(request)) }
             }
         }
+
+    companion object {
+        internal const val DEFAULT_MAX_CONCURRENCY = 32
+        private const val IDLE_THREAD_KEEP_ALIVE_SECONDS = 60L
+
+        private fun boundedPool(name: String, maxThreads: Int): ExecutorService {
+            val size = maxThreads.coerceAtLeast(1)
+            val factory = ThreadFactory { runnable -> Thread(runnable, name).apply { isDaemon = true } }
+            return ThreadPoolExecutor(
+                size,
+                size,
+                IDLE_THREAD_KEEP_ALIVE_SECONDS,
+                TimeUnit.SECONDS,
+                LinkedBlockingQueue(),
+                factory,
+            ).apply { allowCoreThreadTimeOut(true) }
+        }
+    }
 }
 
 /**
@@ -107,6 +154,9 @@ internal class BoundScreen(
     private val includes: Includes,
 ) {
     private val id = definition.id
+
+    /** Minimum RC player version required by this screen and everything it includes; computed once. */
+    val requiredRcVersion: RcVersion? by lazy { includes.outline(definition).requiredRcVersion() }
 
     /** `secret.NAME` → value of `COMPOSECAST_SECRET_NAME`, read once at load. */
     private val secrets: Map<String, String> = buildMap {

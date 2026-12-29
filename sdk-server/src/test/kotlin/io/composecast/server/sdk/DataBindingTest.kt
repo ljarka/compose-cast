@@ -299,4 +299,28 @@ class DataBindingTest {
             ),
         )
     }
+
+    @Test
+    fun `DataFetcher bounds concurrent fetches and never deadlocks nested parallel calls`() {
+        val active = AtomicInteger()
+        val peak = AtomicInteger()
+        val loader = DataLoader { request ->
+            val now = active.incrementAndGet()
+            peak.accumulateAndGet(now, ::maxOf)
+            Thread.sleep(30)
+            active.decrementAndGet()
+            """{"url":"${request.url}"}"""
+        }
+        val fetcher = DataFetcher(loader, env = { null }, maxConcurrency = 2)
+        val futures = (1..8).map { i -> fetcher.submit(DataRequest("https://api.dev/$i"), cacheSeconds = 0) }
+        val results = futures.map { it.get().getOrThrow() }
+        assertEquals(8, results.size)
+        assertTrue(peak.get() <= 2, "expected peak concurrency <= 2, was ${peak.get()}")
+
+        val nestedFetcher = DataFetcher(FakeLoader(), env = { null }, maxConcurrency = 1)
+        val nested = nestedFetcher.parallel(listOf(1, 2, 3)) { outer ->
+            nestedFetcher.parallel(listOf(10, 20, 30)) { inner -> outer * 100 + inner }
+        }
+        assertEquals(listOf(listOf(110, 120, 130), listOf(210, 220, 230), listOf(310, 320, 330)), nested)
+    }
 }

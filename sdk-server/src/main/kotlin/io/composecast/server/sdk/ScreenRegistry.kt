@@ -186,7 +186,9 @@ public class ScreenRegistry internal constructor(
         }
         val targetLevel = minOf(apiLevel, RemoteComposeRenderer.MAX_API_LEVEL)
         static[id]?.let { defaultScreen ->
-            checkPlayerVersion(defaultScreen.definition, context.playerVersion)
+            if (context.playerVersion != null) {
+                checkPlayerVersion(id, defaultScreen.definition.requiredRcVersion(), context.playerVersion)
+            }
             if (targetLevel == RemoteComposeRenderer.MAX_API_LEVEL &&
                 profiles == RemoteComposeRenderer.DEFAULT_PROFILES &&
                 context.imageMode == ImageMode.Embedded
@@ -200,7 +202,9 @@ public class ScreenRegistry internal constructor(
             }
         }
         bound[id]?.let {
-            checkPlayerVersion(includes.outline(it.definition), context.playerVersion)
+            if (context.playerVersion != null) {
+                checkPlayerVersion(id, it.requiredRcVersion, context.playerVersion)
+            }
             return render(it.bind(context), targetLevel, profiles, context.imageMode, context.imageBaseUrl)
         }
         val build = dynamic[id] ?: return null
@@ -208,10 +212,18 @@ public class ScreenRegistry internal constructor(
             it.validate()
             includes.requireValid(it)
         }
-        val outline = includes.outline(definition)
-        checkPlayerVersion(outline, context.playerVersion)
-        val resolved =
-            if (includes.isStatic(definition)) outline else BoundScreen(definition, fetcher, includes).bind(context)
+        val resolved = if (includes.isStatic(definition)) {
+            includes.outline(definition).also {
+                if (context.playerVersion != null) {
+                    checkPlayerVersion(id, it.requiredRcVersion(), context.playerVersion)
+                }
+            }
+        } else {
+            if (context.playerVersion != null) {
+                checkPlayerVersion(id, includes.outline(definition).requiredRcVersion(), context.playerVersion)
+            }
+            BoundScreen(definition, fetcher, includes).bind(context)
+        }
         return render(resolved, targetLevel, profiles, context.imageMode, context.imageBaseUrl)
     }
 
@@ -219,14 +231,13 @@ public class ScreenRegistry internal constructor(
      * Post-alpha23 capability gate (T-021, ADR 0056): rejects players whose `X-Composecast-Player-Version`
      * is older than the screen's [requiredRcVersion] (or legacy unparseable like `"1.0"`) with HTTP 426.
      */
-    private fun checkPlayerVersion(definition: ScreenDefinition, playerVersion: String?) {
-        val required = definition.requiredRcVersion() ?: return
-        val raw = playerVersion ?: return
-        val actual = RcVersion.parse(raw)
+    private fun checkPlayerVersion(screenId: String, required: RcVersion?, playerVersion: String) {
+        if (required == null) return
+        val actual = RcVersion.parse(playerVersion)
         if (actual == null || actual < required) {
             throw UnsupportedClientVersionException(
                 RemoteComposeRenderer.MIN_API_LEVEL,
-                "Screen '${definition.id}' requires Remote Compose $required (client reported '$raw')",
+                "Screen '$screenId' requires Remote Compose $required (client reported '$playerVersion')",
             )
         }
     }

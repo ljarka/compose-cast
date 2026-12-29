@@ -184,6 +184,63 @@ class IncludeTest {
             registry.render("main", RenderContext(playerVersion = "1.0.0-alpha23"))
         }
         assertContains(error.message.orEmpty(), RcVersion.ALPHA_25.toString())
+
+        val boundMain = screen(
+            """{"id":"bound","params":{"q":{"default":"hi"}},"components":[
+            {"type":"text","text":"{{params.q}}"},{"type":"include","screen":"form"}]}""",
+        )
+        val boundRegistry = registry(form, boundMain)
+        assertEquals(listOf("hi"), boundRegistry.texts("bound"))
+        assertFailsWith<UnsupportedClientVersionException> {
+            boundRegistry.render("bound", RenderContext(playerVersion = "1.0.0-alpha23"))
+        }
+        assertTrue(boundRegistry.render("bound", RenderContext(playerVersion = "1.0.0-alpha26")) != null)
+    }
+
+    @Test
+    fun `deep include chains stop at MAX_INCLUDE_DEPTH`() {
+        fun chain(depth: Int): List<ScreenDefinition> = buildList {
+            add(screen("""{"id":"s$depth","components":[{"type":"text","text":"leaf"}]}"""))
+            for (i in depth - 1 downTo 0) {
+                add(screen("""{"id":"s$i","components":[{"type":"include","screen":"s${i + 1}"}]}"""))
+            }
+        }
+        val atLimit = registry(*chain(Includes.MAX_INCLUDE_DEPTH).toTypedArray())
+        assertEquals(listOf("leaf"), atLimit.texts("s0"))
+        assertRefused(
+            "includes nested deeper than ${Includes.MAX_INCLUDE_DEPTH} levels",
+            *chain(Includes.MAX_INCLUDE_DEPTH + 1).toTypedArray(),
+        )
+    }
+
+    @Test
+    fun `diamond include graphs stay bounded and never blow up`() {
+        val leaf = ScreenDefinition(
+            "leaf",
+            values = mapOf("count" to ScreenValue(default = "1", max = 10f)),
+            components = listOf(Component.Stepper("count"), Component.Text("leaf")),
+        )
+        val left = ScreenDefinition("left", components = listOf(Component.Include("leaf")))
+        val right = ScreenDefinition("right", components = listOf(Component.Include("leaf")))
+        val smallDiamond = ScreenDefinition(
+            "main",
+            components = listOf(Component.Include("left"), Component.Include("right")),
+        )
+        val small = registry(leaf, left, right, smallDiamond)
+        assertFalse(small.isBound("main"))
+        assertEquals(listOf("leaf", "leaf"), small.texts("main"))
+
+        // 4^4 = 256 include expansions > MAX_INCLUDE_EXPANSIONS (128), within depth limit and acyclic.
+        val levels = buildList {
+            add(ScreenDefinition("d4", components = listOf(Component.Text("x"))))
+            for (i in 3 downTo 0) {
+                add(ScreenDefinition("d$i", components = List(4) { Component.Include("d${i + 1}") }))
+            }
+        }
+        assertRefused("too many included screens", *levels.toTypedArray())
+        val map = levels.associateBy { it.id }
+        val includes = Includes(DataFetcher(api, env = { null })) { map[it] }
+        assertFailsWith<IllegalArgumentException> { includes.outline(map.getValue("d0")) }
     }
 
     @Test

@@ -12,10 +12,22 @@ import java.util.concurrent.ConcurrentHashMap
 internal class Includes(private val fetcher: DataFetcher, private val find: (String) -> ScreenDefinition?) {
     private val bound = ConcurrentHashMap<String, BoundScreen>()
 
+    private class Budget(var includes: Int = 0, var nodes: Int = 0) {
+        fun record(at: String, target: ScreenDefinition): String? {
+            if (++includes > MAX_INCLUDE_EXPANSIONS) {
+                return "$at: too many included screens (max $MAX_INCLUDE_EXPANSIONS)"
+            }
+            nodes += countComponents(target)
+            if (nodes > MAX_EXPANDED_NODES) return "$at: expanded screen exceeds $MAX_EXPANDED_NODES components"
+            return null
+        }
+    }
+
     /** What is wrong with the includes of [screen], also inside the screens it includes; empty when valid. */
     fun problems(screen: ScreenDefinition): List<String> {
         if (uses(screen).isEmpty()) return emptyList()
-        return useProblems(screen, listOf(screen.id)).ifEmpty {
+        val budget = Budget(nodes = countComponents(screen))
+        return useProblems(screen, listOf(screen.id), budget).ifEmpty {
             // Only together it shows that e.g. two screens name a text field alike or nest too deep.
             (declarationProblems(screen) + outline(screen).contentProblems()).map { "with its included screens: $it" }
         }
@@ -27,16 +39,26 @@ internal class Includes(private val fetcher: DataFetcher, private val find: (Str
         require(problems.isEmpty()) { "Screen '${screen.id}': ${problems.joinToString("; ")}" }
     }
 
-    private fun useProblems(screen: ScreenDefinition, chain: List<String>): List<String> =
-        uses(screen).flatMap { (at, use) ->
+    private fun useProblems(screen: ScreenDefinition, chain: List<String>, budget: Budget): List<String> = buildList {
+        for ((at, use) in uses(screen)) {
             val target = find(use.screen)
             when {
-                use.screen in chain -> listOf("$at.screen: ${(chain + use.screen).joinToString(" includes ")}")
-                target == null -> listOf("$at.screen: unknown screen '${use.screen}'")
-                else -> paramProblems(target, use, at) +
-                    useProblems(target, chain + target.id).map { "$at (screen '${target.id}'): $it" }
+                use.screen in chain -> add("$at.screen: ${(chain + use.screen).joinToString(" includes ")}")
+                target == null -> add("$at.screen: unknown screen '${use.screen}'")
+                chain.size > MAX_INCLUDE_DEPTH ->
+                    add("$at.screen: includes nested deeper than $MAX_INCLUDE_DEPTH levels")
+                else -> {
+                    val overBudget = budget.record(at, target)
+                    if (overBudget != null) {
+                        add(overBudget)
+                        return@buildList
+                    }
+                    addAll(paramProblems(target, use, at))
+                    addAll(useProblems(target, chain + target.id, budget).map { "$at (screen '${target.id}'): $it" })
+                }
             }
         }
+    }
 
     private fun paramProblems(target: ScreenDefinition, use: Component.Include, at: String): List<String> =
         (use.params.keys - target.params.keys).map { "$at.params.$it: screen '${target.id}' has no such param" } +
@@ -45,7 +67,7 @@ internal class Includes(private val fetcher: DataFetcher, private val find: (Str
 
     /** The document has one set of values, host variables and plurals, so a shared name must mean the same. */
     private fun declarationProblems(screen: ScreenDefinition): List<String> {
-        val screens = withIncluded(screen).distinct()
+        val screens = withIncluded(screen)
         fun <T> check(field: String, declared: (ScreenDefinition) -> Map<String, T>): List<String> =
             screens.flatMap { owner -> declared(owner).map { (name, spec) -> Triple(name, spec, owner.id) } }
                 .groupBy { it.first }.values.flatMap { uses ->
@@ -57,8 +79,15 @@ internal class Includes(private val fetcher: DataFetcher, private val find: (Str
         return check("values") { it.values } + check("host") { it.host } + check("plurals") { it.plurals }
     }
 
-    private fun withIncluded(screen: ScreenDefinition): List<ScreenDefinition> =
-        listOf(screen) + included(screen).flatMap(::withIncluded)
+    private fun withIncluded(screen: ScreenDefinition): List<ScreenDefinition> = buildList {
+        val visited = mutableSetOf<String>()
+        fun visit(current: ScreenDefinition) {
+            if (!visited.add(current.id)) return
+            add(current)
+            included(current).forEach(::visit)
+        }
+        visit(screen)
+    }
 
     private fun included(screen: ScreenDefinition): List<ScreenDefinition> =
         uses(screen).map { it.second.screen }.distinct().map(::target)
@@ -66,10 +95,21 @@ internal class Includes(private val fetcher: DataFetcher, private val find: (Str
     private fun target(id: String): ScreenDefinition = requireNotNull(find(id)) { "Unknown included screen '$id'" }
 
     /** Whether [screen] and everything it includes is the same for every request. */
-    fun isStatic(screen: ScreenDefinition): Boolean = !screen.isBound && included(screen).all(::isStatic)
+    fun isStatic(screen: ScreenDefinition): Boolean = withIncluded(screen).none { it.isBound }
 
     /** [screen] with the included screens in it as they were written, bindings not filled in. */
-    fun outline(screen: ScreenDefinition): ScreenDefinition = expand(screen) { outline(target(it.screen)) }
+    fun outline(screen: ScreenDefinition): ScreenDefinition =
+        outline(screen, depth = 0, budget = Budget(nodes = countComponents(screen)))
+
+    private fun outline(screen: ScreenDefinition, depth: Int, budget: Budget): ScreenDefinition =
+        expand(screen) { use ->
+            require(depth < MAX_INCLUDE_DEPTH) {
+                "Screen '${screen.id}': includes nested deeper than $MAX_INCLUDE_DEPTH levels"
+            }
+            val next = target(use.screen)
+            budget.record("Screen '${screen.id}'", next)?.let { throw IllegalArgumentException(it) }
+            outline(next, depth + 1, budget)
+        }
 
     /**
      * [screen], already bound, with its included screens bound in turn, at the same time.
@@ -114,6 +154,10 @@ internal class Includes(private val fetcher: DataFetcher, private val find: (Str
     }
 
     companion object {
+        const val MAX_INCLUDE_DEPTH = 8
+        const val MAX_INCLUDE_EXPANSIONS = 128
+        const val MAX_EXPANDED_NODES = 2_000
+
         /** `(path, component)` of every [Component.Include] in [screen] (components and error, nested). */
         fun uses(screen: ScreenDefinition): List<Pair<String, Component.Include>> = buildList {
             fun walk(list: List<Component>, path: String) {
@@ -125,6 +169,12 @@ internal class Includes(private val fetcher: DataFetcher, private val find: (Str
             }
             walk(screen.components, "components")
             walk(screen.error, "error")
+        }
+
+        private fun countComponents(screen: ScreenDefinition): Int {
+            fun count(list: List<Component>): Int =
+                list.sumOf { 1 + it.childLists().sumOf { (_, children) -> count(children) } }
+            return count(screen.components) + count(screen.error)
         }
     }
 }

@@ -233,9 +233,10 @@ internal fun Modifier.applyAction(
     ripple: Boolean = true,
     gesture: Gesture = Gesture.Tap,
     feedback: CcModifier? = null,
+    prepare: Boolean = true,
 ): Modifier {
     val hapticName = feedback?.haptic?.let { HapticCodec.encode(it) }
-    fun Modifier.prepared() = feedback?.let { env.reactions?.prepare(this, it) } ?: this
+    fun Modifier.prepared() = if (prepare) feedback?.let { env.reactions?.prepare(this, it) } ?: this else this
     fun Modifier.on(block: RcActionScope.() -> Unit): Modifier = prepared().touchFeedback(ripple).onGesture(gesture) {
         hapticName?.let { hostAction(it) }
         feedback?.let { env.reactions?.start(this, it) }
@@ -276,13 +277,27 @@ private fun Modifier.applyGestures(env: RenderEnv, m: CcModifier): Modifier {
     var r = this
     val ripple = m.ripple != false
     val rippleHere = ripple && m.action == null
+    val prepareHere = m.action == null
     m.longPressAction?.let {
-        r =
-            r.applyAction(env, it, ripple = rippleHere, gesture = Gesture.LongPress, feedback = m)
+        r = r.applyAction(
+            env,
+            it,
+            ripple = rippleHere,
+            gesture = Gesture.LongPress,
+            feedback = m,
+            prepare = prepareHere,
+        )
     }
     m.doubleTapAction?.let {
-        val first = rippleHere && m.longPressAction == null
-        r = r.applyAction(env, it, ripple = first, gesture = Gesture.DoubleTap, feedback = m)
+        val first = m.longPressAction == null
+        r = r.applyAction(
+            env,
+            it,
+            ripple = rippleHere && first,
+            gesture = Gesture.DoubleTap,
+            feedback = m,
+            prepare = prepareHere && first,
+        )
     }
     return r
 }
