@@ -46,7 +46,7 @@ sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
 echo "sdk.dir=$sdk" > "$APP/local.properties"
 
 echo "Building the SDK consumer sample (debug + release with R8)"
-(cd "$APP" && ./gradlew --console=plain -q -PcomposecastRepo="file://$REPO" assembleDebug assembleRelease)
+(cd "$APP" && ./gradlew --console=plain --stacktrace --no-daemon -PcomposecastRepo="file://$REPO" assembleDebug assembleRelease)
 
 debug_apk=$(find "$APP/app/build/outputs/apk/debug" -name '*.apk' | head -1)
 release_apk=$(find "$APP/app/build/outputs/apk/release" -name '*.apk' | head -1)
@@ -62,7 +62,7 @@ sed -i.bak "s|https://maven.jarka.club/releases|file://$REPO|" "$TPL/settings.gr
 rm "$TPL"/gradle/*.bak "$TPL"/*.bak
 echo "sdk.dir=$sdk" > "$TPL/local.properties"
 echo "Building the app template (debug + release with R8, its own ./gradlew)"
-(cd "$TPL" && ./gradlew --console=plain -q assembleDebug assembleRelease)
+(cd "$TPL" && ./gradlew --console=plain --stacktrace --no-daemon assembleDebug assembleRelease)
 find "$TPL/app/build/outputs/apk/release" -name '*.apk' | grep -q . || { echo "The app template built no release APK"; exit 1; }
 
 if [[ "${1:-}" == "--install" ]]; then

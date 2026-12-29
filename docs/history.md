@@ -1450,3 +1450,11 @@ README roadmap's "Etap" numbers.
 255. **Line widths in dp** (2026-12-27; owner, after the T-110 check): `gauge`, `sparkline` and the line of the area chart
      were drawn in screen pixels, so on a phone they were less than half as thick as on an ordinary monitor. Now they are
      dp, like every other size. Screens that use them look bolder without any change on their side.
+256. **Review hardening** (2026-12-29): bounded `Includes` (`MAX_INCLUDE_DEPTH = 8`, `MAX_INCLUDE_EXPANSIONS = 128`,
+     `MAX_EXPANDED_NODES = 2000`, memoized `withIncluded`/`isStatic`), lazy cached `BoundScreen.requiredRcVersion` (skipping
+     `outline` when `playerVersion` is absent), bounded concurrency in `DataFetcher` (separate fetch/include pools with
+     caller-runs fallback so nested includes never deadlock), `AdminScreens.preview` resolves `draft.id` to the draft so
+     self-includes and cycles fail in preview as on publish, `FreshClockPlayer` re-syncs `MotionNames.MOTION` on visibility
+     return, `TiltSensor.update(false)` clears `hasValue` to avoid stale orientation flash on resume, `play.js` guards
+     query params without `=`, multi-gesture components emit `reactions.prepare` once, and `verify-sdk-consumer.sh` drops
+     `-q` and passes `--stacktrace --no-daemon` for temporary consumer builds.
