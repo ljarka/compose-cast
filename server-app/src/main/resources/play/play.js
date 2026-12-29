@@ -294,7 +294,7 @@ function onEvent(message) {
   const decode = (text) => decodeURIComponent(text.replace(/\+/g, " "));
   const params = Object.fromEntries(search.split("&").filter(Boolean).map((pair) => {
     const at = pair.indexOf("=");
-    return [decode(pair.slice(0, at)), decode(pair.slice(at + 1))];
+    return at < 0 ? [decode(pair), ""] : [decode(pair.slice(0, at)), decode(pair.slice(at + 1))];
   }));
   if (kind === "navigate") perform({ type: "navigate", screen: decode(name), params });
   else if (kind === "event") perform({ type: "event", name: decode(name), args: params }, message.value);

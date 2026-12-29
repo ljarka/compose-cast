@@ -135,6 +135,15 @@ class AdminScreensTest {
         val draft = """{"id":"draft","components":[{"type":"include","screen":"help"}]}"""
         assertContains(admin.describe(draft), "Ask us!")
         assertContains(admin.preview(draft, "__preview-1").render("__preview-1")!!.describe(), "Ask us!")
+
+        // Editing a live screen to include itself or close a cycle must fail in preview just like on publish.
+        val selfInclude = """{"id":"help","components":[{"type":"include","screen":"help"}]}"""
+        val selfError = assertFailsWith<IllegalArgumentException> { admin.preview(selfInclude, "__preview-self") }
+        assertContains(selfError.message.orEmpty(), "help includes help")
+
+        val cycleDraft = """{"id":"help","components":[{"type":"include","screen":"include"}]}"""
+        val cycleError = assertFailsWith<IllegalArgumentException> { admin.preview(cycleDraft, "__preview-cycle") }
+        assertContains(cycleError.message.orEmpty(), "help includes include")
     }
 
     @Test

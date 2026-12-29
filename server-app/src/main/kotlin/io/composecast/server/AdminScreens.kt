@@ -173,8 +173,9 @@ class AdminScreens(
     fun preview(json: String, previewId: String): ScreenRegistry = composeCast(effectiveImageLoader, dataLoader, env) {
         settings[SettingsStore.BRAND]?.let { brand(Json.decodeFromString(BrandConfig.serializer(), it)) }
         liveComponents().forEach(::component)
-        includable(screens.liveById())
         val draft = ScreenJson.decode(json, source = "preview")
+        val live = screens.liveById()
+        includable { id -> if (id == draft.id) draft else live(id) }
         val everyMs = minOf(draft.live?.everyMs ?: PREVIEW_EVERY_MS, PREVIEW_EVERY_MS)
         screen(draft.copy(id = previewId, live = Live(everyMs)))
     }
