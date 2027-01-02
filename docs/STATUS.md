@@ -150,9 +150,9 @@ history — do not edit by hand (`check-docs.sh` fails when it is stale). Detail
 
 ## Recent work (docs/history.md)
 
+- rc-players 4.21.1 → 5.1.0 in `/play` and the panel's interactive preview
 - Review hardening
 - Line widths in dp
 - T-110 The gallery in both players
 - The showcase comes first
 - T-103 Plural forms
-- T-109 `include`

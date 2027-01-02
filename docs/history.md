@@ -1458,3 +1458,6 @@ README roadmap's "Etap" numbers.
      return, `TiltSensor.update(false)` clears `hasValue` to avoid stale orientation flash on resume, `play.js` guards
      query params without `=`, multi-gesture components emit `reactions.prepare` once, and `verify-sdk-consumer.sh` drops
      `-q` and passes `--stacktrace --no-daemon` for temporary consumer builds.
+257. **rc-players 4.21.1 → 5.1.0 in `/play` and the panel's interactive preview** (2027-01-02; owner): every demo screen looks
+     and answers taps as before; the breaking changes of 5.0.0 concern creating documents, not playing them
+     ([remote-compose.md](remote-compose.md#community-players)). The iOS sample stays on 4.21.1 until someone checks it on a Mac.
